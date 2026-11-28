@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Loader2, Plus, Trash2, Sparkles, BookOpen, Layers, Lightbulb, PenLine, Palette, ImageIcon, Download } from "lucide-react";
@@ -9,6 +9,7 @@ import { useStudio } from "@/components/cardnews/studio/ProjectProvider";
 import { BTN_GHOST, BTN_PRIMARY, Card, ErrorNote } from "@/components/cardnews/studio/ui";
 import { APP_VERSION } from "@/lib/version";
 import { InstaWeekPosts } from "@/components/weekChart/InstaWeekPosts";
+import { STOCK_DRAFT_MAX_BYTES, prepareStockDraftImport } from "@/lib/cardnews/stockDraftImport";
 
 export default function DashboardPage() {
   const router = useRouter();
@@ -17,6 +18,10 @@ export default function DashboardPage() {
   const [error, setError] = useState<string | null>(null);
   const [confirmId, setConfirmId] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  // 주식 카드뉴스 초안 파일 가져오기(STOCK-S4-IMPORT-FILE): 회원이 고른 파일 1개만 읽고, 원문 그대로 저장(자동 발행 없음)
+  const stockFileRef = useRef<HTMLInputElement>(null);
+  const [stockBusy, setStockBusy] = useState(false);
+  const [stockNote, setStockNote] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -58,6 +63,45 @@ export default function DashboardPage() {
     }
   };
 
+  const importStockFile = async (file: File | undefined) => {
+    if (stockFileRef.current) stockFileRef.current.value = "";
+    if (!file) return;
+    setStockNote(null);
+    setError(null);
+    // 크기 먼저(읽기 전) — 너무 크면 열지 않는다
+    if (file.size > STOCK_DRAFT_MAX_BYTES) {
+      setError(`파일이 너무 큽니다(${file.size.toLocaleString()}바이트, 최대 ${STOCK_DRAFT_MAX_BYTES.toLocaleString()}바이트).`);
+      return;
+    }
+    setStockBusy(true);
+    try {
+      const text = await file.text();
+      let raw: unknown;
+      try {
+        raw = JSON.parse(text);
+      } catch {
+        throw new Error("JSON 파일을 읽지 못했습니다(파일 형식이 올바르지 않습니다).");
+      }
+      // 브라우저에서 먼저 같은 검사(이미지 칸이 없는 파일이라 주소 접두는 판정에 쓰이지 않음). 서버가 저장 직전에 다시 검사한다.
+      const pre = prepareStockDraftImport(raw, {
+        supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL ?? "",
+        userId: "browser-precheck",
+        byteLength: new TextEncoder().encode(text).length,
+      });
+      if (!pre.ok) throw new Error(pre.error);
+      const res = await fetch("/api/projects", { method: "POST", headers: { "Content-Type": "application/json" }, body: text });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.id) throw new Error(data.error || "프로젝트를 저장하지 못했습니다.");
+      await load();
+      await openProject(data.id);
+      setStockNote(`「${pre.data.title}」(${pre.data.pages.length}장)을 원문 그대로 가져왔습니다. 내려받은 파일은 지워도 됩니다. 발행은 자동으로 하지 않으니 내보내기 화면에서 직접 확인한 뒤 하세요.`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "주식 초안 파일을 가져오지 못했습니다.");
+    } finally {
+      setStockBusy(false);
+    }
+  };
+
   const start = () => {
     newProject();
     router.push("/cardnews/plan");
@@ -82,10 +126,31 @@ export default function DashboardPage() {
             </p>
           </div>
 
+          <div className="flex flex-wrap items-center gap-2">
+          <input
+            ref={stockFileRef}
+            type="file"
+            accept="application/json,.json"
+            className="hidden"
+            onChange={(e) => void importStockFile(e.target.files?.[0])}
+          />
+          <button type="button" onClick={() => stockFileRef.current?.click()} disabled={stockBusy} className={BTN_GHOST} title="주식 시장 대시보드에서 저장한 카드뉴스 초안 파일(.json)을 원문 그대로 불러옵니다">
+            {stockBusy ? <Loader2 size={16} className="animate-spin" /> : <Layers size={16} />} 주식 초안 파일 가져오기
+          </button>
           <button type="button" onClick={start} className={BTN_PRIMARY}>
             <Plus size={16} /> 새 카드뉴스 만들기
           </button>
+          </div>
         </div>
+
+        {stockNote && (
+          <div className="mt-4 rounded-xl border border-emerald-500/30 bg-emerald-950/20 p-3 text-xs text-emerald-300 flex flex-wrap items-center justify-between gap-2">
+            <span>✅ {stockNote}</span>
+            <Link href="/cardnews/copy" className="font-bold underline text-emerald-400 hover:text-emerald-300">
+              가져온 카드뉴스 열기 →
+            </Link>
+          </div>
+        )}
 
         {imageKeyMissing && (
           <div className="mt-4 rounded-xl border border-amber-500/30 bg-amber-950/20 p-3 text-xs text-amber-300 flex items-center justify-between">

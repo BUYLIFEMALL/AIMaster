@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { authorize } from "@/lib/cardnews/apiGuard";
 import { sanitizeProject } from "@/lib/cardnews/sanitize";
+import { isStockDraftFile, prepareStockDraftImport } from "@/lib/cardnews/stockDraftImport";
 import { createClient } from "@/lib/cardnews/supabase/server";
 import type { ProjectData, ProjectSummary } from "@/lib/cardnews/types";
 
@@ -62,7 +63,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: `프로젝트는 최대 ${MAX_PROJECTS}개까지 저장할 수 있습니다. 오래된 프로젝트를 삭제해주세요.` }, { status: 400 });
   }
 
-  const checked = sanitizeProject(raw, { supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL!, userId });
+  // 주식 카드뉴스 초안 파일(STOCK-S4-IMPORT-FILE): 브라우저 검사와 별개로 서버가 같은 엄격 검사·원문 대조를 다시 한다(어긋나면 저장 0)
+  const checked = isStockDraftFile(raw)
+    ? prepareStockDraftImport(raw, { supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL!, userId, byteLength: new TextEncoder().encode(text).length })
+    : sanitizeProject(raw, { supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL!, userId });
   if (!checked.ok) return NextResponse.json({ error: checked.error }, { status: 400 });
 
   const { data, error } = await supabase
