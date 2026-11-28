@@ -1,8 +1,65 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-28T12:01:21.804Z",
+  "checkedAt": "2026-11-28T12:27:04.627Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
+    {
+      "task_id": "STOCK-SYNTHETIC-NAVIGATION-CANDIDATE",
+      "parent_task_id": "STOCK-SYNTHETIC-WEB-SCOPE-READ",
+      "owner": "CC-STOCK-01",
+      "reviewer": "CX-QA-01",
+      "title": "기존 주식 합성 화면 세 곳의 탐색 연결",
+      "status": "queued",
+      "delivery": "same_owner_synthetic_only_assignment_registered",
+      "next": "세 HTML의 상대 링크·현재 화면 표시·키보드 이동만, 기존 index 기본과 S3→S1→S4. 점유 확인·해시·격리 패치 및 회귀 근거. 기존 데이터·점수·실사용 그대로.",
+      "evidence": "msg_9b4c48782b4f → msg_d018621e82e1. 수정 전 관련 세 작업본 blob=HEAD. 외부·키·DB·배포 0."
+    },
+    {
+      "task_id": "STOCK-SYNTHETIC-WEB-SCOPE-READ",
+      "parent_task_id": "STOCK-S1-UNCONNECTED-SOURCE-LABEL",
+      "owner": "CC-STOCK-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "주식 합성 미리보기의 진입점·중복 경로 대조",
+      "status": "done",
+      "delivery": "read_only_scope_report_verified",
+      "sha": "19cfc48ee",
+      "next": "기존 index·radar·drafts 세 HTML의 탐색만 격리 후보. 별도 프레임워크·실데이터는 기존 대기.",
+      "evidence": "msg_2c103d024bf6 → msg_9b4c48782b4f. 결과 문서 1경로 확인."
+    },
+    {
+      "task_id": "MUSIC-REMIX-V166-RELEASE",
+      "parent_task_id": "MUSIC-REMIX-UPLOAD-413-DEADLINE-QUOTA-FIX",
+      "owner": "CC-MUSIC-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "음악 리믹스 v1.66 운영 배포",
+      "status": "done",
+      "delivery": "one_approved_build_promoted_and_public_catalog_verified",
+      "sha": "9863f1f7b",
+      "next": "운영 v1.66 유지. 실제 회원 업로드·Suno 실호출은 별도 범위.",
+      "evidence": "msg_6bd26ff8041b 사용자 직접 승인 보고 → msg_16084318fbc4 → msg_41f0461517a5. 기존 v1.65/1645d287f Ready 기준에 10경로 격리, UsageGuide와 다른 문서/결과 제외. 담당 466+22·타입 및 로그인 후 업로드 화면 최대 50MB 보고. 동일 승인 빌드 1회 후 승격. Master 운영 alias 및 dpl_CXSzt86nhLej4Y1R1NvUedev9DCg Ready·공개 카탈로그 HTTP 200 v1.66. 복귀 dpl_42enAEgENLVVen3rkrzLNpAWHCiY. 376e00922."
+    },
+    {
+      "task_id": "SNS-SIX-APP-PENDING-READ",
+      "owner": "CC-SNS-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "활성 Threads·Instagram 6개 미배포 근거 점검",
+      "status": "done",
+      "delivery": "inventory_and_threads_ready_alias_reconciled",
+      "sha": "92d9ad90f",
+      "next": "제휴 포스터 안내 2건, Threads 댓글 도움말 1건, Instagram 댓글 도움말 1건은 차기 각 승인 배포에 묶음. Threads 저장소 버전 차이는 기존 담당과 별도.",
+      "evidence": "msg_b339d8ab66e7 → msg_4775dd7624b3 → msg_e19f253562f7 → msg_8586ff98da0a. 결과 문서 1개. 운영 programs 읽기 1회 담당 보고. Master Threads alias 및 고정 v1.38 대조, 게시·빌드·운영 쓰기 없음."
+    },
+    {
+      "task_id": "SNS-RELEASE-EVIDENCE-RECONCILIATION",
+      "owner": "CC-SNS-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "웹툰·INSTA 운영 증거와 결과 문서 정리",
+      "status": "done",
+      "delivery": "exact_evidence_committed_and_verified",
+      "sha": "399b47efe",
+      "next": "실제 게시 선행조건 대기. 공용 스테이징은 승인 복구 뒤 정리. 타 세션 미커밋이 있는 ACTIVE_WORK 옛 줄은 후속 조율.",
+      "evidence": "msg_b2754dfa3f8e → msg_94a16326f3bb → msg_fd3aa8439e1b → msg_ef97bf1b98ba. 정확 9경로, 두 패치 SHA-256과 작업본/커밋 바이트 일치. 결과 패치의 문맥 공백은 해시 보존. Markdown git show --check 통과."
+    },
     {
       "task_id": "MOV-N1-CAPTURE-EXTENSION-ISOLATED-QA",
       "parent_task_id": "MOV-N1-CAPTURE-PREFLIGHT-READ",
@@ -64,10 +121,11 @@
       "owner": "CC-B2B-BACK-IT12-01",
       "reviewer": "CX-QA-01",
       "title": "등급 저장 서버 선검사와 권한 보호 설계",
-      "status": "ready_review",
-      "delivery": "three_path_workcopy_verified_independent_review_requested",
-      "next": "맥미니 고정 사본에서 허용·거부·오류 시 저장 판정과 회귀, P4/P1 3단계 설계만 대조. 제품·설계 후보 커밋은 검수 후. 마이그레이션·운영 대기.",
-      "evidence": "msg_d35b02002ee6 사용자 착수 보고 및 점유 등록. msg_95910de09d2c 재확인 요청, msg_1504bda22c05 확정된 범위 전달. E12와 별도. msg_e46fed429e79. 1061b4b99 기준 grade-actions.ts 118bf497d7f2, grade-actions-validation.test.mjs f3b1ffa6b795, PLAN_20261128_B2B_POINT_SETTINGS_GRADE_WRITE.md 559ae1805eac, Master 작업본 blob 3/3 및 점유 확인. 작성자 집중 25/25, 관련 49/49, 타입 통과. msg_03da0389cc4c 검수 요청."
+      "status": "done",
+      "delivery": "mac_independent_and_exact_local_commit_verified",
+      "next": "점유 종료 보고, 세 경로 로컬 반영. 포인트 및 0118 후속 정책은 설계만. 실제 DB·Lab·운영은 기존 선행조건과 승인.",
+      "evidence": "msg_d35b02002ee6 사용자 착수 보고 및 점유 등록. msg_95910de09d2c 재확인 요청, msg_1504bda22c05 확정된 범위 전달. E12와 별도. msg_e46fed429e79. 1061b4b99 기준 grade-actions.ts 118bf497d7f2, grade-actions-validation.test.mjs f3b1ffa6b795, PLAN_20261128_B2B_POINT_SETTINGS_GRADE_WRITE.md 559ae1805eac, Master 작업본 blob 3/3 및 점유 확인. 작성자 집중 25/25, 관련 49/49, 타입 통과. msg_03da0389cc4c 검수 요청. msg_6e8bd2991930 맥미니 49/49·타입, msg_2cc56dde5d95 → msg_6e89b559542a. Master HEAD 조상과 세 파일 blob 일치 확인.",
+      "sha": "0af9dbe5995dea83eae41584ee6e1d17cb78b675"
     },
     {
       "task_id": "B2B-IT12-POINT-SETTINGS-POLICY-READ",
@@ -97,10 +155,10 @@
       "owner": "CC-STOCK-01",
       "reviewer": "CX-QA-01",
       "title": "S1 순매수 합성 후보의 미연동 출처 설명 교정",
-      "status": "ready_review",
-      "delivery": "copy_followup_commit_verified_independent_review_requested",
-      "next": "맥미니가 두 커밋의 집중·회귀와 화면 문구를 점검. 조건·점수·분모 및 기존 OpenDART 보존 확인 뒤 판정.",
-      "evidence": "msg_99d4a64bb65e → msg_bddeddd076bd. 실연동·키·공유 반영·배포 없음. msg_d22e185e19b7 담당 수락. conditions.mjs와 직접 시험 두 경로, 공식 출처 미확보 문구만. msg_eff6949e1541, 후보 a0c66b4d7 두 경로 확인. 문법 통과 담당 보고, node --test 미실행. Master radar.html 및 영역 AGENTS.md 기존 문구 대조 후 msg_e88a1ab5efeb. msg_d2097427ae23, 97344c250 HEAD 조상 및 두 경로 각 한 줄 대조. 초기 a0c66b4d7 유지. msg_03da0389cc4c 맥미니 요청.",
+      "status": "done",
+      "delivery": "mac_48_and_synthetic_330_preservation_verified",
+      "next": "순매수 문구 확정. 기존 6조건과 분모 4 유지. GUI·실데이터·운영 별도.",
+      "evidence": "msg_99d4a64bb65e → msg_bddeddd076bd. 실연동·키·공유 반영·배포 없음. msg_d22e185e19b7 담당 수락. conditions.mjs와 직접 시험 두 경로, 공식 출처 미확보 문구만. msg_eff6949e1541, 후보 a0c66b4d7 두 경로 확인. 문법 통과 담당 보고, node --test 미실행. Master radar.html 및 영역 AGENTS.md 기존 문구 대조 후 msg_e88a1ab5efeb. msg_d2097427ae23, 97344c250 HEAD 조상 및 두 경로 각 한 줄 대조. 초기 a0c66b4d7 유지. msg_03da0389cc4c 맥미니 요청. msg_c8493fc46edb 48/48, 합성 330개 보존과 마크업. msg_8c4a11a8588d 기존 점유 없음 확인.",
       "sha": "97344c250690ed67fc4964a6c2503d7060e0d354"
     },
     {
@@ -134,9 +192,9 @@
       "reviewer": "CX-MASTER-01",
       "title": "E12 본사 템플릿 1~5 단계와 E8 접합 조정",
       "status": "queued",
-      "delivery": "revision_recheck_passed_storage_contract_correction_requested",
-      "next": "IT12 기존 0083 미적용 후보와 직접 시험에서 저장 경계의 승인된 중첩 데이터 구조 검증 보완. 버전과 기존 정상 데이터 보존 근거 및 고정 지문 제출. E8/5차 타임세일 화면 접합 및 적용은 뒤 순번.",
-      "evidence": "msg_b6eaf04b7ebc 주인님 진행 보고 → msg_8e37fd81851c 신규 경로 한정 → msg_b3b7d1a06e24 기존 두 화면 미편집·점유 해제, 0083 작업본 시작. Mac 기존 등록 단말 terminal_not_found, 통지 실패. 5차 미커밋 계속 보존. msg_1e9664d0e44f: 신규 9경로 미추적 후보, 지문 9개 직접 일치, 0083 b603b5deac377f064ccda77aae5f482cd06bc2c777f904d0302b7b280974c43e. 작성자 78/78·타입, 실제 DB 미실행. msg_207d77c125df 고정 요청 → msg_9811b73fec12 확인, msg_65b7c66d1c5e 맥미니 검수 접수. 기존 화면 두 경로 diff 0. msg_0c2f10e33e40: 9경로 지문 일치, 독립 78/78+64/64·합성 3/3·타입. 공개 RPC와 직접 읽기 ACL 차이, 원본 오류 뒤 저장·서로 다른 게시 시점 위험, 기존 원본과 하위 구조 검증 부족, 검토 revision 미연결. 상대 타임세일 일수 미전달. 대상 DB grants·실제 동시 SQL 미검증. msg_fbfeb212fa24 동일 9경로 보완 접수. SQL 적용·공유 커밋·Lab·배포 대기. msg_acc8e9458de0 보완본 Master 9/9 지문 대조. msg_bda3386764bc → msg_15c0b360b3b4 맥미니 독립 87/87·합성 4/4·타입 통과, revision 변경 후 체크 유지와 저장 경계 검증 깊이 차이. 읽기 모델 일수 미전달. msg_53b767a7a594 두 항목 재보완 요청. msg_26417ee3c579 고정 9개 Master 대조, 고친 파일 3개 0b16c37e5edf3fde·9cb219a0ba9dc2b1·b57b6549727bb14e. 작성자 회귀 89/89·타입, 실제 Postgres 미실행. msg_03da0389cc4c 후속 검수 msg_a56fdc9ae307 맥미니 9개 지문 일치, 89/89·타입·합성 5/5(잔여 관찰 포함). 같은 행 판 변경 뒤 체크 0, 새 점검 뒤 새 판 승인 전송. 0083 중첩 구조 검증 및 실제 DB 파서 동등성 미확인. msg_5bc16d58de05 방어 보완만 재배정."
+      "delivery": "shape_independent_pass_popup_value_contract_correction_requested",
+      "next": "기존 팝업 숨김 일수의 1~30 정수 계약을 저장 경계에 맞추고 직접 시험 제출. 타임세일 접합·실제 SQL·Lab·배포 대기.",
+      "evidence": "msg_b6eaf04b7ebc 주인님 진행 보고 → msg_8e37fd81851c 신규 경로 한정 → msg_b3b7d1a06e24 기존 두 화면 미편집·점유 해제, 0083 작업본 시작. Mac 기존 등록 단말 terminal_not_found, 통지 실패. 5차 미커밋 계속 보존. msg_1e9664d0e44f: 신규 9경로 미추적 후보, 지문 9개 직접 일치, 0083 b603b5deac377f064ccda77aae5f482cd06bc2c777f904d0302b7b280974c43e. 작성자 78/78·타입, 실제 DB 미실행. msg_207d77c125df 고정 요청 → msg_9811b73fec12 확인, msg_65b7c66d1c5e 맥미니 검수 접수. 기존 화면 두 경로 diff 0. msg_0c2f10e33e40: 9경로 지문 일치, 독립 78/78+64/64·합성 3/3·타입. 공개 RPC와 직접 읽기 ACL 차이, 원본 오류 뒤 저장·서로 다른 게시 시점 위험, 기존 원본과 하위 구조 검증 부족, 검토 revision 미연결. 상대 타임세일 일수 미전달. 대상 DB grants·실제 동시 SQL 미검증. msg_fbfeb212fa24 동일 9경로 보완 접수. SQL 적용·공유 커밋·Lab·배포 대기. msg_acc8e9458de0 보완본 Master 9/9 지문 대조. msg_bda3386764bc → msg_15c0b360b3b4 맥미니 독립 87/87·합성 4/4·타입 통과, revision 변경 후 체크 유지와 저장 경계 검증 깊이 차이. 읽기 모델 일수 미전달. msg_53b767a7a594 두 항목 재보완 요청. msg_26417ee3c579 고정 9개 Master 대조, 고친 파일 3개 0b16c37e5edf3fde·9cb219a0ba9dc2b1·b57b6549727bb14e. 작성자 회귀 89/89·타입, 실제 Postgres 미실행. msg_03da0389cc4c 후속 검수 msg_a56fdc9ae307 맥미니 9개 지문 일치, 89/89·타입·합성 5/5(잔여 관찰 포함). 같은 행 판 변경 뒤 체크 0, 새 점검 뒤 새 판 승인 전송. 0083 중첩 구조 검증 및 실제 DB 파서 동등성 미확인. msg_5bc16d58de05 방어 보완만 재배정. msg_d2b8c7785063 Master 고정 9지문 일치, msg_541d3a79e48e → msg_22f35bdd06c6 맥미니 90/90·타입·기준 33종/이전 형식 33종. 추가 6종·실DB 미확인. msg_2a7516f3aa55 팝업 값 계약 좁은 보완."
     },
     {
       "task_id": "FREE-IMAGE-V116-MEMBER-MODEL-QA",
@@ -318,8 +376,8 @@
       "status": "done",
       "delivery": "approved_one_build_promoted_and_official_alias_verified",
       "sha": "802bba988",
-      "next": "실제 게시 시험은 계정과 공개 범위 확인 뒤 별도. 공유 스테이징은 기존 index.lock 정체 해결까지 대기.",
-      "evidence": "msg_81d5bfdfbdc5 사용자 승인 보고 → msg_5aab469924a2 1회 순번 → msg_7d11d8c56e30. 26879ba29 수신 후보 5경로 및 버전 1경로, 격리 111/111·타입. dpl_4qEdgGT8NF2uxabmANgUhKUZQFoH Ready, 같은 빌드 승격. 담당 별칭 3개·카탈로그 1행 v1.77 보고. Master 공식 별칭의 동일 배포와 /·/cardnews 307, /api/projects 401, 고지 200, 저장공간 위젯 확인. .ai/results/STOCK-S4-INSTA-V177-RELEASE-CC-SNS-01/RESULT.md."
+      "next": "시험 앱 계정·연결 인스타 시험 계정·게시 가시성 확정 후 맥미니 기존 발행 검수 재개.",
+      "evidence": "msg_81d5bfdfbdc5 사용자 승인 보고 → msg_5aab469924a2 1회 순번 → msg_7d11d8c56e30. 26879ba29 수신 후보 5경로 및 버전 1경로, 격리 111/111·타입. dpl_4qEdgGT8NF2uxabmANgUhKUZQFoH Ready, 같은 빌드 승격. 담당 별칭 3개·카탈로그 1행 v1.77 보고. Master 공식 별칭의 동일 배포와 /·/cardnews 307, /api/projects 401, 고지 200, 저장공간 위젯 확인. .ai/results/STOCK-S4-INSTA-V177-RELEASE-CC-SNS-01/RESULT.md. msg_b2754dfa3f8e·399b47efe. 복귀 기준 담당 확인 dpl_BaEdr5LyL68BCf2aF4TCMk9tBf5o와 v1.76."
     },
     {
       "task_id": "ECOM-IT12-SDP-LOGIN-SMOKE-PREP",
@@ -386,8 +444,8 @@
       "title": "주식 파일 수신 공유 로컬 반영",
       "status": "done",
       "delivery": "exact_shared_tree_verified",
-      "next": "미배포. 실제 계정·가시성 및 배포 승인은 별도.",
-      "evidence": "msg_4d7d7c679e9a, 26879ba29 정확 5경로, INSTA 앱 트리 5a9f5c019b47cad325ad1ba3a686eea31b011977 Master 대조. 담당 20/20. 공용 스테이징 기존 잠금으로 대기.",
+      "next": "INSTA v1.77에 포함. 기존 파일 점유 종결. 공용 ACTIVE_WORK의 옛 줄은 타 세션 변경 조율 전 보존.",
+      "evidence": "msg_4d7d7c679e9a, 26879ba29 정확 5경로, INSTA 앱 트리 5a9f5c019b47cad325ad1ba3a686eea31b011977 Master 대조. 담당 20/20. 공용 스테이징 기존 잠금으로 대기. msg_b2754dfa3f8e·msg_fd3aa8439e1b, 실제 게시 전 3조건 대기.",
       "sha": "26879ba29"
     },
     {
@@ -444,8 +502,8 @@
       "title": "음악 413 요청 마감과 완료 용량 산정 수정",
       "status": "done",
       "delivery": "four_path_correction_and_focused_19_verified",
-      "next": "운영 빌드와 배포 승인 순번은 별도. 용량 재측정 자체 실패 때는 엄격 산정의 예외 한계 유지.",
-      "evidence": "msg_ff4d68254b57 교정 7b4f62c0b/32c3b099a2146a6fdd8624b1f04ce75339f7ac24, msg_6fab0b7c4d6b → msg_a2d85efaea70 독립 19/19·타입, 실제 비용 0.",
+      "next": "승인 1회 릴리스 v1.66에 포함. 로그인 화면·버전은 확인, 실제 회원 업로드와 Suno 호출은 별도.",
+      "evidence": "msg_ff4d68254b57 교정 7b4f62c0b/32c3b099a2146a6fdd8624b1f04ce75339f7ac24, msg_6fab0b7c4d6b → msg_a2d85efaea70 독립 19/19·타입, 실제 비용 0. msg_41f0461517a5. MUSIC-REMIX-V166-RELEASE 참조.",
       "sha": "7b4f62c0b"
     },
     {
@@ -639,8 +697,8 @@
       "title": "D7 INSTA 주식 초안 파일 가져오기",
       "status": "done",
       "delivery": "five_path_isolated_candidate_and_browser_accepted",
-      "next": "동일 5경로 공유 로컬 반영 대기. 게시 없음.",
-      "evidence": "msg_24dd14a358e7, 패치 SHA 3771263359cf778a72f5ca2a20ee8758198197adea1c436d99e2c4df8b934373·5경로·apply --check Master 확인. msg_7c8c2fe36951 → msg_6bc5257b8816, 20/20·브라우저 7장 합성 가져오기·미리보기. 실제 로그인/DB/게시 0.",
+      "next": "26879ba29 공유 반영 및 INSTA v1.77 출시 완료. 합성 파일 선택·7장 미리보기 통과. 지정 계정과 가시성 후 실제 게시 별도.",
+      "evidence": "msg_24dd14a358e7, 패치 SHA 3771263359cf778a72f5ca2a20ee8758198197adea1c436d99e2c4df8b934373·5경로·apply --check Master 확인. msg_7c8c2fe36951 → msg_6bc5257b8816, 20/20·브라우저 7장 합성 가져오기·미리보기. 실제 로그인/DB/게시 0. msg_b2754dfa3f8e·msg_55fb38009216, 399b47efe 검수 기록.",
       "sha": "5a9f5c019b47cad325ad1ba3a686eea31b011977"
     },
     {
@@ -675,8 +733,8 @@
       "title": "웹툰 v1.35 운영 전환",
       "status": "done",
       "delivery": "one_build_promoted_release_and_catalog_verified",
-      "next": "로그인 뒤 실제 계정 동의 검수 및 담당 배포 기록 회수.",
-      "evidence": "사용자 직접 진행 → msg_4e4305472d7c → msg_ad4820d77373 → msg_6c0d9929bdcd. edd7399cf 버전 1경로, 앱 트리 093fb44620f0c20715bc822b60161e7e0de943a3, 담당 66/66·타입·GT1 빌드 1회. dpl_A5pSoQCW94D34jCqCP3ffpZPZHWJ Master Ready·운영 3주소 307·보호 주소 302와 카탈로그 1행 v1.35 대조.",
+      "next": "운영 동의 유지·다른 탭 실로그아웃 검수 수락. 다른 승인 계정 전환 및 SDK 내부 이벤트는 미확인.",
+      "evidence": "사용자 직접 진행 → msg_4e4305472d7c → msg_ad4820d77373 → msg_6c0d9929bdcd. edd7399cf 버전 1경로, 앱 트리 093fb44620f0c20715bc822b60161e7e0de943a3, 담당 66/66·타입·GT1 빌드 1회. dpl_A5pSoQCW94D34jCqCP3ffpZPZHWJ Master Ready·운영 3주소 307·보호 주소 302와 카탈로그 1행 v1.35 대조. msg_b2754dfa3f8e·msg_dbff6c61c549·399b47efe. 운영 검수 기록은 AUTH-QA 참조.",
       "sha": "edd7399cf"
     },
     {
@@ -687,8 +745,8 @@
       "title": "음악 리믹스 413 A안 서명 업로드와 중복 방지",
       "status": "done",
       "delivery": "same_scope_corrected_and_independently_accepted",
-      "next": "미배포. 승인 빌드·운영 확인 순번 대기.",
-      "evidence": "msg_3801d0c7c808 → msg_de62940b5b25. da0c1e0ab 11경로/726f3b617d3845ce2be916723228f6e618371134 Master 확인. 담당 462/462·서버 22/22·타입·lint. 실제 호출·빌드·배포 0. → msg_c17820ac0790; 교정 msg_5bc3522d6007. → 교정 및 독립 msg_a2d85efaea70.",
+      "next": "격리 후보 v1.66 운영 전환 완료. 회원 실업로드·Suno 실호출 미실시.",
+      "evidence": "msg_3801d0c7c808 → msg_de62940b5b25. da0c1e0ab 11경로/726f3b617d3845ce2be916723228f6e618371134 Master 확인. 담당 462/462·서버 22/22·타입·lint. 실제 호출·빌드·배포 0. → msg_c17820ac0790; 교정 msg_5bc3522d6007. → 교정 및 독립 msg_a2d85efaea70. msg_41f0461517a5. 운영 Ready 및 공식 별칭 Master 재확인.",
       "sha": "da0c1e0ab"
     },
     {
@@ -1649,8 +1707,8 @@
       "title": "Threads v1.38 승인 배포 1회",
       "status": "done",
       "delivery": "production_ready_alias_independently_verified",
-      "next": "Instagram 순번으로 진행. 로그인 이후 화면 버전은 별도.",
-      "evidence": "msg_16ed8c9fb48b → msg_04c78f1f73a2. 3cb4eab5, dpl_Yj5DqDKZJ9EYn4sxCZWHRE4PW8Yi. Master 공식 별칭 production Ready 대조. 버전 파일과 운영 한 행은 담당자 확인."
+      "next": "운영 v1.38 유지. 공용 HEAD version.ts v1.37 및 타 담당 후속 후보에 대해 별도 비교 순번이 필요.",
+      "evidence": "msg_16ed8c9fb48b → msg_04c78f1f73a2. 3cb4eab5, dpl_Yj5DqDKZJ9EYn4sxCZWHRE4PW8Yi. Master 공식 별칭 production Ready 대조. 버전 파일과 운영 한 행은 담당자 확인. msg_e19f253562f7·msg_8586ff98da0a. Master alias dpl_Yj5DqDKZJ9EYn4sxCZWHRE4PW8Yi Ready 및 고정 트리 3cb4eab5의 v1.38과 공용 HEAD v1.37 확인."
     },
     {
       "task_id": "BLOG-AGENT-V232-PPLX-SETTINGS-QA",
@@ -15757,19 +15815,19 @@
       "slug": "auto-instagram-posting",
       "folder": "insta_auto_poster",
       "category": "인스타",
-      "catalogVersion": "v1.74",
+      "catalogVersion": "v1.77",
       "catalogState": "운영",
       "source": {
         "path": "docs/PROGRAM_CAPABILITY_MAP.md",
         "line": 160
       },
-      "owner": "기존 담당 확인 대기",
-      "stage": "비교표 기록·담당 재확인",
-      "completed": "개별 완료 근거 미회수",
-      "next": "기존 담당·최신 기록 대조 후 배정",
-      "reportedVersion": null,
-      "evidence": "docs/PROGRAM_CAPABILITY_MAP.md:160",
-      "evidenceLevel": "목록 기록만 확인·이번 실동작 검증 없음",
+      "owner": "CC-SNS-01",
+      "stage": "운영 배포 및 검수 기록 확인",
+      "completed": "주식 카드뉴스 합성 파일 선택 및 7장 미리보기; 운영 v1.77",
+      "next": "시험 앱·연결 계정·게시 가시성 확정 뒤 실발행 검수.",
+      "reportedVersion": "v1.77",
+      "evidence": "msg_b2754dfa3f8e·399b47efe·802bba988",
+      "evidenceLevel": "이전 운영 별칭·카탈로그 대조, 이번 릴리스 기록과 맥미니 검수 증거 확인.",
       "documentReview": {
         "slug": "auto-instagram-posting",
         "folder": "insta_auto_poster",
@@ -15928,19 +15986,19 @@
       "slug": "ai-webtoon-studio",
       "folder": "ai-webtoon-studio",
       "category": "인스타",
-      "catalogVersion": "v1.33",
+      "catalogVersion": "v1.35",
       "catalogState": "운영",
       "source": {
         "path": "docs/PROGRAM_CAPABILITY_MAP.md",
         "line": 164
       },
-      "owner": "기존 담당 확인 대기",
-      "stage": "비교표 기록·담당 재확인",
-      "completed": "개별 완료 근거 미회수",
-      "next": "기존 담당·최신 기록 대조 후 배정",
-      "reportedVersion": null,
-      "evidence": "docs/PROGRAM_CAPABILITY_MAP.md:164",
-      "evidenceLevel": "목록 기록만 확인·이번 실동작 검증 없음",
+      "owner": "CC-SNS-01",
+      "stage": "운영 배포 및 검수 기록 확인",
+      "completed": "외부 대체 동의 v3와 다른 탭 실로그아웃 검수; 운영 v1.35",
+      "next": "다른 계정 전환·SDK 내부 이벤트 미검수.",
+      "reportedVersion": "v1.35",
+      "evidence": "msg_b2754dfa3f8e·399b47efe·edd7399cf",
+      "evidenceLevel": "이전 운영 별칭·카탈로그 대조, 이번 릴리스 기록과 맥미니 검수 증거 확인.",
       "documentReview": {
         "slug": "ai-webtoon-studio",
         "folder": "ai-webtoon-studio",
@@ -16820,12 +16878,6 @@
       "action": "공용 스테이징 기록을 백업한 뒤 HEAD 기준으로 한 번 복구할지 결정.",
       "recommendation": "승인 후 모든 관련 작업 종료와 잠금 정체를 다시 확인한 뒤 GT1 한 세션만 복구. 의도한 스테이징은 별도 보존·대조하고 작업 파일에는 쓰지 않음.",
       "evidence": "GIT-SHARED-INDEX-LOCK-RECOVERY-PREFLIGHT · msg_d13a955b368b · msg_bcc84ae99e26 · CLAUDE.md §공용 인덱스 복구"
-    },
-    {
-      "condition": "음악 리믹스 업로드 Lab 동시 이동 시험",
-      "action": "기존 격리 Lab 시험 버킷에서 합성 파일의 동시 이동 20회와 같은 대상의 덮어쓰기 확인·정리를 허용할지 결정.",
-      "recommendation": "승인 시 합성 파일만 쓰고 최종 임시 자료를 정리한다. Suno 호출과 운영 변경 없음.",
-      "evidence": "MUSIC-REMIX-UPLOAD-413-LAB-MOVE · a2acdb9d4 · msg_98397db24b08"
     },
     {
       "condition": "AI 업무 플래너 v1.16 보안 패치 배포 승인",
@@ -17810,12 +17862,12 @@
     },
     {
       "owner": "CC-SNS-01",
-      "state": "Threads·Instagram 별도 후보 독립 검사, AIF C9k와 W02 기록 대조.",
-      "next": "AIF v1.44 우선 순번, 실제 API·로그인과 배포는 별도.",
-      "evidence": "msg_cd9cb797c615·msg_7f1400664364",
-      "reviewedAt": "2026-11-27T19:46:02.022Z",
-      "evidenceLevel": "기존 근거와 이번 직접 보고·연결 또는 미확인 상태를 함께 대조.",
-      "boardReconciledAt": "2026-11-27T21:06:34.197Z"
+      "state": "웹툰 v1.35·INSTA v1.77 운영 기록과 가져오기 맥미니 검수 완료. 활성 6개 미배포 읽기 완료.",
+      "next": "시험 앱·연결 인스타 계정·가시성 확인 뒤 실제 게시 검수. 공용 인덱스 복구 승인 후 스테이징 맞춤. 확인한 문구 4건은 차기 각 승인 배포에 묶음.",
+      "evidence": "msg_b2754dfa3f8e·399b47efe·92d9ad90f·msg_8586ff98da0a",
+      "reviewedAt": "2026-11-28T12:27:04.627Z",
+      "evidenceLevel": "기존 Vercel 배포·맥미니 검수 및 현재 문서와 Threads 공식 별칭 대조. 실제 게시 미실행.",
+      "boardReconciledAt": "2026-11-28T12:27:04.627Z"
     },
     {
       "owner": "CC-SUPPORT-01",
@@ -17949,10 +18001,10 @@
     },
     {
       "category": "인스타",
-      "stage": "Claude-sns 담당 범위이며 백업 프로그램 제외.",
-      "next": "Instagram Perplexity 독립 합성 19/19. 실제 API·운영 및 배포 별도. AI 인플루언서 v1.44 우선순위.",
+      "stage": "웹툰 v1.35·INSTA v1.77 운영 확인. 활성 SNS 6개 미배포 대조.",
+      "next": "실제 게시 시험은 계정·가시성 확정 뒤. 문구 4건은 차기 각 승인 배포. 공용 인덱스 복구 별도.",
       "coordinator": "Master (담당확인)",
-      "reviewedAt": "2026-11-27T19:46:02.022Z"
+      "reviewedAt": "2026-11-28T12:27:04.627Z"
     },
     {
       "category": "성격·운세",
@@ -19894,6 +19946,22 @@
       "dbVersion": "v1.61",
       "dbVersionWrites": 1,
       "verifiedAt": "2026-11-18T19:43:18.324Z"
+    },
+    "musicRemixV166": {
+      "program": "music",
+      "owner": "CC-MUSIC-01",
+      "reviewer": "CX-MASTER-01",
+      "status": "live_verified_member_upload_not_run",
+      "normalBudget": 1,
+      "normalUsed": 1,
+      "approvalMessage": "msg_6bd26ff8041b",
+      "dispatchMessage": "msg_16084318fbc4",
+      "evidence": "msg_41f0461517a5·376e00922",
+      "releaseSha": "9863f1f7b",
+      "deploymentId": "dpl_CXSzt86nhLej4Y1R1NvUedev9DCg",
+      "previousAlias": "dpl_42enAEgENLVVen3rkrzLNpAWHCiY",
+      "alias": "music-automation.buylife.xyz",
+      "verifiedAt": "2026-11-28T12:27:04.627Z"
     }
   }
 }
