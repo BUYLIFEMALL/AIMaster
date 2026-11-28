@@ -5,7 +5,10 @@ import { buildCategoryTree, flattenTree } from "@/lib/categories";
 import { readTheme } from "@/lib/theme";
 import { readFooter, readHeader, readPopup } from "@/lib/builder/frame";
 import { readDetail, readList } from "@/lib/builder/pages";
-import { applyTemplate, findColor, findLayout } from "@/lib/builder/templates";
+import { LAYOUTS, applyTemplate, findColor, findLayout } from "@/lib/builder/templates";
+import { parseTemplateParam } from "@/lib/builder/hq-gallery";
+import { HQ_OPEN_MESSAGE, openHqTemplate, type HqOpenResult } from "@/lib/builder/hq-open";
+import { createClient } from "@/lib/supabase/server";
 import { designPolicy } from "@/lib/builder/policy";
 import { latestStamp } from "@/lib/builder/history";
 import { readBusinessInfo } from "@/lib/businessInfo";
@@ -26,12 +29,26 @@ export default async function AdminDesignPage({ params, searchParams }: { params
   // 테마: 초안이 있으면 초안, 없으면 게시본, 둘 다 없으면 기본(지금 106 스타일)
   const theme = design.theme;
   const initialTheme = readTheme(theme?.draft ?? theme?.published ?? null);
-  // D5 템플릿 미리보기: 주소에 템플릿이 있으면 그 템플릿으로 「저장 없이」 연다(초안 저장·게시해야 반영)
-  const tpl = template ? applyTemplate(template, color, { now: Date.now(), storeName: store.name }) : null;
-  const tplName = tpl ? `${findLayout(template!)!.name} · ${(color && findColor(color)?.name) || "기본 색"}` : "";
   const policy = designPolicy(store);
   const pick = (k: "header" | "footer" | "popup" | "list" | "detail") => design[k]?.draft ?? design[k]?.published ?? null;
   const initialFrame = { header: readHeader(pick("header")), footer: readFooter(pick("footer")), popup: readPopup(pick("popup")), list: readList(pick("list")), detail: readDetail(pick("detail")) };
+  // E12 본사 템플릿(?template=hq-<key>): 직원 확인 뒤 공개 목록을 한 번만 읽어 그 key의 공개판을 「저장 없이」 연다.
+  // 못 읽거나(0083 없음·오류) 없거나(철회·공개 전) 틀리면 안내 한 줄만 띄우고 지금 디자인을 그대로 연다. 계좌 표시는 이 몰의 현재 바닥글 값
+  const hqParam = parseTemplateParam(template);
+  let hq: HqOpenResult | null = null;
+  if (hqParam?.kind === "hq") {
+    let raw: unknown = null;
+    try {
+      const { data, error } = await (await createClient()).rpc("mall_builder_hq_templates_published");
+      raw = error ? null : data;
+    } catch {
+      raw = null;
+    }
+    hq = openHqTemplate(raw, hqParam.key, color, { now: Date.now(), storeName: store.name, storeSlug: store.slug, showBank: initialFrame.footer.show_bank }, LAYOUTS.map((l) => l.id));
+  }
+  // D5 템플릿 미리보기: 주소에 템플릿이 있으면 그 템플릿으로 「저장 없이」 연다(초안 저장·게시해야 반영). hq- 주소는 위 본사 분기만
+  const tpl = hq ? (hq.ok ? hq.design : null) : template ? applyTemplate(template, color, { now: Date.now(), storeName: store.name }) : null;
+  const tplName = hq?.ok ? `${hq.name} · 본사 추천 · ${hq.colorName || "기본 색"}` : tpl ? `${findLayout(template!)!.name} · ${(color && findColor(color)?.name) || "기본 색"}` : "";
   const anyPublished = home.published || theme?.published || design.header?.published || design.footer?.published || design.popup?.published || design.list?.published || design.detail?.published;
   const publishedState = anyPublished
     ? JSON.stringify({ blocks: home.published?.blocks ?? [], theme: readTheme(theme?.published ?? null), header: readHeader(design.header?.published ?? null), footer: readFooter(design.footer?.published ?? null), popup: readPopup(design.popup?.published ?? null), list: readList(design.list?.published ?? null), detail: readDetail(design.detail?.published ?? null) })
@@ -57,6 +74,12 @@ export default async function AdminDesignPage({ params, searchParams }: { params
       {restored && !tpl && (
         <p className="mb-2 rounded bg-amber-50 px-3 py-2 text-xs text-amber-800" data-restored>
           예전 게시 판을 <b>초안</b>으로 되돌렸습니다. 유저 화면은 아직 그대로입니다 — 확인하고 <b>유저 화면에 게시</b>를 눌러야 바뀝니다.
+        </p>
+      )}
+      {hq && !hq.ok && (
+        <p className="mb-2 rounded bg-amber-50 px-3 py-2 text-xs text-amber-800" data-hq-open-failed={hq.reason}>
+          {HQ_OPEN_MESSAGE[hq.reason]}{" "}
+          <Link href={`/s/${store.slug}/admin/design/templates`} className="underline">템플릿 고르기로</Link>
         </p>
       )}
       {tpl && (

@@ -3,6 +3,9 @@ import { getStaffStore } from "@/lib/store";
 import { NoPermission } from "../../admin-shell";
 import { COLOR_PRESETS, INDUSTRIES, INDUSTRY_LABEL, LAYOUTS } from "@/lib/builder/templates";
 import TemplateGallery from "./template-gallery";
+import HqRecommended from "./hq-recommended";
+import { galleryHqCards } from "@/lib/builder/hq-open";
+import { createClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 export const fetchCache = "force-no-store";
@@ -14,6 +17,16 @@ export default async function DesignTemplatesPage({ params }: { params: Promise<
   if (!staff) return <NoPermission />;
   // 클라이언트로는 그리기에 필요한 값만(빌드 함수는 넘기지 않음)
   const layouts = LAYOUTS.map((l) => ({ id: l.id, name: l.name, description: l.description, industries: l.industries, moods: l.moods, defaultColor: l.defaultColor, shape: l.shape }));
+  // E12 본사 추천 — 직원 확인 뒤 공개 목록 RPC를 한 번만 읽고, 편집기와 같은 원본 응답 검사(validHqRows)를 거친 판만 카드로.
+  // (hq-store getPublishedHqRows는 기간 칸을 버리므로 쓰지 않는다) 오류·0083 없음·유효 판 없음이면 카드 0 → 칸을 그리지 않음(기존 화면 그대로)
+  let hqRaw: unknown = null;
+  try {
+    const { data, error } = await (await createClient()).rpc("mall_builder_hq_templates_published");
+    hqRaw = error ? null : data;
+  } catch {
+    hqRaw = null;
+  }
+  const hqCards = galleryHqCards(hqRaw, layouts);
   return (
     <div className="min-h-screen bg-gray-100 px-4 py-4" data-template-page>
       <div className="mx-auto max-w-6xl">
@@ -32,6 +45,12 @@ export default async function DesignTemplatesPage({ params }: { params: Promise<
           layouts={layouts}
           colors={COLOR_PRESETS}
           industries={INDUSTRIES.map((i) => ({ id: i, label: INDUSTRY_LABEL[i] }))}
+        />
+        <HqRecommended
+          slug={store.slug}
+          cards={hqCards}
+          industries={INDUSTRIES.map((i) => ({ id: i, label: INDUSTRY_LABEL[i] }))}
+          colors={COLOR_PRESETS.map((c) => ({ id: c.id, name: c.name }))}
         />
       </div>
     </div>
