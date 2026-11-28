@@ -224,6 +224,62 @@ export function buildBlogDraft(facts) {
   return { ok: guard.ok, reason: guard.ok ? "" : "권유 표현이 있어 내보내지 않습니다.", draft, guard };
 }
 
+// ───────── 카드뉴스 초안 파일 내보내기 (주인님 D7 「파일로 저장 후 가져오기」, Master STOCK-S4-EXPORT-FILE) ─────────
+// 받는 쪽(INSTA 카드뉴스 「주식 초안 파일 가져오기」)이 읽는 파일. 구조는 docs/STOCK_CARDNEWS_FILE_SCHEMA.md.
+// 원칙: ok=false 초안은 파일을 만들지 않음 · 문구·숫자·장 수를 그대로 담음(고치거나 자르지 않음) · 파일 이름에 회원 식별자 없음 · 서버로 보내지 않음.
+
+export const CARDNEWS_FILE_KIND = "stock-cardnews-draft";
+export const CARDNEWS_FILE_SCHEMA_VERSION = 1;
+
+/** 파일에 담을 장 하나 — 정해진 칸만 순서대로(받는 쪽 검사와 같은 칸) */
+function exportPage(p) {
+  const out = { layout: p.layout, headline: p.headline, sub: p.sub ?? "" };
+  if (p.layout === "list") out.points = p.points.map((pt) => ({ title: pt.title, desc: pt.desc }));
+  if (p.layout === "number") out.number = { value: p.number.value, label: p.number.label };
+  return out;
+}
+
+/**
+ * 카드뉴스 초안 결과(buildCardNewsDraft)와 사실 묶음으로 내려받을 파일을 만든다. 저장·전송은 하지 않는다.
+ * @returns {{ ok: true, filename: string, mimeType: string, text: string, file: object } | { ok: false, reason: string }}
+ */
+export function buildCardNewsExport(cardResult, facts) {
+  if (!cardResult?.ok || !cardResult.draft) return { ok: false, reason: cardResult?.reason || "내보낼 수 있는 초안이 없습니다." };
+  if (!facts?.baseDate) return { ok: false, reason: "기준일 자료가 없어 내보내지 않습니다." };
+  const d = cardResult.draft;
+  // 내보내기 직전에 한 번 더 검사(다른 경로로 바뀐 초안이 섞이지 않게)
+  const guard = checkDraft(d);
+  const limits = validateCardDraft(d);
+  if (!guard.ok) return { ok: false, reason: "권유 표현이 있어 내보내지 않습니다." };
+  if (!limits.ok) return { ok: false, reason: `카드뉴스 규칙을 넘어 내보내지 않습니다: ${limits.errors.join(", ")}` };
+
+  const file = {
+    kind: CARDNEWS_FILE_KIND,
+    schemaVersion: CARDNEWS_FILE_SCHEMA_VERSION,
+    generator: "stock-market-dashboard",
+    baseDate: facts.baseDate,
+    baseDateLabel: facts.baseDateLabel,
+    source: facts.source,
+    sourceLabel: facts.sourceLabel,
+    synthetic: facts.synthetic === true,
+    disclaimer: facts.disclaimer,
+    draft: {
+      title: d.title,
+      pages: d.pages.map(exportPage),
+      caption: {
+        headlineHook: d.caption.headlineHook,
+        body: d.caption.body,
+        cta: d.caption.cta,
+        hashtags: [...d.caption.hashtags],
+        fullCaption: d.caption.fullCaption,
+      },
+    },
+  };
+  // 파일 이름: 기준일과 합성 여부만(회원 이름·이메일·id 넣지 않음)
+  const filename = `stock-cardnews-${facts.baseDate}${file.synthetic ? "-synthetic" : ""}.json`;
+  return { ok: true, filename, mimeType: "application/json;charset=utf-8", text: `${JSON.stringify(file, null, 2)}\n`, file };
+}
+
 /** 카드뉴스 앱 「떡상 리메이크 → 원문 붙여넣기」 칸에 넣을 글(최대 12,000자) */
 export function remakeSourceText(blog) {
   return blog?.draft ? clip(blog.draft.plainText, CARD_LIMITS.remakeText) : "";
