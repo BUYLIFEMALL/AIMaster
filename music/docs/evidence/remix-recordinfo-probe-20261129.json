@@ -1,0 +1,29 @@
+{
+ "date": "2026-11-29",
+ "approval": "주인님 채팅 「유료 시험 5·6번 상태 조회 1회 진행해」",
+ "account": "시험 계정 본인 Suno 키(값 출력 없음)",
+ "target": { "remixId": "9093f5bd-d6c9-4e79-b632-c738fb31fc7e", "mode": "cover(새 작사, 11-28 v1.66 실측)", "taskId": "4aae9be1398f6d4042ba9ae1c6db147c" },
+ "call": "GET https://api.sunoapi.org/api/v1/generate/record-info?taskId=… 1회 (앞뒤로 크레딧 조회 2회)",
+ "result": { "http": 200, "code": 200, "status": "SUCCESS", "type": "chirp-hawk" },
+ "shape": {
+  "data": ["taskId", "parentMusicId", "param", "response", "status", "type", "operationType", "errorCode", "errorMessage", "createTime"],
+  "response": ["taskId", "sunoData"],
+  "sunoDataItem": ["id", "prompt", "title", "tags", "createTime", "duration", "audio_url", "source_audio_url", "stream_audio_url", "source_stream_audio_url", "image_url", "source_image_url", "model_name", "audioUrl", "sourceAudioUrl", "streamAudioUrl", "sourceStreamAudioUrl", "imageUrl", "sourceImageUrl", "modelName"],
+  "note": "주소 칸은 낙타·밑줄 표기 둘 다 옴. prompt는 한 이름(밑줄판 없음)"
+ },
+ "item5_prompt": {
+  "present": "곡 2개 모두 문자열 prompt 있음",
+  "matchesSentLyrics": "2개 모두 길이 731·해시 424957c816 — 리믹스 행에 저장한 보낸 가사·변주 2개의 저장 가사와 완전히 같음",
+  "meaning": "record-info prompt는 우리가 보낸 가사가 그대로 돌아오는 칸으로 관측됨(Suno가 실제로 그 가사를 불렀다는 증거는 아님 — 11-23 지시문 사례와 같은 뜻). 원문은 기록하지 않음"
+ },
+ "item6_hosts": {
+  "audioUrl": "tempfile.aiquickdraw.com",
+  "streamAudioUrl": "audiostream.api.box",
+  "sourceStreamAudioUrl": "audiostream.api.box",
+  "imageUrl": "musicfile.sunoapi.org",
+  "sourceImageUrl": "cdn2.suno.ai",
+  "sourceAudioUrl": "주소 형식 아님(빈 값 추정)",
+  "note": "4개 호스트 모두 도메인 이름 형식 — 지금 isHttpsUrl 형식 판정을 통과하는 모양. 허용 목록 추가는 하지 않음(별도 승인)"
+ },
+ "cost": { "creditBefore": 4828.8, "creditAfter": 4828.8, "used": 0 }
+}
