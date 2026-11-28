@@ -530,4 +530,4 @@ POST 콜백을 보낸다. 이 라우트는:
 - 내용: 원곡을 서버 함수를 거치지 않고 서명 주소로 저장소에 바로 올려 큰 파일 413을 막음(최대 50MB). 유료 Suno 요청은 이동 잠금으로 한 번만, 마감 재확인, 결과 모르면 「확인 필요」, 남은 업로드 파일 정리(5단계). 커밋 `da0c1e0ab`·`7b4f62c0b`, 버전 `9863f1f7b`.
 - 배포 방식(Master 지시): 공유 폴더를 직접 올리지 않고 임시 폴더에 v1.65 `1645d287f` music 트리 + 실행 경로 9개·`version.ts`만 HEAD 판으로 고정(해시 10개 대조). `UsageGuide`·별도 문서·유료 시험 기록은 빠짐 → 다음 배포 때 함께.
 - 검수: 임시 트리 시험 466+22·tsc 0, 대기열 0 확인, `--skip-domain` 운영 후보 `music-b5upg8xkc`(`dpl_CXSzt86nhLej4Y1R1NvUedev9DCg`) Ready → `vercel promote`(빌드 없음), DB v1.66. 공식 주소 /login·robots·ai.txt 200, 위젯 있음, ego 시험 계정 /remix/new v1.66·「최대 50MB」 표시. **실제 회원 업로드·Suno 실호출은 안 함**(별도 유료 승인).
-- 되돌리기: `vercel promote music-4lo8qtc7t-buylife.vercel.app --scope buylife` + DB v1.65.
+- 되돌리기: `vercel promote music-4lo8qtc7t-buylife.vercel.app --scope buylife` + DB v1.65.- **운영 실시험(2026-11-28, 주인님 「진행해」, 유료 1회)**: 시험 계정 ego lite로 합성음 3.45MB 커버·새 작사 제출 → 413 없이 원곡 행·claimed 파일, 73초 뒤 변주 2개(180초)·새 한국어 가사 731자. 응답 유실 흉내 뒤 같은 파일 재제출 → 3초 「이미 접수된 제출」, 행·과금 늘지 않음. 창 닫기(고아 파일)는 Master 지시로 함수 시험 대체. 증거 `docs/evidence/remix-upload-live-20261128.json`. 비용: Suno 1회(약 12크레딧)+OpenAI 1회.
