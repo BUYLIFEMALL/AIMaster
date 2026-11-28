@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-28T13:10:36.661Z",
+  "checkedAt": "2026-11-28T13:11:53.757Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
@@ -20,10 +20,10 @@
       "owner": "CX-QA-01",
       "reviewer": "CX-MASTER-01",
       "title": "AI 자동 블로그 격리 후보의 맥미니 독립 모의 검수",
-      "status": "queued",
-      "delivery": "remote_mailbox_registered_ack_pending",
-      "next": "기준/후보 트리·패치 5경로, 기본 요청 1회와 기존 두 모드, 오류 시 정리·저장 방지, 출처와 회귀·타입. 실제 API 없이 검수.",
-      "evidence": "msg_2ccc10fadd8c, fcf92e689. 작성자 결과와 별도 독립 증거 대기."
+      "status": "done",
+      "delivery": "independent_review_returned_two_source_defects",
+      "next": "후보 수락 보류. 보완 후보 수신 시 이 검수의 두 실패와 관련 회귀를 다시 확인.",
+      "evidence": "msg_2ccc10fadd8c, fcf92e689. 작성자 결과와 별도 독립 증거 대기. msg_375669d76768. 후보 SHA·기준/후보 트리 및 5경로 대조. 타입·관련 43/43·전체 360+4/4, 기본/기존 모드와 오류 시 부작용 없음. 독립 합성 3/5, 로그 SHA256 00dea554fc5b47dc978dd2fd5d2bfe3e2c30d7efd6beea85badfdedd3a43dec8. 실호출·공용 적용·배포 없음."
     },
     {
       "task_id": "BLOG-AUTO-AGENT-UI-COPY-READ",
@@ -464,10 +464,10 @@
       "owner": "CC-BLOG-01",
       "reviewer": "CX-QA-01",
       "title": "ai-auto-blog 기본 Perplexity 수집의 Agent API 전환 후보",
-      "status": "ready_review",
-      "delivery": "exact_isolated_patch_received_mac_qa_dispatched",
-      "next": "MacMini BLOG-AUTO-AGENT-DEFAULT-QA 독립 검수 후 수락 판단. 공유 적용과 실호출·배포는 대기.",
-      "evidence": "msg_043d29a4e4db 기본 분기 전환 제안. Perplexity 공식 https://docs.perplexity.ai/docs/agent-api/migrate-from-sonar/overview 동기 요청 변환 확인. 기준 2d56204b1과 호환 대조. msg_652b26acefe1 배정 접수. msg_c04055c80385. 기록 fcf92e689. Master 패치 SHA256 c14dc2e6b69de839e2058ef1d827653050313e4277c2c77c52aad3c598667cad 대조. 기준 앱 트리 7260b407→438e2e3e. 작성자 모의 집중 43/43·전체 364/364(기준 354/354), 타입·실호출 미실행. msg_2ccc10fadd8c Mac 검수 배정."
+      "status": "queued",
+      "delivery": "independent_source_failures_returned_to_owner_ack_pending",
+      "next": "수집기 출처 URL 검증과 명시 번호 보존·무번호 충돌 방지 보완. 새 격리 패치와 대상 트리, 수정 전후 증거를 받은 뒤 재검수.",
+      "evidence": "msg_043d29a4e4db 기본 분기 전환 제안. Perplexity 공식 https://docs.perplexity.ai/docs/agent-api/migrate-from-sonar/overview 동기 요청 변환 확인. 기준 2d56204b1과 호환 대조. msg_652b26acefe1 배정 접수. msg_c04055c80385. 기록 fcf92e689. Master 패치 SHA256 c14dc2e6b69de839e2058ef1d827653050313e4277c2c77c52aad3c598667cad 대조. 기준 앱 트리 7260b407→438e2e3e. 작성자 모의 집중 43/43·전체 364/364(기준 354/354), 타입·실호출 미실행. msg_2ccc10fadd8c Mac 검수 배정. msg_375669d76768 Mac 기준·후보·5경로 일치, 관련 43/43·전체 360+jsdom 4/4·타입 통과. 독립 합성 3/5(파싱 불가 출처 및 중복 번호 실패). msg_0954659dad91 보완 범위 전달."
     },
     {
       "task_id": "REALTY-RESEND-REGRESSION-ENTRY",
