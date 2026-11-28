@@ -1,3 +1,7 @@
+## 2026-11-28 [역할: ecommerce-image] Claude Code(윈도우) · 세션 Claude-ebiz — 세션 교대 인수인계
+
+- 상세: [`free-image-studio/docs/HANDOFF_20261128_CLAUDE_EBIZ.md`](../free-image-studio/docs/HANDOFF_20261128_CLAUDE_EBIZ.md). 무료 이미지 운영 v1.15, 미배포 대기 `4175c1af0`·`65cda427d`(후보 앱 트리 `25b13a71`, A1 제외), 엔진 0.9.2는 음악 담당이 `f642f448f`로 공용 반영·설치판 공개 전. 남은 일: 0.9.2 공개 뒤 웹 v1.16 배포(빌드 승인 필요), Animagine Admin 실기, 알리 v1.40, 쿠팡 기준가. 푸시·배포 없음, 비용 없음.
+
 ## 2026-11-28 ✅ [역할: mall-builder] Claude Code(맥미니) · CLaude-b2bbackend `term_e7db280b` (CC-B2B-BACK-MAC-01) — B2B 백엔드 인수 + 0114 부분 취소 통합 커밋(미배포)
 - 인수: Codex-backend 인계 `.ai/handoffs/B2B-BACKEND-MACMINI-20261128/`(SHA256SUMS 8/8 OK) 수락. 프런트 경계는 Claude-macb2bfront와 합의.
 - 커밋 `ef8841072`(8경로): migrations `0113_order_partial_cancel_idempotency.sql`·`0114_order_partial_cancel_transition.sql` + 시나리오 2개(독립 검수 묶음 blob 일치) + `admin/orders/[id]/{page,partial-cancel-form}.tsx`·`src/lib/order-actions.ts`·`tests/partial-cancel-contract.test.mjs`(조율 트리 `a44002b2` 일치, Sub PendingButton 미커밋분 승계). 맥미니 계약 15/15·tsc 0. 작업 중 표 `8006a748e`.
