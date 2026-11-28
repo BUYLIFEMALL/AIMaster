@@ -127,10 +127,28 @@ export const CONDITIONS = Object.freeze([
   },
 ]);
 
-/** 회원 본인 키가 있어야 계산하는 조건 — 이번 단계는 연결하지 않고 상태만 보인다 */
+/**
+ * 지금 계산하지 않는 조건 — 상태만 보인다(id·순서·분모 유지).
+ * - krx_flow: 종목별·일별 투자자 순매수를 합법적으로 쓸 수 있는 공식 출처를 아직 확보하지 못했다
+ *   (KRX OPEN API 목록에 없음, 공공데이터는 시장 전체 월간, 증권사 Open API는 약관상 우리 서비스에 쓰기 어려움 —
+ *   `.ai/results/STOCK-D7-INVESTOR-FLOW-OFFICIAL-SOURCES-CC-STOCK-01/RESULT.md`, 커밋 40febbcda). 키를 연결해도 계산된다고 약속하지 않는다.
+ * - dart_recent: 회원 본인 OpenDART 키 연결 뒤 계산 예정(합성 단계에서는 계산하지 않음).
+ */
 export const UNCONNECTED_CONDITIONS = Object.freeze([
-  { id: "krx_flow", name: "외국인·기관 순매수 연속", source: "KRX OPEN API(회원 본인 키)", formula: "외국인 또는 기관 순매수가 N거래일 연속" },
-  { id: "dart_recent", name: "최근 공시 있음", source: "OpenDART(회원 본인 키)", formula: "최근 N일 안에 정기·주요사항 공시 등록" },
+  {
+    id: "krx_flow",
+    name: "외국인·기관 순매수 연속",
+    source: "공식 출처 미확보",
+    formula: "외국인 또는 기관 순매수가 N거래일 연속",
+    pendingText: "미연결 — 쓸 수 있는 공식 출처를 아직 확보하지 못해 계산하지 않습니다",
+  },
+  {
+    id: "dart_recent",
+    name: "최근 공시 있음",
+    source: "OpenDART(회원 본인 키)",
+    formula: "최근 N일 안에 정기·주요사항 공시 등록",
+    pendingText: "미연결 — 회원 본인 키 연결 후 계산(합성 단계에서는 계산하지 않음)",
+  },
 ]);
 
 /** 한 종목·한 날짜(i번째 줄)의 조건 판정 */
@@ -147,7 +165,7 @@ export function evaluateAt(series, i, params = DEFAULT_PARAMS) {
     out.push({ ...def, status: r.met ? "met" : "not-met", observed: r.observed, observedText: r.observedText });
   }
   for (const u of UNCONNECTED_CONDITIONS) {
-    out.push({ id: u.id, name: u.name, formula: `${u.formula} — ${u.source}`, date: series[i]?.date ?? null, status: "not-connected", observed: null, observedText: "미연결 — 회원 본인 키 연결 후 계산(합성 단계에서는 계산하지 않음)" });
+    out.push({ id: u.id, name: u.name, formula: `${u.formula} — ${u.source}`, date: series[i]?.date ?? null, status: "not-connected", observed: null, observedText: u.pendingText });
   }
   return out;
 }
