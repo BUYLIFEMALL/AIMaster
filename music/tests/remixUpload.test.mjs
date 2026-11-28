@@ -24,6 +24,8 @@ import {
   isOrphanCandidate,
   unreferencedPaths,
   ORPHAN_MIN_AGE_MS,
+  checkQuotaAfterUpload,
+  PREPARE_FAILED_MESSAGE,
 } from "../lib/remixUpload.ts";
 import { remixDisplayState } from "../lib/remixDisplayState.ts";
 
@@ -188,6 +190,7 @@ function stepDeps(over = {}) {
       deadline,
       insertRow: async () => { log.push("insert"); return { id: "r1" }; },
       discardRow: async () => { log.push("discard"); },
+      prepare: async () => { log.push("prepare"); return ["signed"]; },
       request: async () => { log.push("request"); return "task-1"; },
       accept: async () => { log.push("accept"); return true; },
       markUnknown: async () => { log.push("unknown"); },
@@ -200,7 +203,7 @@ function stepDeps(over = {}) {
 test("Suno 단계: 접수·거절(실패)·시간 초과/연결 끊김/5xx/작업 번호 저장 실패(결과 불명)", async () => {
   let s = stepDeps();
   assert.equal((await runGuardedSunoStep(s.deps)).result, "requested");
-  assert.deepEqual(s.log, ["insert", "request", "accept"]);
+  assert.deepEqual(s.log, ["insert", "prepare", "request", "accept"]);
 
   s = stepDeps({ request: async () => { throw new Error("Suno 리믹스 요청이 실패했습니다. (400) 잘못된 요청"); } });
   assert.equal((await runGuardedSunoStep(s.deps)).result, "failed");
@@ -304,4 +307,64 @@ test("정리 5단계 회귀: uuid 이름·24시간·참조 없음이 모두 증�
   assert.deepEqual(unreferencedPaths([claimed, orphan], refs), [orphan], "원곡 행이 가리키는 파일은 보호");
   assert.deepEqual(unreferencedPaths([claimed, orphan], refs, true), [], "행 목록을 다 못 읽으면 삭제 0");
   assert.deepEqual(unreferencedPaths([orphan], [`https://other.example/storage/v1/object/public/music-audio/${orphan}?t=1`]), [], "주소 앞부분이 달라도 경로가 같으면 보호");
+});
+
+test("Mac 검수 보완 1: 준비(서명)가 시간 제한보다 늦으면 행을 지우고 끝 — 늦게 끝난 준비도 유료 요청을 시작하지 않음", async () => {
+  let releasePrepare;
+  let requestCalls = 0;
+  const s = stepDeps({
+    prepare: () => new Promise((r) => { releasePrepare = () => r(["signed"]); }),
+    request: async () => { requestCalls++; return "t"; },
+  });
+  const out = await runGuardedSunoStep(s.deps); // 시간 제한 50ms
+  assert.equal(out.result, "stopped");
+  assert.ok(s.log.includes("discard") && !s.log.includes("unknown"), JSON.stringify(s.log));
+  releasePrepare(); // 준비가 뒤늦게 끝남
+  await new Promise((r) => setTimeout(r, 30));
+  assert.equal(requestCalls, 0, "유료 요청 시작 0");
+});
+
+test("Mac 검수 보완 1: 준비하는 사이 남은 시간이 40초 경계를 넘으면 요청 0, 정확히 40초면 요청함", async () => {
+  for (const [afterPrepareRemaining, expectRequest] of [[39_999, false], [40_000, true]]) {
+    let now = 0;
+    const deadline = createSubmitDeadline(0, () => now);
+    let requestCalls = 0;
+    const s = stepDeps({
+      deadline,
+      prepare: async () => { now = 270_000 - afterPrepareRemaining; return ["signed"]; },
+      request: async () => { requestCalls++; return "t"; },
+    });
+    const out = await runGuardedSunoStep(s.deps);
+    assert.equal(requestCalls, expectRequest ? 1 : 0, String(afterPrepareRemaining));
+    assert.equal(out.result, expectRequest ? "requested" : "stopped");
+  }
+});
+
+test("Mac 검수 보완 1: 준비 실패(서명 오류)는 요청 0·행 폐기·요금 없음 안내, 이미 시작한 요청의 시간 초과는 불명(재전송 0)", async () => {
+  let requestCalls = 0;
+  let s = stepDeps({ prepare: async () => { throw new Error("sign failed"); }, request: async () => { requestCalls++; return "t"; } });
+  const out = await runGuardedSunoStep(s.deps);
+  assert.deepEqual(out, { result: "failed", error: PREPARE_FAILED_MESSAGE });
+  assert.equal(requestCalls, 0);
+  assert.ok(s.log.includes("discard"));
+  s = stepDeps({ request: () => { requestCalls++; return new Promise(() => {}); } });
+  assert.equal((await runGuardedSunoStep(s.deps)).result, "unknown");
+  assert.equal(requestCalls, 1, "한 번만 시작");
+});
+
+test("Mac 검수 보완 2: 완료 용량 — 다시 센 뒤에는 이미 올라간 파일을 더하지 않고, 못 세면 엄격하게 더함", async () => {
+  const QUOTA = 100;
+  const usedIncludingFile = 95; // 이 파일(10)이 이미 들어간 사용량
+  const check = async (add) => ({ allowed: usedIncludingFile + add <= QUOTA, add });
+  const ok = await checkQuotaAfterUpload({ remeasure: async () => true, check }, 10);
+  assert.equal(ok.remeasured, true);
+  assert.deepEqual(ok.result, { allowed: true, add: 0 }, "한도 안 정상 파일을 거절하지 않음");
+  const fail = await checkQuotaAfterUpload({ remeasure: async () => false, check }, 10);
+  assert.deepEqual(fail.result, { allowed: false, add: 10 }, "다시 세지 못하면 정책을 약하게 하지 않음(두 번 셀 수 있는 조건)");
+  const thrown = await checkQuotaAfterUpload({ remeasure: async () => { throw new Error("rpc"); }, check }, 10);
+  assert.equal(thrown.remeasured, false);
+  assert.equal(thrown.result.add, 10);
+  // 정말 넘치는 경우는 다시 세도 막힘
+  const over = await checkQuotaAfterUpload({ remeasure: async () => true, check: async (add) => ({ allowed: 105 + add <= QUOTA }) }, 10);
+  assert.equal(over.result.allowed, false);
 });

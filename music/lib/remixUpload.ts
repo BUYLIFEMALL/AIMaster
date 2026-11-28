@@ -234,13 +234,16 @@ export const isRequestingMarker = (errorMessage: string | null) =>
 
 export type StepResult = "requested" | "stopped" | "unknown" | "failed";
 
-export interface GuardedStepDeps {
+export interface GuardedStepDeps<P = unknown> {
   deadline: SubmitDeadline;
   /** 리믹스 행 만들기(error_message = 요청 중 표시) */
   insertRow: () => Promise<{ id: string } | { error: string }>;
   /** 요청을 보내지 않고 멈출 때 방금 만든 행 지우기 */
   discardRow: (id: string) => Promise<void>;
-  request: () => Promise<string>;
+  /** 유료가 아닌 준비(서명 주소 등). 늦거나 실패해도 요청은 시작되지 않는다 */
+  prepare: () => Promise<P>;
+  /** 유료 공급자 요청 — 준비가 끝나고 마감을 다시 통과했을 때만 이 함수가 불린다 */
+  request: (prepared: P) => Promise<string>;
   /** 접수 성공: task_id 저장 + 표시 지우기. false면 저장 실패 */
   accept: (id: string, taskId: string) => Promise<boolean>;
   markUnknown: (id: string) => Promise<void>;
@@ -252,8 +255,14 @@ export interface GuardedStepOutcome {
   error?: string;
 }
 
-/** 리믹스 하나: 마감 확인 → 행(요청 중 표시) → 마감 재확인 → Suno 요청(시간 제한) → 접수/실패/불명 */
-export async function runGuardedSunoStep(deps: GuardedStepDeps): Promise<GuardedStepOutcome> {
+export const PREPARE_FAILED_MESSAGE = "원곡 주소를 준비하지 못해 Suno에 요청하지 않았습니다(요금 없음). 잠시 뒤 원곡 화면에서 다시 만들어 주세요.";
+
+/**
+ * 리믹스 하나: 마감 확인 → 행(요청 중 표시) → 마감 재확인 → 준비(시간 제한, 유료 아님) → 마감 재확인 → Suno 요청(시간 제한) → 접수/실패/불명.
+ * 2026-11-28 Mac 검수 보완: 준비(서명)를 요청 함수 밖으로 뺐다. 준비가 늦어 시간 제한에 걸리거나 그사이 마감이 지나면
+ * 행을 지우고 끝내며, 늦게 끝난 준비가 요청을 시작하는 길은 없다(request는 아래 한 곳에서만, 직전 canStart 통과 뒤 불린다).
+ */
+export async function runGuardedSunoStep<P>(deps: GuardedStepDeps<P>): Promise<GuardedStepOutcome> {
   if (!deps.deadline.canStart()) return { result: "stopped" };
   const row = await deps.insertRow();
   if ("error" in row) return { result: "failed", error: row.error };
@@ -261,9 +270,20 @@ export async function runGuardedSunoStep(deps: GuardedStepDeps): Promise<Guarded
     await deps.discardRow(row.id); // 요청을 보내지 않았으니 요금 없음
     return { result: "stopped" };
   }
+  let prepared: P;
+  try {
+    prepared = await withStepTimeout(deps.prepare(), deps.deadline.stepTimeoutMs());
+  } catch (err) {
+    await deps.discardRow(row.id); // 준비 실패·지연 — Suno에 닿지 않았으니 요금 없음
+    return err instanceof StepTimeoutError ? { result: "stopped" } : { result: "failed", error: PREPARE_FAILED_MESSAGE };
+  }
+  if (!deps.deadline.canStart()) {
+    await deps.discardRow(row.id); // 준비하는 사이 마감 40초 경계를 넘음 — 요청 시작 0
+    return { result: "stopped" };
+  }
   let taskId: string;
   try {
-    taskId = await withStepTimeout(deps.request(), deps.deadline.stepTimeoutMs());
+    taskId = await withStepTimeout(deps.request(prepared), deps.deadline.stepTimeoutMs());
   } catch (err) {
     if (isUncertainSunoError(err)) {
       await deps.markUnknown(row.id);
@@ -289,6 +309,27 @@ export function submitNotice(c: { total: number; requested: number; stopped: boo
   if (c.stopped) parts.push("나머지는 시간이 부족해 요청하지 않았습니다(요금 없음). 원곡 화면에서 이어서 만들 수 있습니다.");
   if (c.requested === 0 && !c.unknown && !c.failedError && c.stopped) parts.unshift("아직 아무것도 요청하지 않았습니다.");
   return parts.length ? parts.join(" ") : null;
+}
+
+// ── 완료 단계 용량 판정(이미 올라간 파일을 두 번 더하지 않음) ─────────────────────
+
+/**
+ * 완료 단계에서는 파일이 이미 저장소에 있다. member_storage_check(0065)는 사용량이 80% 이상이고 측정이 1시간 지났을 때만
+ * 다시 세므로, 저장된 사용량에 이 파일이 들어 있는지 알 수 없다(들어 있는데 크기를 더하면 두 번 셈 — Mac 검수 2026-11-28).
+ * 그래서 먼저 그 회원을 다시 센다(member_storage_measure — 업로드가 끝난 뒤 센 값이라 이 파일이 반드시 포함) → 크기를 더하지 않고 판정.
+ * 다시 세지 못하면(오류·예외) 포함 여부를 확신할 수 없으므로 정책을 약하게 하지 않고 크기를 더해 판정한다(조건 보고: 이때는 두 번 셀 수 있음).
+ */
+export async function checkQuotaAfterUpload<R>(
+  deps: { remeasure: () => Promise<boolean>; check: (addBytes: number) => Promise<R> },
+  bytes: number,
+): Promise<{ result: R; remeasured: boolean }> {
+  let remeasured = false;
+  try {
+    remeasured = await deps.remeasure();
+  } catch {
+    remeasured = false;
+  }
+  return { result: await deps.check(remeasured ? 0 : bytes), remeasured };
 }
 
 // ── 30일 정리 5단계: 행 없는 올리기 파일 ────────────────────────────────────────

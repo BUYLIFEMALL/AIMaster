@@ -24,6 +24,7 @@ import { checkStorageQuota } from "@/lib/storage/storageQuota";
 import {
   DUPLICATE_NOTICE,
   IN_PROGRESS_NOTICE,
+  checkQuotaAfterUpload,
   checkUploadRequest,
   claimedDir,
   createSubmitDeadline,
@@ -240,7 +241,17 @@ export async function createRemixAction(formData: FormData): Promise<CreateRemix
           removeOriginal: async (p) => {
             await bucket.remove([p]);
           },
-          checkQuota: (bytes) => checkStorageQuota(quotaClient(admin), user.id, bytes),
+          // 이미 올라간 파일을 두 번 더하지 않게: 먼저 이 회원을 다시 세고(성공하면 크기 0을 더함), 못 세면 크기를 더해 엄격하게(lib/remixUpload.ts)
+          checkQuota: async (bytes) =>
+            (
+              await checkQuotaAfterUpload(
+                {
+                  remeasure: async () => !(await quotaClient(admin).rpc("member_storage_measure", { uid: user.id })).error,
+                  check: (addBytes) => checkStorageQuota(quotaClient(admin), user.id, addBytes),
+                },
+                bytes,
+              )
+            ).result,
           move: async (from, to) => !(await bucket.move(from, to)).error,
           insertSource: async (claimed) => {
             const { data, error } = await supabase
@@ -368,9 +379,15 @@ export async function createRemixAction(formData: FormData): Promise<CreateRemix
         second_source_audio_url: second?.audioUrl ?? null,
       };
 
-      const sendToSuno = async (): Promise<string> => {
-        // music-audio는 비공개 저장소라 Suno 서버가 원곡을 받아 갈 수 있게 24시간짜리 서명 주소로 넘긴다(lib/storageSign.ts).
-        const sunoFetchUrl = await signStorageUrl(sourceAudioUrl, SUNO_FETCH_TTL_SECONDS);
+      // music-audio는 비공개 저장소라 Suno 서버가 원곡을 받아 갈 수 있게 24시간짜리 서명 주소로 넘긴다(lib/storageSign.ts).
+      // 2026-11-28 Mac 검수 보완: 서명(유료 아님)과 Suno 요청(유료)을 나눈다 — 업로드 가지는 서명이 끝난 뒤 마감을 다시 확인하고서만 요청한다.
+      const prepareSuno = async (): Promise<string[]> => {
+        const urls = [await signStorageUrl(sourceAudioUrl, SUNO_FETCH_TTL_SECONDS)];
+        if (mode !== "cover" && second) urls.push(await signStorageUrl(second.audioUrl, SUNO_FETCH_TTL_SECONDS));
+        return urls;
+      };
+      const callSuno = async (signedUrls: string[]): Promise<string> => {
+        const sunoFetchUrl = signedUrls[0];
         if (mode === "cover") {
           return requestSunoRemix(
             {
@@ -388,8 +405,7 @@ export async function createRemixAction(formData: FormData): Promise<CreateRemix
             sunoKey,
           );
         }
-        const uploadUrls = [sunoFetchUrl];
-        if (second) uploadUrls.push(await signStorageUrl(second.audioUrl, SUNO_FETCH_TTL_SECONDS));
+        const uploadUrls = signedUrls;
         return requestSunoRemixMode(
           {
             mode,
@@ -415,7 +431,7 @@ export async function createRemixAction(formData: FormData): Promise<CreateRemix
         }
         let taskId: string;
         try {
-          taskId = await sendToSuno();
+          taskId = await callSuno(await prepareSuno());
         } catch (err) {
           // 요청이 거절되면 「생성 중」으로 남지 않게 실패로 표시한다(크레딧은 나가지 않음).
           await markRemixFailed(supabase, remix, err instanceof Error ? err.message : "Suno 요청이 실패했습니다.");
@@ -440,7 +456,8 @@ export async function createRemixAction(formData: FormData): Promise<CreateRemix
           const { data } = await supabase.from("music_track_remixes").delete().eq("id", id).eq("user_id", user.id).select("id");
           if (!data?.length) await markRemixFailed(supabase, { id }, "시간이 부족해 요청하지 않았습니다(요금 없음).");
         },
-        request: sendToSuno,
+        prepare: prepareSuno,
+        request: callSuno,
         accept: async (id, taskId) =>
           !(await supabase.from("music_track_remixes").update({ task_id: taskId, error_message: null }).eq("id", id).eq("user_id", user.id)).error,
         markUnknown: async (id) => {
