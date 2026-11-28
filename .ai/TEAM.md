@@ -11,6 +11,7 @@
 | Codex-master | CX-MASTER-01 | codex-master | GT1_Mega · `term_0bf04631-7ae2-4e0d-809c-9ea7f708ae25` | 총괄·단일 Integrator. 지시, 배정, 점유, 통합 및 승인 취합 | 기존 Run 재연결 확인. 룰·등록부·지휘표 관리 |
 | Claude-music | CC-MUSIC-01 | music | GT1_Mega · `term_2018ec48-cd2c-4fff-b74f-e6d84c26198d` | 음악 기능·음악 프로그램과 공용 엔진 설치판 담당. 그림 전용 작업은 Claude-ebiz에 인계 | 사용자 이관 msg_8e9664ccb939, 인수인계 846e6dffb |
 | Claude-ebiz | CC-ECOM-01 | ecommerce-image | GT1_Mega · `term_1fe8371d-df68-44ad-9b06-d50077d4b3e3` | 이커머스·무료 이미지 제품과 공용 엔진 그림 모델 담당. 공용 엔진 경로는 Master가 순서 조정 | 사용자 이관 msg_8e9664ccb939, 교대 인수 msg_91a3b0b7a5eb, 2c0e2608d |
+| Claude-IT12-ebiz | CC-ECOM-IT12-01 | ecommerce-image | Mini_IT12 · term_9bc8532f-152f-4c27-ae81-28f9a95006f7 | 이커머스·이미지. 상품상세 복귀 검수 자료와 후속 로컬 방어 검증 범위. GT1 공용 엔진·그림 모델 유지 | msg_8426c3affe01·msg_9b349d9d35d6 수락, GT1 msg_631a1db867e8 확인 |
 | Claude-sns | CC-SNS-01 | sns | GT1_Mega · `term_76f22608-3bdb-45d4-9929-43c7c37aee61` | AI 인플루언서·Threads·Instagram 제품 담당. 범위와 기존 작업 조정은 [SNS 역할 지침](../docs/roles/sns.md) 참조 | 사용자 범위 확정 msg_b945ebf2fe22. 인수 결과 msg_f9f824470ce2 |
 | Claude-subblog | CC-BLOG-01 | blog | Sub · `term_82715b33-90c5-4b74-bd20-24ab2e386000` | 블로그 편집·검수 및 자기 경로 커밋. 운영 빌드·배포는 GT1에서 Master가 조정 | 사용자 명명 및 인수 msg_c29ed7ff12db, 인수인계 9753d8ce8 |
 | Claude-substock | CC-STOCK-01 | stock | Sub · `term_b89781a9-8ef6-42c9-b49f-1c86e0cca535` | 주식 관련 프로그램·문서 편집과 자기 경로 커밋. 운영 변경은 Master 조정 | 역할 직접 회신 msg_0cc952aff954. 내부 자료 읽기 배정 msg_db40bb4992d4 수락 대기 |
