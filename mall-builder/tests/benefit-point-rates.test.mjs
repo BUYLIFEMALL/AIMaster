@@ -1,0 +1,124 @@
+// B2B-IT12-GRADE-DIRECT-WRITE-P1 2단계 — 쿠폰 화면 등급별 적립률 저장이 등급 표 직접 쓰기 대신 0118 함수 한 번으로 가는지
+// benefit-actions.ts를 그대로 옮겨 읽고(next·supabase는 가짜, 실제 DB 0), 저장 순서·부분 결과 문구·잘못된 값의 DB 호출 0을 본다
+import { readFileSync } from "node:fs";
+import assert from "node:assert/strict";
+import test from "node:test";
+import ts from "typescript";
+
+const source = readFileSync(new URL("../src/lib/benefit-actions.ts", import.meta.url), "utf8");
+const js = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true } }).outputText;
+
+const STORE = "10000000-0000-4000-8000-000000000001";
+const G1 = "30000000-0000-4000-8000-000000000001";
+const G2 = "30000000-0000-4000-8000-000000000002";
+const G3 = "30000000-0000-4000-8000-000000000003";
+const RPC = "mall_builder_grade_point_rates_save";
+
+class Redirect extends Error { constructor(url) { super(url); this.url = url; } }
+
+function fakeDb({ staff = true, settingsError = null, rpcResult = { data: { total: 1, changed: 1 }, error: null } } = {}) {
+  const calls = [];
+  const chain = (op, result) => {
+    const q = {
+      select(c) { op.select = c; return q; }, eq(k, v) { (op.eq ??= {})[k] = v; return q; }, maybeSingle() { return q; },
+      update(row) { op.kind = "update"; op.row = row; return q; },
+      then(ok, bad) { calls.push(op); return Promise.resolve(result(op)).then(ok, bad); },
+    };
+    return q;
+  };
+  const client = {
+    from: (table) => ({
+      select: (c) => chain({ table, kind: "select", select: c }, () => (table === "mall_builder_stores" ? { data: { id: STORE }, error: null } : { data: [], error: null })),
+      upsert: (row) => chain({ table, kind: "upsert", row }, () => ({ data: null, error: settingsError })),
+      update: (row) => chain({ table, kind: "update", row }, () => ({ data: null, error: null })),
+    }),
+    rpc: (name, args) => chain({ kind: "rpc", name, args }, () => (name === "mall_builder_is_store_staff" ? { data: staff, error: null } : rpcResult)),
+  };
+  return { calls, client };
+}
+
+function load(db) {
+  const revalidated = [];
+  const modules = {
+    "next/navigation": { redirect: (url) => { throw new Redirect(url); } },
+    "next/cache": { revalidatePath: (p) => revalidated.push(p) },
+    "@/lib/supabase/server": { createClient: async () => db.client },
+    "@/lib/benefits": { validateCouponForm: () => null },
+  };
+  const mod = { exports: {} };
+  new Function("require", "module", "exports", js)((n) => { assert.ok(n in modules, "예상 못한 의존 " + n); return modules[n]; }, mod, mod.exports);
+  return { actions: mod.exports, revalidated };
+}
+async function run(fn) {
+  try { await fn(); } catch (e) { if (e instanceof Redirect) { const u = new URL(e.url, "http://x"); return { error: u.searchParams.get("error"), ok: u.searchParams.get("ok"), msg: u.searchParams.get("msg") }; } throw e; }
+  assert.fail("redirect 없이 끝남");
+}
+const base = { enabled: "on", earn_rate: "1", min_use: "0", use_unit: "100", max_use_rate: "100", expire_months: "12" };
+const form = (extra = {}) => { const f = new FormData(); for (const [k, v] of Object.entries({ ...base, ...extra })) f.append(k, v); return f; };
+const writes = (calls) => calls.filter((c) => c.kind === "upsert" || c.kind === "update" || (c.kind === "rpc" && c.name === RPC));
+
+test("정상 — 포인트 설정 저장 뒤 0118 함수 한 번, 빈칸은 null·소수 첫째 자리 반올림", async () => {
+  const db = fakeDb({ rpcResult: { data: { total: 3, changed: 2 }, error: null } });
+  const { actions, revalidated } = load(db);
+  const r = await run(() => actions.savePointSettingsAction("s1", form({ [`grade_rate_${G1}`]: "1.25", [`grade_rate_${G2}`]: "", [`grade_rate_${G3}`]: " 5 " })));
+  assert.equal(r.ok, "1");
+  assert.equal(r.msg, "포인트 설정을 저장했습니다.");
+  const w = writes(db.calls);
+  assert.deepEqual(w.map((c) => c.kind === "rpc" ? c.name : `${c.kind}:${c.table}`), ["upsert:mall_builder_point_settings", RPC]);
+  assert.deepEqual(w[1].args, { p_store_id: STORE, p_rates: [{ grade_id: G1, rate: 1.3 }, { grade_id: G2, rate: null }, { grade_id: G3, rate: 5 }] });
+  assert.equal(revalidated.length, 1);
+});
+
+test("등급 표 직접 update는 없다(소스·실행 모두)", async () => {
+  assert.doesNotMatch(source, /from\("mall_builder_customer_grades"\)/);
+  const db = fakeDb();
+  await run(() => load(db).actions.savePointSettingsAction("s1", form({ [`grade_rate_${G1}`]: "2" })));
+  assert.equal(db.calls.filter((c) => c.table === "mall_builder_customer_grades").length, 0);
+});
+
+test("적립률 칸이 없으면 함수를 부르지 않는다", async () => {
+  const db = fakeDb();
+  const r = await run(() => load(db).actions.savePointSettingsAction("s1", form()));
+  assert.equal(r.ok, "1");
+  assert.equal(db.calls.filter((c) => c.name === RPC).length, 0);
+});
+
+test("같은 값을 다시 보내도(서버 changed 0) 성공으로 끝난다", async () => {
+  const db = fakeDb({ rpcResult: { data: { total: 1, changed: 0 }, error: null } });
+  const r = await run(() => load(db).actions.savePointSettingsAction("s1", form({ [`grade_rate_${G1}`]: "2" })));
+  assert.equal(r.ok, "1");
+  assert.equal(db.calls.filter((c) => c.name === RPC).length, 1);
+});
+
+test("잘못된 적립률은 어떤 저장보다 먼저 거부 — DB 호출 0", async () => {
+  for (const bad of ["51", "-1", "abc", "Infinity"]) {
+    const db = fakeDb();
+    const r = await run(() => load(db).actions.savePointSettingsAction("s1", form({ [`grade_rate_${G1}`]: "2", [`grade_rate_${G2}`]: bad })));
+    assert.equal(r.ok, null, bad);
+    assert.equal(r.error, "등급별 적립률은 0~50%로 입력해 주세요.", bad);
+    assert.equal(db.calls.length, 0, `${bad} DB 호출 0`);
+  }
+});
+
+test("함수가 거부하면 성공 문구 없이 부분 결과를 정확히 알린다", async () => {
+  const db = fakeDb({ rpcResult: { data: null, error: { message: "등급 적립률은 유저 권한이 있는 운영사만 바꿀 수 있습니다." } } });
+  const { actions, revalidated } = load(db);
+  const r = await run(() => actions.savePointSettingsAction("s1", form({ [`grade_rate_${G1}`]: "2" })));
+  assert.equal(r.ok, null);
+  assert.equal(r.error, "포인트 설정은 저장했지만 등급별 적립률은 하나도 저장하지 못했습니다. 등급 적립률은 유저 권한이 있는 운영사만 바꿀 수 있습니다.");
+  assert.equal(revalidated.length, 1, "저장된 포인트 설정이 있으니 화면은 새로");
+});
+
+test("포인트 설정 저장이 실패하면 적립률 함수는 부르지 않는다", async () => {
+  const db = fakeDb({ settingsError: { message: "설정 저장 실패" } });
+  const r = await run(() => load(db).actions.savePointSettingsAction("s1", form({ [`grade_rate_${G1}`]: "2" })));
+  assert.equal(r.error, "설정 저장 실패");
+  assert.equal(db.calls.filter((c) => c.name === RPC).length, 0);
+});
+
+test("직원이 아니면 아무것도 저장하지 않는다", async () => {
+  const db = fakeDb({ staff: false });
+  const r = await run(() => load(db).actions.savePointSettingsAction("s1", form({ [`grade_rate_${G1}`]: "2" })));
+  assert.equal(r.error, "이 몰을 고칠 권한이 없습니다.");
+  assert.equal(writes(db.calls).length, 0);
+});

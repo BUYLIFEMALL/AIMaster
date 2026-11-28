@@ -43,17 +43,25 @@ export async function savePointSettingsAction(slug: string, form: FormData) {
   if (!Number.isInteger(v.use_unit) || v.use_unit < 1 || v.use_unit > 10000) go(back, "사용 단위는 1~10,000점으로 입력해 주세요.");
   if (!Number.isInteger(v.max_use_rate) || v.max_use_rate < 1 || v.max_use_rate > 100) go(back, "최대 사용 비율은 1~100%로 입력해 주세요.");
   if (!Number.isInteger(v.expire_months) || v.expire_months < 1 || v.expire_months > 60) go(back, "소멸 기간은 1~60개월로 입력해 주세요.");
-  const { supabase, storeId } = await staffStore(slug, back);
-  const { error } = await supabase.from("mall_builder_point_settings").upsert({ store_id: storeId, ...v, earn_rate: Math.round(v.earn_rate * 10) / 10, updated_at: new Date().toISOString() });
-  if (error) go(back, error.message);
-  // 등급별 적립률: grade_rate_<id> 칸, 비우면 null(몰 기본)
+  // 등급별 적립률: grade_rate_<id> 칸, 비우면 null(몰 기본). 저장 전에 모든 칸을 먼저 검사한다
+  const rates: { grade_id: string; rate: number | null }[] = [];
   for (const [key, raw] of form.entries()) {
     if (!key.startsWith("grade_rate_")) continue;
     const s = String(raw).trim();
     const rate = s === "" ? null : Number(s);
     if (rate != null && (!Number.isFinite(rate) || rate < 0 || rate > 50)) go(back, "등급별 적립률은 0~50%로 입력해 주세요.");
-    const { error: e } = await supabase.from("mall_builder_customer_grades").update({ point_rate: rate == null ? null : Math.round(rate * 10) / 10 }).eq("id", key.slice(11)).eq("store_id", storeId);
-    if (e) go(back, e.message);
+    rates.push({ grade_id: key.slice(11), rate: rate == null ? null : Math.round(rate * 10) / 10 });
+  }
+  const { supabase, storeId } = await staffStore(slug, back);
+  const { error } = await supabase.from("mall_builder_point_settings").upsert({ store_id: storeId, ...v, earn_rate: Math.round(v.earn_rate * 10) / 10, updated_at: new Date().toISOString() });
+  if (error) go(back, error.message);
+  // 등급 표 직접 쓰기 대신 0118 함수 한 번으로 전부 저장 — 유저 권한·같은 몰·값 범위를 DB가 검사하고, 한 칸이라도 틀리면 아무 칸도 안 바뀜
+  if (rates.length) {
+    const { error: e } = await supabase.rpc("mall_builder_grade_point_rates_save", { p_store_id: storeId, p_rates: rates });
+    if (e) {
+      revalidatePath(`/s/${slug}`, "layout");
+      go(back, `포인트 설정은 저장했지만 등급별 적립률은 하나도 저장하지 못했습니다. ${e.message}`);
+    }
   }
   revalidatePath(`/s/${slug}`, "layout");
   go(back, null, "포인트 설정을 저장했습니다.");
