@@ -1,27 +1,107 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-28T03:26:53.872Z",
+  "checkedAt": "2026-11-28T03:36:33.762Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
+    {
+      "task_id": "ENGINE-092-WINDOWS-UPGRADE-QA",
+      "owner": "CX-QA-WIN-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "엔진 0.9.2 Windows 덮어 설치 독립 검수",
+      "status": "blocked",
+      "delivery": "windows_static_pass_live_upgrade_blocked",
+      "next": "기존 동명 프로세스와 사용자 데이터에 영향 없는 격리 Windows 대상 확인 후 진행. 설치·MuiCache·확인창·음악 1곡·대기열 증거 회수.",
+      "evidence": "msg_374a17e41696 → msg_53deb9eded3f. 해시, 제품 식별자, NSIS 정적 검증. GT1 운영 0.9.1과 동명 4개 실행, 별도 시험 설치/VM 0. 설치 0."
+    },
+    {
+      "task_id": "ENGINE-092-WINDOWS-INSTALLER-BUILD",
+      "owner": "CC-MUSIC-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "엔진 0.9.2 Windows 로컬 설치판 제작",
+      "status": "done",
+      "delivery": "local_installer_digest_independently_verified",
+      "next": "Windows 덮어 설치 검수 후 공개 단계 검토.",
+      "evidence": "msg_4d285a30564b. f642f448f, e6fe2c3f2(Mac 읽기 msg_cdede65312da), 31ad47e25, 2044fe767. EXE 112168235B, SHA-256 5e03c7fdce063b706684a6e2d4a66256a5f6ea5abf824a64f4c0f60fb8bfd90b."
+    },
+    {
+      "task_id": "MOV-ONESTOP-V162-PRODUCTION",
+      "owner": "CC-MOVIE-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "쇼츠 원스톱 v1.62 배포 순번",
+      "status": "queued",
+      "delivery": "release_scope_confirmation_and_slot_pending",
+      "next": "진행 중인 SNS 순번 종료 후 기존 사용자 승인 범위와 고정본, 팀 대기열을 확인해 1회 배포 여부를 판정.",
+      "evidence": "msg_95ba12a3f925 1회 승인 보고 및 순번 요청. Master 슬롯 부여 전."
+    },
+    {
+      "task_id": "MOV-ONESTOP-V162-GT1-RENDER-QA",
+      "owner": "CC-MOVIE-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "쇼츠 원스톱 v1.62 GT1 실제 MP4 검수",
+      "status": "done",
+      "delivery": "gt1_render_evidence_reviewed",
+      "next": "배포 순번 대기. 실제 렌더 재시험 없음.",
+      "evidence": "msg_95ba12a3f925, c4f8b21c7. 오프라인 MP4 2개, -21.4 → -14.0 LUFS, 외부 요청·디코딩 오류 0."
+    },
+    {
+      "task_id": "FIS-NEXT-RELEASE-FIXED-QA",
+      "owner": "CC-ECOM-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "무료 이미지 차기 후보의 배포 전 시험",
+      "status": "blocked",
+      "delivery": "engine_release_dependency",
+      "next": "공용 엔진 0.9.2 공개 뒤 25b13a71 고정 조합 1회 검증, 배포 승인·순번 확인과 0.9.2 화면 확인.",
+      "evidence": "msg_bfd719abae49·msg_9f03f072623f. 제품 5경로만, A1 공개 반영 대상 제외."
+    },
+    {
+      "task_id": "BLOG-AGENT-V232-PPLX-COST-READ",
+      "owner": "CC-BLOG-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "블로그 v2.32 수집 경로 호출 및 비용 읽기",
+      "status": "done",
+      "delivery": "owner_readback_and_qa_evidence_reconciled",
+      "next": "기존 경로는 호출 수·정리 저장이 늘고 가격 상한을 증명할 수 없다. 원 승인 범위에서 실호출 보류.",
+      "evidence": "msg_21c16ca27ce8 → msg_ef0d4a60e212 초기 추정 정정 → msg_aa160deaf446. 비저장 경로 없음, SDK 재시도와 일부 출력 상한 부재. 코드·설정·호출·저장 0."
+    },
+    {
+      "task_id": "SNS-INSTA-V176-PRODUCTION",
+      "owner": "CC-SNS-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "Instagram v1.76 승인 배포 1회",
+      "status": "queued",
+      "delivery": "exact_bytes_recheck_queued",
+      "next": "고정 후보와 원본 바이트 확인 뒤 기존 승인 1회. 웹에 영향 없는 KIT 권한 표현만 허용.",
+      "evidence": "msg_e081f4185a65 → msg_39af775a3f57 사전 정지(빌드 0) → msg_e245cc7fc16d 원본 바이트 재대조 지시."
+    },
+    {
+      "task_id": "SNS-THREADS-V138-PRODUCTION",
+      "owner": "CC-SNS-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "Threads v1.38 승인 배포 1회",
+      "status": "done",
+      "delivery": "production_ready_alias_independently_verified",
+      "next": "Instagram 순번으로 진행. 로그인 이후 화면 버전은 별도.",
+      "evidence": "msg_16ed8c9fb48b → msg_04c78f1f73a2. 3cb4eab5, dpl_Yj5DqDKZJ9EYn4sxCZWHRE4PW8Yi. Master 공식 별칭 production Ready 대조. 버전 파일과 운영 한 행은 담당자 확인."
+    },
     {
       "task_id": "BLOG-AGENT-V232-PPLX-SETTINGS-QA",
       "owner": "CX-QA-01",
       "reviewer": "CX-MASTER-01",
       "title": "네이버 블로그 에이전트 v2.32 설정 화면 읽기 검수",
-      "status": "queued",
-      "delivery": "orca_queued_acceptance_pending",
-      "next": "지정 시험 계정에서 Agent API 기본값·등급별 목록을 확인하고 실제 호출 단계와 구분한다.",
-      "evidence": "msg_aabab6111fb0 → msg_377ea36058d8."
+      "status": "done",
+      "delivery": "mac_read_only_and_ui_label_reconciled",
+      "next": "운영 화면은 현재 방식(Sonar Pro, 기본). 소스 sonar 경로는 Agent API. 실제 수집 시험은 별도.",
+      "evidence": "msg_f069c579ce1a·msg_2d15dfc1be61 중복 결과 한 건. msg_84d7088b5d0d 작성자 정정."
     },
     {
       "task_id": "BLOG-AGENT-V232-PPLX-LIVE-QA",
       "owner": "CX-QA-01",
       "reviewer": "CX-MASTER-01",
       "title": "블로그 에이전트 v2.32 Perplexity 등급별 실제 호출 검수",
-      "status": "queued",
-      "delivery": "owner_scope_confirmed_orca_queued",
-      "next": "설정 검수 후 지정 시험 계정·본인 키·비용 추정 확인. 기본 1회와 Tier 0/1/2 각 1회, 누적 최대 4회·예상 미화 0.10 미만, 재시도 없음.",
-      "evidence": "msg_98cad2b7d843 원문 정황, 상한 승인 msg_f76b05e40fe8, 배정 msg_8c406032e2e0 및 범위 갱신 msg_c5f0bdce4db7.",
+      "status": "blocked",
+      "delivery": "zero_calls_hold_cost_scope_unverified",
+      "next": "0/4 유지. 실제 경로의 비용 상한·재시도·부수 호출과 시험 계정 저장 범위의 해법을 정한 뒤 같은 검수를 재개.",
+      "evidence": "msg_f76b05e40fe8 기존 상한 4회·$0.10 미만. msg_4710145346e5 재개 입력 정정 후 msg_3a69b127313f 실호출 0·설정 0·저장 0. 비용 읽기 결과 msg_aa160deaf446.",
       "parent_task_id": "BLOG-AGENT-V232-PPLX-SETTINGS-QA"
     },
     {
@@ -29,10 +109,10 @@
       "owner": "CC-SNS-01",
       "reviewer": "CX-MASTER-01",
       "title": "AI 인플루언서 v1.44 승인 배포 1회",
-      "status": "queued",
-      "delivery": "user_approval_verified_orca_slot_queued",
-      "next": "고정 3d945e49, 팀 대기열 0 확인 후 단일 운영 빌드. Ready·별칭·운영 버전 확인 후 Threads, Instagram을 순서대로. 실삭제는 별도 확인.",
-      "evidence": "사용자 원기록 d08580de-504a-4af8-b7d1-d0de18ffdf96(3건 배포 승인). msg_37f8c3df9fbb, Master 트리 차이 1줄·프로젝트 대조, msg_536c621238a2 1번 순번.",
+      "status": "done",
+      "delivery": "production_ready_alias_independently_verified",
+      "next": "공식 별칭에서 운영 Ready 확인. Threads 검증 뒤 Instagram 순번.",
+      "evidence": "msg_c2da3375f2c9. dpl_DJLAJbah42K7svdzMTsUYmyGwos3. Master vercel inspect로 공식 별칭의 production Ready 대조. 담당자가 화면 v1.44와 버전 한 행 동기화 검증.",
       "sha": "3d945e498976a9a89dd5336b4f9e42020c81bd52"
     },
     {
@@ -112,11 +192,12 @@
       "task_id": "FIS-NEXT-RELEASE-SCOPE-READ",
       "owner": "CC-ECOM-01",
       "reviewer": "CX-MASTER-01",
-      "title": "무료 이미지 차기 3개 변경 분리 범위 확인",
-      "status": "queued",
-      "delivery": "orca_queued_held_by_unsent_text",
-      "next": "4175c1af0·65cda427d·속도 표의 경로와 검수 조건 읽기 확인. A1·엔진 설치판·다른 역할 변경 제외.",
-      "evidence": "msg_7907fea04f5d 미송신 입력 때문에 전달 대기."
+      "title": "무료 이미지 차기 5경로 범위 확인",
+      "status": "done",
+      "delivery": "owner_exact_scope_returned_and_reconciled",
+      "next": "25b13a71 후보 5경로. 엔진 공개 이후 고정 후보 시험 1회·별도 배포 순번·0.9.2 화면 확인.",
+      "evidence": "msg_bfd719abae49·msg_9f03f072623f. 4175c1af0 + 65cda427d, 기존 배포에 속도 표 포함, A1 분리 유지.",
+      "sha": "25b13a71dbd815e05e5f12765142713267008c30"
     },
     {
       "task_id": "MOV-ONESTOP-V162-ISOLATED-BUILD",
@@ -125,8 +206,8 @@
       "title": "쇼츠 원스톱 차기 후보 GT1 격리 빌드",
       "status": "done",
       "delivery": "reported_isolated_next_build_pass_evidence_reviewed",
-      "next": "정식 v1.62 공개와 실제 MP4 렌더는 별도 단계. AdminPC 실기 대기 유지.",
-      "evidence": "msg_e2600519610f·2fe4a1136. tsc 0·복사본 next build 성공. 161개 중 격리 입력 없는 1건은 형제 파일 보완 뒤 해당 파일 7/7 확인.",
+      "next": "GT1 오프라인 실렌더 PASS. 제품 v1.62 배포 순번은 별도.",
+      "evidence": "2fe4a1136 격리 build·tsc 통과. c4f8b21c7 실 MP4 켬/끔 결과 검토. 59ec9f52b 버전 한 줄.",
       "sha": "68b7ed7d"
     },
     {
@@ -208,10 +289,10 @@
       "owner": "CX-QA-ADMIN-01",
       "reviewer": "CX-MASTER-01",
       "title": "쇼츠 원스톱 음량 켬/끔 실제 MP4 렌더·재생",
-      "status": "blocked",
-      "delivery": "prepared_admin_orca_unavailable_not_sent",
-      "next": "AdminPC Orca와 등록 테스터 주소 응답이 확인되면 로컬 HTML 자료로 켬/끔 각 1개 실렌더·재생·ffprobe·LUFS·피크의 결과만 배정. 운영 접속·빌드 없음.",
-      "evidence": "9fe1e2ec5 오프라인 자료 확인. 현재 Admin runtime remote_runtime_unavailable. 실제 배정·수락·실행 0. / Mac 시작 조건 확인 msg_5e4904dbccfe. Master가 GT1 HTML 크기·해시와 Admin 원격 미응답을 재확인했다."
+      "status": "cancelled",
+      "delivery": "gt1_alternate_execution_evidence_accepted",
+      "next": "동일 음량 검수는 GT1에서 수행. AdminPC 목적으로 반복 배정하지 않는다.",
+      "evidence": "msg_95ba12a3f925. GT1 대체 실행 c4f8b21c7로 원래 AdminPC 배정 준비 종료."
     },
     {
       "task_id": "MOV-ONESTOP-V162-OFFLINE-RENDER-PACKET",
@@ -15307,31 +15388,32 @@
       "recipientStatus": "17 local, 3 MacMini and 1 Admin accepted by Orca; Codex-sns and Codex-test acknowledged. Sub runtime unreachable; shared TEAM.md has existing edits."
     },
     "lastInspection": {
-      "at": "2026-11-28T03:08:35.739Z",
+      "at": "2026-11-28T03:36:33.762Z",
       "timezone": "Asia/Seoul",
-      "trigger": "사용자 직접 CMD-20261128-037 잔여 작업 갱신. 12:00 예약은 실행되었으나 send_not_confirmed·종료 1. 직접 점검으로 현재 상태 확인.",
-      "scope": "11:30 이후 Orca·Git·인수인계, 19개 카테고리와 역할별 미완료·대기, QA037 기존 입력·승인·공용 점유, harness rev103 seq1113, 다음 예약 12:30.",
+      "trigger": "12:30 예약 수신 msg_682327c955cf, 사용자 작업표 요청, 후속 Orca 결과 확인.",
+      "scope": "이전 점검 후 Orca 보고, Git·결과 파일, 19개 커버리지와 12개 역할 원장, 점유·관리자 요청, harness 103/1117 및 최신 승인 순번.",
       "evidence": [
-        "Workspace 1f6f08bfd·ce38ea66f 확인, 상위 권한 읽기 msg_351e2484a563 배정.",
-        "B2B D5+ 점유 b85c307e4·작업 파일 확인. QA037 공간 70 인계와 M4-C6 사전 조사 보고 msg_e655fbf44741.",
-        "AdminPC Orca 미응답. B2B Lab 이력 07b9c050·플래너 결정 3efe8a3c open. 기존 공용 문서 변경 보존."
+        "예약 12:30 종료 0, 실제 수신 확인. AIF·Threads 공식 별칭 production Ready, Instagram 두 파일 사전 차이 재대조.",
+        "2044fe767 설치 파일 해시 대조, GT1 독립 정적 PASS 및 실설치 차단. c4f8b21c7 GT1 실렌더 결과 검토.",
+        "블로그 동일 승인 0/4, 실제 정리·재시도·DB 쓰기 대조. 무료 이미지 후보 25b13a71 확정."
       ],
-      "judgment": "새 읽기 배정, 기존 진행, 사용자 로그인 대기를 구분했다. 잔여 원장과 우선 작업 목록을 갱신했다.",
-      "nextAction": "워크스페이스 읽기 결과 회수. QA037은 공간 70 로그인·제어 반환 뒤 재개. AdminPC 복구 뒤 원스톱 MP4, 기존 승인 순번을 지킨다.",
-      "unverified": "Workspace 후속 수락, B2B D5+·M4-C6 결과, Lab 로그인·이력·적용, AdminPC와 실제 렌더, 12:00 예약 전송 미확인 원인.",
+      "judgment": "준비/전달/검수/공개를 원장에 반영. 타 세션의 공용 점유·변경 보존.",
+      "nextAction": "Instagram 재대조 결과 → 후속 순번 판정. Windows 격리 시험 환경 확인 및 공용 엔진 검수. 블로그 비용 상한이 입증되는 경로 또는 사용자 결정 뒤 재개.",
+      "unverified": "Instagram 빌드 결과, 엔진 실설치·무료 음악/이미지 연계, 블로그 실호출, 후속 구현 수락. 새 보고가 없는 역할은 등록 원장 유지.",
       "ownerCoverage": {
         "CC-WORKSPACE-01": "인수 최신 확정, 상위 권한 설계 읽기 msg_351e2484a563 배정.",
         "CC-B2B-BACK-01": "M4-C6 사전 조사 보고, QA037 공간 70 사용자 입력 대기. Lab 이력 별도.",
         "CC-B2B-FRONT-01": "D5+ 5차 작업 범위 5경로와 신규 파일 확인. 결과·독립 검수 대기.",
-        "CC-ECOM-01": "무료 이미지 v1.15 기존 배포 기록 반영. 설치판과 실제 Animagine 렌더 순번 대기.",
-        "CC-BLOG-01": "티스토리 고정 후보·ZIP 보존 근거 유지. 기존 승인 순번 대기.",
-        "CC-MOVIE-01": "Claude-video 역할 확인과 AVS 기록 정정 완료. 원스톱 고정 후보와 오프라인 자료 확인, AdminPC 연결 후 실렌더.",
-        "CC-MUSIC-01": "설치판 포장 사전 대조 유지. Windows 설치와 두 앱 연결 시험 순번 대기.",
+        "CC-ECOM-01": "25b13a71 범위 반환, 설치판 공개 의존.",
+        "CC-BLOG-01": "Sonar 라벨 정정, 부수 호출·저장과 상한 읽기 완료.",
+        "CC-MOVIE-01": "GT1 켬/끔 실렌더 통과, v1.62 순번 요청.",
+        "CC-MUSIC-01": "Windows 0.9.2 빌드와 해시 검증. GT1 실설치 차단, 전용 Windows 대상 필요.",
         "CC-REALTY-01": "Mac 등록 주소 유지, 기존 사용자 입력 후 동일 배정 수락 확인.",
         "AG-UI-01": "등록 GT1 주소 미노출. 담당 수락 또는 기존 승인 Lab 확보 후.",
-        "CX-QA-01": "QA037은 공간 70 로그인 및 제어 반환 뒤 읽기 검수. Admin의 실렌더 별도.",
-        "CC-SNS-01": "D2 기존 적용 기록 정합화. AIF v1.44 우선의 승인·배포 순번 유지.",
-        "CC-SUPPORT-01": "신규 직접 지시 없음. 전담 범위 유지."
+        "CX-QA-01": "블로그 화면 검수 완료, 실호출 0. QA037 기존 입력 대기.",
+        "CC-SNS-01": "AIF와 Threads 운영 확인, Instagram 사전 바이트 재대조.",
+        "CC-SUPPORT-01": "신규 직접 지시 없음. 전담 범위 유지.",
+        "CX-QA-WIN-01": "정적 검증 반환. 운영 영향 없는 격리 대상 필요."
       }
     },
     "previousInspection": {
