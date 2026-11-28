@@ -57,6 +57,7 @@
 
 | 프로그램 | 무엇(작은 소스 수정) | 커밋 | 날짜 · CLI | 상세 위치 | 다음 배포 때 |
 |---|---|---|---|---|---|
+| `mall-builder` | 등급별 적립률 저장 0118과 앱 연결. 격리 SQL 36항목·실행기 11/11, 맥미니 앱 41/41·별도 모의 3/3 | `0139207ee`·`69b1a1fa8`·`17bc46262` | 2026-11-28 · IT12 백엔드·GT1 검수·Master | [0118 검수 시나리오](../mall-builder/scripts/scenario-0118-grade-point-rates.sql) | 대상 DB의 0118 확인 전에는 새 앱을 빌드·배포할 후보에 포함하지 않음. 공용 Lab·운영 적용과 권한 회수는 별도 승인 대기. |
 | `shop-detail-page` | 로그인 복귀 주소 검증 `069a13479`: 내부 주소만 허용. 맥미니 집중 3/3·회귀 16/16, 타입·GT1 ESLint 통과 | `069a13479` | 2026-11-28 · IT12 이커머스·Master | [배포 입력 검토](../.ai/results/ECOM-IT12-SDP-V151-RELEASE-PREFLIGHT-CC-ECOM-IT12-01.md) | 운영 v1.50 유지. 고정 후보 338a29b7, 버전 v1.51 추가와 운영 빌드 승인 대기. 실제 로그인 복귀 미검수. |
 | `realty-listing-alert` | 받는 곳별 재발송 결과 저장과 기본 회귀 178/178, 안내 문구 수정 | `8c30bc9a6`·`d9e4e7747`·`02ae55ac6` | 2026-11-28 · Mac 부동산·Master | [매물 알림 개선 기록](../realty-listing-alert/docs/IMPROVEMENTS.md) | 운영 v1.48 유지. 차기 v1.49의 앱·확장·ZIP·DB 버전 동기화는 빌드 승인 뒤. 실발송 미시험. |
 | `shorts-onestop-studio` | 주제 화면 「넘겨받은 상품 요약」 카드(출처·ID·판 칩, 사진 썸네일 최대 6·권리 배지·빈 선택 항목·저장본 다시 열기/서명·이미지 실패 안내, 카드 안 보조 글자 대비 4.5:1↑) — agy 시안 AG-UI-01, 맥미니 독립 재검수 10/10·375px 6.56:1, Master 수락 `msg_ef52a6c22e5e` · 시험 171/171·tsc 0 | `d845dc2eb` · `c193d9f37` | 2026-11-28 · [역할: video] Claude-video CC-MOVIE-01 | `shorts-onestop-studio/docs/IMPROVEMENT_BACKLOG.md` 29행 | 다음 원스톱 배포 때 버전 +0.01(코드·DB), 배포 뒤 시험 계정 상품 넘겨받기 화면 확인 |
