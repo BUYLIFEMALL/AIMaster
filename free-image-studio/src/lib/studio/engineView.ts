@@ -47,7 +47,9 @@ export function parsePc(d: unknown): PcInfo {
   };
 }
 
-export const gb = (bytes?: number) => (typeof bytes === "number" && bytes > 0 ? `${(bytes / 1024 ** 3).toFixed(1)}GB` : "크기 모름");
+/** 받을 크기로 쓸 수 있는 값인가 — 유한한 양수만(0·음수·NaN·Infinity(예: JSON 1e309)·숫자 아님은 모름). 줄·합계가 같은 판정을 쓴다(Mac msg_66e72d313dea) */
+export const knownBytes = (bytes: unknown): bytes is number => typeof bytes === "number" && Number.isFinite(bytes) && bytes > 0;
+export const gb = (bytes?: number) => (knownBytes(bytes) ? `${(bytes / 1024 ** 3).toFixed(1)}GB` : "크기 모름");
 const gbNum = (n: number | null) => (n == null ? "" : `${Math.round(n * 10) / 10}GB`);
 
 export type RowState = "ok" | "check" | "unknown";
@@ -60,7 +62,7 @@ export function systemRows(pc: PcInfo, needBytes?: number): SystemRow[] {
   const row = (label: string, value: string, state: RowState = value ? "ok" : "unknown", note?: string): SystemRow => ({ label, value: value || "확인 불가", state: value ? state : "unknown", note });
   const gpuState: RowState = !pc.gpu ? "unknown" : isNvidia(pc) ? "ok" : "check";
   const gpuNote = pc.gpu && !isNvidia(pc) ? "NVIDIA 그래픽카드가 아니면 그림 한 장에 수 분이 걸릴 수 있습니다(아래 「얼마나 걸리나요」 표)." : undefined;
-  const need = typeof needBytes === "number" && needBytes > 0 ? needBytes / 1024 ** 3 : null;
+  const need = knownBytes(needBytes) ? needBytes / 1024 ** 3 : null;
   const freeState: RowState = pc.free == null ? "unknown" : need != null && pc.free < need ? "check" : "ok";
   const freeNote = pc.free != null && need != null ? `처음 받을 모델 약 ${gb(needBytes)}${pc.free < need ? " — 여유 공간이 모자랍니다. 아래 「모델 폴더 옮기기」로 다른 드라이브를 고를 수 있습니다." : ""}` : undefined;
   return [
@@ -68,6 +70,8 @@ export function systemRows(pc: PcInfo, needBytes?: number): SystemRow[] {
     row("CPU", [pc.cpu, pc.cores ? `${pc.cores}코어` : ""].filter(Boolean).join(" · ")),
     row("메모리", gbNum(pc.ram)),
     row("그래픽카드", pc.gpu, gpuState, gpuNote),
+    // 무료음악 시스템 표처럼 그래픽카드 바로 뒤에 제조사(2026-11-28 주인님 「무료음악 자동화 페이지처럼」)
+    row("제조사", pc.gpuVendor),
     row("그래픽 메모리", gbNum(pc.vram)),
     row("그래픽 드라이버", pc.driver),
     row("모델 폴더 여유 공간", gbNum(pc.free), freeState, freeNote),
@@ -93,6 +97,48 @@ export function recommended(models: ModelState | null, pc: PcInfo | null): { fam
   const all = (models.families ?? []).flatMap((f) => (f.variants ?? []).map((v) => ({ family: f.name ?? f.id, variant: v })));
   const want = models.recommendedId || pc?.recommendedId || models.defaultId;
   return all.find((x) => x.variant.id === want) ?? all.find((x) => x.variant.status === "available") ?? null;
+}
+
+/** 추천 구성을 받아 두었는가 — 구성 칸의 installed 또는 엔진의 받아 둔 목록(installed[]) */
+const recInstalled = (models: ModelState | null, v: ModelVariant) => !!v.installed || (models?.installed ?? []).includes(v.id);
+
+/**
+ * 추천 상자 「💾 필요 공간 합계」 — 받아 둔 경우에만 「없음(받아 둠)」, 받기 전 크기를 알면 실제 값, 모르면 「크기 모름」.
+ * 「모자람」은 크기를 알 때만 판단(무료음악처럼 받을 크기에 다섯 기가바이트 여유를 더해 견줌). (Mac 검수 msg_6a4f42bc9292 — 크기 모름이 「받아 둠」으로 보이던 것)
+ */
+export function needSpace(models: ModelState | null, pc: PcInfo | null): { kind: "none" | "installed" | "known" | "unknown"; text: string; bytes: number; short: boolean } {
+  const rec = recommended(models, pc);
+  if (!rec) return { kind: "none", text: "엔진이 정함", bytes: 0, short: false };
+  if (recInstalled(models, rec.variant)) return { kind: "installed", text: "없음(받아 둠)", bytes: 0, short: false };
+  const b = rec.variant.downloadBytes;
+  if (!knownBytes(b)) return { kind: "unknown", text: "크기 모름", bytes: 0, short: false };
+  const free = pc?.free;
+  return { kind: "known", text: `약 ${gb(b)}`, bytes: b, short: free != null && free < b / 1024 ** 3 + 5 };
+}
+
+/**
+ * 추천 구성 상자의 줄 [이름, 값] — 무료음악 recommendedItems 순서·모양(주 모델 → 판 → 기능 → 저장 형식 → 처음 받을 모델 → 동작 방식)을 그림용으로.
+ * 값은 엔진이 알려 준 것만 쓰고, 모르면 「엔진이 정함」·「—」(2026-11-28 주인님 「무료음악 자동화 페이지처럼 포맷과 순서」).
+ */
+export function recommendedRows(models: ModelState | null, pc: PcInfo): [string, string][] {
+  const rec = recommended(models, pc);
+  const fams = models?.families ?? [];
+  const fam = rec ? fams.find((f) => (f.variants ?? []).some((v) => v.id === rec.variant.id)) : undefined;
+  const use = fam ? familyInfo(fam).use : "unknown";
+  const st = storageSummary(models, pc);
+  const usable = fams.filter((f) => (f.variants ?? []).some((v) => v.status !== "unavailable")).length;
+  const vram = rec?.variant.recVramGB;
+  return [
+    [use === "commercial" ? "그림(상업용)" : use === "personal" ? "그림(개인용)" : "그림 모델", rec ? rec.family : "엔진이 정함"],
+    ["모델 판", rec?.variant.quant ?? "—"],
+    ["엔진 권장 그래픽 메모리", typeof vram === "number" && vram > 0 ? `${vram}GB 이상` : "엔진이 정함"],
+    ["기본 엔진", fams.find((f) => f.id === defaultFamilyId(models))?.name ?? "엔진이 정함"],
+    ["고를 수 있는 그림 모델", st.known ? `${usable}개 계열` : "모델 목록 확인 전"],
+    ["받아 둔 모델", st.known ? `${st.installedCount}개` : "모델 목록 확인 전"],
+    ["저장 형식", "PNG 원본"],
+    ["처음 받을 모델", rec ? (recInstalled(models, rec.variant) ? "받아 둠" : gb(rec.variant.downloadBytes)) : "—"],
+    ["동작 방식", pc.build || "확인 불가"],
+  ];
 }
 
 // ── 무료음악 「ACE-Step 음악 모델 구성」 고르기·「사용할 엔진」 목록을 그림용으로(2026-11-25 주인님 「똑같이 기능 추가해놔」「이부분도 넣어야지」) ──
@@ -152,7 +198,7 @@ export type VariantVerdict = { tone: "ok" | "check" | "no"; title: string; detai
 /** 고른 구성이 이 PC에서 되는가 — 엔진이 매긴 status·tight·reason을 그대로 문장으로(웹이 기준을 새로 정하지 않음) */
 export function variantVerdict(v: ModelVariant, family: string): VariantVerdict {
   const name = `${family} · ${v.quant ?? v.id}${v.note ? `(${v.note})` : ""}`;
-  const need = v.installed ? "이미 받아 둠" : typeof v.downloadBytes === "number" && v.downloadBytes > 0 ? `처음 그릴 때 약 ${gb(v.downloadBytes)} 받기` : "크기 모름";
+  const need = v.installed ? "이미 받아 둠" : knownBytes(v.downloadBytes) ? `처음 그릴 때 약 ${gb(v.downloadBytes)} 받기` : "크기 모름";
   if (v.status === "unavailable") return { tone: "no", title: "이 PC에서는 쓸 수 없습니다", detail: `${name}${v.reason ? ` — ${v.reason}` : ""}`, need };
   if (v.status === "slow") return { tone: "check", title: "이 PC에서 쓸 수 있지만 느립니다", detail: `${name}${v.reason ? ` — ${v.reason}` : ""}`, need };
   if (v.tight) return { tone: "check", title: "이 PC에서 쓸 수 있습니다(그래픽 메모리 빠듯)", detail: `${name}${v.reason ? ` — ${v.reason}` : ""}`, need };
@@ -204,7 +250,7 @@ export type StorageGroup = { id: string; name: string; installedBytes: number; i
 export function storageGroups(models: ModelState | null): StorageGroup[] {
   const installed = new Set(models?.installed ?? []);
   const inUseFamily = defaultFamilyId(models);
-  const size = (v: ModelVariant) => (typeof v.downloadBytes === "number" && v.downloadBytes > 0 ? v.downloadBytes : 0);
+  const size = (v: ModelVariant) => (knownBytes(v.downloadBytes) ? v.downloadBytes : 0);
   const rank: Record<StorageRowState, number> = { "in-use": 0, idle: 1, available: 2, unavailable: 3 };
   return (models?.families ?? []).map((f) => {
     const name = f.name ?? f.id;
@@ -238,7 +284,7 @@ export type StorageSummary = { known: boolean; installedCount: number; installed
 export function storageSummary(models: ModelState | null, pc: PcInfo | null): StorageSummary {
   const installed = new Set(models?.installed ?? []);
   const variants = (models?.families ?? []).flatMap((f) => f.variants ?? []).filter((v) => v.installed || installed.has(v.id));
-  const size = (v: ModelVariant) => (typeof v.downloadBytes === "number" && v.downloadBytes > 0 ? v.downloadBytes : 0);
+  const size = (v: ModelVariant) => (knownBytes(v.downloadBytes) ? v.downloadBytes : 0);
   return {
     known: !!models && Array.isArray(models.families),
     installedCount: variants.length,

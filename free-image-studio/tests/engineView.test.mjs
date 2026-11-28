@@ -5,7 +5,7 @@ import { readFile } from "node:fs/promises";
 import { stripTypeScriptTypes } from "node:module";
 import { newerThan } from "../src/lib/studio/engineDownload.ts";
 import { parseRoot, shownPath } from "../src/lib/studio/folderView.ts";
-import { SPEED_ROWS, parsePc, recommended, storageSummary, systemRows } from "../src/lib/studio/engineView.ts";
+import { SPEED_ROWS, needSpace, parsePc, recommended, recommendedRows, storageSummary, systemRows } from "../src/lib/studio/engineView.ts";
 
 const GiB = 1024 ** 3;
 const SYS = { system: { os: "Windows 11", arch: "x64", cpu: "Test CPU", cores: 22, ramGb: 32, gpu: "NVIDIA GeForce RTX 5080", gpuVendor: "NVIDIA", vramGb: 16, driver: "581.0", freeGb: 530 }, image: { build: { id: "cuda", label: "CUDA" }, recommendedId: "flux-q8", reason: "" } };
@@ -56,6 +56,68 @@ test("추천 구성 — 엔진 추천 → PC 추천 → 기본 판 → 쓸 수 �
   assert.equal(recommended({ ...MODELS, recommendedId: null }, parsePc({ image: { recommendedId: "zimg-q8" } })).variant.id, "zimg-q8");
   assert.equal(recommended({ ...MODELS, recommendedId: null, defaultId: null }, null).variant.id, "flux-q8");
   assert.equal(recommended(null, null), null);
+});
+
+test("추천 구성 상자 줄 — 무료음악 순서(주 모델→판→기능→저장 형식→처음 받을 모델→동작 방식), 모르면 엔진이 정함", () => {
+  const rows = recommendedRows(MODELS, parsePc(SYS));
+  assert.deepEqual(rows.map(([k]) => k), ["그림 모델", "모델 판", "엔진 권장 그래픽 메모리", "기본 엔진", "고를 수 있는 그림 모델", "받아 둔 모델", "저장 형식", "처음 받을 모델", "동작 방식"]);
+  const v = Object.fromEntries(rows);
+  assert.equal(v["그림 모델"], "FLUX.2 klein");
+  assert.equal(v["모델 판"], "Q8_0");
+  assert.equal(v["엔진 권장 그래픽 메모리"], "엔진이 정함");
+  assert.equal(v["고를 수 있는 그림 모델"], "2개 계열");
+  assert.equal(v["받아 둔 모델"], "2개");
+  assert.equal(v["처음 받을 모델"], "받아 둠");
+  assert.equal(v["동작 방식"], "CUDA");
+  const known = recommendedRows({ ...MODELS, families: [{ id: "z-image-turbo", name: "Z-Image Turbo", variants: [{ id: "z:q8", family: "z-image-turbo", status: "available", quant: "Q8_0", recVramGB: 12, downloadBytes: 8 * GiB }] }], recommendedId: "z:q8", installed: [] }, parsePc(SYS));
+  assert.equal(known[0][0], "그림(상업용)");
+  assert.equal(Object.fromEntries(known)["엔진 권장 그래픽 메모리"], "12GB 이상");
+  const empty = Object.fromEntries(recommendedRows(null, parsePc({})));
+  assert.equal(empty["그림 모델"], "엔진이 정함");
+  assert.equal(empty["받아 둔 모델"], "모델 목록 확인 전");
+  assert.equal(empty["동작 방식"], "확인 불가");
+});
+
+test("필요 공간 합계 경계 — 받아 둠일 때만 「없음(받아 둠)」, 받기 전 크기 모름은 「크기 모름」, 아는 크기는 실제 값 (Mac msg_6a4f42bc9292)", () => {
+  const one = (variant, extra = {}) => ({ recommendedId: variant.id, defaultId: variant.id, installed: [], families: [{ id: "f", name: "F", variants: [variant] }], ...extra });
+  const pc = parsePc(SYS); // 여유 530GB
+  // 받기 전 · 크기 미상(칸 없음·0·음수·NaN) → 크기 모름, 모자람 판단 안 함
+  for (const downloadBytes of [undefined, 0, -1, Number.NaN]) {
+    const r = needSpace(one({ id: "v", family: "f", status: "available", downloadBytes }), pc);
+    assert.deepEqual([r.kind, r.text, r.short], ["unknown", "크기 모름", false], String(downloadBytes));
+    assert.notEqual(r.text, "없음(받아 둠)");
+  }
+  // 받아 둠(구성 칸 또는 엔진 목록) → 없음(받아 둠)
+  assert.equal(needSpace(one({ id: "v", family: "f", status: "available", installed: true }), pc).text, "없음(받아 둠)");
+  assert.equal(needSpace(one({ id: "v", family: "f", status: "available", downloadBytes: 6 * GiB }, { installed: ["v"] }), pc).kind, "installed");
+  // 받기 전 · 아는 크기 → 실제 값, 여유가 크기+5GB보다 적을 때만 모자람
+  const known = needSpace(one({ id: "v", family: "f", status: "available", downloadBytes: 6 * GiB }), pc);
+  assert.deepEqual([known.kind, known.text, known.short], ["known", "약 6.0GB", false]);
+  assert.equal(needSpace(one({ id: "v", family: "f", status: "available", downloadBytes: 6 * GiB }), parsePc({ system: { ...SYS.system, freeGb: 10 } })).short, true);
+  assert.equal(needSpace(one({ id: "v", family: "f", status: "available", downloadBytes: 6 * GiB }), parsePc({ system: { ...SYS.system, freeGb: 11 } })).short, false);
+  // 추천 없음 → 엔진이 정함
+  assert.equal(needSpace(null, pc).text, "엔진이 정함");
+  // 줄·합계 같은 판정 — Infinity(JSON 1e309 디코딩)·NaN·0·음수·문자열은 둘 다 「크기 모름」(Mac msg_66e72d313dea)
+  const decoded = JSON.parse('{"downloadBytes":1e309}').downloadBytes;
+  assert.equal(decoded, Infinity);
+  for (const downloadBytes of [decoded, -Infinity, Number.NaN, 0, -1, "6"]) {
+    const m = one({ id: "v", family: "f", status: "available", downloadBytes });
+    assert.equal(needSpace(m, pc).text, "크기 모름", `합계 ${String(downloadBytes)}`);
+    const row = Object.fromEntries(recommendedRows(m, pc))["처음 받을 모델"];
+    assert.equal(row, "크기 모름", `줄 ${String(downloadBytes)}`);
+    assert.ok(!/Infinity|NaN/.test(row));
+    assert.ok(systemRows(pc, downloadBytes).every((r) => !/Infinity|NaN/.test(`${r.value}${r.note ?? ""}`)), `여유 공간 줄 ${String(downloadBytes)}`);
+  }
+  assert.equal(storageSummary(one({ id: "v", family: "f", status: "available", installed: true, downloadBytes: decoded }), pc).installedBytes, 0, "받아 둔 합계에 Infinity를 더하지 않음");
+  // 받아 둠이면 크기가 Infinity여도 줄·합계 모두 받아 둠
+  const inst = one({ id: "v", family: "f", status: "available", installed: true, downloadBytes: decoded });
+  assert.equal(needSpace(inst, pc).text, "없음(받아 둠)");
+  assert.equal(Object.fromEntries(recommendedRows(inst, pc))["처음 받을 모델"], "받아 둠");
+  // 아는 크기는 줄·합계가 같은 값
+  const k = one({ id: "v", family: "f", status: "available", downloadBytes: 6 * GiB });
+  assert.equal(needSpace(k, pc).text, `약 ${Object.fromEntries(recommendedRows(k, pc))["처음 받을 모델"]}`);
+  // 처음 받을 모델 줄도 엔진의 받아 둔 목록을 따른다
+  assert.equal(Object.fromEntries(recommendedRows(one({ id: "v", family: "f", status: "available" }, { installed: ["v"] }), pc))["처음 받을 모델"], "받아 둠");
 });
 
 test("저장 공간 요약 — 받아 둔 것 합·기본 판이 아닌 것(돌려받을 수 있는 공간)·여유", () => {
@@ -134,7 +196,10 @@ test("누락값: 사양 {}·정보 부족은 확인 불가, 모델 목록 미확
   const ui = await readFile(new URL("../src/components/studio/EnginePanels.tsx", import.meta.url), "utf8");
   assert.ok(ui.includes("const verdict = pcVerdict(rows);") && ui.includes("확인 불가입니다"));
   assert.equal((ui.match(/!st\.known \? "모델 목록 확인 전"/g) ?? []).length, 2, "저장·회수 칸 둘 다");
-  assert.ok(ui.includes("st.known ? `${st.installedCount}개` : \"모델 목록 확인 전\""), "추천 구성 카드의 받아 둔 모델");
+  // 추천 구성 줄 계산은 engineView.ts recommendedRows로 옮김(2026-11-28 음악 화면 모양 맞추기) — 그 파일에서 같은 구분을 확인
+  const view = await readFile(new URL("../src/lib/studio/engineView.ts", import.meta.url), "utf8");
+  assert.ok(view.includes("st.known ? `${st.installedCount}개` : \"모델 목록 확인 전\""), "추천 구성 카드의 받아 둔 모델");
+  assert.ok(ui.includes("recommendedRows(models, pc)"), "추천 구성 카드가 recommendedRows를 쓴다");
 });
 
 test("속도 표는 세 열을 표시하고 측정 근거는 표 아래 안내로 제공한다", async () => {

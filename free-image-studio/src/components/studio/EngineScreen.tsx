@@ -466,8 +466,9 @@ export function EngineScreen({ memberId }: { memberId: string }) {
       return moveMode === "move" ? "그림 모델을 옮기기 시작했습니다. 끝날 때까지 그림 만들기는 잠시 쉬어 주세요." : "새 폴더로 바꿨습니다. 다음에 그릴 때 그 폴더로 모델을 다시 받습니다.";
     }, "그림 모델 폴더를 옮기지 못했습니다.");
 
+  // 폭은 무료음악 /engine 본문(max-w-6xl)과 같게(2026-11-28 주인님 「폭을 같게 맞추어줘 좁아」)
   return (
-    <div className="mx-auto max-w-3xl space-y-5">
+    <div className="mx-auto max-w-6xl space-y-5">
       <header className={`${setupCard} flex flex-wrap items-center gap-3`}>
         <span aria-hidden="true" className="rounded-xl border border-[var(--accent)]/30 bg-[var(--accent)]/10 p-2 text-lg">🖥️</span>
         <div className="min-w-0 flex-1">
@@ -891,18 +892,6 @@ export function EngineScreen({ memberId }: { memberId: string }) {
 
       <section className={card}>
         <h2 className="text-base font-bold">💾 그림 모델 저장 공간</h2>
-        <dl className="mt-3 min-w-0 rounded-xl border border-[var(--line)] p-3">
-          <dt className="text-xs text-[var(--muted)]">현재 그림 모델 폴더</dt>
-          <dd className="mt-1 text-sm">
-            {modelFolder ? (
-              <code data-testid="current-image-model-folder" className="font-mono [overflow-wrap:anywhere]">{modelFolder}</code>
-            ) : (
-              <span className="text-[var(--muted)]">
-                {!statusRead ? "엔진 상태 확인 중…" : !online || !paired ? "엔진을 연결하면 확인할 수 있습니다." : locked ? "폴더 상태가 확인되면 표시됩니다." : "현재 폴더 경로를 확인할 수 없습니다."}
-              </span>
-            )}
-          </dd>
-        </dl>
         {/* 엔진 모델 루트(0.8.9 model-root) — 기본은 루트 하나 아래 그림·음악 모델·결과, 원하면 각각 다른 폴더(주인님 결정, 계약 §10) */}
         {hasRoot && root && (
           <div className="mt-3 space-y-2 rounded-xl border border-[var(--accent)]/40 p-3 text-sm" data-testid="model-root">
@@ -995,6 +984,27 @@ export function EngineScreen({ memberId }: { memberId: string }) {
             </div>
           );
         })()}
+        {/* 현재 폴더는 「폴더 옮기기」 묶음 바로 위, 엔진 판과 관계없이 항상 — 긴 모델 표 위에 있어 안 보이던 것(2026-11-28 주인님 「현재의 이미지모델 폴더 위치를 표시해주기로 했잖아」) */}
+        <dl className="mt-4 min-w-0 rounded-xl border border-[var(--accent)]/40 p-3">
+          <dt className="text-xs text-[var(--muted)]">📂 현재 그림 모델 폴더</dt>
+          <dd className="mt-1 text-sm">
+            {modelFolder ? (
+              <code data-testid="current-image-model-folder" className="font-mono [overflow-wrap:anywhere]">{modelFolder}</code>
+            ) : (
+              <span className="text-[var(--muted)]">
+                {!statusRead
+                  ? "엔진 상태 확인 중…"
+                  : !online || !paired
+                    ? "엔진을 연결하면 확인할 수 있습니다."
+                    : locked
+                      ? "폴더 상태가 확인되면 표시됩니다."
+                      : mine && /^\d+\.\d+\.\d+$/.test(mine) && newerThan("0.9.1", mine)
+                        ? `폴더 위치는 엔진 0.9.1부터 표시됩니다. 지금 엔진은 v${mine}입니다 — 위 「원클릭 다운로드 센터」에서 새 엔진을 받아 주세요.`
+                        : "현재 폴더 경로를 확인할 수 없습니다."}
+              </span>
+            )}
+          </dd>
+        </dl>
         {!manage ? (
           <p className="mt-2 text-sm text-[var(--muted)]">
             모델 폴더 옮기기는 엔진 0.8.8부터 이 화면에서 할 수 있습니다. 새 엔진이 나오면 위 「원클릭 다운로드 센터」에 표시되고, 설치하면 이 칸이 열립니다.

@@ -2,7 +2,7 @@
 // 구성을 그림용으로 옮긴 것(2026-11-25 주인님 지시: 「무료 이미지 자동화 프로그램에 맞게 기능 구현해서 넣어줘」).
 // 값 계산은 src/lib/studio/engineView.ts(시험 대상), 이 파일은 그리기만 한다.
 import type { ModelState } from "@/lib/studio/presets";
-import { SPEED_ROWS, defaultFamilyId, gb, pcVerdict, recommended, storageSummary, systemRows, type PcInfo, type RowState, type StorageGroup, type StorageRowState } from "@/lib/studio/engineView";
+import { SPEED_ROWS, gb, needSpace, pcVerdict, recommended, recommendedRows, storageSummary, systemRows, type PcInfo, type RowState, type StorageGroup, type StorageRowState } from "@/lib/studio/engineView";
 
 const card = "rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5";
 
@@ -53,58 +53,69 @@ const ICON: Record<RowState, { mark: string; cls: string; label: string }> = {
   unknown: { mark: "•", cls: "border-[var(--line)] text-[var(--muted)]", label: "확인 불가" },
 };
 
-/** 이 PC에 맞는 추천 구성 + 시스템 정보·점검 표 */
+/**
+ * 이 PC에 맞는 추천 구성 + 시스템 정보·점검 표.
+ * 모양은 무료음악 PcCheckPanel 그대로 — 판정 줄 → 남보라 추천 상자(제목·그래픽카드 줄·2칸 표·필요 공간 합계·안내문) → 하늘색 시스템 상자
+ * (2026-11-28 주인님 「무료음악 자동화 페이지처럼」「포맷과 순서」).
+ */
 export function PcCheckView({ pc, models }: { pc: PcInfo; models: ModelState | null }) {
   const rec = recommended(models, pc);
-  const need = rec && !rec.variant.installed ? rec.variant.downloadBytes : 0;
-  const rows = systemRows(pc, need || undefined);
+  // 받아 둠·크기 모름·실제 크기를 구분(크기 모름을 「없음(받아 둠)」으로 보이지 않게, Mac 검수 msg_6a4f42bc9292)
+  const space = needSpace(models, pc);
+  const rows = systemRows(pc, space.kind === "known" ? space.bytes : undefined);
   const verdict = pcVerdict(rows);
-  const st = storageSummary(models, pc);
   const head = {
-    ok: { box: "border-emerald-500/40 bg-emerald-950/10", text: "text-emerald-200", title: "✅ 이 PC에서 그릴 수 있습니다" },
-    check: { box: "border-amber-500/50 bg-amber-950/10", text: "text-amber-200", title: "⚠️ 그릴 수 있습니다(확인할 점이 있습니다)" },
+    ok: { box: "border-emerald-500/30 bg-emerald-950/30", text: "text-emerald-300", title: "✅ 이 PC에서 그릴 수 있습니다" },
+    check: { box: "border-amber-500/30 bg-amber-950/30", text: "text-amber-300", title: "⚠️ 그릴 수 있습니다(확인할 점이 있습니다)" },
     unknown: { box: "border-[var(--line)]", text: "text-[var(--muted)]", title: "• PC 정보를 다 읽지 못해 확인 불가입니다 — 엔진을 다시 켠 뒤 「PC 사양 검사」를 다시 눌러 주세요" },
   }[verdict];
+  const short = space.short;
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       <div className={`rounded-xl border p-4 ${head.box}`} role="status">
-        <p className={`font-bold ${head.text}`}>{head.title}</p>
-        <p className="mt-1 text-xs text-[var(--muted)]">{[pc.gpu, pc.ram != null ? `메모리 ${pc.ram}GB` : ""].filter(Boolean).join(" · ") || "PC 정보를 일부 읽지 못했습니다"}</p>
+        <p className={`text-sm font-bold ${head.text}`}>{head.title}</p>
+        <p className="mt-1 text-xs leading-relaxed text-slate-300">
+          {[pc.gpu, pc.vram != null ? `그래픽 메모리 ${pc.vram}GB` : "", pc.ram != null ? `메모리 ${pc.ram}GB` : ""].filter(Boolean).join(" · ") || "PC 정보를 일부 읽지 못했습니다"}
+        </p>
       </div>
 
-      <div className="rounded-2xl border border-[var(--accent)]/50 bg-gradient-to-br from-[var(--accent)]/10 to-transparent p-4">
-        <p className="text-xs text-[var(--muted)]">이 PC에 맞는 추천 구성</p>
-        <p className="mt-1 text-base font-extrabold">✨ {rec ? `${rec.family} ${rec.variant.quant ?? ""}`.trim() : "엔진이 정함"}</p>
+      {/* 무료음악과 같은 남보라 추천 상자 */}
+      <div className="rounded-xl border-2 border-indigo-400/60 bg-gradient-to-br from-indigo-900/70 via-indigo-950/80 to-violet-950/70 p-4 shadow-lg shadow-indigo-950/40">
+        <p className="text-[11px] font-bold tracking-wide text-indigo-200">이 PC에 맞는 추천 구성</p>
+        <p className="mt-1 text-sm font-bold text-white">✨ {rec ? `${rec.family} ${rec.variant.quant ?? ""}`.trim() : "엔진이 정함"}</p>
+        <p className="mt-0.5 text-[11px] text-indigo-200/80">{[pc.gpu, pc.vram != null ? `그래픽 메모리 ${pc.vram}GB` : ""].filter(Boolean).join(" · ") || "그래픽카드 정보 없음"}</p>
         <dl className="mt-3 grid gap-x-6 gap-y-1.5 text-xs sm:grid-cols-2">
-          {[
-            ["그림 모델", rec ? rec.family : "엔진이 정함"],
-            ["모델 판", rec?.variant.quant ?? "—"],
-            ["처음 받을 모델", rec ? (rec.variant.installed ? "받아 둠" : gb(rec.variant.downloadBytes)) : "—"],
-            ["그리는 방식", pc.build || "확인 불가"],
-            ["기본 엔진", (models?.families ?? []).find((f) => f.id === defaultFamilyId(models))?.name ?? "엔진이 정함"],
-            ["받아 둔 모델", st.known ? `${st.installedCount}개` : "모델 목록 확인 전"],
-          ].map(([k, v]) => (
-            <div key={k} className="flex justify-between gap-3 border-b border-[var(--line)] py-1">
-              <dt className="text-[var(--muted)]">{k}</dt>
-              <dd className="text-right font-bold">{v}</dd>
+          {recommendedRows(models, pc).map(([k, v]) => (
+            <div key={k} className="flex justify-between gap-3 border-b border-indigo-300/20 pb-1.5">
+              <dt className="text-indigo-200/80">{k}</dt>
+              <dd className="text-right font-semibold text-white">{v}</dd>
             </div>
           ))}
         </dl>
-        {(pc.reason || models?.reason) && <p className="mt-3 text-[11px] text-[var(--muted)]">엔진 판단: {pc.reason || models?.reason}</p>}
+        {/* 필요 공간 합계 — 무료음악처럼 받기 전에 모델 폴더 여유 공간과 견준다 */}
+        <p className={`mt-3 rounded-lg px-3 py-2 text-[11px] font-semibold ${short ? "bg-rose-950/50 text-rose-200" : "bg-indigo-950/70 text-indigo-100"}`}>
+          💾 필요 공간 합계 {space.text} · 여유 공간 {pc.free != null ? `${pc.free}GB` : "확인 불가"}
+          {short ? " — 공간이 모자랍니다. 아래 「모델 폴더 옮기기」로 다른 드라이브를 고르거나 안 쓰는 모델을 지워 주세요." : ""}
+        </p>
+        {(pc.reason || models?.reason) && <p className="mt-3 text-[11px] text-indigo-200/80">엔진 판단: {pc.reason || models?.reason}</p>}
+        <p className="mt-3 text-[11px] leading-relaxed text-indigo-200/70">
+          엔진이 이 PC 그래픽카드와 메모리를 보고 고른 추천입니다. 모델은 첫 그림을 그릴 때 받고, 실제 속도와 화질은 받은 뒤 그려 봐야 알 수 있습니다.
+        </p>
       </div>
 
-      <div className="rounded-2xl border border-[var(--line)] p-4">
-        <p className="mb-2 text-sm font-bold">💻 시스템 정보·점검</p>
-        <ul className="grid gap-x-6 sm:grid-cols-2">
+      {/* 무료음악과 같은 하늘색 시스템 상자 */}
+      <div className="space-y-2.5 rounded-2xl border-2 border-sky-400/50 bg-gradient-to-br from-sky-950/70 via-slate-950/80 to-cyan-950/60 p-4">
+        <p className="text-xs font-bold text-sky-200">🖥️ 시스템 정보·점검</p>
+        <ul className="grid rounded-xl border border-sky-500/25 bg-slate-950/40 sm:grid-cols-2">
           {rows.map((r) => (
-            <li key={r.label} className="flex gap-2 border-b border-[var(--line)] py-2 text-xs">
+            <li key={r.label} className="flex items-start gap-2.5 border-b border-sky-500/15 px-4 py-2.5 text-xs">
               <span aria-label={ICON[r.state].label} className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border text-[10px] font-bold ${ICON[r.state].cls}`}>
                 {ICON[r.state].mark}
               </span>
-              <span className="w-28 shrink-0 font-bold text-[var(--accent)]">{r.label}</span>
-              <span className="min-w-0">
+              <span className="w-28 shrink-0 font-semibold text-sky-300/80">{r.label}</span>
+              <span className="min-w-0 flex-1 break-all text-slate-200">
                 {r.value}
-                {r.note && <span className="mt-0.5 block text-[11px] text-[var(--muted)]">{r.note}</span>}
+                {r.note && <span className="mt-0.5 block text-[11px] text-slate-500">{r.note}</span>}
               </span>
             </li>
           ))}
