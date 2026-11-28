@@ -1,8 +1,41 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-28T15:09:18.884Z",
+  "checkedAt": "2026-11-28T15:11:24.525Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
+    {
+      "task_id": "MUSIC-REMIX-V166-ORPHAN-CLEANUP-READBACK",
+      "parent_task_id": "MUSIC-REMIX-V166-LIVE-QA",
+      "owner": "CC-MUSIC-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "리믹스 자동 정리의 예약 실행과 회원 자료 확인",
+      "status": "blocked",
+      "delivery": "waiting_for_first_scheduled_run_and_natural_fixture",
+      "next": "18:00 UTC(03:00 KST) 이후 기존 실행 로그를 읽고 자연 발생 일반 회원 정리 대상이 있을 때만 결과 비교. 대상 0이면 실제 삭제는 미검수 유지.",
+      "evidence": "msg_00af68eecb35·9cf7ef502, music/vercel.json의 0 18 * * * 확인. 운영 데이터 변경·엔드포인트 직접 호출·시험 파일 생성 0."
+    },
+    {
+      "task_id": "MUSIC-REMIX-PLAN-CHECKLIST-RECONCILE",
+      "parent_task_id": "MUSIC-REMIX-V166-LIVE-QA",
+      "owner": "CC-MUSIC-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "리믹스 가사 플랜 잔여 체크 근거 대조",
+      "status": "queued",
+      "delivery": "live_terminal_reply_registered_ack_pending",
+      "next": "플랜 한 파일만 기존 운영/검수 근거로 갱신하고 잔여 실제 검수·승인 조건과 커밋 반환.",
+      "evidence": "msg_00af68eecb35→msg_35bea4519e04. 현재 터미널 전달, 수락 미확인. 코드·Lab 쓰기·실호출·배포 0."
+    },
+    {
+      "task_id": "B2B-IT12-E12-0083-PRODUCTION-PREFLIGHT-READ",
+      "parent_task_id": "B2B-IT12-E12-0083-READINESS",
+      "owner": "CC-B2B-FRONT-IT12-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "E12 0083 운영 대상 메타데이터 읽기",
+      "status": "running",
+      "delivery": "existing_owner_retained_and_read_scope_confirmed_outcome_pending",
+      "next": "운영 Supabase UI 프로젝트 ref 확인 후 0028·profiles.is_admin·0083 객체와 이력만 조회. 결과/차단 회신 뒤 변경 여부는 별도 결정.",
+      "evidence": "CMD-20261129-002 주인님 「그냥 본운영 DB에서 작업하라고 했어」에 범위 「읽기 확인만 먼저」 선택 msg_b07dace604c9→msg_f4b60c338051. 작성자 수락/실행 결과 대기. DDL·권한·계정·공개·0082·push 없음."
+    },
     {
       "task_id": "FIS-NEXT-UI-RELEASE-AUTHORIZATION",
       "parent_task_id": "FREE-IMAGE-V116-MODEL-RELEASE",
@@ -20,10 +53,10 @@
       "owner": "CC-B2B-FRONT-IT12-01",
       "reviewer": "CX-MASTER-01",
       "title": "0083 Lab 대상·메타데이터 읽기 전제 확인",
-      "status": "blocked",
-      "delivery": "documented_lab_target_read_access_unavailable_existing_owner_request",
-      "next": "기존 요청 07b9c050에서 주인님이 승인된 Lab SQL 편집기를 연결하거나 메타데이터 결과 제공. UI에서 AIMaster_dev ref 확인 뒤 0028·profiles.is_admin·0083 이력만 읽고 적용은 별도.",
-      "evidence": "msg_6de1c56b3cad→msg_a7e394957f99, 계정 접근·운영/Lab DB 쓰기·빌드·push 없음. E8 0082 별도. msg_2656aeb63d43, 결과 문서 SHA256 299539091e2042b4818c3f9d6dd92ef95f4fde1f753cd2d6e2d03bfb86f7ce6c 검증. 11-17 Lab 번들 근거 ref rjjtjakljjxsgjelqgek, 이번 접속/실측 0. dev-requests show 기존 관리자 작업 07b9c050 open 재확인. msg_f5104da57fb4에서 기존 요청 재사용/편집기 프로젝트 ref 확인 지시. 운영 접속·쓰기·push 0."
+      "status": "superseded",
+      "delivery": "e12_read_only_target_reassigned_to_production_by_owner",
+      "next": "0083의 Lab 읽기는 보류. 기존 07b9c050의 다른 Lab 이력 인계는 계속 유지.",
+      "evidence": "msg_6de1c56b3cad→msg_a7e394957f99, 계정 접근·운영/Lab DB 쓰기·빌드·push 없음. E8 0082 별도. msg_2656aeb63d43, 결과 문서 SHA256 299539091e2042b4818c3f9d6dd92ef95f4fde1f753cd2d6e2d03bfb86f7ce6c 검증. 11-17 Lab 번들 근거 ref rjjtjakljjxsgjelqgek, 이번 접속/실측 0. dev-requests show 기존 관리자 작업 07b9c050 open 재확인. msg_f5104da57fb4에서 기존 요청 재사용/편집기 프로젝트 ref 확인 지시. 운영 접속·쓰기·push 0. CMD-20261129-002(msg_b07dace604c9), 운영 읽기만 선택. msg_f4b60c338051. Lab 접속·변경 없음."
     },
     {
       "task_id": "FIS-QUEUE-MODEL-BADGES-QA",
@@ -89,7 +122,7 @@
       "title": "E12 0083과 계정 읽기 시나리오 준비",
       "status": "done",
       "delivery": "read_only_document_received_and_hashed",
-      "next": "Lab is_admin·0028 및 이력/대상 확인 뒤 승인된 범위 적용 판단. 0082(E8)와 분리.",
+      "next": "운영 AIMaster 읽기 결과 뒤 0083 적용 여부 판단. E8 0082와 기존 Lab 이력 요청은 분리.",
       "evidence": "msg_5468b70ae23e→msg_b23738f3c7bf→msg_6de1c56b3cad, .ai/results/B2B-IT12-E12-0083-READINESS-CC-B2B-FRONT-IT12-01.md SHA256 5844dbfee0a982042e3cab18c30b638846011fcc04d597cb84389a0665baca92. 공개 없는/있는 시나리오, 계정 네 등급, 실제 Lab/DB 미확인."
     },
     {
@@ -463,8 +496,8 @@
       "title": "음악 v1.66 승인된 시험 계정 리믹스 제출 1회",
       "status": "done",
       "delivery": "authorized_one_live_submit_owner_evidence_accepted",
-      "next": "합성 3.45MB 업로드·새 작사·응답 유실 및 동일 제출 중복 방지 수락. 일반 회원 24시간 실제 정리·청취는 미검수. 현재 추가 실호출 없음.",
-      "evidence": "msg_fff4cc394da3 주인님 진행해 및 담당 시작 보고. 약 12 Suno 크레딧 및 OpenAI 1회의 예고, 실제 사용량 미확인. msg_7a3338d383f5 승인 범위 조정. 빌드·스키마 변경 0. msg_468358507503, Master 증거 5ab18e1e8·c32d42874 경로/공백 확인 및 중복 반환 분기 대조. 담당 413 없음, 73초 완료, 동일 경로 재제출에서 데이터 증가 없음, Suno 1회 약 12크레딧·OpenAI 1회. 고아 파일 실험 제외, 합성 466/466으로 대체.",
+      "next": "크론 수행 이후 로그·자연 발생 정리 대상이 확인될 때 각각 판정. 직접 호출·시험 고아 생성·추가 비용 없음.",
+      "evidence": "msg_fff4cc394da3 주인님 진행해 및 담당 시작 보고. 약 12 Suno 크레딧 및 OpenAI 1회의 예고, 실제 사용량 미확인. msg_7a3338d383f5 승인 범위 조정. 빌드·스키마 변경 0. msg_468358507503, Master 증거 5ab18e1e8·c32d42874 경로/공백 확인 및 중복 반환 분기 대조. 담당 413 없음, 73초 완료, 동일 경로 재제출에서 데이터 증가 없음, Suno 1회 약 12크레딧·OpenAI 1회. 고아 파일 실험 제외, 합성 466/466으로 대체. msg_00af68eecb35에서 운영 저장소 자연 발생 일반 회원 정리 대상 0, 기존 시험 원곡이 참조하는 파일 1개 및 첫 18:00 UTC 크론 전이라는 담당 보고를 접수. 개선표 커밋 9cf7ef502의 정확한 1경로·show --check·HEAD 포함을 Master가 확인. 운영 저장소 조회는 담당 근거.",
       "sha": "c32d42874"
     },
     {
@@ -17415,7 +17448,7 @@
     {
       "condition": "B2B S70 기존 Lab 읽기 권한 인계",
       "action": "요청함 07b9c050-e904-4812-8ad8-59d1753003b2에서 기존 Lab SQL 편집기를 연결하거나 권한 보유자가 적용 이력·준비 여부를 전달",
-      "recommendation": "0105~0108 이력과 승인 시험 자료 충족 여부만. 실제 업로드 5경로는 담당 확인, 재빌드 시작 없음. 계정·키 원문 제외. E12 0083 사전 확인은 같은 편집기 인계에서 처리. AIMaster_dev 프로젝트 ref를 확인하고 0028 스키마·profiles.is_admin 칸·0083 객체와 이력 존재만 읽음. 적용·권한 변경 없음."
+      "recommendation": "0105~0108 이력과 승인 시험 자료 충족 여부만. 실제 업로드 5경로는 담당 확인, 재빌드 시작 없음. 계정·키 원문 제외. E12 0083은 CMD-20261129-002에 따라 운영 읽기 별도."
     },
     {
       "condition": "틱톡 실제 Sandbox 시험 환경 선택",
