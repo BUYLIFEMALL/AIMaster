@@ -1,0 +1,69 @@
+diff --git a/stock-market-dashboard/public/drafts.html b/stock-market-dashboard/public/drafts.html
+index 41395b8..3b5a4cb 100644
+--- a/stock-market-dashboard/public/drafts.html
++++ b/stock-market-dashboard/public/drafts.html
+@@ -51,10 +51,18 @@ pre { white-space: pre-wrap; word-break: break-word; margin: 0; font-size: 13px;
+ .row { display: flex; gap: 8px; flex-wrap: wrap; margin: 6px 0; }
+ .empty { color: var(--muted); padding: 24px; text-align: center; }
+ footer { margin-top: 14px; color: var(--muted); font-size: 13px; }
++.topnav { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
++.topnav a { padding: 6px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--ink); text-decoration: none; }
++.topnav a[aria-current="page"] { border-color: var(--accent); color: var(--accent); font-weight: 700; box-shadow: inset 0 -3px 0 var(--accent); }
+ </style>
+ </head>
+ <body>
+ <div class="wrap">
++  <nav class="topnav" aria-label="미리보기 화면 이동">
++    <a href="./index.html">트리맵(S3)</a>
++    <a href="./radar.html">조건 레이더(S1)</a>
++    <a href="./drafts.html" aria-current="page">초안(S4)</a>
++  </nav>
+   <header>
+     <h1>시황 초안 만들기 <small style="font-weight:400;color:var(--muted)">S4 미리보기</small></h1>
+     <label>기준일 <input type="date" id="date" min="2026-08-01" max="2026-12-31"></label>
+diff --git a/stock-market-dashboard/public/index.html b/stock-market-dashboard/public/index.html
+index 6cf89f5..a04433b 100644
+--- a/stock-market-dashboard/public/index.html
++++ b/stock-market-dashboard/public/index.html
+@@ -55,10 +55,18 @@ td.up { color: var(--up); } td.down { color: var(--down); }
+ footer { margin-top: 12px; color: var(--muted); font-size: 13px; }
+ .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+ @media (max-width: 640px) { h1 { font-size: 18px; } .tabs button { padding: 8px 10px; } }
++.topnav { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
++.topnav a { padding: 6px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--ink); text-decoration: none; }
++.topnav a[aria-current="page"] { border-color: var(--accent); color: var(--accent); font-weight: 700; box-shadow: inset 0 -3px 0 var(--accent); }
+ </style>
+ </head>
+ <body>
+ <div class="wrap">
++  <nav class="topnav" aria-label="미리보기 화면 이동">
++    <a href="./index.html" aria-current="page">트리맵(S3)</a>
++    <a href="./radar.html">조건 레이더(S1)</a>
++    <a href="./drafts.html">초안(S4)</a>
++  </nav>
+   <header>
+     <h1>주식 시황 트리맵 <small style="font-weight:400;color:var(--muted)">S3 미리보기</small></h1>
+     <div class="controls">
+diff --git a/stock-market-dashboard/public/radar.html b/stock-market-dashboard/public/radar.html
+index d7ab8ac..48f6cc5 100644
+--- a/stock-market-dashboard/public/radar.html
++++ b/stock-market-dashboard/public/radar.html
+@@ -58,10 +58,18 @@ input[type=date] { font: inherit; padding: 7px 10px; border: 1px solid var(--lin
+ .empty { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; min-height: 220px; display: grid; place-items: center; text-align: center; color: var(--muted); padding: 24px; }
+ footer { margin-top: 12px; color: var(--muted); font-size: 13px; }
+ @media (max-width: 640px) { .grid { grid-template-columns: 1fr; } h1 { font-size: 18px; } }
++.topnav { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
++.topnav a { padding: 6px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--ink); text-decoration: none; }
++.topnav a[aria-current="page"] { border-color: var(--accent); color: var(--accent); font-weight: 700; box-shadow: inset 0 -3px 0 var(--accent); }
+ </style>
+ </head>
+ <body>
+ <div class="wrap">
++  <nav class="topnav" aria-label="미리보기 화면 이동">
++    <a href="./index.html">트리맵(S3)</a>
++    <a href="./radar.html" aria-current="page">조건 레이더(S1)</a>
++    <a href="./drafts.html">초안(S4)</a>
++  </nav>
+   <header>
+     <h1>관심종목 조건 레이더 <small style="font-weight:400;color:var(--muted)">S1 미리보기</small></h1>
+     <div class="controls">
