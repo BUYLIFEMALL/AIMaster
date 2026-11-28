@@ -13,10 +13,12 @@ const G1 = "30000000-0000-4000-8000-000000000001";
 const G2 = "30000000-0000-4000-8000-000000000002";
 const G3 = "30000000-0000-4000-8000-000000000003";
 const RPC = "mall_builder_grade_point_rates_save";
+const CAN = "mall_builder_staff_can";
 
 class Redirect extends Error { constructor(url) { super(url); this.url = url; } }
 
-function fakeDb({ staff = true, settingsError = null, rpcResult = { data: { total: 1, changed: 1 }, error: null } } = {}) {
+// can: 권한 확인(staff_can) 답 — 기본은 허용. store=false면 몰 없음
+function fakeDb({ staff = true, store = true, can = () => ({ data: true, error: null }), settingsError = null, rpcResult = { data: { total: 1, changed: 1 }, error: null } } = {}) {
   const calls = [];
   const chain = (op, result) => {
     const q = {
@@ -28,11 +30,11 @@ function fakeDb({ staff = true, settingsError = null, rpcResult = { data: { tota
   };
   const client = {
     from: (table) => ({
-      select: (c) => chain({ table, kind: "select", select: c }, () => (table === "mall_builder_stores" ? { data: { id: STORE }, error: null } : { data: [], error: null })),
+      select: (c) => chain({ table, kind: "select", select: c }, () => (table === "mall_builder_stores" ? { data: store ? { id: STORE } : null, error: null } : { data: [], error: null })),
       upsert: (row) => chain({ table, kind: "upsert", row }, () => ({ data: null, error: settingsError })),
       update: (row) => chain({ table, kind: "update", row }, () => ({ data: null, error: null })),
     }),
-    rpc: (name, args) => chain({ kind: "rpc", name, args }, () => { if (name === "mall_builder_is_store_staff") return { data: staff, error: null }; if (rpcResult instanceof Error) throw rpcResult; return rpcResult; }),
+    rpc: (name, args) => chain({ kind: "rpc", name, args }, () => { if (name === "mall_builder_is_store_staff") return { data: staff, error: null }; if (name === CAN) return can(args); if (rpcResult instanceof Error) throw rpcResult; return rpcResult; }),
   };
   return { calls, client };
 }
@@ -208,4 +210,81 @@ test("확인된 권한·값 거부 코드는 그대로 「하나도 저장하지
     assert.equal(r.error, `포인트 설정은 저장했지만 등급별 적립률은 하나도 저장하지 못했습니다. ${message}`, code);
     assert.equal(db.calls.filter((c) => c.name === RPC).length, 1, code);
   }
+});
+
+// ── B2B-IT12-POINT-SETTINGS-APP-PREFLIGHT(Master msg_29c5c481b1b8): 포인트 설정 저장 전 customers 서버 선검사 ──
+const DENY = "포인트 설정은 「유저·쿠폰·포인트」 권한이 있는 직원만 바꿀 수 있습니다. 대표 운영사에게 권한을 요청해 주세요. 저장한 칸은 없습니다.";
+const CHECK_FAIL = "권한을 확인하지 못해 포인트 설정을 저장하지 않았습니다. 잠시 뒤 다시 저장해 주세요.";
+const seq = (calls) => calls.map((c) => c.kind === "rpc" ? c.name : `${c.kind}:${c.table}`);
+
+test("권한 있음 — customers 확인 1회(몰·직원 확인 뒤, 어떤 저장보다 먼저) 후 정상 저장", async () => {
+  const asked = [];
+  const db = fakeDb({ can: (args) => { asked.push(args); return { data: true, error: null }; }, rpcResult: { data: { total: 1, changed: 1 }, error: null } });
+  const r = await run(() => load(db).actions.savePointSettingsAction("s1", form({ [`grade_rate_${G1}`]: "2" })));
+  assert.equal(r.ok, "1");
+  assert.deepEqual(asked, [{ p_store_id: STORE, p_perm: "customers" }]);
+  assert.deepEqual(seq(db.calls), ["select:mall_builder_stores", "mall_builder_is_store_staff", CAN, "upsert:mall_builder_point_settings", RPC]);
+});
+
+test("권한 없음(customers 없음) — 저장 0·0118 함수 0·화면 새로 0, 한국어 안내", async () => {
+  for (const withRates of [false, true]) {
+    const db = fakeDb({ can: () => ({ data: false, error: null }) });
+    const { actions, revalidated } = load(db);
+    const r = await run(() => actions.savePointSettingsAction("s1", form(withRates ? { [`grade_rate_${G1}`]: "2" } : {})));
+    assert.equal(r.ok, null);
+    assert.equal(r.error, DENY);
+    assert.equal(writes(db.calls).length, 0);
+    assert.equal(db.calls.filter((c) => c.name === CAN).length, 1);
+    assert.equal(revalidated.length, 0);
+  }
+});
+
+test("비정상 답(null·'true'·1·undefined·객체)은 허용으로 보지 않는다 — 저장 0", async () => {
+  for (const data of [null, "true", 1, undefined, { ok: true }]) {
+    const db = fakeDb({ can: () => ({ data, error: null }) });
+    const r = await run(() => load(db).actions.savePointSettingsAction("s1", form({ [`grade_rate_${G1}`]: "2" })));
+    assert.equal(r.error, DENY, JSON.stringify(data));
+    assert.equal(writes(db.calls).length, 0, JSON.stringify(data));
+  }
+});
+
+test("권한 조회 실패 — 권한 없음으로 단정하지 않고 저장 0, 다시 저장 안내", async () => {
+  for (const error of [{ code: "", message: "TypeError: fetch failed" }, { code: "PGRST202", message: "Could not find the function" }, { code: "57014", message: "canceling statement" }]) {
+    const db = fakeDb({ can: () => ({ data: null, error }) });
+    const { actions, revalidated } = load(db);
+    const r = await run(() => actions.savePointSettingsAction("s1", form({ [`grade_rate_${G1}`]: "2" })));
+    assert.equal(r.error, CHECK_FAIL, error.message);
+    assert.doesNotMatch(r.error, /권한이 있는 직원만/);
+    assert.equal(writes(db.calls).length, 0, error.message);
+    assert.equal(revalidated.length, 0);
+  }
+});
+
+test("입력 오류·몰 없음·직원 아님은 기존 문구 그대로, 권한 확인 호출 0", async () => {
+  let db = fakeDb();
+  let r = await run(() => load(db).actions.savePointSettingsAction("s1", form({ earn_rate: "51" })));
+  assert.equal(r.error, "적립률은 0~50%로 입력해 주세요.");
+  assert.equal(db.calls.length, 0);
+  db = fakeDb({ store: false });
+  r = await run(() => load(db).actions.savePointSettingsAction("s1", form({ [`grade_rate_${G1}`]: "2" })));
+  assert.equal(r.error, "몰을 찾을 수 없습니다.");
+  assert.equal(db.calls.filter((c) => c.name === CAN).length, 0);
+  assert.equal(writes(db.calls).length, 0);
+  db = fakeDb({ staff: false });
+  r = await run(() => load(db).actions.savePointSettingsAction("s1", form()));
+  assert.equal(r.error, "이 몰을 고칠 권한이 없습니다.");
+  assert.equal(db.calls.filter((c) => c.name === CAN).length, 0);
+});
+
+test("선검사를 통과해도 표 규칙(RLS) 거부는 마지막 방어로 그대로 — 0118 함수 0", async () => {
+  const db = fakeDb({ settingsError: { code: "42501", message: 'new row violates row-level security policy for table "mall_builder_point_settings"' } });
+  const r = await run(() => load(db).actions.savePointSettingsAction("s1", form({ [`grade_rate_${G1}`]: "2" })));
+  assert.match(r.error, /row-level security/);
+  assert.equal(db.calls.filter((c) => c.name === RPC).length, 0);
+});
+
+test("선검사는 포인트 설정 저장에만 — 쿠폰·발급·포인트 가감 동작은 이번 범위 밖(호출 위치 1곳)", () => {
+  assert.equal(source.match(/requireCustomers\(/g).length, 2, "정의 1 + 호출 1");
+  const body = source.slice(source.indexOf("export async function savePointSettingsAction"), source.indexOf("export async function createCouponAction"));
+  assert.match(body, /await requireCustomers\(supabase, storeId, back\);\n\s*const \{ error \} = await supabase\.from\("mall_builder_point_settings"\)/);
 });

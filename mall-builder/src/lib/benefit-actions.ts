@@ -21,6 +21,14 @@ async function staffStore(slug: string, back: string) {
   return { supabase, storeId: store.id as string };
 }
 
+// 포인트 설정은 「유저·쿠폰·포인트」(customers) 권한 — 화면 메뉴(/coupons)·0118 함수와 같은 기준(대표는 항상 통과).
+// 확인 자체가 실패하면 권한 없음으로 단정하지 않고 저장하지 않은 채 다시 시도하게 한다. 표 규칙(RLS)은 마지막 방어로 그대로 둔다
+async function requireCustomers(supabase: Awaited<ReturnType<typeof createClient>>, storeId: string, back: string) {
+  const { data, error } = await supabase.rpc("mall_builder_staff_can", { p_store_id: storeId, p_perm: "customers" });
+  if (error) go(back, "권한을 확인하지 못해 포인트 설정을 저장하지 않았습니다. 잠시 뒤 다시 저장해 주세요.");
+  if (data !== true) go(back, "포인트 설정은 「유저·쿠폰·포인트」 권한이 있는 직원만 바꿀 수 있습니다. 대표 운영사에게 권한을 요청해 주세요. 저장한 칸은 없습니다.");
+}
+
 // 0118 함수 결과 구분 — DB가 확실히 거부(SQLSTATE·PGRST 코드가 있음)한 경우만 「저장 안 됨」으로 말한다.
 // 연결이 끊김·예외·응답 모양이 기대와 다름은 「모름」: 저장됐을 수도 있으니 다시 보내지 않고 다시 읽어 확인하게 한다
 // 코드가 있어도 결과를 DB 스스로 모른다고 하는 두 코드도 「모름」: 08007 transaction_resolution_unknown, 40003 statement_completion_unknown
@@ -80,6 +88,7 @@ export async function savePointSettingsAction(slug: string, form: FormData) {
   }
   if (rates.length > 20) go(back, "등급별 적립률은 한 번에 20개까지 저장할 수 있습니다.");
   const { supabase, storeId } = await staffStore(slug, back);
+  await requireCustomers(supabase, storeId, back);
   const { error } = await supabase.from("mall_builder_point_settings").upsert({ store_id: storeId, ...v, earn_rate: Math.round(v.earn_rate * 10) / 10, updated_at: new Date().toISOString() });
   if (error) go(back, error.message);
   // 등급 표 직접 쓰기 대신 0118 함수 한 번으로 전부 저장 — 유저 권한·같은 몰·값 범위를 DB가 검사하고, 한 칸이라도 틀리면 아무 칸도 안 바뀜
