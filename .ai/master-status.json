@@ -1,8 +1,19 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-28T09:26:16.430Z",
+  "checkedAt": "2026-11-28T09:27:50.274Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
+    {
+      "task_id": "B2B-IT12-GRADE-PERMITTED-SECTIONS-CANDIDATE",
+      "parent_task_id": "B2B-IT12-GRADE-AUTH-REMEDIATION-DESIGN",
+      "owner": "CC-B2B-BACK-IT12-01",
+      "reviewer": "CX-QA-01",
+      "title": "B2B 등급 화면 편집 구역을 기존 권한과 맞추는 격리 후보",
+      "status": "queued",
+      "delivery": "remote_reply_accepted_ack_pending",
+      "next": "기존 진입 권한 유지. grades/page.tsx 한 경로에서 기존 products 쓰기 권한자에게만 카테고리 할인율·최소 마진 편집. 역할별 합성 시험과 패치 제출. SQL·의존 화면·서버 액션·운영 없음.",
+      "evidence": "msg_db0b71ab0b77 점유 0과 주인님 작업 진행 보고. staff.ts의 /grades=customers와 page.tsx의 현재 가격 양식 대조. msg_1987e490f5b5 동일 역할 배정 접수."
+    },
     {
       "task_id": "B2B-IT12-0118-FIXTURE-UUID-FIX",
       "parent_task_id": "B2B-IT12-0118-GT1-ISOLATED-QA",
