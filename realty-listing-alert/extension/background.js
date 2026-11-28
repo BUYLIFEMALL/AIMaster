@@ -7,7 +7,7 @@ import { compareComplex, filterEvents } from "./lib/compare.js";
 import { computeNextDue, kstDate, pickRunSlice, shouldRunScheduled } from "./lib/guard.js";
 import { COLUMNS, toCsv, toTable, toXlsx } from "./lib/sheet.js";
 import { buildSummary, sendDocument, sendMessage } from "./lib/telegram.js";
-import { CHANNELS, RESEND_KEY, errStatus, freshPending, mergePending, nextPending, pendingLine } from "./lib/resend.js";
+import { CHANNELS, RESEND_KEY, errStatus, freshPending, mergePending, nextPending, pendingLine, withChannel } from "./lib/resend.js";
 import { buildKakaoText, buildMailHtml, buildMailSubject, kakaoButtonFor, kakaoFailMessage, kakaoLinkFor, makeKakaoSender, sendKakaoMemo, sendResendMail } from "./lib/notify.js";
 import { pickEvents, pushEvents, pushHistory, summarizeTable } from "./lib/stats.js";
 import { compareToTrades, gapText } from "./lib/tradeCompare.js";
@@ -522,6 +522,22 @@ async function deliver({ settings, perTarget, table, result, errMsg, trigger, li
   const go = (ch) => changed || trigger === "manual" || pend[ch].length > 0;
   const mergedFor = (ch) => mergePending(perTarget, pend[ch]);
   const next = { telegram: [], kakao: [], email: [] };
+  // 받는 곳마다 결과가 정해지는 즉시 그 칸만 저장한다(2026-11-28 REALTY-RESEND-DUPLICATE-FIX): 뒤 받는 곳·기록 작업의 오류가
+  // 앞 받는 곳의 성공을 되돌려 다음 회차에 같은 변동이 다시 붙지 않게. 다시 하는 것은 이 로컬 저장(1번 더)뿐이고 발송은 같은 회차에 다시 하지 않는다.
+  // 결과가 모호하면(응답 코드 없음·처리 중 예외) 지금처럼 모으지 않는다. 남는 한계: 저장 자체가 계속 거절되거나 발송 직후 확장이 멈추면 다음 회차 1번 중복.
+  const quiet = async (fn) => { try { await fn(); } catch { /* 기록 실패는 발송 흐름을 끊지 않는다 */ } };
+  let saveFailed = false;
+  const settle = async (ch, list) => {
+    next[ch] = list;
+    for (let i = 0; i < 2; i++) {
+      try {
+        const { [RESEND_KEY]: cur } = await get(RESEND_KEY);
+        await set({ [RESEND_KEY]: withChannel(cur, ch, list) });
+        return;
+      } catch { /* 저장만 1번 더 */ }
+    }
+    saveFailed = true;
+  };
 
   // 🤖 AI 요약은 하루 1번만 텔레그램·메일 맨 위에 붙인다(카톡은 글자 수가 짧아 빼고, 결과 보기 화면에서 봄)
   const { aiSummary, aiSentDate } = await get(["aiSummary", "aiSentDate"]);
@@ -543,34 +559,41 @@ ${aiLine}
   if (tg && go("telegram")) {
     const m = mergedFor("telegram");
     let msgSent = d.deliverTelegram === false; // 요약 글을 안 받는 회원은 파일만 — 못 보낸 변동을 모으지 않음
+    let err = null;
     try {
       if (d.deliverTelegram !== false) { await sendMessage(tg.botToken, tg.chatId, summaryFor(m)); msgSent = true; }
       if (file) await sendDocument(tg.botToken, tg.chatId, file.bytes, file.filename, file.mime, "🏠 [매물 알림] 정리 파일");
-      await set({ telegramFailed: false, ...(aiLine ? { aiSentDate: kstDate() } : {}) });
-    } catch (e) {
-      await set({ telegramFailed: true });
-      await addLog(`텔레그램 보내기 실패: ${e.message}`);
-      // 글은 갔고 파일만 실패했으면 변동은 전달된 것 — 모으지 않음
-      if (!msgSent) next.telegram = nextPending(false, errStatus(e), m.perTarget, now);
-    }
+    } catch (e) { err = e; }
+    // 글은 갔고 파일만 실패했으면 변동은 전달된 것 — 모으지 않음
+    await settle("telegram", err && !msgSent ? nextPending(false, errStatus(err), m.perTarget, now) : []);
+    await quiet(() => set({ telegramFailed: !!err, ...(!err && aiLine ? { aiSentDate: kstDate() } : {}) }));
+    if (err) await quiet(() => addLog(`텔레그램 보내기 실패: ${err.message}`));
   }
   if (kakao && go("kakao")) {
     const m = mergedFor("kakao");
     const text = (m.count ? `⏪ 못 보낸 ${m.count}건 포함 · ` : "") + buildKakaoText(m.perTarget);
-    const ok = await sendKakao(kakao, "카톡 보내기", text, kakaoLinkFor(m.perTarget), kakaoButtonFor(m.perTarget));
-    if (!ok) { const { kakaoFailed: f = null } = await get("kakaoFailed"); next.kakao = nextPending(false, f?.status || 0, m.perTarget, now); }
+    // false = 못 보냄(sendKakao가 실패 상태를 저장한 뒤 돌려줌) / 예외 = 보냈는지 알 수 없음(발송 앞뒤 기록 오류) → 모으지 않음
+    let ok = false, threw = false, status = 0;
+    try { ok = await sendKakao(kakao, "카톡 보내기", text, kakaoLinkFor(m.perTarget), kakaoButtonFor(m.perTarget)); } catch { threw = true; }
+    if (!ok && !threw) { try { const { kakaoFailed: f = null } = await get("kakaoFailed"); status = f?.status || 0; } catch { status = 0; } }
+    await settle("kakao", ok || threw ? [] : nextPending(false, status, m.perTarget, now));
+    if (threw) await quiet(() => addLog("카톡 보내기: 처리 중 오류로 결과를 확인하지 못해 다시 보내지 않아요"));
   }
   if (email && go("email")) {
     const m = mergedFor("email");
-    if (aiLine) await set({ aiSentDate: kstDate() });
+    if (aiLine) await quiet(() => set({ aiSentDate: kstDate() }));
     const kakaoHtml = kakaoNotice ? `<div style="background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;padding:10px 14px;margin:0 0 14px">⚠ 카톡: ${esc(kakaoNotice)}</div>` : "";
     const pendHtml = m.count ? `<div style="background:#fef9c3;border:1px solid #fde68a;border-radius:10px;padding:10px 14px;margin:0 0 14px">${esc(pendingLine(m.count))}</div>` : "";
-    await sendResendMail(email.apiKey, { to: email.to, subject: buildMailSubject(m.perTarget), text: summaryFor(m), html: pendHtml + kakaoHtml + aiHtml + buildMailHtml(m.perTarget), file })
-      .catch(async (e) => { await addLog(`이메일 보내기 실패: ${e.message}`); next.email = nextPending(false, errStatus(e), m.perTarget, now); });
+    let err = null;
+    try { await sendResendMail(email.apiKey, { to: email.to, subject: buildMailSubject(m.perTarget), text: summaryFor(m), html: pendHtml + kakaoHtml + aiHtml + buildMailHtml(m.perTarget), file }); } catch (e) { err = e; }
+    await settle("email", err ? nextPending(false, errStatus(err), m.perTarget, now) : []);
+    if (err) await quiet(() => addLog(`이메일 보내기 실패: ${err.message}`));
   }
   // 이번에 보내지 않은 받는 곳(변동 없음)은 모아 둔 것을 그대로 둔다(24시간 지나면 freshPending이 버림)
   for (const ch of CHANNELS) if (on[ch] && !go(ch)) next[ch] = pend[ch];
-  await set({ [RESEND_KEY]: next });
+  // 끝에서 전체를 한 번 더 저장(꺼진 받는 곳 비우기·이번에 안 보낸 받는 곳 유지). 실패해도 보낸 받는 곳 칸은 위에서 이미 저장됨
+  try { await set({ [RESEND_KEY]: next }); } catch { saveFailed = true; }
+  if (saveFailed) await quiet(() => addLog("못 보낸 변동 목록을 저장하지 못했어요 — 다음 회차에 같은 변동이 한 번 더 붙을 수 있어요"));
 }
 
 // 📅 주간 리포트(D, 2026-10-26): 고른 요일의 그날 첫 수집 뒤 1번(놓치면 그 주 다음 수집 때). 같은 주에는 다시 보내지 않는다.
@@ -762,3 +785,6 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   })();
   return true;
 });
+
+// 시험용(tests/resendDeliver.test.mjs): 가짜 저장소·가짜 발송으로 받는 곳별 저장 경계를 확인한다
+export { deliver };

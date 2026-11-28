@@ -31,15 +31,28 @@ const keyOf = (name, e) => `${name}|${e.type}|${e.item?.no ?? ""}`;
  *  반환 { perTarget, count } — count는 실제로 붙은 못 보낸 변동 수 */
 export function mergePending(perTarget, pending) {
   const out = perTarget.map((t) => ({ ...t, events: [...(t.events || [])] }));
-  const seen = new Set(out.flatMap((t) => t.events.map((e) => keyOf(t.name, e))));
+  const seen = new Map(); // 키 → { t, ev } (이번 회차 변동과 이미 붙인 못 보낸 변동)
+  for (const t of out) for (const ev of t.events) seen.set(keyOf(t.name, ev), { t, ev });
   let count = 0;
   for (const p of pending || []) {
     const k = keyOf(p.name, p.e);
-    if (seen.has(k)) continue;
-    seen.add(k);
+    const hit = seen.get(k);
+    if (hit) {
+      // 같은 변동이 다시 나왔으면 더 이른 처음 실패 시각을 옮겨 24시간 상한을 지킨다(2026-11-28 REALTY-RESEND-DUPLICATE-FIX).
+      // 원본 변동 객체는 다른 받는 곳과 같이 쓰므로 고치지 않고 이 받는 곳 사본만 바꾼다.
+      if (!hit.ev._at || Date.parse(p.at) < Date.parse(hit.ev._at)) {
+        const i = hit.t.events.indexOf(hit.ev);
+        const ev = { ...hit.ev, _at: p.at };
+        if (i >= 0) hit.t.events[i] = ev;
+        hit.ev = ev;
+      }
+      continue;
+    }
     let t = out.find((x) => x.name === p.name);
     if (!t) { t = { name: p.name, total: p.total ?? 0, events: [], firstRun: false }; out.push(t); }
-    t.events.unshift({ ...p.e, _at: p.at });
+    const ev = { ...p.e, _at: p.at };
+    t.events.unshift(ev);
+    seen.set(k, { t, ev });
     count++;
   }
   return { perTarget: out, count };
@@ -71,4 +84,10 @@ export function nextPending(ok, status, perTargetForChannel, now = Date.now()) {
 /** 요약 맨 위 한 줄 */
 export function pendingLine(count) {
   return count ? `⏪ 지난 회차에 이 받는 곳으로 못 보낸 변동 ${count}건을 함께 보내요.` : "";
+}
+
+/** 저장된 목록에서 한 받는 곳 칸만 바꾼 새 값(받는 곳마다 결과가 정해지는 즉시 저장할 때) */
+export function withChannel(stored, ch, list) {
+  const base = stored && typeof stored === "object" && !Array.isArray(stored) ? stored : {};
+  return { ...base, [ch]: list };
 }
