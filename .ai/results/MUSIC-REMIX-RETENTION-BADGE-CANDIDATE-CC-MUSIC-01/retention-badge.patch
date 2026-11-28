@@ -1,0 +1,93 @@
+diff --git a/music/app/(dashboard)/remix/[sourceId]/page.tsx b/music/app/(dashboard)/remix/[sourceId]/page.tsx
+index 253e076..e75d452 100644
+--- a/music/app/(dashboard)/remix/[sourceId]/page.tsx
++++ b/music/app/(dashboard)/remix/[sourceId]/page.tsx
+@@ -26,6 +26,11 @@ export default async function RemixSourceDetailPage(props: PageProps) {
+     .maybeSingle();
+   if (!source) notFound();
+ 
++  // 30일 자동 삭제 열외 회원(profiles.retention_exempt, 정리 크론과 같은 기준)은 삭제 기한 배지를 숨긴다.
++  // lib/access.ts처럼 로그인 세션으로 본인 행만 읽고, 못 읽으면(오류·없음) 열외가 아닌 것으로 보아 지금처럼 배지를 보인다.
++  const { data: exemptRow } = await supabase.from("profiles").select("retention_exempt").eq("id", user.id).maybeSingle();
++  const retentionExempt = (exemptRow as { retention_exempt?: unknown } | null)?.retention_exempt === true;
++
+   const { data: remixes } = await supabase
+     .from("music_track_remixes")
+     .select("*, music_track_remix_variants(*)")
+@@ -102,7 +107,7 @@ export default async function RemixSourceDetailPage(props: PageProps) {
+       ) : (
+         <div className="space-y-4">
+           {remixList.map((remix) => (
+-            <RemixCard key={remix.id} remix={remix} />
++            <RemixCard key={remix.id} remix={remix} retentionExempt={retentionExempt} />
+           ))}
+         </div>
+       )}
+diff --git a/music/components/remix/RemixCard.tsx b/music/components/remix/RemixCard.tsx
+index 419ed8f..140d0e3 100644
+--- a/music/components/remix/RemixCard.tsx
++++ b/music/components/remix/RemixCard.tsx
+@@ -59,7 +59,8 @@ const STATUS_LABEL: Record<RemixStatus, { label: string; className: string }> =
+   },
+ };
+ 
+-export function RemixCard({ remix }: { remix: RemixCardData }) {
++// retentionExempt: 30일 자동 삭제 열외 회원이면 true(상세 페이지가 본인 profiles.retention_exempt를 읽어 넘김). 기본 false = 지금 표시 그대로.
++export function RemixCard({ remix, retentionExempt = false }: { remix: RemixCardData; retentionExempt?: boolean }) {
+   const router = useRouter();
+   const [isSyncing, setIsSyncing] = useState(false);
+   const [syncError, setSyncError] = useState<string | null>(null);
+@@ -122,7 +123,7 @@ export function RemixCard({ remix }: { remix: RemixCardData }) {
+             </span>
+           </p>
+           <span className="flex items-center gap-1.5 shrink-0">
+-            {display.showRetention && <RetentionBadge createdAt={remix.created_at} />}
++            {display.showRetention && !retentionExempt && <RetentionBadge createdAt={remix.created_at} />}
+             <span className={`px-2.5 py-1 rounded-full text-xs font-bold shrink-0 ${badge.className}`}>
+               {badge.label}
+             </span>
+diff --git a/music/tests/remixDisplayState.test.mjs b/music/tests/remixDisplayState.test.mjs
+index 48e9430..c50c559 100644
+--- a/music/tests/remixDisplayState.test.mjs
++++ b/music/tests/remixDisplayState.test.mjs
+@@ -64,7 +64,8 @@ test("기존 호환 — 새 표시가 없는 옛 행은 지금 카드와 같은
+   assert.match(src, /const display = remixDisplayState\(remix\);/);
+   assert.match(src, /\{display\.showRefresh && \(\s*<div className="mb-4">\s*<button/);
+   assert.match(src, /\{display\.kind === "failed" && display\.message && \(/);
+-  assert.match(src, /\{display\.showRetention && <RetentionBadge/);
++  // 2026-11-29: 열외 회원만 숨김(MUSIC-REMIX-RETENTION-BADGE-CANDIDATE) — 일반 회원은 아래 「열외 배지」 시험이 지금과 같음을 확인
++  assert.match(src, /\{display\.showRetention && !retentionExempt && <RetentionBadge/);
+   assert.match(src, /const isExtending = display\.isExtending;/);
+   assert.ok(!/\{remix\.error_message\}/.test(src), "카드는 error_message 원문을 직접 보이지 않음(내부 표시 노출 방지)");
+   const legacy = [
+@@ -81,6 +82,30 @@ test("기존 호환 — 새 표시가 없는 옛 행은 지금 카드와 같은
+   }
+ });
+ 
++test("열외 배지 — 열외 회원만 자동 삭제 배지 숨김, 판정 실패·일반 회원·옛 행은 지금과 같음(2026-11-29)", () => {
++  const card = readFileSync(new URL("../components/remix/RemixCard.tsx", import.meta.url), "utf8");
++  const page = readFileSync(new URL("../app/(dashboard)/remix/[sourceId]/page.tsx", import.meta.url), "utf8");
++  // 카드: 값을 안 넘기면 false(다른 화면·옛 호출 그대로)
++  assert.match(card, /export function RemixCard\(\{ remix, retentionExempt = false \}: \{ remix: RemixCardData; retentionExempt\?: boolean \}\)/);
++  // 상세 페이지: 로그인 세션으로 본인 행 하나만, 정확히 true일 때만 열외 — 관리자 클라이언트·다른 표 쓰지 않음
++  assert.match(page, /supabase\.from\("profiles"\)\.select\("retention_exempt"\)\.eq\("id", user\.id\)\.maybeSingle\(\)/);
++  assert.match(page, /\?\.retention_exempt === true;/);
++  assert.match(page, /<RemixCard key=\{remix\.id\} remix=\{remix\} retentionExempt=\{retentionExempt\} \/>/);
++  assert.ok(!/createAdminClient/.test(page), "상세 페이지는 관리자 클라이언트를 쓰지 않음");
++  // 합성: 페이지 판정(=== true)과 카드 조건(showRetention && !exempt)을 같은 식으로 재현
++  const exemptOf = (data) => data?.retention_exempt === true;
++  const visible = (r, data) => remixDisplayState(r).showRetention && !exemptOf(data);
++  const failures = [null, undefined, {}, { retention_exempt: null }, { retention_exempt: false }, { retention_exempt: "true" }, { retention_exempt: 1 }];
++  for (const r of [row("completed"), row("failed", "곡을 저장하지 못했습니다."), row("failed", null), row("completed", insertingValue("T0", TA))]) {
++    for (const data of failures) assert.equal(visible(r, data), true, `판정 실패·일반 회원은 배지 유지 ${JSON.stringify(r)}/${JSON.stringify(data)}`);
++    assert.equal(visible(r, { retention_exempt: true }), false, `열외 회원은 숨김 ${JSON.stringify(r)}`);
++  }
++  // 원래 배지가 없던 상태(생성 중·미확정)는 열외 여부와 상관없이 계속 없음
++  for (const r of [row("generating"), row("generating", insertingValue("T0", TA)), row("generating", LEGACY_LOCK)]) {
++    for (const data of [...failures, { retention_exempt: true }]) assert.equal(visible(r, data), false, JSON.stringify(r));
++  }
++});
++
+ test("미확정 문구는 다른 불확실 문구·실패 문구와 구분", () => {
+   const m = remixDisplayState(row("generating", insertingValue("T0", TA))).message;
+   assert.equal(m, UNCERTAIN_SAVE_MESSAGE);
