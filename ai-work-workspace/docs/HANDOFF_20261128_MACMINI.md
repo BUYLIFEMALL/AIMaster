@@ -41,7 +41,7 @@
 |---|---|---|---|
 | 1 | 플래너 v1.16 Next 보안 패치(next 16.4.6) | 격리 검수 통과, 공용 폴더 미적용. 주인님 결정 + Master 순번 대기(요청함 `3efe8a3c…`) | 패치 내용 검토만. 적용·빌드·배포는 윈도우 |
 | 2 | 공간 주소 겹침 방지 3단계 | 주인님 결정 3가지 대기: 새 주소 모양, 적용 시점, 예약어 묶음 | 결정 뒤 설계·코드 초안 작성, `tsc` |
-| 3 | Master 판단 대기 항목 | 상위 페이지 권한 잠금 결정 3가지 / 「Table」→「표」 표기 / 보기 추가 「+」 버튼 늘 보이게 / 새 워크스페이스 기본 이름이 영어 문형 / 다른 워크스페이스의 최근 본 페이지가 보이는 문제 | 지시가 오면 코드 수정 + 단위 시험 작성 |
+| 3 | Master 판단 대기 항목 | 상위 페이지 권한 잠금 결정 3가지만 남음. (11-28 맥미니 처리 끝: 「Table」→「표」 `d7a2f92b1`, 최근 본 페이지 `4e4525af7`, 기본 이름 `a41e685ba`, 「+」 버튼 `40bd4fc8d` — 모두 미배포 대기, 다음 워크스페이스 배포에 함께) | 권한 잠금 지시가 오면 코드 수정 + 단위 시험 작성 |
 | 4 | 강의 일정 확정 저장 키 `AWW_IMPORT_PREVIEW_KEY` 등록 | 주인님이 「나중에」로 미룸 | 없음(환경변수는 윈도우) |
 
 - 플래너 패치 파일: `ai-task-planner/test-artifacts/WS-NEXT-SECURITY-PATCH-PREFLIGHT/WS-PLANNER-NEXT-1646.patch` (SHA `5090eb0a…50fe`). `package.json` next `^16.4.6`, lock의 next·`@next/*` 10개, lock 루트 버전 표기 1.12.0→1.14.0. 격리 검수: tsc 0, 단위 29/29, 브라우저 32/32, 빌드 통과.
@@ -90,3 +90,4 @@
 
 - 2026-11-28 Claude-macworkspace: ① WS-MAC-TABLE-LABEL-SCOPE 읽기 검토 제출(`msg_6b144c96e823`) ② 주인님 「A안으로 진행해」 → 보기 이름 화면 번역 `shared/database/viewName.ts` + 표시 9곳 + 단위 시험(로컬 커밋, 미푸시·미배포). 상세: `docs/IMPROVEMENTS.md` 맨 위 목록 「WS-MAC-TABLE-LABEL A안」. GT1 요청: `npm test` 전체·브라우저 확인.
 - 2026-11-28 Claude-macworkspace: ③ 최근 본 페이지 읽기 진단(`msg_b5243a12164d`) → Master 지시 `msg_6f0df71e988e`로 화면 경계 수정(`Sections.tsx`·`home/library/data.ts`) + jsdom 시험 7건(맥 미실행). ④ 새 워크스페이스 기본 이름 영어 문형 읽기 진단(미수정, IMPROVEMENTS 기록). Table 표시 `d7a2f92b1`은 CX-QA-01 독립 검수 통과(`msg_8d74400782cb`, Node 14/14).
+- 2026-11-28 Claude-macworkspace: ⑤ 새 워크스페이스 기본 이름을 온보딩과 같은 번역 키 `lp.auth.s_workspace`로(`WorkspaceDialogs.tsx`, `a41e685ba`) ⑥ 보기 추가 「+」 늘 보이게(`database.css`, `40bd4fc8d`) — 두 건 Codex-mactest 검수 통과(`msg_fac815c3f536`), Master가 다음 워크스페이스 배포 묶음에 넣기로(`msg_fa030c96e309`). ⑦ 플래너 v1.16 패치 읽기 검토: SHA 일치, `git apply --check` 통과, 바뀌는 파일 2개(+43/-43), 차단은 주인님 결정(요청함 `3efe8a3c`)·GT1 설치·빌드·배포와 실제 회원 로그인 검수(`msg_6f125efc0dcd`).
