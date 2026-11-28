@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-28T08:19:01.699Z",
+  "checkedAt": "2026-11-28T08:21:19.381Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
@@ -101,10 +101,10 @@
       "owner": "CC-B2B-BACK-IT12-01",
       "reviewer": "CX-QA-01",
       "title": "등급 적립률 서버 저장 P1 로컬 후보",
-      "status": "ready_review",
-      "delivery": "corrected_app_candidate_independent_retest_requested",
-      "next": "cb5ffe74e 독립 재검수. 등급 ID·중복·상한의 쓰기 0과 응답 단절 및 완료를 확정할 수 없는 코드의 안내를 확인. 실제 SQL·DB와 배포는 별도.",
-      "evidence": "msg_cf771064e0c0 배정. 0139207e 정확 3경로, msg_f9af27d8db95 Mac 정적 7/7·git show --check, SQL/DB·앱 미검증. msg_c714898f83be IT12-b2bbackend 기존 대화 회신 접수. msg_b2c8df668b41 앱 bf2801902 2경로 git 확인, 담당 8/8·관련 34/34·타입. 준비된 격리 DB가 없어 시나리오 미실행. 독립 앱 검수 msg_4ffc58e30292 접수. msg_d4b26cf20ca7 맥미니 독립 34/34·타입·git show --check, 앱 트리 42cd3f48001ceb74103c0a8868fb884a521e8e05. 부적합한 등급 ID·중복·20개 초과에서 설정 선저장, 응답 단절을 미저장으로 단정하는 두 문제 확인. msg_0cea8fcbf5cb IT12 동일 두 경로 보완 요청 접수. msg_efe244f6514e 교정 cb5ffe74e 동일 두 경로, 앱 트리 3717f744044925dbbba1f4fb7b2a25ef91249735 및 git show --check 확인. 담당 13/13·관련 39/39·타입. 0118 미변경. msg_fbc8caada4dd 맥미니 재검수 접수.",
+      "status": "running",
+      "delivery": "completion_unknown_codes_correction_requested",
+      "next": "동일 앱 두 경로에서 08007·40003 결과 불명 처리 후 맥미니 재검수. SQL·DB 실행과 배포는 별도.",
+      "evidence": "msg_cf771064e0c0 배정. 0139207e 정확 3경로, msg_f9af27d8db95 Mac 정적 7/7·git show --check, SQL/DB·앱 미검증. msg_c714898f83be IT12-b2bbackend 기존 대화 회신 접수. msg_b2c8df668b41 앱 bf2801902 2경로 git 확인, 담당 8/8·관련 34/34·타입. 준비된 격리 DB가 없어 시나리오 미실행. 독립 앱 검수 msg_4ffc58e30292 접수. msg_d4b26cf20ca7 맥미니 독립 34/34·타입·git show --check, 앱 트리 42cd3f48001ceb74103c0a8868fb884a521e8e05. 부적합한 등급 ID·중복·20개 초과에서 설정 선저장, 응답 단절을 미저장으로 단정하는 두 문제 확인. msg_0cea8fcbf5cb IT12 동일 두 경로 보완 요청 접수. msg_efe244f6514e 교정 cb5ffe74e 동일 두 경로, 앱 트리 3717f744044925dbbba1f4fb7b2a25ef91249735 및 git show --check 확인. 담당 13/13·관련 39/39·타입. 0118 미변경. msg_fbc8caada4dd 맥미니 재검수 접수. msg_5aa5e55e81d9 맥미니 독립 39/39·타입, ID·대소문자 중복·상한과 일반 단절 합성 통과. 08007·40003을 미저장으로 단정하는 문제가 남아 msg_47913d4bf942로 IT12에 국소 수정 접수.",
       "sha": "0139207eebd565696ec5f722493b887955ef1222"
     },
     {
@@ -1037,10 +1037,10 @@
       "owner": "CC-REALTY-MAC-01",
       "reviewer": "CX-MASTER-01",
       "title": "매물 알림 재발송 중복 및 TTL 격리 수정",
-      "status": "ready_review",
-      "delivery": "standard_patch_and_independent_37_confirmed_owner_disconnected",
-      "next": "같은 3경로만 공유 로컬 반영할 때 재연결 또는 Master 인수 확인. 실발송·배포 없음.",
-      "evidence": "72b175ec2 부록 표준 3경로·SHA 7f4ff769915d691d4b84f81c7180f05988ff66868fe675c682d31e14c90f2b6d 및 apply --check 확인. msg_7c2abbf0edbb → msg_d31054ac8565 독립 37/37, 저장 지속 실패 한계. 기존 부동산 단말 응답 전송 실패.",
+      "status": "queued",
+      "delivery": "verified_three_path_integration_dispatched_ack_pending",
+      "next": "CC-REALTY-MAC-01가 세 경로만 점유 확인 후 로컬 반영. 커밋과 독립 검수 근거 대조. 실제 발송과 운영은 별도.",
+      "evidence": "72b175ec2 부록 표준 3경로·SHA 7f4ff769915d691d4b84f81c7180f05988ff66868fe675c682d31e14c90f2b6d 및 apply --check 확인. msg_7c2abbf0edbb → msg_d31054ac8565 독립 37/37, 저장 지속 실패 한계. 기존 부동산 단말 응답 전송 실패. msg_71a05d1d4cdc 정규화 패치 공백 정정. Master 고정 Git 패치 SHA 일치와 현재 HEAD git apply --check --whitespace=error-all, 대상 세 경로 clean, 고지 0 확인. 기존 주소 직접 회신은 terminal_not_found, 등록 MacMini 원격 라우트 msg_303c977fa53d 접수. 지속 저장 실패 또는 발송 직후 종료 시 중복 가능성 유지.",
       "sha": "72b175ec2"
     },
     {
