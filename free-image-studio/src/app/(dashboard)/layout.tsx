@@ -12,7 +12,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const user = await requireProgramAccess();
   return (
     <div className="app-shell">
-      <Sidebar email={user.email || ""} />
+      <Sidebar email={user.email || ""} memberId={user.id} />
       <main className="app-main">{children}</main>
     </div>
   );

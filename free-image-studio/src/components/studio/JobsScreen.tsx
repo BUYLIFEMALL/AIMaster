@@ -15,6 +15,7 @@ import { DONE_LIMIT, elapsedLabel, splitQueue, thumbTargets, timeLabel } from "@
 import { useDismiss } from "./useDismiss";
 import { STATUS_PICKS, bulkDeleteMessage, deleteKind, deletableIds, idsByStatus, keepDeletable, toggleMany, type DeleteKind } from "@/lib/studio/bulkDelete";
 import { isKind, messageOf, useEngine } from "./useEngine";
+import { readJobs, runListRefresh } from "./useQueueCount";
 import { jobModelBadge } from "@/lib/studio/modelBadge";
 
 const noSubscribe = () => () => {};
@@ -94,41 +95,45 @@ export function JobsScreen({ memberId, mode = "gallery" }: { memberId: string; m
     () => true,
   );
   const cancelButton = useRef<HTMLButtonElement | null>(null);
-  const loading = useRef(false);
   const thumbLoading = useRef(new Set<string>());
   const urls = useRef<string[]>([]);
 
-  const refresh = useCallback(async () => {
-    if (!engine || loading.current) return;
-    loading.current = true;
-    try {
-      setSubs(engine.submissions());
-      if (saves) setSaved(saves.all());
-      if (!engine.isPaired()) {
-        setJobs(null);
-        setListError("엔진과 연결돼 있지 않습니다. 「내 PC 엔진」에서 연결해 주세요.");
-        return;
-      }
-      try {
-        setJobs(await engine.listJobs());
-        setListError(null);
-      } catch (e) {
-        const m = messageOf(e, "엔진의 작업 목록을 읽지 못했습니다.");
-        if (m) {
+  // fresh(기본): 처음·버튼 처리 뒤 등 명시 갱신 — 새로 읽음(같은 동기 실행에서 막 시작된 읽기만 합류). 3초 주기 갱신(false)은 같은 회원·연결의 진행 중 읽기(메뉴 숫자)에 합류.
+  const refresh = useCallback(
+    (explicit = true) => {
+      if (!engine) return Promise.resolve();
+      // 같은 회원의 갱신은 하나씩 — 도는 중 들어온 명시 갱신(취소·처리 뒤)은 끝난 뒤 현재 상태로 한 번 더(runListRefresh)
+      return runListRefresh(engine, explicit, async (fresh) => {
+        setSubs(engine.submissions());
+        if (saves) setSaved(saves.all());
+        if (!engine.isPaired()) {
           setJobs(null);
-          setListError(m);
+          setListError("엔진과 연결돼 있지 않습니다. 「내 PC 엔진」에서 연결해 주세요.");
+          return;
         }
-      }
-    } finally {
-      loading.current = false;
-    }
-  }, [engine, saves]);
+        try {
+          // 메뉴 숫자와 같은 읽기 경로(readJobs, 읽기만) — 같은 회원·연결 읽기는 한 번만 나간다(FIS-QUEUE-BADGE)
+          const got = await readJobs(engine, { fresh });
+          if (got.scope !== engine.scopeId()) return; // 읽는 사이 연결이 바뀜 — 이전 연결 목록은 쓰지 않는다
+          setJobs(got.jobs);
+          setListError(null);
+        } catch (e) {
+          const m = messageOf(e, "엔진의 작업 목록을 읽지 못했습니다.");
+          if (m) {
+            setJobs(null);
+            setListError(m);
+          }
+        }
+      });
+    },
+    [engine, saves],
+  );
 
   // 화면이 보이는 동안만 3초마다 목록을 읽는다. 읽기만 하고, 엔진에 무엇을 보내거나 다시 맡기지 않는다.
   useEffect(() => {
     void refresh();
     const t = window.setInterval(() => {
-      if (document.visibilityState === "visible") void refresh();
+      if (document.visibilityState === "visible") void refresh(false);
     }, 3000);
     return () => window.clearInterval(t);
   }, [refresh]);

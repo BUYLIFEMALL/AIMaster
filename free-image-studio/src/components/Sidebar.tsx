@@ -6,6 +6,8 @@ import { usePathname } from "next/navigation";
 import { APP_NAME, APP_VERSION } from "@/lib/version";
 import { signOutAction } from "@/lib/actions/auth";
 import { useDismiss } from "@/components/studio/useDismiss";
+import { queueBadgeText, useQueueCount } from "@/components/studio/useQueueCount";
+import { useEngine } from "@/components/studio/useEngine";
 
 // 메뉴는 화면이 생길 때마다 여기에 한 줄씩 넣는다(데스크톱과 위쪽 접는 메뉴가 같은 목록을 쓴다).
 // 묶음 제목 + 아이콘 + 제목 + 한 줄 설명 — AI 이미지 스튜디오와 같은 좌측 메뉴 방식(2026-11-25 주인님 지시).
@@ -29,9 +31,13 @@ const MENU_GROUPS = [
   },
 ];
 
-export function Sidebar({ email }: { email: string }) {
+export function Sidebar({ email, memberId }: { email: string; memberId: string }) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
+  // 「작업 대기열」 옆 숫자 — 대기·진행 중인 그림 개수(무료음악 사이드바와 같은 방식, 0이면 숨김)
+  // 회원별 엔진 연결 계층은 화면들과 같은 것(useEngine)을 쓰고, 회원이 바뀌면 숫자가 바로 비워진다(useQueueCount)
+  const queued = useQueueCount(useEngine(memberId));
+  const badge = queueBadgeText(queued);
   // 위쪽 접는 메뉴: Esc로 닫고, 닫히면 메뉴 버튼으로 초점이 돌아간다(키보드만으로 여닫을 수 있게).
   const menuButton = useDismiss(open, () => setOpen(false));
 
@@ -71,10 +77,15 @@ export function Sidebar({ email }: { email: string }) {
                   <span aria-hidden="true" className="mt-0.5 w-5 shrink-0 text-center text-base leading-5">
                     {m.icon}
                   </span>
-                  <span className="min-w-0">
+                  <span className="min-w-0 flex-1">
                     <span className={`block text-[15px] font-bold leading-5 ${pathname === m.href ? "text-[var(--accent)]" : "text-[var(--ink)]"}`}>{m.label}</span>
                     {m.desc && <span className="mt-0.5 block text-xs leading-4 text-[var(--muted)]">{m.desc}</span>}
                   </span>
+                  {m.href === "/queue" && badge && (
+                    <span data-testid="queue-badge" className="ml-auto mt-0.5 shrink-0 rounded-full bg-emerald-500 px-1.5 py-0.5 text-[11px] font-bold leading-none text-black" aria-label={`대기·진행 ${queued}개`}>
+                      {badge}
+                    </span>
+                  )}
                 </Link>
               ))}
             </div>

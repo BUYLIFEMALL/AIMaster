@@ -68,7 +68,9 @@ test("만들기: 계획에 문제가 있거나 맡기다 만 장이 있으면 �
 test("작업 기록: 목록 갱신은 읽기만, 새 접수가 생기는 동작은 버튼에서만, 새로 맡기기는 확인 창을 거친다", async () => {
   const s = await read("components/studio/JobsScreen.tsx");
   const refresh = s.slice(s.indexOf("const refresh = useCallback"), s.indexOf("// 화면이 보이는 동안만"));
-  assert.match(refresh, /engine\.listJobs\(\)/);
+  // 엔진 목록은 메뉴 숫자와 같은 읽기 경로(readJobs)로 읽고, 그 경로 안은 engine.listJobs() 읽기뿐이다(FIS-QUEUE-BADGE)
+  const readJobsBody = ((r) => r.slice(r.indexOf("export function readJobs"), r.indexOf("export function forgetJobsFeed")))(await read("components/studio/useQueueCount.ts"));
+  assert.ok(/readJobs\(engine, \{ fresh \}\)/.test(refresh) && /engine\s*\.listJobs\(\)/.test(readJobsBody) && !/submit|resend|replace\(|restart\(|again\(|confirm\(|cancel|dismiss/.test(readJobsBody), "목록 갱신은 공유 읽기 경로(읽기만)로");
   assert.ok(!/submit|resend|replace\(|restart\(|again\(|confirm\(|cancel|dismiss|forget/.test(refresh), "자동 갱신에서는 엔진에 쓰는 동작이 없다");
   const effects = s.slice(s.indexOf("useEffect(() => {\n    void refresh();"), s.indexOf("const withRow"));
   assert.ok(!/submit|resend|replace\(|restart\(|again\(|engine\.confirm|cancel/.test(effects), "화면이 스스로 다시 맡기거나 취소하지 않는다");
