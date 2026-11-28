@@ -1,8 +1,48 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-28T02:30:40.916Z",
+  "checkedAt": "2026-11-28T03:08:35.739Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
+    {
+      "task_id": "OPS-MASTER-REMAINING-WORK-20261128",
+      "owner": "CX-MASTER-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "마스터 플랜과 잔여 작업 갱신",
+      "status": "done",
+      "delivery": "admin_request_applied_remaining_work_reconciled",
+      "next": "각 재개 조건 확인 후 기존 범위에서 순차 배정.",
+      "evidence": "CMD-20261128-037, 작업표·핸드오프·Orca 및 요청함 대조."
+    },
+    {
+      "task_id": "WS-ANCESTOR-LOCK-CURRENT-DESIGN",
+      "owner": "CC-WORKSPACE-MAC-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "워크스페이스 상위 페이지 권한 잠금 판단 준비",
+      "status": "queued",
+      "delivery": "orca_message_queued_acceptance_pending",
+      "next": "설계 §8·현 소스와 기존 커밋을 대조해 실제 남은 선택지, resolvePage 한 번 결정 상태, 담당 범위·검수 조건을 제출.",
+      "evidence": "1f6f08bfd·ce38ea66f·msg_f0e028e8041f. 읽기 배정 msg_351e2484a563."
+    },
+    {
+      "task_id": "B2B-FRONT-D5-TEMPLATES-BATCH5",
+      "owner": "CC-B2B-FRONT-01",
+      "reviewer": "CX-QA-01",
+      "title": "B2B 프런트 D5+ 5차 템플릿 145~150",
+      "status": "running",
+      "delivery": "owner_scope_claim_and_working_file_seen",
+      "next": "기존 담당 범위대로 결과와 고정 SHA 제출 뒤 독립 검수. 다른 경로·배포를 섞지 않는다.",
+      "evidence": "b85c307e4가 5경로 점유 기록. templates-extra-5.ts 작업 파일 확인. Master가 별도 중복 배정하지 않음."
+    },
+    {
+      "task_id": "B2B-M4-C6-PROMO-KIT-PREFLIGHT",
+      "owner": "CC-B2B-BACK-MAC-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "B2B M4-C6 홍보 키트 사전 조사",
+      "status": "running",
+      "delivery": "owner_read_only_start_reported",
+      "next": "사전 조사와 계획을 먼저 제출. 코드·실제 배포 범위는 이후 판정.",
+      "evidence": "msg_e655fbf44741의 병행 보고. 코드 변경 없음(담당 보고)."
+    },
     {
       "task_id": "MOV-ONESTOP-V162-OFFLINE-STARTUP",
       "parent_task_id": "MOV-ONESTOP-V162-OFFLINE-RENDER-PACKET",
@@ -6049,13 +6089,13 @@
       "reviewer": "CX-MASTER-01",
       "title": "B2B Lab 신규 배포 실제 화면·접근권한 읽기 검수",
       "status": "waiting_human",
-      "delivery": "qa037_user_control_lab_login_and_return_pending",
+      "delivery": "qa037_ego_workspace70_waiting_user_login_and_return",
       "sha": "7609748ad",
-      "evidence": "msg_d9ff650f722a: Mac ego공간29 Lab로그인폼/375확인·기존세션없음. Backend 89a489a12/9256b3782·msg_7918bcbb8f5c 합성경로/역할확정; msg_5e5b219f6d11 23:47 Mac공간29 제어반환미완료 재확인·로그인내용미확인 / B2B18-03 waiting교환420bfb91…·msg_d4ef7792280b·msg_f8b6c7802a93·msg_7b2287b746f4·msg_8336bb2a2684·.ai/results/B2B-20261119-LAB-CX-QA-01.md·84113aede·msg_f926bb943410·msg_02ed96144fc4·msg_9d09da552ba0·7acb0f2e·msg_cc8479621f27·msg_6ff23a7de0fc·msg_bfe91346e8ba·msg_98f16d65b7d9·msg_ac1221ecd028·msg_c9aa435ece5f",
+      "evidence": "msg_d9ff650f722a: Mac ego공간29 Lab로그인폼/375확인·기존세션없음. Backend 89a489a12/9256b3782·msg_7918bcbb8f5c 합성경로/역할확정; msg_5e5b219f6d11 23:47 Mac공간29 제어반환미완료 재확인·로그인내용미확인 / B2B18-03 waiting교환420bfb91…·msg_d4ef7792280b·msg_f8b6c7802a93·msg_7b2287b746f4·msg_8336bb2a2684·.ai/results/B2B-20261119-LAB-CX-QA-01.md·84113aede·msg_f926bb943410·msg_02ed96144fc4·msg_9d09da552ba0·7acb0f2e·msg_cc8479621f27·msg_6ff23a7de0fc·msg_bfe91346e8ba·msg_98f16d65b7d9·msg_ac1221ecd028·msg_c9aa435ece5f / 백엔드 msg_e655fbf44741 공간 70 사용자 인계, 실제 로그인·제어 반환 미확인.",
       "scopeRef": "Mac 기존시험세션·Lab실화면읽기, 결제/RPC상태변경/발송/키/운영/build0",
       "completion": "Lab 로그인/고객교환비UI/권한차단/375·darkhover 확인, 실결제미검수분리",
-      "next": "Mac ego lite 공간 29 사용자 제어 상태. Lab 지정 시험 계정 로그인·Return 뒤 교환비 안내·권한·375px 읽기부터 재개. 실제 결제는 최종 단계.",
-      "lastReviewedAt": "2026-11-19T03:25:51.788Z"
+      "next": "기존 공간 29 종료. Mac ego lite 70에 Lab 로그인 화면이 열린 상태. 지정 시험 계정 로그인과 제어 반환 뒤 Codex-mactest가 주문 화면·권한·375px 읽기만 검수. 결제 0.",
+      "lastReviewedAt": "2026-11-28T03:08:35.739Z"
     },
     {
       "task_id": "QA-20261117-038",
@@ -15120,29 +15160,29 @@
       "recipientStatus": "17 local, 3 MacMini and 1 Admin accepted by Orca; Codex-sns and Codex-test acknowledged. Sub runtime unreachable; shared TEAM.md has existing edits."
     },
     "lastInspection": {
-      "at": "2026-11-28T02:30:40.916Z",
+      "at": "2026-11-28T03:08:35.739Z",
       "timezone": "Asia/Seoul",
-      "trigger": "11:30 기존 Master 정기 메시지 msg_c0c70fc0bdcf 수신. 스케줄러 11:30:01 성공(0), 다음 12:00.",
-      "scope": "11:01 이후 Orca·Git, 결과 및 인수인계와 19개 카테고리, 검토 표시 11개와 Support, harness rev102 seq1111 체크포인트, 미배포·공용 점유·관리자 요청·GT1/Mac/Admin 연결 대조.",
+      "trigger": "사용자 직접 CMD-20261128-037 잔여 작업 갱신. 12:00 예약은 실행되었으나 send_not_confirmed·종료 1. 직접 점검으로 현재 상태 확인.",
+      "scope": "11:30 이후 Orca·Git·인수인계, 19개 카테고리와 역할별 미완료·대기, QA037 기존 입력·승인·공용 점유, harness rev103 seq1113, 다음 예약 12:30.",
       "evidence": [
-        "새 작업자 보고·결과·인수인계나 관리자 지시 없음. CMD-20261128-036 적용 유지. 기존 공용 파일 변경 보존.",
-        "GT1·Mac 등록 주소 변동 없음. AdminPC Orca remote_runtime_unavailable. 원스톱 실제 MP4 전송·수락·실렌더 0.",
-        "B2B Lab 이력 07b9c050과 플래너 v1.16 결정 3efe8a3c open. 기존 배포 승인·실기 입력 대기."
+        "Workspace 1f6f08bfd·ce38ea66f 확인, 상위 권한 읽기 msg_351e2484a563 배정.",
+        "B2B D5+ 점유 b85c307e4·작업 파일 확인. QA037 공간 70 인계와 M4-C6 사전 조사 보고 msg_e655fbf44741.",
+        "AdminPC Orca 미응답. B2B Lab 이력 07b9c050·플래너 결정 3efe8a3c open. 기존 공용 문서 변경 보존."
       ],
-      "judgment": "새로 배정할 수 있는 작업이나 승인 변경을 확인하지 못했다. 중복 배정과 시험을 하지 않았다.",
-      "nextAction": "AdminPC 연결 후 지정 테스터에게 원스톱 실제 MP4 켬/끔 비교를 배정한다. B2B는 기존 Lab 읽기·선행 확인 뒤, 플래너는 기존 승인 뒤 진행한다.",
-      "unverified": "Admin 연결과 실제 렌더, Lab 운영 이력·권한, 실제 배포, AGY 주소와 Realty/ECOM 기존 수락. 새 운영 접속 없음.",
+      "judgment": "새 읽기 배정, 기존 진행, 사용자 로그인 대기를 구분했다. 잔여 원장과 우선 작업 목록을 갱신했다.",
+      "nextAction": "워크스페이스 읽기 결과 회수. QA037은 공간 70 로그인·제어 반환 뒤 재개. AdminPC 복구 뒤 원스톱 MP4, 기존 승인 순번을 지킨다.",
+      "unverified": "Workspace 후속 수락, B2B D5+·M4-C6 결과, Lab 로그인·이력·적용, AdminPC와 실제 렌더, 12:00 예약 전송 미확인 원인.",
       "ownerCoverage": {
-        "CC-WORKSPACE-01": "Mac 인수 확인 유지. v1.16 승인 요청 open, 정식 Mac 회귀는 환경 뒤.",
-        "CC-B2B-BACK-01": "0115·0116 초안 확보, 07b9c050 이력 요청 open. 저장공간 0077 격리 원자성 대조, Master의 실제 적용 여부·도구·승인 확인 뒤 재개.",
-        "CC-B2B-FRONT-01": "pre-push 로컬 독립 통과. 원격 반영 범위 또는 모바일 시험 입력 확인 뒤 재개.",
+        "CC-WORKSPACE-01": "인수 최신 확정, 상위 권한 설계 읽기 msg_351e2484a563 배정.",
+        "CC-B2B-BACK-01": "M4-C6 사전 조사 보고, QA037 공간 70 사용자 입력 대기. Lab 이력 별도.",
+        "CC-B2B-FRONT-01": "D5+ 5차 작업 범위 5경로와 신규 파일 확인. 결과·독립 검수 대기.",
         "CC-ECOM-01": "무료 이미지 v1.15 기존 배포 기록 반영. 설치판과 실제 Animagine 렌더 순번 대기.",
         "CC-BLOG-01": "티스토리 고정 후보·ZIP 보존 근거 유지. 기존 승인 순번 대기.",
         "CC-MOVIE-01": "Claude-video 역할 확인과 AVS 기록 정정 완료. 원스톱 고정 후보와 오프라인 자료 확인, AdminPC 연결 후 실렌더.",
         "CC-MUSIC-01": "설치판 포장 사전 대조 유지. Windows 설치와 두 앱 연결 시험 순번 대기.",
         "CC-REALTY-01": "Mac 등록 주소 유지, 기존 사용자 입력 후 동일 배정 수락 확인.",
         "AG-UI-01": "등록 GT1 주소 미노출. 담당 수락 또는 기존 승인 Lab 확보 후.",
-        "CX-QA-01": "Mac 일반 QA, GT1 Windows 전용, Admin 고부하 렌더의 확정 등록 확인. 최신 QA 분담은 OPS-QA-ROLE-SPLIT-20261128. 실제 Admin 렌더 연결 대기.",
+        "CX-QA-01": "QA037은 공간 70 로그인 및 제어 반환 뒤 읽기 검수. Admin의 실렌더 별도.",
         "CC-SNS-01": "D2 기존 적용 기록 정합화. AIF v1.44 우선의 승인·배포 순번 유지.",
         "CC-SUPPORT-01": "신규 직접 지시 없음. 전담 범위 유지."
       }
@@ -15860,11 +15900,11 @@
   "sessionReviews": [
     {
       "owner": "CC-WORKSPACE-01",
-      "state": "Mac 인수와 새 주소 확인, 보기 표시 후보 합성 통과.",
-      "next": "플래너 v1.16 기존 결정과 GT1 실행 순번, 최근 본 페이지 정식 Mac 회귀 환경 대기.",
-      "evidence": "f9657a2b7·msg_6f125efc0dcd",
-      "reviewedAt": "2026-11-27T19:46:02.022Z",
-      "evidenceLevel": "기존 근거와 이번 직접 보고·연결 또는 미확인 상태를 함께 대조.",
+      "state": "Claude-macworkspace 인계·역할 기록과 미배포 4건 확인.",
+      "next": "상위 페이지 권한 잠금 읽기 배정. 플래너 승인·주소 고유화 제품 결정은 대기.",
+      "evidence": "1f6f08bfd·ce38ea66f·msg_f0e028e8041f·msg_351e2484a563",
+      "reviewedAt": "2026-11-28T03:08:35.739Z",
+      "evidenceLevel": "담당 보고와 Git 단일 파일 커밋 확인. 새 읽기 과제 수락 미확인.",
       "boardReconciledAt": "2026-11-27T21:06:34.197Z"
     },
     {
