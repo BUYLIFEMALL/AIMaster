@@ -1,10 +1,10 @@
 -- 0118 등급별 적립률 저장 RPC 시나리오(로컬 Docker 전용, 단독 — 0118까지 적용한 빈 시험 DB). B2B-IT12-GRADE-DIRECT-WRITE-P1
--- 몰 S(대표 a1)·몰 T(대표 a2). S 직원: c1{customers}, p1{products}, n1{}, r1{customers, 내보냄}. 기대값은 줄 끝 주석,
+-- 몰 S(대표 a1)·몰 T(대표 a2). S 직원: c1{customers}, b2{products}, f2{}, e1{customers, 내보냄}. 기대값은 줄 끝 주석,
 -- 「통과됨(문제)」나 「예상 밖 결과」가 하나라도 나오면 실패. 0으로 나누기(division by zero)도 실패.
 -- 2026-11-28 작성 시점: 지정된 일회성 qa_ DB가 없어 실행하지 않음(NOT_RUN). check-0118-local.mjs --db 로 실행.
 \set ON_ERROR_STOP 1
-insert into auth.users (id, email) select ('00000000-0000-0000-0000-0000000000' || x)::uuid, x || '@x.test' from unnest(array['a1','a2','c1','p1','n1','e1']) x;
-insert into public.profiles (id, email) select ('00000000-0000-0000-0000-0000000000' || x)::uuid, x || '@x.test' from unnest(array['a1','a2','c1','p1','n1','e1']) x;
+insert into auth.users (id, email) select ('00000000-0000-0000-0000-0000000000' || x)::uuid, x || '@x.test' from unnest(array['a1','a2','c1','b2','f2','e1']) x;
+insert into public.profiles (id, email) select ('00000000-0000-0000-0000-0000000000' || x)::uuid, x || '@x.test' from unnest(array['a1','a2','c1','b2','f2','e1']) x;
 insert into mall_builder_stores (id, name, owner_id, slug, status) values
  ('00000000-0000-0000-0000-00000000005a','시험몰','00000000-0000-0000-0000-0000000000a1','scn','active'),
  ('00000000-0000-0000-0000-00000000005b','다른몰','00000000-0000-0000-0000-0000000000a2','scn2','active');
@@ -12,8 +12,8 @@ insert into mall_builder_store_staff (store_id, user_id, role, perms, removed_at
  ('00000000-0000-0000-0000-00000000005a','00000000-0000-0000-0000-0000000000a1','owner','{}',null),
  ('00000000-0000-0000-0000-00000000005b','00000000-0000-0000-0000-0000000000a2','owner','{}',null),
  ('00000000-0000-0000-0000-00000000005a','00000000-0000-0000-0000-0000000000c1','staff','{"customers":true}',null),
- ('00000000-0000-0000-0000-00000000005a','00000000-0000-0000-0000-0000000000p1','staff','{"products":true}',null),
- ('00000000-0000-0000-0000-00000000005a','00000000-0000-0000-0000-0000000000n1','staff','{}',null),
+ ('00000000-0000-0000-0000-00000000005a','00000000-0000-0000-0000-0000000000b2','staff','{"products":true}',null),
+ ('00000000-0000-0000-0000-00000000005a','00000000-0000-0000-0000-0000000000f2','staff','{}',null),
  ('00000000-0000-0000-0000-00000000005a','00000000-0000-0000-0000-0000000000e1','staff','{"customers":true}',now());
 -- 기본 등급(일반·사업자)은 몰 생성 트리거가 만든다. S에 VIP(기존 적립률 3.0) 하나 더
 insert into mall_builder_customer_grades (id, store_id, code, name, rank, is_business, point_rate) values
@@ -70,9 +70,9 @@ reset role;
 select 'A4v' t, 1 / (pg_temp.rates() = '일반=0.0,사업자=50.0,VIP=12.3')::int ok;
 
 -- B 권한 거부(자료 그대로)
-select pg_temp.as_user('p1'); set role authenticated;
+select pg_temp.as_user('b2'); set role authenticated;
 select pg_temp.deny('B1 상품 권한만 직원', format('select mall_builder_grade_point_rates_save(%L, %L::jsonb)', :'S', jsonb_build_array(jsonb_build_object('grade_id', :'g_cons', 'rate', 9))), '유저 권한이 있는 운영사만');
-select pg_temp.as_user('n1');
+select pg_temp.as_user('f2');
 select pg_temp.deny('B2 권한 없는 직원', format('select mall_builder_grade_point_rates_save(%L, %L::jsonb)', :'S', jsonb_build_array(jsonb_build_object('grade_id', :'g_cons', 'rate', 9))), '유저 권한이 있는 운영사만');
 select pg_temp.as_user('e1');
 select pg_temp.deny('B3 내보낸 직원', format('select mall_builder_grade_point_rates_save(%L, %L::jsonb)', :'S', jsonb_build_array(jsonb_build_object('grade_id', :'g_cons', 'rate', 9))), '유저 권한이 있는 운영사만');
