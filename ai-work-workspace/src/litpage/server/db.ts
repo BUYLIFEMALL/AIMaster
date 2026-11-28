@@ -495,3 +495,33 @@ export function lockRecords(pointers: { table?: unknown; id?: unknown }[]): Read
   cacheClear();
   return locked;
 }
+
+/** 2026-11-28(WS-ANCESTOR-LOCK-IMPLEMENT, Master `msg_2c43b85210c4`): 쓰는 줄은 FOR UPDATE, 판정에만 읽는 줄(상위 페이지 등)은 FOR SHARE로
+ *  lockRecords와 같은 「table + NUL + id」 정렬 한 번에 잡는다(키마다 한 문장 — 전역 순서가 같아 편집기 쓰기와 교착 순환 없음). 두 목록에
+ *  같은 키가 있으면 FOR UPDATE. lockRecords와 달리 키가 limit을 넘으면 잘라내지 않고 아무것도 잠그지 않은 채 `{ overflow: true }`를 돌려준다
+ *  (호출자가 쓰기 0으로 끝냄). `exclusive`에는 실제로 잡힌 FOR UPDATE 키만 — 쓰기용 prelocked로 넘겨도 공유 잠금 줄이 들어가지 않는다. */
+export function lockRecordsMixed(
+  exclusive: { table?: unknown; id?: unknown }[],
+  shared: { table?: unknown; id?: unknown }[],
+  limit = 2000,
+): { overflow: false; exclusive: ReadonlySet<string>; shared: ReadonlySet<string> } | { overflow: true } {
+  const keyOf = (ps: { table?: unknown; id?: unknown }[]) =>
+    new Set(ps.filter((p) => typeof p?.table === 'string' && typeof p?.id === 'string').map((p) => `${p.table}\u0000${p.id}`));
+  const ex = keyOf(exclusive);
+  const sh = keyOf(shared);
+  const keys = [...new Set([...ex, ...sh])].sort();
+  if (keys.length > limit) return { overflow: true };
+  const gotEx = new Set<string>();
+  const gotSh = new Set<string>();
+  if (txDepth === 0 || !keys.length) return { overflow: false, exclusive: gotEx, shared: gotSh };
+  const qEx = db.prepare('SELECT id FROM records WHERE tbl = ? AND id = ? FOR UPDATE');
+  const qSh = db.prepare('SELECT id FROM records WHERE tbl = ? AND id = ? FOR SHARE');
+  for (const k of keys) {
+    const [table, id] = k.split('\u0000');
+    const isEx = ex.has(k);
+    const rows = (isEx ? qEx : qSh).all(table, id) as unknown[] | undefined;
+    if (Array.isArray(rows) && rows.length > 0) (isEx ? gotEx : gotSh).add(k);
+  }
+  cacheClear();
+  return { overflow: false, exclusive: gotEx, shared: gotSh };
+}

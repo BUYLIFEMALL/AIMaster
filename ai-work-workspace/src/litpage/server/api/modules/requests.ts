@@ -11,7 +11,7 @@
 import { newId } from '#shared/ids.ts';
 import { isRestrictedMember, isSpaceAdmin, isSpaceMember, roleAtLeast, teamJoinMode, teamMembership } from '#shared/permissions.ts';
 import type { BaseRecord, BlockRecord, NotificationRecord, Permission, Role, SpaceRecord, SpaceViewRecord, Table, TeamRecord } from '#shared/records.ts';
-import { afterCommit, db, findUserIdByEmail, getRecord, lockRecords, tx } from '../../db.ts';
+import { afterCommit, db, findUserIdByEmail, getRecord, lockRecords, lockRecordsMixed, tx } from '../../db.ts';
 import { createUser, saveRecord } from '../../seed.ts';
 import { ApiError, type Ctx } from '../handlers.ts';
 import { RecordMapBuilder, applyTransactions, blockRole } from '../../records.ts';
@@ -193,6 +193,73 @@ function pageAccessState(uid: string | null, pageId: string) {
 }
 
 /** 페이지 요청 결정 의도(WS-PAGE-REQUEST-DECISION): 대기 요청의 승인/거절(decide) 또는 이미 승인된 요청의 역할 바꾸기(change_role). */
+// ---------------------------------------------------------------- 상위 페이지(조상) 판정 범위 잠금
+// 2026-11-28(WS-ANCESTOR-LOCK-IMPLEMENT, Master `msg_2c43b85210c4`, 플랜 PLAN_20261125_ANCESTOR_PERMISSION_LOCK §8 안 1): 접근 요청 결정·게스트
+// 초대 결정만. 두 결정은 blockRole(=effectiveRole)로 상위 페이지·데이터베이스 컬렉션·마지막 팀과 권한 목록의 team_permission 팀을 읽는다.
+// 그 줄들을 대상 page·space(FOR UPDATE)와 함께 한 번의 정렬 순서로 FOR SHARE로 잡고(lockRecordsMixed), 잠근 뒤 같은 거래에서 범위를 다시
+// 모아 달라졌거나(이동·끊기·팀 변경) 잠그지 못한 줄이 있으면 409·쓰기 0. 결정끼리는 공유 잠금이라 서로 막지 않고, 조상을 FOR UPDATE로 고치는
+// 편집기 쓰기만 결정이 끝날 때까지 기다린다. 쓰기용 prelocked에는 FOR UPDATE 키만 넘긴다. 편집기 쓰기 전체·되살리기는 범위 밖.
+const ANCESTOR_LOCK_LIMIT = 2000;
+type DecisionScope = { pointers: { table: Table; id: string }[]; signature: string };
+
+/** effectiveRole(shared/permissions.ts)이 대상 페이지 판정에 읽는 줄의 목록 — 같은 멈춤 조건(끊긴 페이지·space·team·순환·2,000단계) */
+export function decisionScope(pageId: string): DecisionScope {
+  const pointers: { table: Table; id: string }[] = [];
+  const steps: string[] = [];
+  const seenKey = new Set<string>();
+  const add = (table: Table, id: unknown) => {
+    if (typeof id !== 'string' || !id) return;
+    const k = `${table}\u0000${id}`;
+    if (seenKey.has(k)) return;
+    seenKey.add(k);
+    if (getRecord(table, id)) pointers.push({ table, id });
+  };
+  const teamPerms = (b: BlockRecord) => {
+    for (const p of (b.permissions ?? []) as { type?: string; team_id?: unknown }[]) if (p?.type === 'team_permission') add('team', p.team_id);
+  };
+  let cur = getRecord<BlockRecord>('block', pageId);
+  const seen = new Set<string>();
+  while (cur && !seen.has(cur.id) && seen.size < ANCESTOR_LOCK_LIMIT) {
+    seen.add(cur.id);
+    steps.push(`block:${cur.id}@${cur.space_id}`);
+    if (cur.id !== pageId) add('block', cur.id);
+    add('space', cur.space_id);
+    teamPerms(cur);
+    if ((cur as { permissions_unlinked?: boolean }).permissions_unlinked) { steps.push('end:unlinked'); break; }
+    if (cur.parent_table === 'space') { steps.push(`end:space:${cur.parent_id}`); break; }
+    if (cur.parent_table === 'team') { add('team', cur.parent_id); steps.push(`end:team:${cur.parent_id}`); break; }
+    if (cur.parent_table === 'collection') {
+      const c = getRecord<BaseRecord & { parent_id?: string }>('collection', cur.parent_id);
+      add('collection', cur.parent_id);
+      steps.push(`collection:${cur.parent_id}>${c?.parent_id ?? ''}`);
+      cur = c?.parent_id ? getRecord<BlockRecord>('block', c.parent_id) : undefined;
+      continue;
+    }
+    if (cur.parent_table === 'block') { cur = getRecord<BlockRecord>('block', cur.parent_id); continue; }
+    steps.push(`end:${String(cur.parent_table)}`);
+    break;
+  }
+  if (!cur) steps.push('end:missing');
+  return { pointers, signature: steps.join('|') + '#' + pointers.map((p) => `${p.table}:${p.id}`).sort().join(',') };
+}
+
+/** 대상 page·space를 FOR UPDATE, 판정 범위를 FOR SHARE로 한 번에 잠근다. 돌려주는 집합은 FOR UPDATE로 잡힌 키만(쓰기용 prelocked). */
+function lockDecision(page0: BlockRecord): { exclusive: ReadonlySet<string>; scope0: DecisionScope; shared: ReadonlySet<string> } {
+  const scope0 = decisionScope(page0.id);
+  const lk = lockRecordsMixed([{ table: 'block', id: page0.id }, { table: 'space', id: page0.space_id }], scope0.pointers, ANCESTOR_LOCK_LIMIT);
+  if (lk.overflow) throw new ApiError('This page is nested too deeply to decide here. Move it higher and try again.', 409);
+  return { exclusive: lk.exclusive, scope0, shared: lk.shared };
+}
+
+/** 잠근 뒤 같은 거래에서 범위를 다시 모아, 잠그기 전과 같고 모든 줄이 실제로 잠겼는지 확인한다(아니면 409·쓰기 0). */
+function recheckDecisionScope(pageId: string, l: { exclusive: ReadonlySet<string>; scope0: DecisionScope; shared: ReadonlySet<string> }) {
+  const now = decisionScope(pageId);
+  const held = (k: string) => l.shared.has(k) || l.exclusive.has(k);
+  if (now.signature !== l.scope0.signature || !now.pointers.every((p) => held(`${p.table}\u0000${p.id}`))) {
+    throw new ApiError('This page moved or its sharing changed. Refresh and try again.', 409);
+  }
+}
+
 type PageDecision = { intent: 'decide'; approve: boolean; roleIn: unknown } | { intent: 'change_role'; roleIn: unknown; expectRole: unknown };
 
 function pageRoleOf(v: unknown): Role | null {
@@ -215,7 +282,8 @@ function resolvePage(req: AccessRequest, uid: string, d: PageDecision, ctx: Ctx)
   const expectRole = d.intent === 'change_role' ? pageRoleOf(d.expectRole) : null;
   if (d.intent === 'change_role' && (!pageRoleOf(d.roleIn) || !expectRole)) throw new ApiError('Choose a valid role.', 400);
   return tx(() => {
-    const locked = lockRecords([{ table: 'block', id: page0.id }, { table: 'space', id: page0.space_id }]);
+    const lk = lockDecision(page0);
+    const locked = lk.exclusive;
     if (!locked.has(`block\u0000${page0.id}`)) throw new ApiError('Not found', 404);
     const cur = lockRequest(req.id);
     if (!cur) throw new ApiError('Request not found', 404);
@@ -225,6 +293,7 @@ function resolvePage(req: AccessRequest, uid: string, d: PageDecision, ctx: Ctx)
     if (d.intent === 'change_role' && (cur.status !== 'approved' || cur.role !== expectRole)) {
       throw new ApiError('This request changed. Refresh and try again.', 409);
     }
+    recheckDecisionScope(page.id, lk);
     if (blockRole(page.id, uid) !== 'editor') throw new ApiError('Only people with full access can respond to this request.', 403);
     if (d.intent === 'decide' && !d.approve) {
       decidePending(cur.id, 'denied', uid, null);
@@ -326,7 +395,8 @@ function resolveGuestInvite(req: AccessRequest, uid: string, approve: boolean, r
   // 새 사용자 생성(createUser — DB 레코드만)·권한·요청 상태·인박스 갱신·초대/결과 알림 저장은 같은 거래(함께 커밋/되돌림),
   // 실시간 통지는 COMMIT 뒤(deferPush·commit의 afterCommit).
   return tx(() => {
-    const locked = lockRecords([{ table: 'block', id: page0.id }, { table: 'space', id: page0.space_id }]);
+    const lk = lockDecision(page0);
+    const locked = lk.exclusive;
     if (!locked.has(`block\u0000${page0.id}`) || !locked.has(`space\u0000${page0.space_id}`)) throw new ApiError('Not found', 404);
     const cur = lockRequest(req.id);
     if (!cur) throw new ApiError('Request not found', 404);
@@ -338,6 +408,7 @@ function resolveGuestInvite(req: AccessRequest, uid: string, approve: boolean, r
     // 잠그지 않은 공간 기준 판정이 되므로 쓰기 0·요청 대기 유지). 휴지통 페이지는 승인만 거부, 거절은 기존 의미 그대로.
     if (page.space_id !== space.id || cur.targetId !== page.id || (cur.spaceId && cur.spaceId !== page.space_id)) throw new ApiError('Not found', 404);
     if (approve && page.alive === false) throw new ApiError('Not found', 404);
+    recheckDecisionScope(page.id, lk);
     if (!isSpaceAdmin(space, uid)) throw new ApiError('Only workspace owners can respond to this request.', 403);
     const emails = cur.data?.emails ?? [];
     const role = (PAGE_ROLES.has(String(roleIn)) ? roleIn : cur.role ?? 'reader') as Role;
