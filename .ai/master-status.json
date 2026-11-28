@@ -1,8 +1,51 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-28T13:06:15.588Z",
+  "checkedAt": "2026-11-28T13:10:36.661Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
+    {
+      "task_id": "B2B-IT12-COUPON-POINTS-APP-PREFLIGHT",
+      "parent_task_id": "B2B-IT12-POINT-SETTINGS-APP-PREFLIGHT",
+      "owner": "CC-B2B-BACK-IT12-01",
+      "reviewer": "CX-QA-01",
+      "title": "쿠폰 생성·전환 및 수동 포인트 조정의 고객 권한 서버 선검사",
+      "status": "queued",
+      "delivery": "owner_proposal_accepted_remote_reply_ack_pending",
+      "next": "benefit-actions.ts와 새 모의 테스트 한 파일만. 같은 몰 권한 허용/거부/확인 실패와 설정 회귀·타입 검사 후 미커밋 제출. 직접 발급은 계약 읽기만.",
+      "evidence": "msg_abd2135571e5 → msg_45661ddec8c3. 기존 점유 해제, 기존 파일 작업본 HEAD 일치, 새 파일 부재 확인. 고지 누락 0. 운영·실 DB/SQL·Lab·배포 없음."
+    },
+    {
+      "task_id": "BLOG-AUTO-AGENT-DEFAULT-QA",
+      "parent_task_id": "BLOG-AUTO-AGENT-DEFAULT-CANDIDATE",
+      "owner": "CX-QA-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "AI 자동 블로그 격리 후보의 맥미니 독립 모의 검수",
+      "status": "queued",
+      "delivery": "remote_mailbox_registered_ack_pending",
+      "next": "기준/후보 트리·패치 5경로, 기본 요청 1회와 기존 두 모드, 오류 시 정리·저장 방지, 출처와 회귀·타입. 실제 API 없이 검수.",
+      "evidence": "msg_2ccc10fadd8c, fcf92e689. 작성자 결과와 별도 독립 증거 대기."
+    },
+    {
+      "task_id": "BLOG-AUTO-AGENT-UI-COPY-READ",
+      "parent_task_id": "BLOG-AUTO-AGENT-DEFAULT-CANDIDATE",
+      "owner": "CC-BLOG-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "AI 자동 블로그 기본 수집 사용자 문구 읽기 검토",
+      "status": "queued",
+      "delivery": "remote_reply_accepted_ack_pending",
+      "next": "제품에서 사용자에게 보이는 Sonar Pro 표기와 호환용 내부 설정값 구분. 파일 수정 없이 최소 문구 제안.",
+      "evidence": "msg_f88c68b899d5. 앱 후보 독립 검수와 병행. 블로그 v2.33 계정 검수 선행조건 유지."
+    },
+    {
+      "task_id": "REALTY-V148-MAC-COLLECT-KAKAO-OPERATIONAL-CHECK",
+      "owner": "CC-REALTY-MAC-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "매물 알림 v1.48 맥미니 수집 및 카카오 연결 확인",
+      "status": "done",
+      "delivery": "owner_reported_user_verified_two_checks",
+      "next": "담당 문서에서 닫힌 요청 상태를 반영. v1.49 배포 묶음과 실제 재발송의 기존 대기 조건 유지.",
+      "evidence": "msg_7fedf63b06a0 22:08 KST 담당 보고. ego 확장 설치·연결·동의 후 수집 정상 종료(12곳 79페이지, 매물 991건, 알림 0건, AI 요약). 상가 카카오 재연결로 두 프로그램 연결 확인. 032318de·87d31907 닫힘은 담당 보고. 코드·커밋 없음. 기존 담당 문서 갱신은 Mac의 같은 활성 터미널에 별도 메시지 msg_afd17e502a09로 전달."
+    },
     {
       "task_id": "STOCK-SYNTHETIC-PREVIEW-MAINTENANCE",
       "parent_task_id": "STOCK-SYNTHETIC-NAVIGATION-CANDIDATE",
@@ -421,10 +464,10 @@
       "owner": "CC-BLOG-01",
       "reviewer": "CX-QA-01",
       "title": "ai-auto-blog 기본 Perplexity 수집의 Agent API 전환 후보",
-      "status": "queued",
-      "delivery": "remote_reply_accepted_ack_pending",
-      "next": "운영 카탈로그 활성·비백업 여부와 기준·점유를 확인한 뒤 격리 기본 분기와 합성 시험만. 다른 앱, 다른 모드, 실제 API·배포는 별도.",
-      "evidence": "msg_043d29a4e4db 기본 분기 전환 제안. Perplexity 공식 https://docs.perplexity.ai/docs/agent-api/migrate-from-sonar/overview 동기 요청 변환 확인. 기준 2d56204b1과 호환 대조. msg_652b26acefe1 배정 접수."
+      "status": "ready_review",
+      "delivery": "exact_isolated_patch_received_mac_qa_dispatched",
+      "next": "MacMini BLOG-AUTO-AGENT-DEFAULT-QA 독립 검수 후 수락 판단. 공유 적용과 실호출·배포는 대기.",
+      "evidence": "msg_043d29a4e4db 기본 분기 전환 제안. Perplexity 공식 https://docs.perplexity.ai/docs/agent-api/migrate-from-sonar/overview 동기 요청 변환 확인. 기준 2d56204b1과 호환 대조. msg_652b26acefe1 배정 접수. msg_c04055c80385. 기록 fcf92e689. Master 패치 SHA256 c14dc2e6b69de839e2058ef1d827653050313e4277c2c77c52aad3c598667cad 대조. 기준 앱 트리 7260b407→438e2e3e. 작성자 모의 집중 43/43·전체 364/364(기준 354/354), 타입·실호출 미실행. msg_2ccc10fadd8c Mac 검수 배정."
     },
     {
       "task_id": "REALTY-RESEND-REGRESSION-ENTRY",
