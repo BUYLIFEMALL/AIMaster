@@ -1,0 +1,135 @@
+diff --git a/stock-market-dashboard/AGENTS.md b/stock-market-dashboard/AGENTS.md
+index 274ab71..124e175 100644
+--- a/stock-market-dashboard/AGENTS.md
++++ b/stock-market-dashboard/AGENTS.md
+@@ -44,7 +44,7 @@ S3 파일은 그대로 두고 새 파일만 추가했다. 합성 관심종목 5
+ | 파일 | 하는 일 |
+ |---|---|
+ | `src/lib/indicators.mjs` | 이동평균·표준편차·최고값·볼린저. 구간 부족·빈값이면 `null`(추정해서 채우지 않음) |
+-| `src/lib/conditions.mjs` | 조건 4개 판정 + 미연결 2개. 결과마다 `status`·`formula`(조건식)·`observed`·`observedText`(관측값)·`date` |
++| `src/lib/conditions.mjs` | 조건 4개 판정 + 미연결 1개(최근 공시). 결과마다 `status`·`formula`(조건식)·`observed`·`observedText`(관측값)·`date` |
+ | `src/lib/radar.mjs` | 카드 화면 모델: 기준일 결정, 종목별 조건·충족 수·계산 가능 수·최근 7거래일 발생일, 자료 없음 카드, 정렬 |
+ | `src/data/syntheticWatchlist.mjs` | 합성 시세(8/3~11/27 거래일). 상황: 가 = 11-27 거래 급증, 나 = 하락 뒤 상승 전환, 다 = 11-16 신규 상장(자료 부족), 라 = 11-27 거래량 빈값, 마 = 평범 |
+ | `public/radar.html`·`radar.mjs` | 미리보기: 기준일, 「충족 있는 종목만」, 조건별 상태 배지·관측값·발생일·「조건식 보기」 |
+@@ -55,7 +55,9 @@ S3 파일은 그대로 두고 새 파일만 추가했다. 합성 관심종목 5
+ - 거래대금 급증: 당일 거래대금 ≥ 직전 20거래일 평균(당일 제외) × 2 (21거래일 필요, 평균 0이면 계산 안 함)
+ - 최근 최고 종가 근접: 당일 종가 ≥ 최근 20거래일(당일 포함) 최고 종가 × 0.97 (고가 자료가 없어 종가 기준)
+ - 볼린저밴드 상단 돌파: 당일 종가 > 20일 평균 + 2 × 20일 모표준편차 (같으면 미충족)
+-- 미연결: 외국인·기관 순매수 연속 — 공식 출처 미확보로 계산하지 않음(키를 연결해도 계산된다고 약속하지 않음, 근거 `.ai/results/STOCK-D7-INVESTOR-FLOW-OFFICIAL-SOURCES-CC-STOCK-01/RESULT.md`) · 최근 공시(OpenDART) — 회원 본인 키 연결 전에는 계산하지 않음
++- 미연결: 최근 공시(OpenDART) — 회원 본인 키 연결 전에는 계산하지 않음
++- 뺀 조건: 외국인·기관 순매수 연속 — 쓸 수 있는 공식 출처가 없어 목록에서 뺌(근거 `.ai/results/STOCK-D7-INVESTOR-FLOW-OFFICIAL-SOURCES-CC-STOCK-01/RESULT.md`)
++- 점수: 「n/4 충족 (계산 가능 k개)」 — 분모는 계산하는 조건 수(미연결 제외)
+ 
+ 상태: `met` 충족 · `not-met` 미충족 · `insufficient` 자료 부족·빈값 · `not-connected` 미연결. 0 이하 가격·음수 거래대금·`null`은 빈값으로 본다. 화면·결과 어디에도 매수·매도 판정, 목표가, 추천 표현이 없다(시험으로 확인).
+ 
+@@ -71,6 +73,7 @@ S3·S1 파일은 그대로 두고 새 파일만 추가했다. 인계 명세: [`d
+ | `tests/draftGuard.test.mjs`·`drafts.test.mjs` | 표현 검사, 제한, 기준일·합성 표시, **새 숫자 없음(날짜 5개)**, 빈 자료, 권유 표현 섞이면 ok=false |
+ 
+ ## 변경 기록
++- 2026-11-29 S1 외국인·기관 순매수 조건(`krx_flow`) 제외 — 공식 출처 없음. 조건 6개 → 5개, 점수 분모 4는 그대로(v0.4.0 유지).
+ - v0.4.0 (2026-11-28) 카드뉴스 초안 파일 내보내기(주인님 D7 「파일로 저장 후 가져오기」, Master STOCK-S4-EXPORT-FILE): `buildCardNewsExport`(ok=false면 파일 없음, 내보내기 직전 재검사, 문구·숫자·장 수 그대로, 파일 이름에 회원 식별자 없음, 서버 전송 0), 구조 문서 `docs/STOCK_CARDNEWS_FILE_SCHEMA.md`·합성 견본 `docs/samples/`, 미리보기 「카드뉴스 초안 파일 저장(.json)」 버튼(「원문 붙여넣기용 글 복사」 버튼은 D7로 제거), 캡션 한도·`validateCardDraft`(c446f2ca3). 거래대금 명시 결측 수정(666c343b2), D6 합성 동작 규칙 `dataConnectionContract.mjs`(66ee9ce8b), 휴장일 7/17(3a3b44a9b).
+ - v0.3.0 (2026-11-28) S4 합성 시황 초안: 사실 묶음·카드뉴스/블로그 초안·표현 검사·미리보기·인계 명세·시험 2개(시험 실행은 맥미니).
+ - v0.2.0 (2026-11-28) S1 합성 관심종목 조건 레이더: 지표·조건·레이더 모델·합성 시세·미리보기·시험 2개(시험 실행은 맥미니).
+diff --git a/stock-market-dashboard/public/radar.html b/stock-market-dashboard/public/radar.html
+index 88c124c..fc833ef 100644
+--- a/stock-market-dashboard/public/radar.html
++++ b/stock-market-dashboard/public/radar.html
+@@ -73,7 +73,7 @@ footer { margin-top: 12px; color: var(--muted); font-size: 13px; }
+   <div id="list"></div>
+ 
+   <footer>
+-    상태: <b>충족</b> · <b>미충족</b> · <b>자료 부족</b>(필요한 거래일이 모자라거나 빈값이 있어 계산하지 않음) · <b>미연결</b>(외국인·기관 순매수는 쓸 수 있는 공식 출처를 아직 확보하지 못해 계산하지 않음 · 최근 공시는 회원 본인 OpenDART 키 연결 뒤 계산 예정).
++    상태: <b>충족</b> · <b>미충족</b> · <b>자료 부족</b>(필요한 거래일이 모자라거나 빈값이 있어 계산하지 않음) · <b>미연결</b>(최근 공시는 회원 본인 OpenDART 키 연결 뒤 계산 예정). 점수는 지금 계산하는 조건 4개 중 충족한 수이며, 미연결 조건은 점수에 넣지 않습니다. 외국인·기관 순매수 조건은 쓸 수 있는 공식 출처가 없어 넣지 않았습니다.
+     「최근 발생일」은 기준일까지 최근 7거래일 중 조건을 충족한 날입니다. 조건식은 각 항목의 「조건식 보기」에 있습니다. 실시간이 아니라 장 마감 기준입니다.
+   </footer>
+ </div>
+diff --git a/stock-market-dashboard/src/lib/conditions.mjs b/stock-market-dashboard/src/lib/conditions.mjs
+index 303d70b..658038c 100644
+--- a/stock-market-dashboard/src/lib/conditions.mjs
++++ b/stock-market-dashboard/src/lib/conditions.mjs
+@@ -128,20 +128,14 @@ export const CONDITIONS = Object.freeze([
+ ]);
+ 
+ /**
+- * 지금 계산하지 않는 조건 — 상태만 보인다(id·순서·분모 유지).
+- * - krx_flow: 종목별·일별 투자자 순매수를 합법적으로 쓸 수 있는 공식 출처를 아직 확보하지 못했다
+- *   (KRX OPEN API 목록에 없음, 공공데이터는 시장 전체 월간, 증권사 Open API는 약관상 우리 서비스에 쓰기 어려움 —
+- *   `.ai/results/STOCK-D7-INVESTOR-FLOW-OFFICIAL-SOURCES-CC-STOCK-01/RESULT.md`, 커밋 40febbcda). 키를 연결해도 계산된다고 약속하지 않는다.
++ * 지금 계산하지 않는 조건 — 상태만 보인다. 카드 점수 분모(`CONDITIONS.length`)에는 넣지 않는다.
+  * - dart_recent: 회원 본인 OpenDART 키 연결 뒤 계산 예정(합성 단계에서는 계산하지 않음).
++ *
++ * 뺀 조건(2026-11-29): krx_flow 「외국인·기관 순매수 N거래일 연속」 — 종목별·일별 투자자 순매수를 합법적으로 쓸 수 있는
++ * 공식 출처가 없다(KRX OPEN API 목록에 없음, 공공데이터는 시장 전체 월간, 증권사 Open API는 약관상 우리 서비스에 쓰기 어려움 —
++ * `.ai/results/STOCK-D7-INVESTOR-FLOW-OFFICIAL-SOURCES-CC-STOCK-01/RESULT.md`, 커밋 40febbcda). 출처가 생기면 새 조건으로 다시 검토한다.
+  */
+ export const UNCONNECTED_CONDITIONS = Object.freeze([
+-  {
+-    id: "krx_flow",
+-    name: "외국인·기관 순매수 연속",
+-    source: "공식 출처 미확보",
+-    formula: "외국인 또는 기관 순매수가 N거래일 연속",
+-    pendingText: "미연결 — 쓸 수 있는 공식 출처를 아직 확보하지 못해 계산하지 않습니다",
+-  },
+   {
+     id: "dart_recent",
+     name: "최근 공시 있음",
+diff --git a/stock-market-dashboard/tests/conditions.test.mjs b/stock-market-dashboard/tests/conditions.test.mjs
+index 81f2ede..7a8aa49 100644
+--- a/stock-market-dashboard/tests/conditions.test.mjs
++++ b/stock-market-dashboard/tests/conditions.test.mjs
+@@ -130,7 +130,7 @@ test("0 이하 가격은 빈값으로 보고 계산하지 않음", () => {
+   for (const id of ["near_high", "bollinger_break"]) assert.equal(pick(evaluateAt(s, 19), id).status, "insufficient");
+ });
+ 
+-test("KRX·DART 조건은 계산하지 않고 미연결로만 표시", () => {
++test("DART 조건은 계산하지 않고 미연결로만 표시", () => {
+   const s = mk(Array(30).fill(100));
+   const rows = evaluateAt(s, 29);
+   for (const u of UNCONNECTED_CONDITIONS) {
+@@ -142,18 +142,14 @@ test("KRX·DART 조건은 계산하지 않고 미연결로만 표시", () => {
+   assert.equal(rows.length, CONDITIONS.length + UNCONNECTED_CONDITIONS.length);
+ });
+ 
+-test("외국인·기관 순매수 조건은 「공식 출처 미확보」로 표시하고 키 연결 약속을 하지 않는다(id·분모 유지)", () => {
++test("외국인·기관 순매수 조건은 뺐다(공식 출처 없음) — 조건 5개·순서 유지, 점수 분모는 계산 조건 4개", () => {
+   const s = mk(Array(30).fill(100));
+   const rows = evaluateAt(s, 29);
+-  const r = pick(rows, "krx_flow");
+-  assert.equal(r.id, "krx_flow");
+-  assert.equal(r.name, "외국인·기관 순매수 연속");
+-  assert.equal(r.status, "not-connected");
+-  assert.match(r.formula, /공식 출처 미확보/);
+-  assert.match(r.observedText, /공식 출처를 아직 확보하지 못해/);
+-  assert.doesNotMatch(`${r.formula} ${r.observedText}`, /KRX OPEN API|회원 본인 키|키 연결 후/);
+-  // 다른 조건·분모는 그대로: 계산 조건 4개 + 미연결 2개 = 6개, 순서도 같음
+-  assert.deepEqual(rows.map((x) => x.id), ["ma_cross", "turnover_surge", "near_high", "bollinger_break", "krx_flow", "dart_recent"]);
++  assert.equal(pick(rows, "krx_flow"), undefined);
++  assert.equal(UNCONNECTED_CONDITIONS.some((u) => u.id === "krx_flow"), false);
++  assert.doesNotMatch(JSON.stringify(rows), /순매수|외국인|기관/);
++  assert.deepEqual(rows.map((x) => x.id), ["ma_cross", "turnover_surge", "near_high", "bollinger_break", "dart_recent"]);
++  assert.equal(CONDITIONS.length, 4);
+   assert.equal(pick(rows, "dart_recent").observedText, "미연결 — 회원 본인 키 연결 후 계산(합성 단계에서는 계산하지 않음)");
+ });
+ 
+diff --git a/stock-market-dashboard/tests/radar.test.mjs b/stock-market-dashboard/tests/radar.test.mjs
+index 3d7c6fe..71eba5c 100644
+--- a/stock-market-dashboard/tests/radar.test.mjs
++++ b/stock-market-dashboard/tests/radar.test.mjs
+@@ -74,6 +74,17 @@ test("정렬: 충족 많은 순", () => {
+   for (let i = 1; i < ok.length; i++) assert.ok(ok[i - 1].metCount >= ok[i].metCount);
+ });
+ 
++test("점수 분모는 계산하는 조건 4개(미연결 제외), 카드 조건 목록은 5개이고 외국인·기관 순매수 없음", () => {
++  const ok = view("2026-11-27").cards.filter((c) => c.status === "ok");
++  assert.ok(ok.length > 0);
++  for (const c of ok) {
++    assert.equal(c.totalCount, 4);
++    assert.match(c.statusText, /^\d\/4 충족 \(계산 가능 \d개\)$/);
++    assert.equal(c.conditions.length, 5);
++    assert.equal(c.conditions.some((k) => k.id === "krx_flow"), false);
++  }
++});
++
+ test("화면 모델 전체에 매수·매도 판단 표현이 없다", () => {
+   assert.doesNotMatch(JSON.stringify(view("2026-11-27")), /매수 신호|매도 신호|목표가|손절|추천|분할매수/);
+ });
