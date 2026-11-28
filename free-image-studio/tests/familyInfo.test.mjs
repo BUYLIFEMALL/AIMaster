@@ -39,9 +39,41 @@ test("예전 두 계열 카드는 웹 설명표 그대로(엔진 값과 무관)"
   assert.deepEqual(familyInfo({ id: "z-image-turbo", license: "x", description: "y" }), FAMILY_INFO["z-image-turbo"]);
 });
 
-test("엔진이 license·description을 안 보내면(지금 후보 이전) 웹 설명표로 보완", () => {
-  assert.deepEqual(familyInfo({ id: "sdxl-lightning-4step", use: "commercial" }), FAMILY_INFO["sdxl-lightning-4step"]);
-  assert.equal(familyInfo({ id: "realvisxl-v5", use: "commercial" }).desc, "그림 만들기 · 상업용 사용 가능");
+test("엔진이 license·description을 안 보내면(지금 후보 이전) 웹 기존값으로 항목별 보완", () => {
+  assert.equal(familyInfo({ id: "sdxl-lightning-4step", use: "commercial" }).desc, "그림 만들기 · 상업용 사용 가능 · CreativeML Open RAIL++-M(사용 제한 적용) · 정사각 1024만 · 직접 고를 때만 사용(기본 엔진으로 정할 수 없음)");
+  assert.match(familyInfo({ id: "realvisxl-v5", use: "commercial" }).desc, /^그림 만들기 · 상업용 사용 가능 · CreativeML Open RAIL\+\+-M\(사용 제한 적용\) · 정사각 1024만 · 50단계/);
+  assert.equal(familyInfo({ id: "x" }).badge, "사용 조건 확인 전", "모르는 계열·메타 없음은 그대로");
+});
+
+test("반례 1 — 알려진 새 계열이 use=personal만 보내도 카드와 버튼이 같이 「개인용」", () => {
+  const fam = { id: "realvisxl-v5", name: "RealVisXL V5.0", tier: 2, use: "personal", variants: [{ id: "realvisxl-v5:fp16", family: "realvisxl-v5", status: "available" }] };
+  const card = engineCards({ families: [fam] })[0];
+  const button = familyButtons({ families: [fam] }).find((b) => b.id === "realvisxl-v5");
+  assert.equal(card.use, "personal");
+  assert.equal(card.badge, "개인용");
+  assert.match(card.desc, /비상업\(개인용\)만/);
+  assert.equal(button.use, "personal");
+  assert.match(button.desc, /개인용\(비상업\)/);
+  assert.ok(card.desc.includes("CreativeML Open RAIL++-M(사용 제한 적용)"), "license가 없으면 웹 기존 라이선스");
+});
+
+test("반례 2 — description만 오면 엔진 설명을 쓰고 라이선스는 웹 기존값으로 유지", () => {
+  const card = familyInfo({ id: "sdxl-lightning-4step", description: "엔진이 보낸 새 설명" });
+  assert.equal(card.use, "commercial", "use가 없으면 웹 기존값");
+  assert.ok(card.desc.includes("CreativeML Open RAIL++-M(사용 제한 적용)"));
+  assert.ok(card.desc.includes("엔진이 보낸 새 설명"));
+  assert.ok(!card.desc.includes("정사각 1024만"), "설명은 엔진 값이 먼저(웹 설명으로 덮지 않음)");
+});
+
+test("카드·버튼 사용 조건 판정이 모든 조합에서 같음(use 유효·무효·없음 × 아는·모르는 계열)", () => {
+  for (const id of ["sdxl-lightning-4step", "realvisxl-v5", "animagine-xl4", "unknown-new"]) {
+    for (const use of ["commercial", "personal", "weird", undefined]) {
+      const fam = { id, name: id, tier: 2, ...(use ? { use } : {}), variants: [{ id: `${id}:fp16`, family: id, status: "available" }] };
+      const card = engineCards({ families: [fam] })[0];
+      const button = familyButtons({ families: [fam] }).find((b) => b.id === id);
+      assert.equal(card.use === "unknown" ? null : card.use, button.use, `${id} · ${use}`);
+    }
+  }
 });
 
 test("새 계열 버튼 — 강점 한마디가 맨 앞(세 SDXL 모델이 서로 구분됨), 모르는 모델은 엔진 설명 첫 문장", () => {

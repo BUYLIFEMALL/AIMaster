@@ -2,7 +2,7 @@
 // 그림 사이트가 엔진에서 읽을 수 있는 값(/image-system, /image-models)만 쓴다. 사양 판단은 엔진이 한 것을 그대로 보여 주고,
 // 웹이 기준 숫자를 새로 정해 「된다/안 된다」를 말하지 않는다(사양 지원 문구 금지 — tests/screens.test.mjs).
 import type { ModelState, ModelVariant } from "./presets.ts";
-import { downloadText } from "./modelFamilies.ts";
+import { downloadText, newFamilyMeta } from "./modelFamilies.ts";
 
 export type PcInfo = {
   os: string;
@@ -114,13 +114,15 @@ const LEGACY_FAMILIES = ["z-image-turbo", "flux2-klein-4b"];
  */
 export function familyInfo(f: { id: string; use?: string; license?: string; description?: string }): { use: "commercial" | "personal" | "unknown"; badge: string; desc: string } {
   const known = FAMILY_INFO[f.id];
-  const license = typeof f.license === "string" ? f.license.trim() : "";
-  const description = typeof f.description === "string" ? f.description.trim() : "";
-  if (!LEGACY_FAMILIES.includes(f.id) && (license || description)) {
-    const use = f.use === "personal" ? "personal" : f.use === "commercial" ? "commercial" : known?.use ?? "unknown";
+  if (LEGACY_FAMILIES.includes(f.id) && known) return known;
+  // 새 계열(또는 모르는 계열): 엔진 값 → 웹 기존값을 항목별로(생성 화면 버튼과 같은 newFamilyMeta)
+  const m = newFamilyMeta(f);
+  if (m.use || m.license || m.description) {
+    const use = m.use ?? "unknown";
     const useText = use === "personal" ? "비상업(개인용)만" : use === "commercial" ? "상업용 사용 가능" : "사용 조건 확인 전";
     const badge = use === "personal" ? "개인용" : use === "commercial" ? "상업용" : "사용 조건 확인 전";
-    return { use, badge, desc: ["그림 만들기", useText, license, description, "직접 고를 때만 사용(기본 엔진으로 정할 수 없음)"].filter(Boolean).join(" · ") };
+    const fixed = m.use || known ? "직접 고를 때만 사용(기본 엔진으로 정할 수 없음)" : "";
+    return { use, badge, desc: ["그림 만들기", useText, m.license, m.description, fixed].filter(Boolean).join(" · ") };
   }
   if (known) return known;
   if (f.use === "personal") return { use: "personal", badge: "개인용", desc: ["그림 만들기 · 비상업(개인용)만", f.license ?? ""].filter(Boolean).join(" · ") };

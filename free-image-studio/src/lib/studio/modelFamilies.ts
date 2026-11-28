@@ -28,6 +28,24 @@ export const downloadText = (fam: Pick<ModelFamily, "variants">, lead = "처음 
 };
 
 /**
+ * 새 계열의 웹 기존값(엔진이 메타를 안 보내거나 일부만 보낼 때 항목별로 채움). 엔진이 보낸 유효한 값이 항상 먼저다.
+ * 카드(engineView familyInfo)와 생성 화면 버튼(familyButtons)이 같은 newFamilyMeta로 판정한다 — 둘이 다르게 보이지 않게.
+ */
+const WEB_NEW_FAMILY_META: Record<string, { use: "commercial" | "personal"; license: string; description: string }> = {
+  "sdxl-lightning-4step": { use: "commercial", license: "CreativeML Open RAIL++-M(사용 제한 적용)", description: "정사각 1024만" },
+  "realvisxl-v5": { use: "commercial", license: "CreativeML Open RAIL++-M(사용 제한 적용)", description: "정사각 1024만 · 50단계라 한 장이 더 오래 걸림" },
+  "animagine-xl4": { use: "commercial", license: "CreativeML Open RAIL++-M(사용 제한 적용)", description: "정사각 1024만 · 태그처럼 짧은 글을 잘 읽음" },
+};
+export type NewFamilyMeta = { use: "commercial" | "personal" | null; license: string; description: string };
+const text = (v: unknown) => (typeof v === "string" ? v.trim() : "");
+/** 새 계열 메타 — use는 엔진의 유효한 값(commercial·personal) → 웹 기존값 → null, license·description도 항목마다 엔진 값 → 웹 기존값 */
+export function newFamilyMeta(fam: Pick<ModelFamily, "id"> & { use?: unknown; license?: unknown; description?: unknown }): NewFamilyMeta {
+  const web = WEB_NEW_FAMILY_META[fam.id];
+  const use = fam.use === "personal" || fam.use === "commercial" ? fam.use : web?.use ?? null;
+  return { use, license: text(fam.license) || web?.license || "", description: text(fam.description) || web?.description || "" };
+}
+
+/**
  * 새 계열 버튼 앞에 붙일 강점 한마디(2026-11-28 주인님 「셋째부터 진행해」 — 세 SDXL 모델 설명이 이름 빼고 같아 고르기 어려움).
  * 아는 계열은 정해 둔 문구, 모르는 계열은 엔진 description의 첫 문장(짧게). 둘 다 없으면 없음
  */
@@ -48,7 +66,7 @@ export function familyButtons(models: ModelState | null | undefined): FamilyButt
   const extra = (models?.families ?? [])
     .filter((fam) => fam && typeof fam.id === "string" && !isLegacyFamily(fam.id) && typeof fam.tier === "number")
     .map((fam): FamilyButton => {
-      const use = fam.use === "personal" ? "personal" : fam.use === "commercial" ? "commercial" : null;
+      const use = newFamilyMeta(fam).use; // 카드와 같은 판정
       const useText = use === "personal" ? "개인용(비상업)" : use === "commercial" ? "상업용 가능(사용 제한 적용)" : "사용 조건 확인 전";
       return { id: fam.id, label: `🆕 ${fam.name ?? fam.id}`, desc: [familyStrength(fam), useText, sizeLabel(fam.sizes), downloadText(fam), "직접 고를 때만 사용"].filter(Boolean).join(" · "), isNew: true, use };
     });
