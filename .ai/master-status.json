@@ -1,8 +1,20 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-28T13:20:32.043Z",
+  "checkedAt": "2026-11-28T13:35:29.172Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
+    {
+      "task_id": "REALTY-LISTING-V149-RELEASE",
+      "parent_task_id": "REALTY-RESEND-RELEASE-PREFLIGHT",
+      "owner": "CX-MASTER-01",
+      "reviewer": "CC-REALTY-MAC-01",
+      "title": "매물 알림 v1.49 승인된 순차 배포 첫 단계",
+      "status": "running",
+      "delivery": "owner_direct_approval_relayed_master_gt1_self_assigned",
+      "next": "정확한 격리 소스에 Vercel 호스팅 빌드 1회. 고정 226경로와 ZIP 확인, 운영 전환과 단일 카탈로그 행 이후 나머지 순서.",
+      "evidence": "msg_d4091cc9a9c2. SHA 794660e14·트리 f636ca748, Mac 회귀 178/178, 고지0. GT1 임시 Git archive 추적 226경로/핵심 6지문, Vercel dry 성공(빌드 0). 운영 alias dpl_EbBwg3tFURbkFLBysEuFT9YhCHdc 및 카탈로그 v1.48/확장 v1.48 활성. 실발송 제외.",
+      "sha": "794660e142d716a58729f1bb7bc21df38532fcc1"
+    },
     {
       "task_id": "B2B-IT12-E12-LOCAL-COMMIT-PERMISSION",
       "parent_task_id": "B2B-IT12-E12-FULL",
@@ -17215,6 +17227,39 @@
       "recipientStatus": "17 local, 3 MacMini and 1 Admin accepted by Orca; Codex-sns and Codex-test acknowledged. Sub runtime unreachable; shared TEAM.md has existing edits."
     },
     "lastInspection": {
+      "at": "2026-11-28T13:35:29.172Z",
+      "timezone": "Asia/Seoul",
+      "trigger": "22:30 KST Windows 예약 및 기존 Master 수신",
+      "scope": "22:03 실제 점검 이후 Orca, Git 및 타임스탬프 기반 결과/인수인계·ACTIVE_WORK·미배포, 20개 카테고리, 점검 표시 11개 역할과 직접 지시, 배포 별칭·팀 대기열.",
+      "evidence": "msg_aadf0d21047b 예약 종료 0 및 기존 Master 수신. 체크포인트 rev103 seq1207·12역할·109배정·26 사람 항목, Orca 31(19 성공/1 실패/11 비감독), Master 요청 0. 19b1cce89·18c9ead2b·80538c9a4·da1b790d3, 0ed57654c·cca1d7a60·aae2684e0·9775da515·E12 검수 기록. msg_d4091cc9a9c2 순차 승인, v1.49 소스 794660e14/226경로와 운영 v1.48 별칭 및 Supabase 활성 행 조회, 팀 BUILDING/QUEUED 각 0.",
+      "judgment": "B2B 앱·설계 로컬 수락. 블로그 출처 결함 수정 반환, 주식 독립 검수 전달 실패. E12 PGlite 결과 기록, 실제 Supabase 및 0082·5차·자동 승인 차단 유지. 무료 이미지 후보 Ready·공식 별칭 이전판, SNS 메인 CANCELED. 부동산 첫 배포는 명시 순서로 GT1 Master 1회 지정.",
+      "nextAction": "매물 알림 v1.49 1회 호스팅 빌드 → 후보 Ready 및 ZIP → 공식 별칭 → 승인된 단일 카탈로그 행 → 검증. 실거래·고객관리는 첫 단계 완료 후. 기존 배포 및 시험 차단 재시도 없음. 다음 23:00 KST.",
+      "unverified": "v1.49 새 빌드·실재발송, 무료 이미지 승격/회원 화면, N1 실기, E12 실제 Supabase·0082와 앞 작업 인수, 주식 맥미니 독립, SNS 발행, 코드/구성 제한과 공용 인덱스 생성자.",
+      "ownerCoverage": {
+        "CC-WORKSPACE-01": "v1.69 기존 수락; 전용 실계정 업로드와 플래너 다음 배포는 승인·환경 대기. 최신 새 운영 증거 없음.",
+        "CC-B2B-BACK-01": "M3 기존 점유·합성 이력만. R1 신뢰 출처는 ACTIVE_WORK 66과 상위 M3에 연결, 실제 Storage/Lab 미확인; IT12 선검사는 별도 종료.",
+        "CC-B2B-FRONT-01": "E8·5차 기존 점유 유지. 등록 원격 단말 미연결; 이미 배정된 모바일 범위는 수락·착수의 새 증거 미확인.",
+        "CC-ECOM-01": "무료 이미지 v1.16 Ready와 공식 v1.15 재대조. 자동 승인 검사에서 승격 차단, 재빌드·다른 세션 우회 없음.",
+        "CC-BLOG-01": "AI 자동 블로그 작성자 364/364, 독립 364·타입이 통과했으나 독립 5건 중 출처 2건 실패. 보완 msg_0954659dad91 수락 미확인, 문구 읽기 별도. 실제 유료 호출 없음.",
+        "CC-MOVIE-01": "SVS 낮은 높이 기존 실기 수락, 정확 1365×768은 합성만. 새 N1 시험은 Windows 전경 단계 승인 대기; 영상 원래 할당 보존.",
+        "CC-MUSIC-01": "공용 0.9.2 설계·공개 및 v1.66 한 회 실행 기존 결과 유지. 일반 회원 실제 24시간 정리 미확인.",
+        "CC-REALTY-01": "이전 GT1 담당 인수 종결 보존. 현 Mac 담당의 새 직접 승인 보고에 따라 GT1 Master가 v1.49 한 건 실행 예약.",
+        "AG-UI-01": "ADMINUI 기존 정적·합성 수락 참조. 실 Lab·직원·화면 접근성 범위 기존 먼저. 새 담당 반응 없음.",
+        "CX-QA-01": "B2B 50/50·독립 2/2 및 블로그 출처 결함 보고 수락. 현재 Mac 단말 목록에 없음. 주식 독립 검수 미전달; ESM 기존 계정/실상품 대기.",
+        "CC-SNS-01": "역할 인수 기존 완료. 메인 Vercel 자동 배포 CANCELED 재대조. 악영향 없는 실발행은 기존 계정/접근/가시성 조건 대기.",
+        "CC-SUPPORT-01": "주인님 직접 지시 전담, 점검에서 새 지시 확인 없음.",
+        "CX-QA-WIN-01": "N1 Chrome 시험 프로필·합성 탭, 정적 9/9. 확장 폴더 선택 창 승인 대기.",
+        "CC-STOCK-01": "격리 유지보수 9775da515, 11경로·합본 지문·적용 확인, 작성자 UI 12조합. 맥미니 복귀 대기.",
+        "CC-ANALYSIS-01": "AIF 서버 파생안 15개 합성 계획 검토 완료, 실제 환경·비용 확인 별도.",
+        "CC-B2B-FRONT-IT12-01": "0083 PGlite 대역 증거 문서 확인. E8/5차 인수 및 실제 Supabase 검수 대기. 자동 승인 검사로 9경로 로컬 커밋 제한.",
+        "CC-B2B-BACK-IT12-01": "쿠폰·포인트 앱 0ed57654c와 설계 cca1d7a60 지문·점유 해제 검증. 실제 SQL·운영 배포 없음.",
+        "CC-ECOM-IT12-01": "GIF·WebP 수신 시험 상품 범위 읽기 배정. 회원 로그인·배포·무료 이미지 원래 담당 유지.",
+        "CC-REALTY-MAC-01": "v1.48 수집·카카오 결과와 aae2684e0 인계 확인. 새 msg_d4091cc9a9c2 순차 승인, 첫 v1.49만 단계 진행.",
+        "CC-QA-ADMIN-01": "0.9.2 설치·실기 통과, 실제 확인창만 기존 ego lite 제어 반환 대기.",
+        "CX-QA-ADMIN-01": "Admin 0.9.2 설치·실기 및 주인님 확인창 확인 완료 보고."
+      }
+    },
+    "previousInspection": {
       "at": "2026-11-28T13:03:51.724Z",
       "timezone": "Asia/Seoul",
       "trigger": "22:00 KST Windows 정기 점검 및 무료 이미지 승격 차단 확인",
@@ -17241,39 +17286,6 @@
         "CC-ANALYSIS-01": "AIF 서버 파생안 15개 합성 계획 검토 완료, 실제 환경·비용 확인 별도.",
         "CC-B2B-FRONT-IT12-01": "E12 팝업 집중 2/2·타입 수락. 9파일 고정과 일회용 DB·0081/0082 순서 차단.",
         "CC-B2B-BACK-IT12-01": "포인트 서버 선검사 968cdf4b3·독립 59/59·2파일 지문 일치. SQL/DB/배포 대기.",
-        "CC-ECOM-IT12-01": "GIF·WebP 수신 시험 상품 범위 읽기 배정. 회원 로그인·배포·무료 이미지 원래 담당 유지.",
-        "CC-REALTY-MAC-01": "로컬 재발송과 기본 시험 178/178, 배포 사전 검토 완료.",
-        "CC-QA-ADMIN-01": "0.9.2 설치·실기 통과, 실제 확인창만 기존 ego lite 제어 반환 대기.",
-        "CX-QA-ADMIN-01": "Admin 0.9.2 설치·실기 및 주인님 확인창 확인 완료 보고."
-      }
-    },
-    "previousInspection": {
-      "at": "2026-11-28T12:33:44.650Z",
-      "timezone": "Asia/Seoul",
-      "trigger": "21:30 KST Windows 정기 점검 및 담당 후속 요청",
-      "scope": "21:01 실제 점검 이후 Orca·Git·요청함·신규와 미추적 결과·인수인계, 20개 카테고리와 점검 표시 11역할의 점유·검수·승인·미배포 대조.",
-      "evidence": "msg_2200af8afce7 예약 종료 0·기존 Master 수신. 체크포인트 rev103 seq1191·12역할·109배정·26 사람 항목. Orca 31(19 성공·1 실패·11 비감독), Master 요청함 0. 신규 결과 399b47efe·92d9ad90f·19cfc48ee·5d2e03c2f와 0af9dbe59·376e00922 일치.",
-      "judgment": "음악 v1.66 운영 확인, SNS 결과 등록과 Threads v1.38 운영 범위 확인, B2B 등급·주식 S1 수락. E12 남은 한 보완 및 주식 탐색 독립 검수 대기. 영상·IT12 백엔드·이커머스에 독립된 좁은 후속을 배정. 무료 이미지 기존 발송 미처리 및 공용 잠금 승인 대기.",
-      "nextAction": "주식 맥미니 검수·IT12 E12와 포인트 보완·영상 효과 표와 이커머스 자료 접수. GT1 후보 수락과 검수 결과 뒤 무료 이미지 v1.16 순번. 승인된 범위 밖 운영 변경 대기. 다음 22:00 KST.",
-      "unverified": "GT1 무료 이미지 착수·0.9.1 장비, E12 실제 DB/Lab, 음악 실제 회원 업로드, SNS 실발행 3조건, 영상 유료 요청별 승인 및 AVS 렌더 준비, 공용 잠금 전체 장비 상태.",
-      "ownerCoverage": {
-        "CC-WORKSPACE-01": "v1.69 운영 결과 수락 유지. 바뀐 실제 업로드 보고 없음. 기존 시험계정 업로드·플래너 배포 승인 대기.",
-        "CC-B2B-BACK-01": "M3 수락 증거 추가 없음. 맥 백엔드 0114 미배포와 IT12 0118·등급은 각각 기존 검수·Lab 선행 순서.",
-        "CC-B2B-FRONT-01": "E8·5차 원래 파일과 점유 보존. IT12 E12의 저장 계약 및 접합 선행. Mac 기존 단말 전달 미확인.",
-        "CC-ECOM-01": "25b13a71 기존 메시지 미처리 접근 확인, 수락과 실제 실행 미확인. 고정 후보 시험 증거 뒤 v1.16 별도.",
-        "CC-BLOG-01": "블로그 개별 격리 후보 큐 유지. 실계정 로그인·제공자 범위 미확인, 유료 실호출 추가 없음.",
-        "CC-MOVIE-01": "기존 M1과 A6 정상·중복 검수 결과 보존. 원스톱 효과 읽기 배정, AVS·N1·유료·사용자 클릭 조건 대기.",
-        "CC-MUSIC-01": "v1.66 승인 1회 운영 Ready·alias·카탈로그 확인. 회원 실업로드·Suno 호출 미실시. 기존 리믹스 통합 DB 조건 유지.",
-        "CC-REALTY-01": "기존 세션 유지 인수인계 대조. 카카오 사용자 재연결·알림 v1.49 배포 실발송 보고 없음.",
-        "AG-UI-01": "이전 A3 합성·정적 검수 유지. 실제 Lab·직원·375px 검수 선행. 기존 AGY 역할과 대체 배정 금지.",
-        "CX-QA-01": "등급 49/49, 주식 S1 48/48·330개, E12 90/90 수신. 주식 탐색 후보 검수 요청.",
-        "CC-SNS-01": "웹툰 v1.35·INSTA v1.77 근거와 6개 읽기 결과 수락. Threads v1.38 운영 alias 확인, 저장소 차이 별도. 실게시·인덱스 승인 대기.",
-        "CC-SUPPORT-01": "사용자 직접 지시 전담. 이번 점검 새 지시 없음.",
-        "CX-QA-WIN-01": "0118 로컬 격리 36항목 완료·컨테이너 원복.",
-        "CC-STOCK-01": "S1 수락 및 합성 탐색 후보 5d2e03c2f 지문·구조 확인. 맥미니 검수 뒤 통합.",
-        "CC-ANALYSIS-01": "AIF 서버 파생안 15개 합성 계획 검토 완료, 실제 환경·비용 확인 별도.",
-        "CC-B2B-FRONT-IT12-01": "E12 90/90·타입, 팝업 값 계약 보완 요청. 실제 Postgres·E8 접합은 대기.",
-        "CC-B2B-BACK-IT12-01": "등급 후보 49/49와 0af9dbe59 확인, 새 포인트 서버 선검사 두 경로 배정.",
         "CC-ECOM-IT12-01": "GIF·WebP 수신 시험 상품 범위 읽기 배정. 회원 로그인·배포·무료 이미지 원래 담당 유지.",
         "CC-REALTY-MAC-01": "로컬 재발송과 기본 시험 178/178, 배포 사전 검토 완료.",
         "CC-QA-ADMIN-01": "0.9.2 설치·실기 통과, 실제 확인창만 기존 ego lite 제어 반환 대기.",
@@ -18131,10 +18143,10 @@
     },
     {
       "category": "블로그",
-      "stage": "티스토리 v2.04 출시 기록 확인. 블로그 AI 출력 제한 모의 후보 보강 제출.",
-      "next": "비용 후보 부분 응답과 타입의 독립 검수. 유료 호출 0/4.",
+      "stage": "자동 블로그 고정 후보 독립 회귀 364·타입 통과, 독립 출처 두 결함 발견.",
+      "next": "원 담당 보완 뒤 맥미니 재검수. 공유 적용·실호출 대기.",
       "coordinator": "Blog / Master",
-      "reviewedAt": "2026-11-28T05:35:25.269Z"
+      "reviewedAt": "2026-11-28T13:35:29.172Z"
     },
     {
       "category": "네이버",
@@ -18159,10 +18171,10 @@
     },
     {
       "category": "부동산",
-      "stage": "상가 v1.37 운영 확인 유지, Claude-realstate 새 주소와 오류 차단 로컬.",
-      "next": "활성 Mac 담당 주소 확인. 기존 사용자 입력이 해소되면 중복 시험 없이 과거 검수 결과 회수.",
+      "stage": "v1.48 맥미니 수집 991건, 알림 0건·카카오 복구. v1.49 순차 승인.",
+      "next": "v1.49 첫 배포 검증 뒤 실거래·고객관리 순서. 실재발송 별도.",
       "coordinator": "Realty / Master",
-      "reviewedAt": "2026-11-27T17:26:17.066Z"
+      "reviewedAt": "2026-11-28T13:35:29.172Z"
     },
     {
       "category": "디자인",
@@ -18208,10 +18220,10 @@
     },
     {
       "category": "주식",
-      "stage": "S3·S1·S4 및 D6 합성 후보 독립 검수 통과. 카드뉴스 연결 명세 정리 중.",
-      "next": "카드뉴스 연결 명세 정리 후 검토. 실자료 공개·연동·발행은 별도.",
+      "stage": "합성 미리보기 유지보수 11경로 적용 가능 및 고정 지문 확인, 작성자 화면 12조합 일치.",
+      "next": "기본 맥미니 단말 복귀 후 독립 회귀·화면·루프백 검수. 실자료 별도.",
       "coordinator": "CC-STOCK-01 / CX-MASTER-01",
-      "reviewedAt": "2026-11-28T06:27:36.999Z"
+      "reviewedAt": "2026-11-28T13:35:29.172Z"
     }
   ],
   "programDocumentReviews": [
@@ -20172,6 +20184,19 @@
       "deploymentId": "dpl_kvFmm6n8SeBing1rNWqqouWWAKoa",
       "candidateSource": "160/160 Vercel source files match exact tree; .gitignore excluded; 40 generated out files",
       "promotionGate": "Claude Code auto mode classifier denied vercel promote before execution: Destructive or Unwanted Actions. Existing owner requested user action."
+    },
+    "realtyListingV149": {
+      "program": "realty-listing-alert",
+      "owner": "CX-MASTER-01",
+      "reviewer": "CC-REALTY-MAC-01",
+      "status": "authorized_isolated_source_ready",
+      "approvalMessage": "msg_d4091cc9a9c2",
+      "normalBudget": 1,
+      "normalUsed": 0,
+      "sourceSha": "794660e142d716a58729f1bb7bc21df38532fcc1",
+      "candidateTree": "f636ca7489233ee2f91596cb2af64421e9f0e231",
+      "previousAlias": "dpl_EbBwg3tFURbkFLBysEuFT9YhCHdc",
+      "alias": "realty-listing-alert.buylife.xyz"
     }
   }
 }
