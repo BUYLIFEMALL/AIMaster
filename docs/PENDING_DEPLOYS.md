@@ -57,7 +57,6 @@
 
 | 프로그램 | 무엇(작은 소스 수정) | 커밋 | 날짜 · CLI | 상세 위치 | 다음 배포 때 |
 |---|---|---|---|---|---|
-| `mall-builder` | 등급별 적립률 저장 0118과 앱 연결. 격리 SQL 36항목·실행기 11/11, 맥미니 앱 41/41·별도 모의 3/3 | `0139207ee`·`69b1a1fa8`·`17bc46262` | 2026-11-28 · IT12 백엔드·GT1 검수·Master | [0118 검수 시나리오](../mall-builder/scripts/scenario-0118-grade-point-rates.sql) | 운영 DB 0118만 확인 완료(이력 `20261128140354`, 함수 2개·정책 8개 전후 일치). 주문 0113·0114 선행이 확인되지 않아 공유 HEAD 빌드 보류. 운영 호환 후보를 분리해 검토하며 Lab 및 등급 표 직접 쓰기 권한 회수는 별도. |
 | `shop-detail-page` | 로그인 복귀 주소 검증 `069a13479`: 내부 주소만 허용. 맥미니 집중 3/3·회귀 16/16, 타입·GT1 ESLint 통과 | `069a13479` | 2026-11-28 · IT12 이커머스·Master | [배포 입력 검토](../.ai/results/ECOM-IT12-SDP-V151-RELEASE-PREFLIGHT-CC-ECOM-IT12-01.md) | 운영 v1.50 유지. 고정 후보 338a29b7, 버전 v1.51 추가와 운영 빌드 승인 대기. 실제 로그인 복귀 미검수. |
 | `shorts-onestop-studio` | 주제 화면 「넘겨받은 상품 요약」 카드(출처·ID·판 칩, 사진 썸네일 최대 6·권리 배지·빈 선택 항목·저장본 다시 열기/서명·이미지 실패 안내, 카드 안 보조 글자 대비 4.5:1↑) — agy 시안 AG-UI-01, 맥미니 독립 재검수 10/10·375px 6.56:1, Master 수락 `msg_ef52a6c22e5e` · 시험 171/171·tsc 0 | `d845dc2eb` · `c193d9f37` | 2026-11-28 · [역할: video] Claude-video CC-MOVIE-01 | `shorts-onestop-studio/docs/IMPROVEMENT_BACKLOG.md` 29행 | 다음 원스톱 배포 때 버전 +0.01(코드·DB), 배포 뒤 시험 계정 상품 넘겨받기 화면 확인 |
 | `shorts-onestop-studio` · `ai-video-studio` | 공용 `browser-loudness` 린트 보정(`kWeighting`의 `G`를 `const`로, 값 동일) — AVS(Next 14)는 이 보정 없이는 `next build` 린트 실패, 원스톱(Next 16)은 빌드 영향 없음 · 원스톱 소리 시험 34/34·AVS 183/183·두 앱 tsc 0 | `b515ded5e` | 2026-11-27 · [역할: video] Claude-video CC-MOVIE-01 | `.ai/results/MOV-AVS-M22-RELEASE-READINESS-CC-MOVIE-01.md` 2절 | 각 앱 다음 배포 때 함께(AVS는 M2-2 배포 전 필수), 버전은 그 배포 때 · ✅ AVS 몫은 2026-11-28 v1.39(`ai-video-studio-ksk0s3q3r`)에 실림 · ✅ 원스톱 몫은 2026-11-28 v1.62(`shorts-onestop-studio-pks5hokf2`)에 실림 — 모든 대상 배포 끝 |
@@ -109,6 +108,7 @@
 
 - **이커머스·이미지 지난 대기 줄 정리** · 2026-11-28 KST · [역할: ecommerce-image] Claude-ebiz(주인님 채팅 「진행해」, 빌드 0) — 이미 배포된 4줄을 대기에서 뺌: `banana-canvas` 「무료 지우기로」 `5019f9b6b` → v1.51(운영 DB v1.51) · Next 16.4.6 `f5bc0fef9` → smartstore v1.29·coupang v1.20·esm v1.03·banana v1.50 · `shop-detail-page` 쇼츠 이모지 `9243d0edd` → v1.49 · `emotion-writer` 사진 출처 `1965b2c6c` → v1.30(검수본 `59cb81d8e`에 포함). `auto-detail-page` `7d663b40a`는 꺼진 프로그램(is_active=false)이라 대기 줄 그대로 둠.
 
+- **mall-builder v1.18** · 2026-11-28 KST · 사용자 CMD-20261128-041(msg_568cf6de565d) · 승인 빌드 1회 `dpl_54qyBQfPaG5ZQAs8ShBhPPhXJ6kw` Ready·공식 별칭 2/2·주요 함수 icn1·카탈로그 v1.18. 운영 v1.17 기준의 0118 호환 앱 3경로와 버전 한 줄, 제품 트리 `d35ad4b1`. 기존 0118 이력 `20261128140354` 유지. 공개 HTTP 200/200/200/401 확인, 로그인 후 역할별 읽기 검수 대기. 고객 설정 저장·Lab·0113/0114·정책 회수 별도. 직전 `dpl_89qoayAUDuPJBRz6jspnjrXjnuoU`.
 - **mall-builder v1.17** · 2026-11-28 KST · 사용자 CMD-20261128-038 · 운영 빌드 1회 `dpl_89qoayAUDuPJBRz6jspnjrXjnuoU` Ready, 카탈로그 v1.17. 정확 분리 후보 `4e7a6959`의 E7 4커밋과 D5+ 4차, 버전 한 줄. 프런트 운영 화면 읽기 검수 대기. 직전 `dpl_64nEf2KbmKTWspA6fx8RtVLSo5kj`.
 
 - 2026-11-11 메인 사이트(세션 `claude-win-rea`): 저작권·AI 분석 금지 고지 — `public/ai.txt`, 응답 헤더 `X-Robots-Tag: noai, noimageai`, 하단 저작권 한 줄(약관 제14조 링크) — 저장공간 2단계(관리자 미리보기)와 같은 빌드로 내보냄.
