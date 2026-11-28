@@ -2,15 +2,15 @@
 
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { safeRedirectPath } from "@/lib/safeRedirect";
 
 export interface AuthActionState {
   error?: string;
 }
 
-/** "/"로 시작하는 내부 경로만 허용해서, 조작된 redirect 값으로 외부 사이트로 보내지는 것을 막는다. */
+/** 이 사이트 안 경로만 허용해서, 조작된 redirect 값으로 외부 사이트로 보내지는 것을 막는다(lib/safeRedirect.ts). */
 function sanitizeRedirect(path: string | null): string {
-  if (!path || !path.startsWith("/") || path.startsWith("//")) return "/";
-  return path;
+  return safeRedirectPath(path, "/");
 }
 
 // 이 프로젝트는 React 18(useFormState/useActionState 미탑재 버전)이라, prevState를
