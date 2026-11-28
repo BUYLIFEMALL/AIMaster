@@ -1,18 +1,40 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-28T14:23:15.304Z",
+  "checkedAt": "2026-11-28T14:27:21.208Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
+    {
+      "task_id": "B2B-IT12-0118-PRODUCTION-APP-CANDIDATE-QA",
+      "parent_task_id": "B2B-IT12-0118-PRODUCTION-APP-CANDIDATE",
+      "owner": "CX-QA-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "운영 호환 B2B 앱 3경로의 독립 격리 검수",
+      "status": "queued",
+      "delivery": "remote_mailbox_registered_ack_pending",
+      "next": "고정 제품 트리·기존 의존·0113/0114 제외, 기존 도구 타입과 직접 회귀. 실제 DB·빌드·배포 별도.",
+      "evidence": "msg_005148cbd6e2, 공유 레시피와 패치 SHA256SUMS 6/6."
+    },
+    {
+      "task_id": "B2B-IT12-E12-SCREEN-CONNECTION-CANDIDATE",
+      "parent_task_id": "B2B-IT12-E12-FULL",
+      "owner": "CC-B2B-FRONT-IT12-01",
+      "reviewer": "CX-QA-01",
+      "title": "E12 본사 후보를 기존 두 화면에 격리 연결",
+      "status": "queued",
+      "delivery": "local_scope_assigned_remote_ack_pending",
+      "next": "기존 갤러리·39종 유지, 공개 후보 및 hq- 열기·오류 경계를 두 화면 격리 diff 및 타입으로 제출. 공용 반영 전 독립 검수.",
+      "evidence": "msg_4492da284651·5affff592·01edc0636. 합성만, 0082/0083·DB·공용 적용·배포 없음."
+    },
     {
       "task_id": "REALTY-SALES-V163-RELEASE",
       "parent_task_id": "REALTY-SALES-NEXT-RELEASE-PREP",
       "owner": "CX-MASTER-01",
       "reviewer": "CC-REALTY-MAC-01",
       "title": "실거래 v1.63 승인 두 건의 운영 반영",
-      "status": "running",
-      "delivery": "authorized_step2_exact_pds_source_ready",
-      "next": "고정 GT1 PDS 소스의 호스팅 빌드 1회 → 소스 일치 및 Ready → 같은 배포 승격 → 단일 카탈로그 행. 회원 실 호출 제외.",
-      "evidence": "msg_d4091cc9a9c2 순차 승인·msg_09d52f076cbb 범위. 07991dda, 7경로/525파일. v1.62 카탈로그 활성, 공식 별칭 dpl_A7LLnZzinTziZmws3PHFRepaY6DB, Vercel dry 성공 및 팀 빌드/대기 0/0.",
+      "status": "waiting_human",
+      "delivery": "one_build_ready_wrong_function_region_promotion_held",
+      "next": "추가 빌드 1회 승인이 생기면 같은 고정본을 --regions icn1 명시로 한 번 재빌드하고 함수 리전·운영 별칭 및 단일 카탈로그 행 검증. 고객관리 후속은 순서 대기.",
+      "evidence": "msg_d4091cc9a9c2 순차 승인·msg_09d52f076cbb 범위. 07991dda, 7경로/525파일. v1.62 카탈로그 활성, 공식 별칭 dpl_A7LLnZzinTziZmws3PHFRepaY6DB, Vercel dry 성공 및 팀 빌드/대기 0/0. Vercel dpl_FimWiUAqg2PUFoQHuJtutjQzXt4f Ready (1/1 사용), 소스 목록 510/510 대조 일치, 524개 중 도구 제한 14개와 전송 제외 .gitignore. 후보 vercel.json icn1과 실제 함수 iad1 불일치(MCP·CLI inspect 둘 다 iad1, 기존 운영 icn1). 운영 승격 및 DB 쓰기 미실행, 공식 별칭 dpl_A7LLnZzinTziZmws3PHFRepaY6DB·카탈로그 v1.62 재확인. 재빌드 없음.",
       "sha": "2c8d54b06"
     },
     {
@@ -21,10 +43,11 @@
       "owner": "CC-BLOG-01",
       "reviewer": "CX-MASTER-01",
       "title": "AI 자동 블로그 기본 수집 v2의 미배포 기록 정리",
-      "status": "queued",
-      "delivery": "remote_reply_registered_ack_pending",
-      "next": "공용 대기표 1행·앱 개선표 1항목, 공용 점유 확인. 빌드·배포 없음.",
-      "evidence": "488a40dda·msg_990f5b0f1bd1."
+      "status": "done",
+      "delivery": "both_pending_release_records_committed_and_verified",
+      "next": "향후 승인 배포 때 함께. 실제 API·빌드·배포 미실행.",
+      "evidence": "488a40dda·msg_990f5b0f1bd1. msg_3e32980ef6e4, Master 커밋 정확한 개선표/공용 대기표 두 경로·행·show --check 확인.",
+      "sha": "ebb21e5ea"
     },
     {
       "task_id": "B2B-IT12-0118-PRODUCTION-APP-CANDIDATE",
@@ -33,9 +56,9 @@
       "reviewer": "CX-MASTER-01",
       "title": "운영 v1.17 위 0118 호환 앱 세 경로 격리 후보",
       "status": "ready_review",
-      "delivery": "author_returned_scoped_candidate_evidence_pack_requested",
-      "next": "고정 3경로의 접근 가능한 결과 묶음을 독립 QA에 보내 검증. 운영 배포 별도.",
-      "evidence": "msg_f60116d3a6d6→msg_641a7790ea2a. 운영 트리 4e7a6959·등급 화면 권장 27e2af2a. 0113/0114·공유 HEAD·디자인 추가 경로 제외. msg_419a39d5ba89 운영 v1.17 복원 트리 f92a3903·제품 a4a40acf·검증 586de06e, 80/80+합성 9/9, 타입/빌드 미실행. msg_fa3af822e433 제품·시험 지문과 재현 레시피 요청."
+      "delivery": "shared_evidence_hashes_verified_independent_qa_queued",
+      "next": "맥미니 독립 타입·직접 회귀·지문 및 미배포 조건 확인.",
+      "evidence": "msg_f60116d3a6d6→msg_641a7790ea2a. 운영 트리 4e7a6959·등급 화면 권장 27e2af2a. 0113/0114·공유 HEAD·디자인 추가 경로 제외. msg_419a39d5ba89 운영 v1.17 복원 트리 f92a3903·제품 a4a40acf·검증 586de06e, 80/80+합성 9/9, 타입/빌드 미실행. msg_fa3af822e433 제품·시험 지문과 재현 레시피 요청. msg_1b3511ed7e7b 결과 7파일, Master SHA256SUMS 6/6 대조, msg_005148cbd6e2 독립 검수 배정."
     },
     {
       "task_id": "B2B-BATCH5-FIXED-QA",
@@ -534,10 +557,10 @@
       "owner": "CC-B2B-FRONT-IT12-01",
       "reviewer": "CX-MASTER-01",
       "title": "E12 본사 템플릿 1~5 단계와 E8 접합 조정",
-      "status": "blocked",
-      "delivery": "local_commit_accepted_numbering_decided_batch5_handoff_in_progress",
-      "next": "E8 0082 예약·E12 0083 유지. 5차 다섯 경로 독립 검수와 기존 점유자 인수 뒤 두 화면 연결. Lab 선행 검증은 별도 대상/승인.",
-      "evidence": "msg_b6eaf04b7ebc 주인님 진행 보고 → msg_8e37fd81851c 신규 경로 한정 → msg_b3b7d1a06e24 기존 두 화면 미편집·점유 해제, 0083 작업본 시작. Mac 기존 등록 단말 terminal_not_found, 통지 실패. 5차 미커밋 계속 보존. msg_1e9664d0e44f: 신규 9경로 미추적 후보, 지문 9개 직접 일치, 0083 b603b5deac377f064ccda77aae5f482cd06bc2c777f904d0302b7b280974c43e. 작성자 78/78·타입, 실제 DB 미실행. msg_207d77c125df 고정 요청 → msg_9811b73fec12 확인, msg_65b7c66d1c5e 맥미니 검수 접수. 기존 화면 두 경로 diff 0. msg_0c2f10e33e40: 9경로 지문 일치, 독립 78/78+64/64·합성 3/3·타입. 공개 RPC와 직접 읽기 ACL 차이, 원본 오류 뒤 저장·서로 다른 게시 시점 위험, 기존 원본과 하위 구조 검증 부족, 검토 revision 미연결. 상대 타임세일 일수 미전달. 대상 DB grants·실제 동시 SQL 미검증. msg_fbfeb212fa24 동일 9경로 보완 접수. SQL 적용·공유 커밋·Lab·배포 대기. msg_acc8e9458de0 보완본 Master 9/9 지문 대조. msg_bda3386764bc → msg_15c0b360b3b4 맥미니 독립 87/87·합성 4/4·타입 통과, revision 변경 후 체크 유지와 저장 경계 검증 깊이 차이. 읽기 모델 일수 미전달. msg_53b767a7a594 두 항목 재보완 요청. msg_26417ee3c579 고정 9개 Master 대조, 고친 파일 3개 0b16c37e5edf3fde·9cb219a0ba9dc2b1·b57b6549727bb14e. 작성자 회귀 89/89·타입, 실제 Postgres 미실행. msg_03da0389cc4c 후속 검수 msg_a56fdc9ae307 맥미니 9개 지문 일치, 89/89·타입·합성 5/5(잔여 관찰 포함). 같은 행 판 변경 뒤 체크 0, 새 점검 뒤 새 판 승인 전송. 0083 중첩 구조 검증 및 실제 DB 파서 동등성 미확인. msg_5bc16d58de05 방어 보완만 재배정. msg_d2b8c7785063 Master 고정 9지문 일치, msg_541d3a79e48e → msg_22f35bdd06c6 맥미니 90/90·타입·기준 33종/이전 형식 33종. 추가 6종·실DB 미확인. msg_2a7516f3aa55 팝업 값 계약 좁은 보완. msg_da0e79bae2ea, Master 9/9 SHA. 변경 0083 2cf46661f30aa662·규칙 054e669be3749666·시험 456d26c59620091a. 작성자 회귀 91/91·타입 보고. msg_f2e4c2fa60b5 집중 검수 요청. msg_9448e3b416bf 맥미니 집중 2/2·타입·지문 동일·정상 정수 1~30, 기존 읽기 보존. 실제 Postgres 미실행. msg_c7b4421d05d0 → msg_8dadd5715061 담당 수락·후보 점유 유지. msg_39e08b176f32 담당 PGlite 0.6.1 대역 검수 39/39·크기 273/273·위반 양쪽 차단 34, 기본 역할·공개/철회 흐름 확인 보고. 두 원시 숫자 표현은 DB 쪽 엄격, 앱 직렬화 경로 확인 보고. 실제 Supabase·PostgREST·0080/0081 이력·0082 미확인. Master 0083 SHA256 2cf46661f30aa6624636e543dfc337466c322d6072757327432b1954fdc2945f, 0082 부재 확인. msg_bd8bc98deb30 순서 전달. msg_ac3601e82506 커밋 사전 승인 거절 및 로그 한계. msg_cb273cc3f99e → msg_2f8f005a70d0 기록 작성, Master PG_DISPOSABLE_CHECK.md SHA256 bbcbb7f767f6d05dbb5a0f07e391fef3bd937f898c1a0f48041cf4bda13d2a49 대조. 9후보 유지. msg_05c5fecab31b 주인님 지시로 로컬 01edc0636, 자동 승인 통과·push/SQL 0. Master HEAD 조상, git show --check, 9경로 작업본 SHA256 9/9, 0083 일회용 검수 지문 동일. 5차 3경로 점유 및 0082 파일 부재, Mac 프런트 단말 미연결 재확인. msg_bff99605db5b 로컬 수락. msg_fb7d2d7d9c2d → msg_361e697764e9 0082 예약 및 0083 유지(E8 DB 객체 직접 의존 0). msg_ce51bf0482a6 결과 문서 SHA256 808f54fdff2d9f26dd4f5c412d9f58cb1674dc22b436920dfed75b58bc439b7d. Master 5/5 작업본 SHA256 대조. 39종은 HEAD 33+미커밋 6, E12 HEAD 기준 61/61 담당 보고. msg_5942f047b740 5경로 임시 검수 패치 작성만 요청. msg_27deb699e93e·msg_0d767e2035ae 5차 고정과 독립 검수 배정.",
+      "status": "running",
+      "delivery": "existing_nine_and_batch5_fixed_two_screen_candidate_queued",
+      "next": "두 화면 격리 연결 및 합성 검수. 0082/0083 번호 유지, Lab와 실제 데이터는 별도.",
+      "evidence": "msg_b6eaf04b7ebc 주인님 진행 보고 → msg_8e37fd81851c 신규 경로 한정 → msg_b3b7d1a06e24 기존 두 화면 미편집·점유 해제, 0083 작업본 시작. Mac 기존 등록 단말 terminal_not_found, 통지 실패. 5차 미커밋 계속 보존. msg_1e9664d0e44f: 신규 9경로 미추적 후보, 지문 9개 직접 일치, 0083 b603b5deac377f064ccda77aae5f482cd06bc2c777f904d0302b7b280974c43e. 작성자 78/78·타입, 실제 DB 미실행. msg_207d77c125df 고정 요청 → msg_9811b73fec12 확인, msg_65b7c66d1c5e 맥미니 검수 접수. 기존 화면 두 경로 diff 0. msg_0c2f10e33e40: 9경로 지문 일치, 독립 78/78+64/64·합성 3/3·타입. 공개 RPC와 직접 읽기 ACL 차이, 원본 오류 뒤 저장·서로 다른 게시 시점 위험, 기존 원본과 하위 구조 검증 부족, 검토 revision 미연결. 상대 타임세일 일수 미전달. 대상 DB grants·실제 동시 SQL 미검증. msg_fbfeb212fa24 동일 9경로 보완 접수. SQL 적용·공유 커밋·Lab·배포 대기. msg_acc8e9458de0 보완본 Master 9/9 지문 대조. msg_bda3386764bc → msg_15c0b360b3b4 맥미니 독립 87/87·합성 4/4·타입 통과, revision 변경 후 체크 유지와 저장 경계 검증 깊이 차이. 읽기 모델 일수 미전달. msg_53b767a7a594 두 항목 재보완 요청. msg_26417ee3c579 고정 9개 Master 대조, 고친 파일 3개 0b16c37e5edf3fde·9cb219a0ba9dc2b1·b57b6549727bb14e. 작성자 회귀 89/89·타입, 실제 Postgres 미실행. msg_03da0389cc4c 후속 검수 msg_a56fdc9ae307 맥미니 9개 지문 일치, 89/89·타입·합성 5/5(잔여 관찰 포함). 같은 행 판 변경 뒤 체크 0, 새 점검 뒤 새 판 승인 전송. 0083 중첩 구조 검증 및 실제 DB 파서 동등성 미확인. msg_5bc16d58de05 방어 보완만 재배정. msg_d2b8c7785063 Master 고정 9지문 일치, msg_541d3a79e48e → msg_22f35bdd06c6 맥미니 90/90·타입·기준 33종/이전 형식 33종. 추가 6종·실DB 미확인. msg_2a7516f3aa55 팝업 값 계약 좁은 보완. msg_da0e79bae2ea, Master 9/9 SHA. 변경 0083 2cf46661f30aa662·규칙 054e669be3749666·시험 456d26c59620091a. 작성자 회귀 91/91·타입 보고. msg_f2e4c2fa60b5 집중 검수 요청. msg_9448e3b416bf 맥미니 집중 2/2·타입·지문 동일·정상 정수 1~30, 기존 읽기 보존. 실제 Postgres 미실행. msg_c7b4421d05d0 → msg_8dadd5715061 담당 수락·후보 점유 유지. msg_39e08b176f32 담당 PGlite 0.6.1 대역 검수 39/39·크기 273/273·위반 양쪽 차단 34, 기본 역할·공개/철회 흐름 확인 보고. 두 원시 숫자 표현은 DB 쪽 엄격, 앱 직렬화 경로 확인 보고. 실제 Supabase·PostgREST·0080/0081 이력·0082 미확인. Master 0083 SHA256 2cf46661f30aa6624636e543dfc337466c322d6072757327432b1954fdc2945f, 0082 부재 확인. msg_bd8bc98deb30 순서 전달. msg_ac3601e82506 커밋 사전 승인 거절 및 로그 한계. msg_cb273cc3f99e → msg_2f8f005a70d0 기록 작성, Master PG_DISPOSABLE_CHECK.md SHA256 bbcbb7f767f6d05dbb5a0f07e391fef3bd937f898c1a0f48041cf4bda13d2a49 대조. 9후보 유지. msg_05c5fecab31b 주인님 지시로 로컬 01edc0636, 자동 승인 통과·push/SQL 0. Master HEAD 조상, git show --check, 9경로 작업본 SHA256 9/9, 0083 일회용 검수 지문 동일. 5차 3경로 점유 및 0082 파일 부재, Mac 프런트 단말 미연결 재확인. msg_bff99605db5b 로컬 수락. msg_fb7d2d7d9c2d → msg_361e697764e9 0082 예약 및 0083 유지(E8 DB 객체 직접 의존 0). msg_ce51bf0482a6 결과 문서 SHA256 808f54fdff2d9f26dd4f5c412d9f58cb1674dc22b436920dfed75b58bc439b7d. Master 5/5 작업본 SHA256 대조. 39종은 HEAD 33+미커밋 6, E12 HEAD 기준 61/61 담당 보고. msg_5942f047b740 5경로 임시 검수 패치 작성만 요청. msg_27deb699e93e·msg_0d767e2035ae 5차 고정과 독립 검수 배정. 5차 5affff592 완료, 다른 편집 없는 두 화면 대조. msg_4492da284651 연결만 배정.",
       "sha": "01edc0636f66446eca6335fc50e4c68227b5ef52"
     },
     {
@@ -2230,10 +2253,11 @@
       "owner": "CC-B2B-FRONT-IT12-01",
       "reviewer": "CX-QA-01",
       "title": "B2B 프런트 D5+ 5차 템플릿 145~150",
-      "status": "ready_review",
-      "delivery": "local_integration_handed_over_to_it12_existing_mac_offline",
-      "next": "Mac 기존 제작물의 로컬 통합만 인수. 고정 5경로 커밋·지문 결과 받은 뒤 Master 확인.",
-      "evidence": "b85c307e4가 5경로 점유 기록. templates-extra-5.ts 작업 파일 확인. Master가 별도 중복 배정하지 않음. msg_21cc68852fd5 검수 수락. 기존 Mac 프런트 단말 미연결 및 원본 보존, msg_95f8b35b0f57로 IT12에 통합 책임만 인수. 공통 화면은 후속."
+      "status": "done",
+      "delivery": "five_path_local_integration_and_ownership_release_verified",
+      "next": "5차 로컬 통합 완료. 후속 E12 화면 격리 연결은 별도 작업.",
+      "evidence": "b85c307e4가 5경로 점유 기록. templates-extra-5.ts 작업 파일 확인. Master가 별도 중복 배정하지 않음. msg_21cc68852fd5 검수 수락. 기존 Mac 프런트 단말 미연결 및 원본 보존, msg_95f8b35b0f57로 IT12에 통합 책임만 인수. 공통 화면은 후속. msg_e0234d690b6d, Master HEAD 조상·5경로 SHA256 5/5 및 점유 종료 확인, 작성자 통합 49/49. msg_4492da284651 수락.",
+      "sha": "5affff5924606bb5be1f6d8580cb065679d72af5"
     },
     {
       "task_id": "B2B-M4-C6-PROMO-KIT-PREFLIGHT",
@@ -18341,10 +18365,10 @@
     },
     {
       "category": "부동산",
-      "stage": "매물 알림 v1.49 운영 별칭·최신/버전 ZIP·카탈로그 일치 확인. 실재발송 미검수.",
-      "next": "실거래 v1.62 기준 다음 후보 준비 메일 대기. 담당의 입력 화면 해소 뒤 실거래 검증, 그 다음 고객관리.",
+      "stage": "매물 알림 v1.49 운영 확인. 실거래 v1.63 호스팅 1회 Ready, 함수 리전 불일치로 운영 v1.62 유지.",
+      "next": "추가 빌드 승인 후 icn1 명시·함수 실행 지역 확인. 고객관리는 실거래 완료 뒤.",
       "coordinator": "Realty / Master",
-      "reviewedAt": "2026-11-28T13:40:25.717Z"
+      "reviewedAt": "2026-11-28T14:27:21.208Z"
     },
     {
       "category": "디자인",
@@ -20377,13 +20401,19 @@
       "program": "real_estate_sales",
       "owner": "CX-MASTER-01",
       "reviewer": "CC-REALTY-MAC-01",
-      "status": "authorized_isolated_source_ready",
+      "status": "ready_wrong_region_additional_build_approval_pending",
       "normalBudget": 1,
-      "normalUsed": 0,
+      "normalUsed": 1,
       "approvalMessage": "msg_d4091cc9a9c2",
       "candidateTree": "07991dda14ca162334b4326dcbd341c8120e78be",
       "previousAlias": "dpl_A7LLnZzinTziZmws3PHFRepaY6DB",
-      "alias": "real-estate-sales.buylife.xyz"
+      "alias": "real-estate-sales.buylife.xyz",
+      "deploymentId": "dpl_FimWiUAqg2PUFoQHuJtutjQzXt4f",
+      "expectedRegion": "icn1",
+      "actualRegion": "iad1",
+      "catalogVersion": "v1.62",
+      "catalogWrites": 0,
+      "verifiedAt": "2026-11-28T14:27:21.208Z"
     }
   }
 }
