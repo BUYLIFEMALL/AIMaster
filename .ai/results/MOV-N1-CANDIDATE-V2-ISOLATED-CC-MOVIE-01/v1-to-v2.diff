@@ -1,0 +1,451 @@
+diff --git a/video-to-gif/extension/background.js b/video-to-gif/extension/background.js
+index 7e665f7..1d6204f 100644
+--- a/video-to-gif/extension/background.js
++++ b/video-to-gif/extension/background.js
+@@ -84,7 +84,7 @@ async function handleRec(message) {
+         justification: "사용자가 팝업에서 누른 「이 탭 녹화」의 탭 영상·소리 녹화",
+       });
+     }
+-    return chrome.runtime.sendMessage({ target: "offscreen", type: "rec-start", streamId: message.streamId, maxSec: message.maxSec });
++    return chrome.runtime.sendMessage({ target: "offscreen", type: "rec-start", streamId: message.streamId, maxSec: message.maxSec, title: message.title });
+   }
+   if (!exists) return { ok: true, status: "idle", elapsed: 0, result: null };
+   const reply = await chrome.runtime.sendMessage({ target: "offscreen", type: message.type });
+diff --git a/video-to-gif/extension/manifest.json b/video-to-gif/extension/manifest.json
+index 741a11f..690d862 100644
+--- a/video-to-gif/extension/manifest.json
++++ b/video-to-gif/extension/manifest.json
+@@ -8,6 +8,6 @@
+   "background": { "service_worker": "background.js" },
+   "action": { "default_title": "AIMaster 내 PC 고속 변환", "default_popup": "popup.html" },
+   "permissions": ["nativeMessaging"],
+-  "optional_permissions": ["tabCapture", "offscreen"],
++  "optional_permissions": ["tabCapture", "offscreen", "activeTab"],
+   "externally_connectable": { "matches": ["https://*.buylife.xyz/*"] }
+ }
+diff --git a/video-to-gif/extension/offscreen.js b/video-to-gif/extension/offscreen.js
+index 6e41e85..1d32dc9 100644
+--- a/video-to-gif/extension/offscreen.js
++++ b/video-to-gif/extension/offscreen.js
+@@ -1,8 +1,8 @@
+ // N1 「이 탭 녹화」 사전 검증 후보 — 오프스크린 문서에서 탭 영상·소리를 녹화한다(최대 30초).
+ // 팝업이 사용자 클릭 안에서 받은 탭 스트림 ID로만 녹화한다. 결과는 이 확장 안 blob 주소로만 두고 밖으로 보내지 않는다.
+-const { clampMaxSec, pickMime, isRecMessage, fileName } = self.RecordPlan;
++const { clampMaxSec, pickMime, isRecMessage, fileName, fixWebmDuration } = self.RecordPlan;
+ 
+-let state = { status: "idle", startedAt: 0, maxSec: 0, result: null, error: "" };
++let state = { status: "idle", startedAt: 0, maxSec: 0, title: "", result: null, error: "" };
+ let recorder = null;
+ let stream = null;
+ let audioCtx = null;
+@@ -17,10 +17,10 @@ function releaseMedia() {
+   audioCtx = null;
+ }
+ 
+-async function start(streamId, maxSec) {
+-  if (state.status === "recording") return { ok: false, code: "BUSY" };
++async function start(streamId, maxSec, title) {
++  if (state.status === "recording" || state.status === "saving") return { ok: false, code: "BUSY" };
+   if (state.result?.url) URL.revokeObjectURL(state.result.url);
+-  state = { status: "idle", startedAt: 0, maxSec: 0, result: null, error: "" };
++  state = { status: "idle", startedAt: 0, maxSec: 0, title: "", result: null, error: "" };
+   const mandatory = { chromeMediaSource: "tab", chromeMediaSourceId: streamId };
+   try {
+     stream = await navigator.mediaDevices.getUserMedia({
+@@ -42,18 +42,30 @@ async function start(streamId, maxSec) {
+   recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
+   const chunks = [];
+   recorder.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+-  recorder.onstop = () => {
+-    const blob = new Blob(chunks, { type: recorder?.mimeType || "video/webm" });
+-    const sec = Math.round((Date.now() - state.startedAt) / 100) / 10;
+-    state = { ...state, status: "done", result: { url: URL.createObjectURL(blob), bytes: blob.size, sec, mime: blob.type, name: fileName(new Date()) } };
++  recorder.onstop = async () => {
++    const type = recorder?.mimeType || "video/webm";
++    const endedAt = Date.now();
++    const ms = endedAt - state.startedAt;
++    state = { ...state, status: "saving" };
+     recorder = null;
+     releaseMedia();
++    // v2: MediaRecorder WebM에는 길이 정보가 없어(duration=N/A) Info에 Duration을 넣는다. 구조가 다르면 원본 그대로.
++    let blob = new Blob(chunks, { type });
++    try {
++      const fixed = fixWebmDuration(new Uint8Array(await blob.arrayBuffer()), ms);
++      if (fixed.changed) blob = new Blob([fixed.bytes], { type });
++    } catch {
++      // 보정 실패 — 원본 녹화를 그대로 둔다
++    }
++    const sec = Math.round(ms / 100) / 10;
++    const end = new Date(endedAt);
++    state = { ...state, status: "done", result: { url: URL.createObjectURL(blob), bytes: blob.size, sec, mime: blob.type, name: fileName(end), title: state.title, endedAt } };
+   };
+   // 탭이 닫히거나 공유가 끊기면 그때까지 녹화한 것으로 끝낸다.
+   stream.getVideoTracks()[0]?.addEventListener("ended", () => stop());
+   const limit = clampMaxSec(maxSec);
+   recorder.start(1000);
+-  state = { status: "recording", startedAt: Date.now(), maxSec: limit, result: null, error: "" };
++  state = { status: "recording", startedAt: Date.now(), maxSec: limit, title: String(title || ""), result: null, error: "" };
+   timer = setTimeout(() => stop(), limit * 1000);
+   return { ok: true, status: state.status, maxSec: limit };
+ }
+@@ -65,20 +77,20 @@ function stop() {
+ 
+ function status() {
+   const elapsed = state.status === "recording" ? Math.round((Date.now() - state.startedAt) / 1000) : 0;
+-  return { ok: true, status: state.status, elapsed, maxSec: state.maxSec, result: state.result };
++  return { ok: true, status: state.status, elapsed, maxSec: state.maxSec, title: state.title, result: state.result };
+ }
+ 
+ function clear() {
+-  if (state.status === "recording") return { ok: false, code: "BUSY" };
++  if (state.status === "recording" || state.status === "saving") return { ok: false, code: "BUSY" };
+   if (state.result?.url) URL.revokeObjectURL(state.result.url);
+-  state = { status: "idle", startedAt: 0, maxSec: 0, result: null, error: "" };
++  state = { status: "idle", startedAt: 0, maxSec: 0, title: "", result: null, error: "" };
+   return { ok: true, status: "idle" };
+ }
+ 
+ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+   if (!isRecMessage(message, sender, chrome.runtime.id, "offscreen")) return;
+   const run = {
+-    "rec-start": () => start(message.streamId, message.maxSec),
++    "rec-start": () => start(message.streamId, message.maxSec, message.title),
+     "rec-stop": () => stop(),
+     "rec-status": () => status(),
+     "rec-clear": () => clear(),
+diff --git a/video-to-gif/extension/popup.html b/video-to-gif/extension/popup.html
+index b2fef81..4f87fb6 100644
+--- a/video-to-gif/extension/popup.html
++++ b/video-to-gif/extension/popup.html
+@@ -6,22 +6,28 @@
+   body { width: 300px; margin: 0; padding: 14px; font: 14px/1.5 system-ui, "Malgun Gothic", sans-serif; color: #111; background: #fff; }
+   h1 { font-size: 15px; margin: 0 0 4px; }
+   p { margin: 6px 0; color: #444; }
++  #target { padding: 8px 10px; border-radius: 8px; background: #f1f5f9; color: #0f172a; font-weight: 600; word-break: break-all; }
++  #target.bad { background: #fef3c7; color: #92400e; }
+   button { width: 100%; padding: 10px; margin-top: 8px; font: inherit; font-weight: 600; border: 0; border-radius: 8px; cursor: pointer; }
++  button:disabled { opacity: .45; cursor: not-allowed; }
+   #start { background: #e11d48; color: #fff; }
+   #stop { background: #111; color: #fff; }
+   #clear { background: #eee; color: #111; }
+   a#save { display: block; margin-top: 8px; padding: 10px; text-align: center; background: #2563eb; color: #fff; border-radius: 8px; text-decoration: none; font-weight: 600; }
+   #msg { min-height: 1.5em; }
++  #hint { font-size: 12px; color: #64748b; }
+   .warn { color: #b45309; }
+   [hidden] { display: none !important; }
+ </style>
+ <h1>🎥 이 탭 녹화</h1>
+ <p>지금 보고 있는 탭의 화면과 소리를 최대 30초 녹화합니다. 파일은 이 PC 밖으로 나가지 않습니다.</p>
++<p id="target"></p>
+ <p id="msg"></p>
++<a id="save" hidden>⬇ 녹화 파일 내려받기</a>
++<p id="hint" hidden>새로 녹화하면 위 녹화 파일은 지워집니다. 필요하면 먼저 내려받아 주세요.</p>
+ <button id="start" hidden>● 이 탭 녹화 시작</button>
+ <button id="stop" hidden>■ 녹화 중단</button>
+-<a id="save" hidden>⬇ 녹화 파일 내려받기</a>
+-<button id="clear" hidden>새로 녹화하기</button>
++<button id="clear" hidden>녹화 결과 지우기</button>
+ <script src="recordPlan.js"></script>
+ <script src="popup.js"></script>
+ </html>
+diff --git a/video-to-gif/extension/popup.js b/video-to-gif/extension/popup.js
+index bb82ea0..fc8dda0 100644
+--- a/video-to-gif/extension/popup.js
++++ b/video-to-gif/extension/popup.js
+@@ -1,13 +1,35 @@
+ // N1 「이 탭 녹화」 사전 검증 후보 — 팝업. 권한 요청·탭 스트림 ID 받기는 반드시 이 클릭 안에서 한다(사용자 동작 조건).
+-const { REC_PERMISSIONS, MAX_SEC, errorText } = self.RecordPlan;
++// v2(2026-11-29): 녹화할 탭 이름 표시·녹화할 수 없는 화면 막기, 끝난 뒤 바로 새 녹화(옛 결과는 시각·탭 이름으로 구분).
++const { REC_PERMISSIONS, MAX_SEC, errorText, describeTarget, doneText } = self.RecordPlan;
+ const $ = (id) => document.getElementById(id);
+ const send = (type, extra = {}) => chrome.runtime.sendMessage({ target: "background", type, ...extra });
+ 
+-function show(view) {
+-  $("start").hidden = view !== "idle";
+-  $("stop").hidden = view !== "recording";
+-  $("save").hidden = view !== "done";
+-  $("clear").hidden = view !== "done";
++async function activeTab() {
++  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
++  return tab;
++}
++
++async function showTarget() {
++  let target;
++  try {
++    target = describeTarget(await activeTab());
++  } catch {
++    target = describeTarget(null);
++  }
++  $("target").textContent = target.label;
++  $("target").className = target.ok ? "" : "bad";
++  return target;
++}
++
++function show(status, target) {
++  const canStart = status === "idle" || status === "done";
++  $("start").hidden = !canStart;
++  $("start").disabled = target ? target.known && !target.ok : false;
++  $("start").textContent = status === "done" ? "● 이 탭 새로 녹화" : "● 이 탭 녹화 시작";
++  $("stop").hidden = status !== "recording";
++  $("save").hidden = status !== "done";
++  $("hint").hidden = status !== "done";
++  $("clear").hidden = status !== "done";
+ }
+ 
+ function setMsg(text, warn = false) {
+@@ -15,6 +37,8 @@ function setMsg(text, warn = false) {
+   $("msg").className = warn ? "warn" : "";
+ }
+ 
++let lastTarget = null;
++
+ async function refresh() {
+   let r;
+   try {
+@@ -24,12 +48,13 @@ async function refresh() {
+   }
+   if (!r?.ok && r?.code !== "NO_PERMISSION") return;
+   const status = r?.status ?? "idle";
+-  show(status);
+-  if (status === "recording") setMsg(`녹화 중… ${r.elapsed}초 / ${r.maxSec}초`);
++  show(status, lastTarget);
++  if (status === "recording") setMsg(`녹화 중… ${r.elapsed}초 / ${r.maxSec}초${r.title ? ` · ${r.title}` : ""}`);
++  else if (status === "saving") setMsg("녹화 파일을 정리하는 중…");
+   else if (status === "done" && r.result) {
+     $("save").href = r.result.url;
+     $("save").download = r.result.name;
+-    setMsg(`녹화 완료: ${r.result.sec}초 · ${(r.result.bytes / 1048576).toFixed(1)}MB`);
++    setMsg(doneText(r.result));
+   } else if ($("msg").className !== "warn") setMsg("");
+ }
+ 
+@@ -42,9 +67,14 @@ $("start").addEventListener("click", async () => {
+   }
+   if (!granted) return setMsg(errorText("DENIED"), true);
+   try {
+-    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
++    const tab = await activeTab();
++    const target = describeTarget(tab);
++    lastTarget = target;
++    $("target").textContent = target.label;
++    $("target").className = target.ok ? "" : "bad";
++    if (target.known && !target.ok) return setMsg(errorText("RESTRICTED"), true);
+     const streamId = await chrome.tabCapture.getMediaStreamId({ targetTabId: tab.id });
+-    const r = await send("rec-start", { streamId, maxSec: MAX_SEC });
++    const r = await send("rec-start", { streamId, maxSec: MAX_SEC, title: target.title || "" });
+     if (!r?.ok) return setMsg(errorText(r?.code), true);
+   } catch {
+     return setMsg(errorText("CAPTURE_FAILED"), true);
+@@ -64,5 +94,8 @@ $("clear").addEventListener("click", async () => {
+   refresh();
+ });
+ 
+-refresh();
++showTarget().then((t) => {
++  lastTarget = t;
++  refresh();
++});
+ setInterval(refresh, 1000);
+diff --git a/video-to-gif/extension/recordPlan.js b/video-to-gif/extension/recordPlan.js
+index f13a665..15622f3 100644
+--- a/video-to-gif/extension/recordPlan.js
++++ b/video-to-gif/extension/recordPlan.js
+@@ -1,7 +1,9 @@
+ // N1 「이 탭 녹화」 사전 검증 후보 — 녹화 규칙만 모은 순수 함수(브라우저 API 없음, node 시험 가능).
+ // 팝업·오프스크린·백그라운드가 같은 규칙을 쓴다. 기존 고속 변환(nativeMessaging) 경로와는 무관하다.
++// v2(2026-11-29): 녹화 대상 탭 표시·제한 화면 거르기, 결과에 탭 이름·시각, WebM 길이(duration) 보정.
+ (function (root) {
+-  const REC_PERMISSIONS = Object.freeze(["tabCapture", "offscreen"]);
++  // activeTab: 사용자가 확장을 누른 그 탭의 제목·주소만 읽는다(설치 경고 없음). 녹화 대상 표시용.
++  const REC_PERMISSIONS = Object.freeze(["tabCapture", "offscreen", "activeTab"]);
+   const MAX_SEC = 30;
+   const MIME_CANDIDATES = Object.freeze([
+     "video/webm;codecs=vp9,opus",
+@@ -31,6 +33,29 @@
+     return TYPES.includes(message.type);
+   }
+ 
++  // 웹페이지만 녹화 대상. 브라우저 설정·확장·새 탭 화면은 녹화하지 않는다(1차 실기에서 확장 화면이 녹화됨).
++  function isRecordableUrl(url) {
++    return typeof url === "string" && /^(https?|file):\/\//i.test(url);
++  }
++
++  function shortTitle(text, max = 40) {
++    const t = String(text).replace(/\s+/g, " ").trim();
++    return t.length > max ? t.slice(0, max - 1) + "…" : t;
++  }
++
++  // 팝업에 보여 줄 녹화 대상. 탭 정보는 activeTab이 있을 때만 title·url이 들어온다.
++  function describeTarget(tab) {
++    if (!tab || typeof tab.id !== "number") return { ok: false, known: false, label: "녹화할 탭을 찾지 못했습니다." };
++    if (!tab.url && !tab.title) {
++      return { ok: true, known: false, label: "지금 앞에 보이는 탭을 녹화합니다. (처음 누르면 권한을 묻고, 그 뒤부터 탭 이름이 보입니다)" };
++    }
++    const title = shortTitle(tab.title || tab.url || "");
++    if (!isRecordableUrl(tab.url)) {
++      return { ok: false, known: true, label: `「${title}」은(는) 녹화할 수 없는 화면입니다. 녹화하려는 웹페이지 탭에서 다시 열어 주세요.` };
++    }
++    return { ok: true, known: true, label: `녹화할 탭: ${title}`, title };
++  }
++
+   // 화면에 보여 줄 오류 문구. 이유를 지어내지 않고 알려진 경우만 나눈다.
+   function errorText(code) {
+     switch (code) {
+@@ -38,6 +63,8 @@
+         return "권한을 허용하지 않아 녹화하지 않았습니다. 고속 변환은 그대로 쓸 수 있습니다.";
+       case "NO_PERMISSION":
+         return "녹화 권한이 없습니다. 「이 탭 녹화」를 다시 눌러 권한을 허용해 주세요.";
++      case "RESTRICTED":
++        return "이 화면(브라우저 설정·확장·새 탭 등)은 녹화할 수 없습니다. 녹화하려는 웹페이지 탭에서 다시 열어 주세요.";
+       case "CAPTURE_FAILED":
+         return "이 탭은 녹화할 수 없습니다(크롬 설정 화면·확장 화면 등). 일반 웹페이지에서 다시 눌러 주세요.";
+       case "BUSY":
+@@ -47,11 +74,143 @@
+     }
+   }
+ 
++  const pad = (n) => String(n).padStart(2, "0");
++  const isDateLike = (d) => !!d && typeof d.getFullYear === "function" && !Number.isNaN(d.getTime());
++
+   function fileName(date) {
+-    const p = (n) => String(n).padStart(2, "0");
+-    const d = date && typeof date.getFullYear === "function" ? date : new Date();
+-    return `tab-recording-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.webm`;
++    const d = isDateLike(date) ? date : new Date();
++    return `tab-recording-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}.webm`;
++  }
++
++  // 완료 문구: 어느 탭을 언제 몇 초 녹화했는지 — 이전 결과와 새 결과를 구분하게 한다.
++  function doneText(result) {
++    const d = new Date(result.endedAt);
++    const clock = isDateLike(d) ? `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())} ` : "";
++    const who = result.title ? `「${shortTitle(result.title, 30)}」 ` : "";
++    const mb = (Number(result.bytes) / 1048576).toFixed(1);
++    return `녹화 완료: ${who}${clock}· ${result.sec}초 · ${mb}MB`;
++  }
++
++  // ── WebM 길이 보정 ──
++  // MediaRecorder가 만든 WebM은 Segment > Info 안에 Duration이 없다(실기 ffprobe duration=N/A).
++  // Info 안에 Duration(0x4489, float64, TimecodeScale 단위)을 넣고 Info 크기를 고친다. 그 밖의 바이트는 그대로 둔다.
++  const ID_EBML = 0x1a45dfa3;
++  const ID_SEGMENT = 0x18538067;
++  const ID_INFO = 0x1549a966;
++  const ID_DURATION = 0x4489;
++  const ID_TIMECODE_SCALE = 0x2ad7b1;
++
++  function readId(b, p) {
++    const first = b[p];
++    let len;
++    if (first & 0x80) len = 1;
++    else if (first & 0x40) len = 2;
++    else if (first & 0x20) len = 3;
++    else if (first & 0x10) len = 4;
++    else return null;
++    if (p + len > b.length) return null;
++    let id = 0;
++    for (let i = 0; i < len; i++) id = id * 256 + b[p + i];
++    return { id, len };
++  }
++
++  function readSize(b, p) {
++    if (p >= b.length) return null;
++    const first = b[p];
++    let len = 1;
++    let mask = 0x80;
++    while (mask && !(first & mask)) {
++      mask >>= 1;
++      len++;
++    }
++    if (!mask || p + len > b.length) return null;
++    let value = first & (mask - 1);
++    let allOnes = value === mask - 1;
++    for (let i = 1; i < len; i++) {
++      value = value * 256 + b[p + i];
++      if (b[p + i] !== 0xff) allOnes = false;
++    }
++    return { value: allOnes ? -1 : value, len }; // -1 = 크기 미정(라이브 녹화 Segment)
++  }
++
++  function encodeSize8(value) {
++    const out = new Uint8Array(8);
++    out[0] = 0x01;
++    let v = value;
++    for (let i = 7; i >= 1; i--) {
++      out[i] = v % 256;
++      v = Math.floor(v / 256);
++    }
++    return out;
++  }
++
++  function readUint(b, p, len) {
++    let v = 0;
++    for (let i = 0; i < len; i++) v = v * 256 + b[p + i];
++    return v;
++  }
++
++  // 돌려주는 값: { bytes, changed, reason }. 구조가 예상과 다르면 원본을 그대로 돌려준다(파일을 망가뜨리지 않음).
++  function fixWebmDuration(input, durationMs) {
++    const b = input instanceof Uint8Array ? input : new Uint8Array(input);
++    const same = (reason) => ({ bytes: b, changed: false, reason });
++    if (!(durationMs > 0)) return same("길이 값 없음");
++    const h = readId(b, 0);
++    if (!h || h.id !== ID_EBML) return same("WebM 아님");
++    const hs = readSize(b, h.len);
++    if (!hs || hs.value < 0) return same("헤더 크기 읽기 실패");
++    const p = h.len + hs.len + hs.value;
++    const seg = readId(b, p);
++    if (!seg || seg.id !== ID_SEGMENT) return same("Segment 없음");
++    const ss = readSize(b, p + seg.len);
++    if (!ss) return same("Segment 크기 읽기 실패");
++    let q = p + seg.len + ss.len;
++    const segEnd = ss.value < 0 ? b.length : Math.min(b.length, q + ss.value);
++    while (q < segEnd) {
++      const e = readId(b, q);
++      if (!e) return same("요소 읽기 실패");
++      const es = readSize(b, q + e.len);
++      if (!es || es.value < 0) return same("Info 앞 요소 크기 미정");
++      const dataStart = q + e.len + es.len;
++      if (e.id === ID_INFO) {
++        const infoEnd = dataStart + es.value;
++        if (infoEnd > b.length) return same("Info가 파일 밖으로 넘침");
++        let r = dataStart;
++        let scale = 1000000;
++        while (r < infoEnd) {
++          const c = readId(b, r);
++          const cs = c && readSize(b, r + c.len);
++          if (!c || !cs || cs.value < 0) return same("Info 내용 읽기 실패");
++          if (c.id === ID_DURATION) return same("이미 Duration 있음");
++          if (c.id === ID_TIMECODE_SCALE) scale = readUint(b, r + c.len + cs.len, cs.value) || 1000000;
++          r += c.len + cs.len + cs.value;
++        }
++        if (ss.value >= 0 && ss.len !== 8) return same("Segment 크기 형식이 8바이트가 아님");
++        const dur = new Uint8Array(11);
++        dur[0] = 0x44;
++        dur[1] = 0x89;
++        dur[2] = 0x88; // 크기 8바이트
++        new DataView(dur.buffer).setFloat64(3, (durationMs * 1000000) / scale, false);
++        const newSize = encodeSize8(es.value + dur.length);
++        const grown = newSize.length - es.len + dur.length;
++        const out = new Uint8Array(b.length + grown);
++        let o = 0;
++        out.set(b.subarray(0, q + e.len), o); o += q + e.len;
++        out.set(newSize, o); o += newSize.length;
++        out.set(b.subarray(dataStart, infoEnd), o); o += infoEnd - dataStart;
++        out.set(dur, o); o += dur.length;
++        out.set(b.subarray(infoEnd), o);
++        // Segment 크기가 정해져 있으면 늘어난 만큼 고친다(라이브 녹화는 보통 크기 미정이라 그대로).
++        if (ss.value >= 0) out.set(encodeSize8(ss.value + grown), p + seg.len);
++        return { bytes: out, changed: true, reason: "Duration 추가" };
++      }
++      q = dataStart + es.value;
++    }
++    return same("Info 없음");
+   }
+ 
+-  root.RecordPlan = Object.freeze({ REC_PERMISSIONS, MAX_SEC, MIME_CANDIDATES, TYPES, clampMaxSec, pickMime, isRecMessage, errorText, fileName });
++  root.RecordPlan = Object.freeze({
++    REC_PERMISSIONS, MAX_SEC, MIME_CANDIDATES, TYPES,
++    clampMaxSec, pickMime, isRecMessage, isRecordableUrl, describeTarget, shortTitle, errorText, fileName, doneText, fixWebmDuration,
++  });
+ })(typeof self !== "undefined" ? self : globalThis);
