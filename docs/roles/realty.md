@@ -1,6 +1,6 @@
 # 부동산
 
-- 담당: **Claude-macrealestate**(`CC-REALTY-MAC-01`, 맥미니 `term_25a63e63-f837-4897-8767-fe0ebe18f150`, 2026-11-28 주인님 지시로 인수 — 인수 수락과 작업 범위 확인 완료 msg_e99bcc354566). 인수인계: [`HANDOFF_20261128_REALTY_TO_MAC.md`](../HANDOFF_20261128_REALTY_TO_MAC.md). 이전 담당 Claude-realstate(`CC-REALTY-01`, `claude-win-20261024-realty`, 윈도우 `term_ab4a3b75`)는 넘긴 뒤 새 작업을 받지 않음.
+- 담당: **Claude-macrealestate**(`CC-REALTY-MAC-01`, 맥미니 터미널 `term_bf224b27-281a-437f-bc8f-be490c9df25d`(2026-11-28 밤부터, 이전 `term_25a63e63-f837-4897-8767-fe0ebe18f150`), 2026-11-28 주인님 지시로 인수 — 인수 수락과 작업 범위 확인 완료 msg_e99bcc354566). 인수인계: [`HANDOFF_20261128_REALTY_TO_MAC.md`](../HANDOFF_20261128_REALTY_TO_MAC.md). 이전 담당 Claude-realstate(`CC-REALTY-01`, `claude-win-20261024-realty`, 윈도우 `term_ab4a3b75`)는 넘긴 뒤 새 작업을 받지 않음.
 - 맡은 폴더(2026-11-18 확인, 저장소 `version.ts` 기준 운영 버전): `realty-listing-alert/` v1.46(부동산 실시간 매물 알림, ego 시험 계정 확장도 v1.46) · `real_estate_sales/` v1.61(부동산 실거래 투자분석 자동화) · `commercial-land-trade-alert/` v1.34(상가·건물·토지 매물 알림) · `realty-client-desk/` v1.10(AI 중개사무소 고객관리 자동화)
 - 카테고리: 부동산
 - 주력 업무: 부동산 카테고리 4개 프로그램 운영·개선(매물 알림·실거래·상가·고객관리). 처음 인수인계: [`HANDOFF_20261024_REALTY_LISTING_ALERT.md`](../analysis-naver-realty-collector-20261024/HANDOFF_20261024_REALTY_LISTING_ALERT.md)
@@ -17,6 +17,7 @@
 
 ## 대기 중 (주인님 승인·결정 대기 포함)
 - **주인님 손이 필요한 것**: 없음(2026-11-28). ~~요청함 `032318de`(맥미니 수집)~~ 2026-11-28 22:08 완료·닫음 — 맥미니 ego 브라우저(시험 계정)에 v1.48 설치·웹 연결·동의·「지금 수집」 정상 종료, 12곳 79페이지·매물 991건·알림 0건, Master msg_7fedf63b06a0 · ~~`87d31907`(카카오 다시 연결)~~ 2026-11-28 주인님이 상가에서 다시 연결(`kakao=connected`), 두 프로그램 모두 연결됨, 닫음. 상가 확장 「지금 수집」 동의 체크는 ego에서 주인님 직접(11-24 넘겨 드림).
+- **실거래 다음 배포 준비(2026-11-28, `REALTY-SALES-NEXT-RELEASE-PREP`)**: v1.62 뒤 앱 변경 5건(`00d3e589b`·`ad601cf5f`·`d4ebff2c9`·`2af2cfdb8`·`e5241f33e`), 버전 후보 v1.63 커밋, GT1_MEGA Master 실행·검수 대기. 근거 `.ai/results/REALTY-SALES-NEXT-RELEASE-PREP-CC-REALTY-MAC-01.md`.
 - **다음 배포 때 함께 나갈 것(미배포 대기, 코드 반영 끝 — 표 `docs/PENDING_DEPLOYS.md`)**: **상가**: 카카오 A·B(11-23)·결함 C 받는 곳별 기록 `087812ec0`(운영 DB 칸 적용 끝)·명암비 `3f6ee71fa`·그래프 축 글자 `40b83b445`·층 진단 카드 `72416228b` · (별도 후보, v1.37 고정 묶음 밖·확장 2파일 변경) 오늘 수집 사용량 `d877af5ac`+`ee0eedf05` · **매물 알림**: 카카오 A·B·D(11-23)·받는 곳별 재발송 `e31249f6e`(확장 변경 → manifest·ZIP·DB 확장 버전) · 실거래·고객관리 대기분은 표에서 확인.
 - **검증 대기**: 맥미니 테스터 정적 검수 요청 `msg_dd598af6ed6f`(재발송 `e31249f6e`·층 진단 카드 `72416228b`) · 상가 사용량 `07f65eaed` 로컬 보완 완료(Master 수락) · 결과 화면 줄 `ac31a59ee` CX-QA-01 독립 검수 대기 · C1 실화면 검수(맥미니 `msg_9362fc3ebf66`, Master 보류) · 윈도우 ego 하루 1번 C1 버튼 확인 예약(버튼 0이면 조용히 끝) · 뉴스 N-1 후보 C 효과 미확인.
 - **날짜 대기**: 11-30 백업 삭제(그날 확인받고) · 2027-04-01 브이월드 키 · 상가 「결과 쌓이면」 묶음. ~~실거래 08:00 뉴스 대조~~(11-17 끝).

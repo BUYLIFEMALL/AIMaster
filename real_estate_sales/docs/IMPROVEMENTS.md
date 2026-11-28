@@ -3,7 +3,7 @@
 > ~~미배포 대기(2026-11-04)~~ → **✅ v1.48에 함께 배포됨(2026-11-04 18:50, 2026-11-10 커밋 시각으로 확인)**: 빌라 매매 주소 `RHTrade` → `RHTrade2`(`src/lib/publicdata/molit.ts`, 시험 35개·tsc 통과). 승인(10-31)된 새 서비스에 맞춤 — 지금은 빌라 매매만 24시간 13번 403. 다음 배포 때 함께 내보내고, 배포 뒤 `vercel logs --project real-estate-sales --level error`에서 「빌라 … 건수 조회 실패」가 사라졌는지 확인. 응답 칸 이름(`mhouseNm` 등)이 옛 판과 같은지도 그때 첫 수집 결과로 확인.
 
 ## 2026-11-28 [역할: realty] Claude-macrealestate — 미배포 대기 묶음 정리 (다음 실거래 배포 때 함께)
-- 지금 v1.62 운영 뒤 앱 변경 2건이 쌓여 있음: 아래 `00d3e589b`(Next.js 16.4.6) + **`e5241f33e` Perplexity 오류 원문 숨김**(이 문서에 처음 적음).
+- 지금 v1.62 운영 뒤 앱 변경 **5건**이 쌓여 있음(2026-11-28 23시 정정 — 처음엔 2건으로 적었음): `00d3e589b`(Next.js 16.4.6) · `ad601cf5f`(AI 분석 실패 고정 안내) · `d4ebff2c9`+`2af2cfdb8`(새 거래 알림 지역별 묶음, 아래 91줄) · **`e5241f33e` Perplexity 오류 원문 숨김**. 다음 배포 후보 v1.63(`src/lib/version.ts`·`supabase/migrations/20261128233000_version_v1_63.sql`), 준비 결과 `.ai/results/REALTY-SALES-NEXT-RELEASE-PREP-CC-REALTY-MAC-01.md`.
 - `e5241f33e`(2026-11-27, CC-REALTY-01, Master 지시 `msg_7f8e5c82cf64`): `src/lib/ai/sentiment.ts` `fetchMarketSentiment` 실패 처리만 — 응답 실패는 `PerplexityRequestError(status, body, "sonar")`, 연결 실패·JSON 깨짐은 고정 한국어 문구. 요청 본문·회원별 캐시·성공 때만 저장·재시도 0은 그대로. `src/lib/ai/perplexityErrors.ts` 공용 사본 새로 추가(기준 `ai-auto-blog/utils/ai/perplexityErrors.ts`와 같음), 모의 시험 `tests/perplexitySentiment.test.mjs`(외부 호출 0). 집중 15/15, 전체 106 통과·실패 0, `tsc --noEmit` 0.
 - **배포 전 남은 일**: 공용 등록부 `scripts/check-shared-modules.mjs`의 `perplexity-shared-errors` copies에 `real_estate_sales/src/lib/ai/perplexityErrors.ts` 한 줄 — 블로그 담당(CC-BLOG-01) 공용 묶음과 순서 조율 뒤 Master 결정. 배포 때 버전 +0.01·`docs/PENDING_DEPLOYS.md` 반영. 빌드 승인은 주인님·Master 순번.
 - 인계: `docs/HANDOFF_20261128_REALTY_TO_MAC.md` 2절.
