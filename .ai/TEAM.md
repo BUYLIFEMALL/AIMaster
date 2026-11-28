@@ -12,7 +12,7 @@
 | Claude-music | CC-MUSIC-01 | music | GT1_Mega · `term_2018ec48-cd2c-4fff-b74f-e6d84c26198d` | 음악 기능·음악 프로그램과 공용 엔진 설치판 담당. 그림 전용 작업은 Claude-ebiz에 인계 | 사용자 이관 msg_8e9664ccb939, 인수인계 846e6dffb |
 | Claude-ebiz | CC-ECOM-01 | ecommerce-image | GT1_Mega · `term_2a3feeef-0e3d-49e5-820e-41e646d4ff7c` | 이커머스·무료 이미지 제품과 공용 엔진 그림 모델 담당. 공용 엔진 경로는 Master가 순서 조정 | 사용자 이관 msg_8e9664ccb939, 담당 지시 msg_4f6cd88a45d4 |
 | Claude-sns | CC-SNS-01 | sns | GT1_Mega · `term_76f22608-3bdb-45d4-9929-43c7c37aee61` | AI 인플루언서·Threads·Instagram 제품 담당. 범위와 기존 작업 조정은 [SNS 역할 지침](../docs/roles/sns.md) 참조 | 사용자 범위 확정 msg_b945ebf2fe22. 인수 결과 msg_f9f824470ce2 |
-| Claude-blog | CC-BLOG-01 | blog | GT1_Mega · `term_1fe8371d-df68-44ad-9b06-d50077d4b3e3` | 블로그 전담. 이전 EBiz 범위는 Claude-ebiz 인계 | 33a7350eb, 현재 단말 인수 msg_2de91da60d3e |
+| Claude-subblog | CC-BLOG-01 | blog | Sub · `term_82715b33-90c5-4b74-bd20-24ab2e386000` | 블로그 편집·검수 및 자기 경로 커밋. 운영 빌드·배포는 GT1에서 Master가 조정 | 사용자 명명 및 인수 msg_c29ed7ff12db, 인수인계 9753d8ce8 |
 | Claude-workspace | CC-WORKSPACE-01 | workspace | GT1_Mega · `term_427fd9c2-5d88-4284-bc4d-c1d1228d7a2d` | 이전 담당. 인계 후 휴식 | 인계 b34cfaf33·39639f3b1, 결과 msg_24da05ed9754 |
 | Claude-macworkspace | CC-WORKSPACE-MAC-01 | workspace | MacMini · `term_624b2589-775e-4a85-9f9d-2cbed98b03d3` | 워크스페이스·플래너 편집 및 검수. GT1 실행자는 필요 시 Master 지정 | 현 단말 직접 확인 msg_f75c8ff6c795, 교차 확인 msg_9f5fc726ba09 |
 | Claude-realstate | CC-REALTY-01 | realty | GT1_Mega · `term_ab4a3b75-5156-48ab-a115-6c4cc0eebf65` | 이전 부동산 담당. 인계 후 새 작업을 받지 않음 | 사용자 인계, b7b053211·msg_c888bac804f5 |

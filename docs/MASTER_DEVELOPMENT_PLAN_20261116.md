@@ -4938,3 +4938,13 @@ Admin이 백업 11개와 세 출처의 기존 응답을 확인했다(msg_1039b46
 
 - **비용 근거.** Agent API 실행 전체 출력 제한은 스키마에 명시됨. Agent 토큰·도구 및 Search 요청 요금은 별도 합산. Orchestrator 일부 Anthropic 모델의 출력 토큰 계산 단서까지 대조 중. [Agent 요청 스키마](https://docs.perplexity.ai/api-reference/agent-post.md), [Perplexity 요금](https://docs.perplexity.ai/docs/getting-started/pricing.md), [Orchestrator 요청 스키마](https://docs.perplexity.ai/api-reference/gateway-chat-completions-post.md)
 - **미완료 원장 109건.** 검수 결과 반영 및 후속 조건을 등록했다.
+
+#### 12:57 KST — 사용자 진행 지시 3건 및 블로그 인수
+
+| 지시 | 실제 반영 | 다음 행동 |
+|---|---|---|
+| CMD-20261128-038 B2B | 분리 후보 46/46·타입 통과. 기존 백엔드 단말 만료 확인 뒤 Master가 GT1에서 741개 원본 바이트와 v1.17 한 줄로 분리해 운영 1회 명령을 시작했다. | 공식 주소·카탈로그·운영 빌드 결과 확인. Lab·SQL 별도. |
+| CMD-20261128-039 매물 알림 | 맥미니 정적 검수에서 발송 성공→후속 예외/저장 누락→옛 항목 재사용 가능 경로 확인. | Claude-macrealestate에 격리 모의 재현 `msg_191e05c9af08` 적재, 미송신 입력 해소 뒤 전달. |
+| CMD-20261128-040 블로그 | Claude-subblog 인수 및 등록부·역할 갱신. 두 파일 후보 및 기존 맥미니 독립 검수 유지. | 인수 후속 `msg_ca38d919f5d9`는 Sub 사용자 입력으로 보류. 독립 검수 회수와 상한 근거. 실호출 0/4. |
+
+- **세션 전환.** Claude-ebiz는 교대 예정을 보고했다. 2c0e2608d·4f7f259f7 보존, 새 주소 확인 후 재등록. 중앙 원장 미완료 109건.

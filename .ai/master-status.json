@@ -1,8 +1,30 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-28T03:50:54.335Z",
+  "checkedAt": "2026-11-28T03:57:06.782Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
+    {
+      "reviewer": "CX-MASTER-01",
+      "task_id": "REALTY-RESEND-DUPLICATE-REPRO",
+      "parent_task_id": "REALTY-RESEND-QA-EXISTING-SCOPE",
+      "owner": "CC-REALTY-MAC-01",
+      "title": "매물 알림 재발송 중복 모의 재현",
+      "status": "queued",
+      "delivery": "orca_queued_held_by_unsent_text",
+      "next": "e31249f6e의 실제 전달 로직에 가짜 채널·저장소로 순차 재현하고 상태 기록 보강안을 제출. 실발송·공유 제품 패치 없음.",
+      "evidence": "CMD-20261128-039. msg_5519a950b3f1 대조 및 msg_191e05c9af08 배정. 상대 미송신 입력으로 전달 대기."
+    },
+    {
+      "reviewer": "CX-MASTER-01",
+      "task_id": "B2B-V117-FRONT-PRODUCTION",
+      "parent_task_id": "B2B-V116-FRONT-RELEASE-PREFLIGHT",
+      "owner": "CX-MASTER-01",
+      "title": "B2B v1.17 E7·D5+ 4차 분리 운영 배포",
+      "status": "running",
+      "delivery": "master_gt1_production_command_started",
+      "next": "동일 배포 명령 결과를 회수하고 공식 도메인·빌드 상태·카탈로그를 검증. 배포 후 프런트 검수.",
+      "evidence": "CMD-20261128-038. 백엔드 기존 주소 terminal_not_found(f4c35264…), 실제 배정 실패. Master GT1 임시 사본 741개 blob 원본 바이트 확인, 4e7a6959 + v1.17 한 줄. 기존 deploy-prod 실행, 운영 기준 dpl_64nEf…·큐 0·환경변수 존재 확인. Lab·마이그레이션·재시도 없음."
+    },
     {
       "reviewer": "CX-MASTER-01",
       "task_id": "BLOG-AGENT-PPLX-COST-CAP-QA",
@@ -21,9 +43,9 @@
       "owner": "CC-BLOG-01",
       "title": "블로그 수집 AI 재시도·출력 제한 후보 검토",
       "status": "ready_review",
-      "delivery": "isolated_candidate_received_pricing_review_queued",
-      "next": "격리 두 경로의 독립 검수와 공식 요금 근거 확인 뒤 공유 반영 판정. 출력 제약과 금액 상한을 각각 검토.",
-      "evidence": "msg_ded0b6624f33 사용자 안 1 지시 보고, 기준 541e97c9·결과 bcf280f8. 패치 ff76bba4a81693eaa6882c023cc863bbe8677d945e5b925e566be35b2dc02184와 적용 가능 여부 직접 확인. 작성자 모의 15/15·tsc 0. 요금 근거 보강 msg_49bb3dc12b41."
+      "delivery": "subblog_role_confirmed_qa_pending",
+      "next": "새 담당 Claude-subblog가 패치·비용 자료 이어받음. 기존 맥미니 독립 검수 수신 뒤 정확 두 경로 반영 여부 결정. 유료 실호출 승인 별도.",
+      "evidence": "CMD-20261128-040. msg_ded0b6624f33 후보, msg_5c2617ce4e72 금액 추정 정정 및 상한 미입증, 9753d8ce8 인수인계, msg_c29ed7ff12db 수락, msg_ca38d919f5d9 후속은 Sub 사람 입력으로 전달 대기."
     },
     {
       "reviewer": "CX-MASTER-01",
@@ -31,10 +53,10 @@
       "parent_task_id": "REALTY-RESEND-QA-PACKET",
       "owner": "CX-QA-01",
       "title": "매물 알림 v1.48 기존 재발송 정적 독립 검수",
-      "status": "queued",
-      "delivery": "existing_orca_scope_resumed",
-      "next": "기존 요청 재개. e31249f6e 5경로와 자료 4절 질문 대조, 마지막 저장 전 예외 시 중복 가능성 확인. 새 시험 실행·실제 발송 없음.",
-      "evidence": "기존 msg_dd598af6ed6f 및 대기 msg_0acc056c2775, d70e8b68d, msg_2250ab91c6cc."
+      "status": "done",
+      "delivery": "mac_independent_static_review_completed",
+      "next": "저장 누락 이후 구 pending 재사용 경로를 격리 모의 흐름으로 재현한다.",
+      "evidence": "msg_5519a950b3f1. Telegram 성공 후 다음 채널 예외·최종 set 거절 시 old pending가 재사용된다. background.js SHA 74aa3ebc…, 429 즉시 재시도 없음, 운영 사례 미확인."
     },
     {
       "reviewer": "CX-MASTER-01",
@@ -42,10 +64,10 @@
       "parent_task_id": "B2B-V116-FRONT-RELEASE-QA",
       "owner": "CC-B2B-FRONT-01",
       "title": "B2B 분리 후보의 운영 배포 승인과 입력 대조",
-      "status": "queued",
-      "delivery": "orca_remote_queued_acceptance_pending",
-      "next": "E7 4커밋과 D5+ 4차를 포함한 분리 범위의 기존 승인 원문, 실제 운영 프로젝트·기준 배포 ID·버전 확인. 빌드·배포 없음.",
-      "evidence": "msg_43dbb8fa581c"
+      "status": "done",
+      "delivery": "baseline_verified_and_new_user_approval_recorded",
+      "next": "분리 후보의 v1.17 운영 배포 1회. Lab 및 운영 SQL·미적용 백엔드 변경 제외.",
+      "evidence": "msg_ff41303c89a8. 사용자 현재 대화의 독립 검수 표 인용 및 「진행해」. 공식 운영 mall-builder, dpl_64nEf2KbmKTWspA6fx8RtVLSo5kj 기준 직접 확인."
     },
     {
       "task_id": "B2B-V116-FRONT-RELEASE-QA",
@@ -15453,20 +15475,21 @@
         "블로그 동일 승인 0/4, 실제 정리·재시도·DB 쓰기 대조. 무료 이미지 후보 25b13a71 확정.",
         "12:30 점검 후 Instagram 공식 별칭 Ready. B2B 후보 21경로 Git 대조와 독립 검수 배정. Realty d70e8b68d·Workspace aa4072139.",
         "원스톱 v1.62 운영 완료 회신 msg_499c03f96db1 및 Vercel 공식 도메인에서 dpl_6SJicd9irjaVXMx3VwXUsVpC4AoC production Ready 직접 확인.",
-        "부동산 기존 작업에 자료 연결, B2B 분리 후보 맥미니 46/46과 tsc 통과, 블로그 2경로 출력 제한 격리 후보 신청과 독립 검수 배정."
+        "부동산 기존 작업에 자료 연결, B2B 분리 후보 맥미니 46/46과 tsc 통과, 블로그 2경로 출력 제한 격리 후보 신청과 독립 검수 배정.",
+        "사용자 3건 진행 지시 CMD-20261128-038·039·040. B2B 741개 원본 바이트 검증 후 GT1 운영 명령 시작. 부동산 정적 확인 후 모의 재현 배정. Claude-subblog 인수와 대기열 확인."
       ],
       "judgment": "준비/전달/검수/공개를 원장에 반영. 타 세션의 공용 점유·변경 보존.",
-      "nextAction": "B2B 분리 롤아웃 승인 범위, 부동산 정적 검수, 블로그 후보 검수와 비용 근거를 회수한다.",
+      "nextAction": "B2B 운영 빌드 확인과 프런트 검수. 부동산/블로그 수신과 독립 검수 회수.",
       "unverified": "원스톱 로그인 뒤 회원 화면 실사용, 엔진 실설치와 두 앱 연결, 블로그 실호출, B2B 후보 시험. Admin Orca 목록은 응답하나 기존 Tester 주소 불일치.",
       "ownerCoverage": {
         "CC-WORKSPACE-01": "인수 최신 확정, 상위 권한 설계 읽기 msg_351e2484a563 배정.",
-        "CC-B2B-BACK-01": "M4-C6 사전 조사 보고, QA037 공간 70 사용자 입력 대기. Lab 이력 별도.",
+        "CC-B2B-BACK-01": "기존 GT1 단말 주소 만료. B2B v1.17 분리 후보는 Master가 승인 범위 실행.",
         "CC-B2B-FRONT-01": "독립 검수 46/46·tsc 통과, 분리 후보 운영 승인 범위 읽기 배정.",
-        "CC-ECOM-01": "25b13a71 범위 반환, 설치판 공개 의존.",
-        "CC-BLOG-01": "재시도·출력 제한 격리 후보 제출과 공식 요금 근거 재대조.",
+        "CC-ECOM-01": "교대 예정 msg_907141c5f2bd. 2c0e2608d/4f7f259f7. 새 주소 미수신.",
+        "CC-BLOG-01": "Claude-subblog 인수. 맥미니 검수·후속 전달 수락 대기.",
         "CC-MOVIE-01": "GT1 실렌더 PASS와 원스톱 v1.62 운영 Ready 확인. 로그인 뒤 회원 화면 렌더 미검수.",
         "CC-MUSIC-01": "Windows 0.9.2 빌드와 해시 검증. GT1 실설치 차단, 전용 Windows 대상 필요.",
-        "CC-REALTY-01": "재발송 자료 공식 수신, 기존 Mac 독립 검수에 연결.",
+        "CC-REALTY-01": "매물 중복 가능성 정적 확인 후 Claude-macrealestate 모의 재현 큐.",
         "AG-UI-01": "등록 GT1 주소 미노출. 담당 수락 또는 기존 승인 Lab 확보 후.",
         "CX-QA-01": "블로그 화면 검수 완료, 실호출 0. QA037 기존 입력 대기.",
         "CC-SNS-01": "AIF·Threads·Instagram 공식 운영 Ready 확인.",
@@ -16223,11 +16246,11 @@
     },
     {
       "owner": "CC-BLOG-01",
-      "state": "등록 주소와 티스토리 통합 36/36·ZIP 보존 4/4 기존 근거 확인.",
-      "next": "배포 순번과 이전 ZIP 지문. 실제 로그인·AI·저장 미검수.",
-      "evidence": "msg_54d30fb3bb09·msg_207a895f10cc",
-      "reviewedAt": "2026-11-27T19:46:02.022Z",
-      "evidenceLevel": "기존 근거와 이번 직접 보고·연결 또는 미확인 상태를 함께 대조.",
+      "state": "Claude-subblog가 Sub PC에서 블로그 역할 인수.",
+      "next": "독립 검수 회신과 맥미니 비용 검수 진행. GT1 운영 실행은 Master 순번.",
+      "evidence": "msg_c29ed7ff12db·9753d8ce8·msg_ca38d919f5d9",
+      "reviewedAt": "2026-11-28T03:57:06.782Z",
+      "evidenceLevel": "새 담당 직접 인수 확인, 후속은 Sub 사용자 입력으로 전송 대기.",
       "boardReconciledAt": "2026-11-27T21:06:34.197Z"
     },
     {
