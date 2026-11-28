@@ -1,8 +1,41 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-28T15:46:13.251Z",
+  "checkedAt": "2026-11-28T15:48:49.128Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
+    {
+      "task_id": "BLOG-AUTO-IMAGE-MISSING-NOTICE-BROWSER-QA",
+      "parent_task_id": "BLOG-AUTO-IMAGE-MISSING-NOTICE-QA-PREP",
+      "owner": "CX-QA-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "블로그 누락 이미지 합성 화면 독립 검수",
+      "status": "queued",
+      "delivery": "remote_mailbox_registered_ack_pending",
+      "next": "18개 합성과 공유 HTML 6단계, 외부 및 계정 요청0.",
+      "evidence": "msg_f13b668d7d6c 기존 맥미니에게 같은 메시지로 각 독립 후보를 구분해 전달, 수락 미확인."
+    },
+    {
+      "task_id": "MUSIC-REMIX-RETENTION-BADGE-QA",
+      "parent_task_id": "MUSIC-REMIX-RETENTION-BADGE-CANDIDATE",
+      "owner": "CX-QA-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "리믹스 보관 예외 배지 독립 검수",
+      "status": "queued",
+      "delivery": "remote_mailbox_registered_ack_pending",
+      "next": "열외 true만 숨김, 일반/오류/기존 상태 및 타 카드·크론 보존, 타입.",
+      "evidence": "msg_f13b668d7d6c 기존 맥미니에게 같은 메시지로 각 독립 후보를 구분해 전달, 수락 미확인."
+    },
+    {
+      "task_id": "AIF-V144-MEMBER-LEASE-RECOVERY-QA",
+      "parent_task_id": "AIF-V144-MEMBER-LEASE-RECOVERY-CANDIDATE",
+      "owner": "CX-QA-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "AIF 영상 점유 예외의 독립 검수",
+      "status": "queued",
+      "delivery": "remote_mailbox_registered_ack_pending",
+      "next": "알려진 영상/토큰 종료, job 없는 미확인 유지, OFF·submit0·list 불변 합성.",
+      "evidence": "msg_f13b668d7d6c 기존 맥미니에게 같은 메시지로 각 독립 후보를 구분해 전달, 수락 미확인."
+    },
     {
       "task_id": "B2B-IT12-E12-0083-APPLY-RUNBOOK",
       "parent_task_id": "B2B-IT12-E12-0083-PRODUCTION-APPLY",
@@ -20,10 +53,10 @@
       "owner": "CX-QA-WIN-01",
       "reviewer": "CX-MASTER-01",
       "title": "N1 두 경계 보완 Windows 재검수",
-      "status": "queued",
-      "delivery": "existing_windows_reply_registered_ack_pending",
-      "next": "새 캡처/권한 오류의 이전 결과 보존 모의 시험만 추가.",
-      "evidence": "msg_16a1034ef3d9→msg_adcd2824d72f."
+      "status": "done",
+      "delivery": "existing_checks_passed_new_recorder_start_exception_found",
+      "next": "직접 recorder.start 오류 정리 반례를 원 담당에게 반환.",
+      "evidence": "msg_16a1034ef3d9→msg_adcd2824d72f. msg_89ed7fb1ba9d 19/19, 추가 직접 start 예외에서 새 트랙 stop 0. 기존 결과 보존은 PASS. 독립 로그 SHA 7ac7d6689ecf2583742d9f629ac987797695e0d94771f4e2c3b365aeeacd2ec80."
     },
     {
       "task_id": "MOV-N1-CANDIDATE-V2-WINDOWS-QA",
@@ -53,10 +86,11 @@
       "owner": "CC-STOCK-01",
       "reviewer": "CX-QA-01",
       "title": "주식 S1 미연결 순매수 조건 제외",
-      "status": "ready_review",
-      "delivery": "independent_qa_pass_and_local_stage1_integration_sent",
-      "next": "기존 담당 5경로만 로컬 통합·LF blob과 점유 반환. 계획 문서는 별도 대기.",
-      "evidence": "msg_4cbf4cfc8308·2fac59cd1(패치 컨텍스트 공백 artifact 경고, 제품 strict apply PASS); 운영 카탈로그 경로 slug 행 0. 1단계 SHA c416d6bcde2767489d3f467ba09510b4c5913f811dd367a9bd217fe53913a4a5, QA msg_42370f4f9250→msg_e40f95bb1908/중계 msg_86a4c11fb7dd, 통합 지시 msg_5d252f3dad1d. 실제 투자 자료/배포 0."
+      "status": "done",
+      "delivery": "exact_five_normalized_product_paths_integrated",
+      "next": "1단계 완료, 공용 2단계 계획 문서는 별도 판단. 실제 자료·배포 미실행.",
+      "evidence": "msg_4cbf4cfc8308·2fac59cd1(패치 컨텍스트 공백 artifact 경고, 제품 strict apply PASS); 운영 카탈로그 경로 slug 행 0. 1단계 SHA c416d6bcde2767489d3f467ba09510b4c5913f811dd367a9bd217fe53913a4a5, QA msg_42370f4f9250→msg_e40f95bb1908/중계 msg_86a4c11fb7dd, 통합 지시 msg_5d252f3dad1d. 실제 투자 자료/배포 0. msg_edacb0dfc12e→38e1b20fd, Master 고정 fa3ad664a의 CRLF→LF 재현과 공유 커밋 5파일 원문 바이트 일치, show --check, 점유 종료 e45d2a2ab. radar·AGENTS Git blob 차이는 줄 끝 정규화.",
+      "sha": "38e1b20fd"
     },
     {
       "task_id": "AIF-V144-MEMBER-LEASE-RECOVERY-CANDIDATE",
@@ -65,9 +99,9 @@
       "reviewer": "CX-QA-01",
       "title": "AIF 영상 점유 복구 제한 후보",
       "status": "ready_review",
-      "delivery": "shared_patch_returned_waiting_hash_confirmation",
-      "next": "ae99ef917 두 기록과 두 제품/시험 경로 지문 검증 뒤 Mac, 기능 스위치 OFF 유지.",
-      "evidence": "msg_8dd7b28fc150 작성자 42/42·타입, 전체 격리 8실패는 기존 타 프로그램 기준 파일 근거. 명시 check만, list·route·SQL·flags·운영 불변 보고."
+      "delivery": "verified_scope_and_mac_qa_queued",
+      "next": "Mac 합성 점유 토큰·공급자 종료·OFF 판정.",
+      "evidence": "msg_8dd7b28fc150 작성자 42/42·타입, 전체 격리 8실패는 기존 타 프로그램 기준 파일 근거. 명시 check만, list·route·SQL·flags·운영 불변 보고. Master 패치 SHA e7d2b41f2eb80667bd345fa721420e6f766ea8f5e6e654931a3ac371664f5078 및 엄격 적용 검사 통과, msg_f13b668d7d6c."
     },
     {
       "task_id": "MUSIC-REMIX-RETENTION-BADGE-CANDIDATE",
@@ -76,9 +110,9 @@
       "reviewer": "CX-QA-01",
       "title": "리믹스 열외 계정의 삭제 기한 표시 후보",
       "status": "ready_review",
-      "delivery": "shared_evidence_returned_waiting_master_hash",
-      "next": "313a3532d 재현 자료 지문 대조 뒤 Mac 일반/열외/오류 및 다른 카드/크론 보존 검수.",
-      "evidence": "msg_01693f6d478e→msg_260fad5e3738→msg_e8823907e9b6→msg_d17d7b9f4a10. 3경로 작성자 467+22·타입·lint. 운영 RLS/읽기 권한 미확인. 정책·실호출·배포0."
+      "delivery": "verified_scope_and_mac_qa_queued",
+      "next": "Mac 일반/열외/오류 배지 합성 후 판정. 운영 RLS 읽기 권한 미검수.",
+      "evidence": "msg_01693f6d478e→msg_260fad5e3738→msg_e8823907e9b6→msg_d17d7b9f4a10. 3경로 작성자 467+22·타입·lint. 운영 RLS/읽기 권한 미확인. 정책·실호출·배포0. Master 패치 SHA f457f7be12da818e313999170cfbc88760a32484f7e5a7869f8e206cd4f50ea5 및 엄격 적용 검사 통과, msg_f13b668d7d6c."
     },
     {
       "task_id": "FIS-QUEUE-BADGE-QA-R5",
@@ -86,10 +120,10 @@
       "owner": "CX-QA-01",
       "reviewer": "CX-MASTER-01",
       "title": "대기열 숫자 r5 가시성 단일 조회 검수",
-      "status": "queued",
-      "delivery": "remote_mailbox_registered_ack_pending",
-      "next": "32d6d5e88 고정 6경로를 재현하고 실패 후 가시성 1회 및 다음 주기 확인.",
-      "evidence": "msg_d203f801ba8f. 실환경·공유·배포 0."
+      "status": "done",
+      "delivery": "independent_all_scoped_checks_pass",
+      "next": "결과 수락, 정확 고정 6경로 통합 인계.",
+      "evidence": "msg_d203f801ba8f. 실환경·공유·배포 0. msg_ca2c1c174815 · 6/6·349+2skip·React 10/10·타입·lint, runtime SHA 73814a64a41fe86f0d61610b72bbee182da7c8417b6b528bf00b2978653f3f25."
     },
     {
       "task_id": "FIS-QUEUE-BADGE-QA-R4",
@@ -119,10 +153,10 @@
       "parent_task_id": "MOV-N1-CAPTURE-EXTENSION-ISOLATED-QA",
       "owner": "CC-MOVIE-01",
       "title": "N1 녹화 재개·탭 표시·길이 보정 격리 후보",
-      "status": "ready_review",
-      "delivery": "r2_author_repair_and_windows_recheck_pending",
-      "next": "권한 승인에도 탭 정보 없으면 중지, 새 시도 실패 시 옛 파일 보존. Windows 재확인 후 인수.",
-      "evidence": "msg_c82226b9f00e→msg_f7b9a46057d0. 실제 녹화·제품·프로필·GIF ZIP·배포 없음. msg_49f66d09945f·634f6b76e 7경로/깊은 적용 검사 PASS, Windows msg_54890e83d24d→msg_8aead2998332 13/13·VP9/Opus 스트림 같음·14.625초; 탭 미확인·이전 파일 손실 경계 반환 msg_73a02234b0f8. 저자 수정 msg_16a1034ef3d9·0ebbf2785 패치 b8bac37521a0899b3081084e9021bfe0ae57b3efa26c0057aa0aef9a3e00786b, apply strict PASS·19/19 보고. msg_adcd2824d72f 재검수. 1080p·실권한·실변환은 별도.",
+      "status": "queued",
+      "delivery": "r2_new_start_cleanup_boundary_returned",
+      "next": "직접 recorder.start 실패의 새 트랙/오디오 정리와 이전 결과 보존 보완. Windows 독립 확인 뒤 인수.",
+      "evidence": "msg_c82226b9f00e→msg_f7b9a46057d0. 실제 녹화·제품·프로필·GIF ZIP·배포 없음. msg_49f66d09945f·634f6b76e 7경로/깊은 적용 검사 PASS, Windows msg_54890e83d24d→msg_8aead2998332 13/13·VP9/Opus 스트림 같음·14.625초; 탭 미확인·이전 파일 손실 경계 반환 msg_73a02234b0f8. 저자 수정 msg_16a1034ef3d9·0ebbf2785 패치 b8bac37521a0899b3081084e9021bfe0ae57b3efa26c0057aa0aef9a3e00786b, apply strict PASS·19/19 보고. msg_adcd2824d72f 재검수. 1080p·실권한·실변환은 별도. msg_89ed7fb1ba9d→msg_b185dd3e9e31. 추가 실기·제품·배포0.",
       "reviewer": "CX-QA-WIN-01"
     },
     {
@@ -130,10 +164,10 @@
       "parent_task_id": "BLOG-AUTO-IMAGE-MISSING-NOTICE-RERENDER-FIX",
       "owner": "CC-BLOG-01",
       "title": "블로그 누락 이미지 재렌더 합성 검수 자료 준비",
-      "status": "ready_review",
-      "delivery": "shared_browser_fixture_and_synthetic_results_received",
-      "next": "공유 자료 지문 대조 뒤 Mac 합성 실제 재현 검수, 운영 계정 없음.",
-      "evidence": "msg_dd5aa204d836. 운영/계정/제품 수정·빌드·배포 0. 예전 Sub 본인 사본 한 곳은 자료 보존·점유 없음·경로/연결 확인 전제로 정리 허용, 결과 미확인. msg_194deef9c6c0 18/18·옛 훅 QA-4 실패 재현, 3f80b1216 기록 한 경로 승인 본인 사본 청소. msg_66c72c795123·msg_dcbbdebe5ea0 자료 cf6e1d874, 새 PDS 사본은 보존.",
+      "status": "done",
+      "delivery": "shared_five_fixture_hashes_verified_and_qa_queued",
+      "next": "Mac 합성 페이지 검수로 이관. 제품 공유 변경 없음.",
+      "evidence": "msg_dd5aa204d836. 운영/계정/제품 수정·빌드·배포 0. 예전 Sub 본인 사본 한 곳은 자료 보존·점유 없음·경로/연결 확인 전제로 정리 허용, 결과 미확인. msg_194deef9c6c0 18/18·옛 훅 QA-4 실패 재현, 3f80b1216 기록 한 경로 승인 본인 사본 청소. msg_66c72c795123·msg_dcbbdebe5ea0 자료 cf6e1d874, 새 PDS 사본은 보존. cf6e1d874 공유 자료 SHA256SUMS 5/5 대조, msg_f13b668d7d6c.",
       "reviewer": "CX-MASTER-01"
     },
     {
@@ -323,9 +357,9 @@
       "reviewer": "CX-QA-01",
       "title": "무료 이미지 작업 대기열 숫자",
       "status": "ready_review",
-      "delivery": "r4_single_failure_returned_r5_qa_sent",
-      "next": "r5 숨김 후 scope 전환 단일 조회와 실패/다음 주기 재검수 뒤 인수.",
-      "evidence": "msg_11c9c31d7791·msg_d2e3a46eb084, 직접 지시. 01edc0636 기준 4경로와 blob 확인, SHA256 2f18bd2893953fe9d10d2cfef8f080d2c548a6d062d29b71bf259d9967140a4b. 점유 유지, v1.16 제외. msg_22697a6a1483 관련18/18·tsc0, React 합성 2/5. 회원 변경 후 이전 수 잔류 및 B 최초 조회 누락, 숨김 최초 요청, unmount 늦은 응답 뒤 접수 재조회. JobsScreen/메뉴의 독립 목록 폴링도 확인. msg_6d06df198eb1 원 담당에게 전달, 수락 미확인. CMD-20261129-001(msg_9aabdfb81ffa) 기존 수정·재검수 지시 유지, 완료 두 항목 재배정 없음. 범위 중계 msg_128eb8597ce6, 담당 수신 미확인. msg_23d557b6016c r2 SHA256 3a526843c3bf8dacded88698a80e0f1e7eb9ad19fa21bc449323cf58e13c8150, 작성자 343 통과/2 건너뜀·타입·lint. Master는 두 소비자가 cold 동시 시작 시 JobsScreen 직접 호출과 메뉴 별도 inflight가 겹침을 소스에서 확인. scope가 바뀐 뒤 이전 목록을 소비하는 경계도 보완 요청 msg_186581c812c5. 새 독립 시험 미실행. msg_ecb983baf9f8, r3 기준 32d6d5e88, SHA256 2a3f38d3bf51c39b4d641709daf3cbe912e64103ac1da06ed3baffa6683061d0, Master 격리 6/6. 작성자 345 통과/2 skip·타입·6경로 lint. msg_aa49ad9e89fc→msg_ca4fd49f359b, 독립 동일 결과 및 React 8/10. 동일 엔진 재연결 전 숫자 잔류, 주기 요청 중 명시 갱신 건너뜀. 수정 반환 msg_60a04a6b6554, 공유 적용·배포 0. msg_360cf05637bb r4 SHA 0e77290f4d460f22f787bea7416c8e699f1cb8cf082def73b9cf61c5820ca900 Master 6/6, msg_6413511f10fa→msg_9143aa0425e0 348+2skip·타입·lint·실제 React 9/10. 명시 fresh와 이전 연결 숫자 해결. visibilitychange 후 첫 실패에서 2회, msg_3dd096058729 반환. r5 msg_4d9db8eed588 SHA 1c1feb71537ffa76aed45405faea6a9e50ddc61833fceaae177bfcb5380122b5, 작성자 349+2skip·타입·lint, 깨끗한 기준 검수 요청 msg_d203f801ba8f. 공유 WIP에는 미적용. IT12 추가 이커머스는 기존 승인/계정 대기라 중복 배정하지 않음(msg_97300b265741·msg_43c3cf746eba)."
+      "delivery": "independent_pass_existing_owner_wip_reconciliation_requested",
+      "next": "IT12가 자기 WIP만 검수 r5의 6지문과 맞춘 뒤 GT1 Master 로컬 반영.",
+      "evidence": "msg_11c9c31d7791·msg_d2e3a46eb084, 직접 지시. 01edc0636 기준 4경로와 blob 확인, SHA256 2f18bd2893953fe9d10d2cfef8f080d2c548a6d062d29b71bf259d9967140a4b. 점유 유지, v1.16 제외. msg_22697a6a1483 관련18/18·tsc0, React 합성 2/5. 회원 변경 후 이전 수 잔류 및 B 최초 조회 누락, 숨김 최초 요청, unmount 늦은 응답 뒤 접수 재조회. JobsScreen/메뉴의 독립 목록 폴링도 확인. msg_6d06df198eb1 원 담당에게 전달, 수락 미확인. CMD-20261129-001(msg_9aabdfb81ffa) 기존 수정·재검수 지시 유지, 완료 두 항목 재배정 없음. 범위 중계 msg_128eb8597ce6, 담당 수신 미확인. msg_23d557b6016c r2 SHA256 3a526843c3bf8dacded88698a80e0f1e7eb9ad19fa21bc449323cf58e13c8150, 작성자 343 통과/2 건너뜀·타입·lint. Master는 두 소비자가 cold 동시 시작 시 JobsScreen 직접 호출과 메뉴 별도 inflight가 겹침을 소스에서 확인. scope가 바뀐 뒤 이전 목록을 소비하는 경계도 보완 요청 msg_186581c812c5. 새 독립 시험 미실행. msg_ecb983baf9f8, r3 기준 32d6d5e88, SHA256 2a3f38d3bf51c39b4d641709daf3cbe912e64103ac1da06ed3baffa6683061d0, Master 격리 6/6. 작성자 345 통과/2 skip·타입·6경로 lint. msg_aa49ad9e89fc→msg_ca4fd49f359b, 독립 동일 결과 및 React 8/10. 동일 엔진 재연결 전 숫자 잔류, 주기 요청 중 명시 갱신 건너뜀. 수정 반환 msg_60a04a6b6554, 공유 적용·배포 0. msg_360cf05637bb r4 SHA 0e77290f4d460f22f787bea7416c8e699f1cb8cf082def73b9cf61c5820ca900 Master 6/6, msg_6413511f10fa→msg_9143aa0425e0 348+2skip·타입·lint·실제 React 9/10. 명시 fresh와 이전 연결 숫자 해결. visibilitychange 후 첫 실패에서 2회, msg_3dd096058729 반환. r5 msg_4d9db8eed588 SHA 1c1feb71537ffa76aed45405faea6a9e50ddc61833fceaae177bfcb5380122b5, 작성자 349+2skip·타입·lint, 깨끗한 기준 검수 요청 msg_d203f801ba8f. 공유 WIP에는 미적용. IT12 추가 이커머스는 기존 승인/계정 대기라 중복 배정하지 않음(msg_97300b265741·msg_43c3cf746eba). msg_ca2c1c174815→msg_3385bcb7a85d. 현재 공용에는 기존 WIP가 있어 깨끗한 기준과 다름. 실제 엔진/배포0."
     },
     {
       "task_id": "FIS-ENGINE-LAYOUT-MATCH-QA-R3",
@@ -377,10 +411,10 @@
       "owner": "CC-B2B-BACK-IT12-01",
       "reviewer": "CX-MASTER-01",
       "title": "등급 직접 쓰기 회수·복귀 초안",
-      "status": "ready_review",
-      "delivery": "shared_local_review_bundle_received",
-      "next": "공유 8개 지문 대조 후 일회성 격리 검증 1건. 운영 역할 읽기 및 실제 DB 변경은 별도.",
-      "evidence": "msg_329fa59e056e→msg_d2b94ad9e78b→msg_58f08307d5dd. 작성 파일·SQL 실행·DB 0, 쿠폰·포인트 표 제안은 별도. msg_cccc14e55d04 재개 예정 회신. 초안/시험 결과는 아직 없음. msg_69c64ebb5fcd·msg_c35e9cd28be2·msg_5081b9aa8a5a. 등급 정책 1개, 9/9 정적, 운영·격리 R1~R7 미실행. v1.17 복귀 때 정책 먼저 복원 조건."
+      "status": "queued",
+      "delivery": "runner_migration_range_mismatch_returned_before_execution",
+      "next": "전제 목록을 이름으로 고정하고 실제 운영과 다른 0083·0113/0114 등의 영향을 분리 평가. 새 근거 뒤 GT1 한 번.",
+      "evidence": "msg_329fa59e056e→msg_d2b94ad9e78b→msg_58f08307d5dd. 작성 파일·SQL 실행·DB 0, 쿠폰·포인트 표 제안은 별도. msg_cccc14e55d04 재개 예정 회신. 초안/시험 결과는 아직 없음. msg_69c64ebb5fcd·msg_c35e9cd28be2·msg_5081b9aa8a5a. 등급 정책 1개, 9/9 정적, 운영·격리 R1~R7 미실행. v1.17 복귀 때 정책 먼저 복원 조건. Master 공유 8/8 대조. 재사용 0118 로컬 방식은 운영과 달라 --db 전체 번호 적용을 실행하지 않음. msg_5081b9aa8a5a→msg_d1e5eaf99219."
     },
     {
       "task_id": "B2B-IT12-0118-PRODUCTION-READBACK",
