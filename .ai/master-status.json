@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-28T12:43:25.454Z",
+  "checkedAt": "2026-11-28T12:47:43.766Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
@@ -9,10 +9,11 @@
       "owner": "CC-MUSIC-01",
       "reviewer": "CX-MASTER-01",
       "title": "음악 v1.66 승인된 시험 계정 리믹스 제출 1회",
-      "status": "running",
-      "delivery": "owner_reported_user_approval_and_start_exact_attempt_limit_confirmed",
-      "next": "지정 시험 계정 기존 승인 유료 제출 1회 결과·호출 수·금액 회신. 결과 불명 재시도 금지, 중복은 무과금 보장 범위, 잔류 파일 테스트는 합성 근거.",
-      "evidence": "msg_fff4cc394da3 주인님 진행해 및 담당 시작 보고. 약 12 Suno 크레딧 및 OpenAI 1회의 예고, 실제 사용량 미확인. msg_7a3338d383f5 승인 범위 조정. 빌드·스키마 변경 0."
+      "status": "done",
+      "delivery": "authorized_one_live_submit_owner_evidence_accepted",
+      "next": "합성 3.45MB 업로드·새 작사·응답 유실 및 동일 제출 중복 방지 수락. 일반 회원 24시간 실제 정리·청취는 미검수. 현재 추가 실호출 없음.",
+      "evidence": "msg_fff4cc394da3 주인님 진행해 및 담당 시작 보고. 약 12 Suno 크레딧 및 OpenAI 1회의 예고, 실제 사용량 미확인. msg_7a3338d383f5 승인 범위 조정. 빌드·스키마 변경 0. msg_468358507503, Master 증거 5ab18e1e8·c32d42874 경로/공백 확인 및 중복 반환 분기 대조. 담당 413 없음, 73초 완료, 동일 경로 재제출에서 데이터 증가 없음, Suno 1회 약 12크레딧·OpenAI 1회. 고아 파일 실험 제외, 합성 466/466으로 대체.",
+      "sha": "c32d42874"
     },
     {
       "task_id": "MOV-N1-CAPTURE-EXTENSION-PATCH",
@@ -20,10 +21,11 @@
       "owner": "CC-MOVIE-01",
       "reviewer": "CX-QA-WIN-01",
       "title": "승인된 N1 선택 권한 확장 격리 패치",
-      "status": "queued",
-      "delivery": "terminal_mailbox_registered_for_isolated_patch_only",
-      "next": "정확한 확장 경로의 패치와 기존 네이티브 기능·권한 동의·중단 정적 근거. 제품 파일이나 실제 프로필 수정 없이 제출.",
-      "evidence": "msg_dc7393c0ec4f Windows 환경 읽기 PASS → msg_a861d0cdd6ae. 실제 설치·권한 요청·녹화·ZIP·배포는 별도."
+      "status": "ready_review",
+      "delivery": "exact_seven_path_candidate_verified_windows_qa_requested",
+      "next": "고정 7경로 SHA 패치의 Windows 별도 시험 프로필 검수. 제품 반영은 실기 판정 뒤.",
+      "evidence": "msg_dc7393c0ec4f Windows 환경 읽기 PASS → msg_a861d0cdd6ae. 실제 설치·권한 요청·녹화·ZIP·배포는 별도. msg_6f99f60809f0·0443a4ab6. 작성자 정적 9/9. Master SHA-256 9ad6f400e42d36641abbc8ea51b8676b74a28d76a340e52a535222f312f0a2e2, apply --check와 +287/-0 및 기존 확장 점유 범위 대조. msg_fcaf49c993f3 Windows 시험 배정.",
+      "sha": "0443a4ab6"
     },
     {
       "task_id": "MOV-N1-WINDOWS-HOST-PREFLIGHT-READ",
@@ -104,8 +106,8 @@
       "status": "done",
       "delivery": "one_approved_build_promoted_and_public_catalog_verified",
       "sha": "9863f1f7b",
-      "next": "운영 v1.66 유지. 실제 회원 업로드·Suno 실호출은 별도 범위.",
-      "evidence": "msg_6bd26ff8041b 사용자 직접 승인 보고 → msg_16084318fbc4 → msg_41f0461517a5. 기존 v1.65/1645d287f Ready 기준에 10경로 격리, UsageGuide와 다른 문서/결과 제외. 담당 466+22·타입 및 로그인 후 업로드 화면 최대 50MB 보고. 동일 승인 빌드 1회 후 승격. Master 운영 alias 및 dpl_CXSzt86nhLej4Y1R1NvUedev9DCg Ready·공개 카탈로그 HTTP 200 v1.66. 복귀 dpl_42enAEgENLVVen3rkrzLNpAWHCiY. 376e00922."
+      "next": "운영 v1.66 유지. 승인 합성 회원 업로드/새 작사 1회 완료. 일반 회원 실제 24시간 정리·청취는 미검수.",
+      "evidence": "msg_6bd26ff8041b 사용자 직접 승인 보고 → msg_16084318fbc4 → msg_41f0461517a5. 기존 v1.65/1645d287f Ready 기준에 10경로 격리, UsageGuide와 다른 문서/결과 제외. 담당 466+22·타입 및 로그인 후 업로드 화면 최대 50MB 보고. 동일 승인 빌드 1회 후 승격. Master 운영 alias 및 dpl_CXSzt86nhLej4Y1R1NvUedev9DCg Ready·공개 카탈로그 HTTP 200 v1.66. 복귀 dpl_42enAEgENLVVen3rkrzLNpAWHCiY. 376e00922. msg_468358507503·5ab18e1e8·c32d42874 시험 결과, 상세는 MUSIC-REMIX-V166-LIVE-QA."
     },
     {
       "task_id": "SNS-SIX-APP-PENDING-READ",
@@ -132,13 +134,13 @@
     {
       "task_id": "MOV-N1-CAPTURE-EXTENSION-ISOLATED-QA",
       "parent_task_id": "MOV-N1-CAPTURE-PREFLIGHT-READ",
-      "owner": "CC-MOVIE-01",
-      "reviewer": "CX-QA-WIN-01",
+      "owner": "CX-QA-WIN-01",
+      "reviewer": "CX-MASTER-01",
       "title": "N1 선택 권한 녹화와 Windows 네이티브 변환 격리 검수",
-      "status": "blocked",
-      "delivery": "waiting_existing_video_sequence_and_isolated_profile_readiness",
-      "next": "격리 패치 후보 접수 뒤 기존 영상 순서·별도 GT1 시험 프로필 확정. Windows Codex-test만 실제 네이티브 연결·권한·회귀 검수.",
-      "evidence": "docs/PLAN_20261125_VIDEO_AUTOMATION_TECH.md §2·§5 및 5e26427e3. msg_b055f4846ea1·msg_492872ae2afc. GT1 별도 시험 프로필은 계획 단계. 프로그램 설치·시험 프로필 생성·권한 요청·녹화·배포 미실행. msg_dc7393c0ec4f 읽기 준비 수락. 기존 제품·사용자 프로필 변경 없음."
+      "status": "queued",
+      "delivery": "windows_native_isolated_trial_mailbox_registered_ack_pending",
+      "next": "기존 영상 순서의 Windows 시험 프로필·합성 탭에서 선택권한과 스트림/offscreen 연결, 종료·로컬 저장, 30초·기존 네이티브 회귀. 실패하면 재시도·수정 없이 근거.",
+      "evidence": "docs/PLAN_20261125_VIDEO_AUTOMATION_TECH.md §2·§5 및 5e26427e3. msg_b055f4846ea1·msg_492872ae2afc. GT1 별도 시험 프로필은 계획 단계. 프로그램 설치·시험 프로필 생성·권한 요청·녹화·배포 미실행. msg_dc7393c0ec4f 읽기 준비 수락. 기존 제품·사용자 프로필 변경 없음. msg_6f99f60809f0·msg_fcaf49c993f3. Chrome 공식 screen-capture 서비스 워커 흐름과 후보 팝업 흐름의 차이를 실제 Chrome에서 확인. 사용자 프로필/호스트 변경 및 공개 없음."
     },
     {
       "task_id": "MOV-N1-CAPTURE-PREFLIGHT-READ",
@@ -284,8 +286,8 @@
       "title": "4단계 무료 이미지 v1.16 한 빌드",
       "status": "blocked",
       "delivery": "reported_approved_one_build_waiting_fixed_candidate_qa",
-      "next": "0.9.2 공개 완료. 격리 후보 시험 PASS, A1 제외와 팀 배포 대기열 확인 후 별도 순번에서 v1.16 빌드 한 번.",
-      "evidence": "msg_348f159ce5cd 빌드 1회 승인 보고. 별도 순번 대기."
+      "next": "GT1 수락, 맥미니 3단계 고정 시험 결과 대기. 통과 뒤 A1 제외와 팀 배포 대기열 확인 후 별도 순번에서 v1.16 빌드 한 번.",
+      "evidence": "msg_348f159ce5cd 빌드 1회 승인 보고. 별도 순번 대기. msg_9f2813557e5d. 3단계 접수됨, 4단계 시작 없음."
     },
     {
       "task_id": "ENGINE-092-FREE-MUSIC-PUBLICATION",
@@ -1745,9 +1747,9 @@
       "reviewer": "CX-MASTER-01",
       "title": "무료 이미지 차기 후보의 배포 전 시험",
       "status": "queued",
-      "delivery": "orcapane_mailbox_queued_ack_pending",
-      "next": "GT1 Claude-ebiz 후보 범위 수락 및 맥미니 일반 검수 연결. 고정 후보 검증 후 4단계 별도.",
-      "evidence": "msg_bfd719abae49·msg_9f03f072623f. 제품 5경로만, A1 공개 반영 대상 제외. 상위 순서 FREE-IMAGE-092-MODELS-GO, msg_348f159ce5cd. 엔진 공개 대기. msg_1a001a688c5c. Orca 대기열 등록, 알림과 수락 미확인. 20:00 점검 등록 GT1 단말 connected/writable, 이전 발송 기록 unhandled로 알림과 담당 수락 미확인. IT12의 간접 착수 보고와 구분."
+      "delivery": "gt1_acknowledged_mac_test_dispatch_reported",
+      "next": "맥미니 CX-QA-01 고정 후보 25b13a71과 5경로·A1 제외·고지·위젯, node 시험과 타입 결과 수신. GT1 중복 시험 없이 판정 뒤 4단계.",
+      "evidence": "msg_bfd719abae49·msg_9f03f072623f. 제품 5경로만, A1 공개 반영 대상 제외. 상위 순서 FREE-IMAGE-092-MODELS-GO, msg_348f159ce5cd. 엔진 공개 대기. msg_1a001a688c5c. Orca 대기열 등록, 알림과 수락 미확인. 20:00 점검 등록 GT1 단말 connected/writable, 이전 발송 기록 unhandled로 알림과 담당 수락 미확인. IT12의 간접 착수 보고와 구분. msg_9f2813557e5d GT1 직접 수락과 맥미니 요청 보고. Master git tree 존재와 기존 5경로 인수 내용 대조. 맥미니 수락·실행·결과 미확인."
     },
     {
       "task_id": "BLOG-AGENT-V232-PPLX-COST-READ",
@@ -20020,12 +20022,12 @@
       "program": "music",
       "owner": "CC-MUSIC-01",
       "reviewer": "CX-MASTER-01",
-      "status": "live_verified_member_upload_not_run",
+      "status": "live_verified_synthetic_upload_dedupe_test_pass",
       "normalBudget": 1,
       "normalUsed": 1,
       "approvalMessage": "msg_6bd26ff8041b",
       "dispatchMessage": "msg_16084318fbc4",
-      "evidence": "msg_41f0461517a5·376e00922",
+      "evidence": "msg_41f0461517a5·376e00922 · msg_468358507503·c32d42874. 일반 회원 정리 미실시.",
       "releaseSha": "9863f1f7b",
       "deploymentId": "dpl_CXSzt86nhLej4Y1R1NvUedev9DCg",
       "previousAlias": "dpl_42enAEgENLVVen3rkrzLNpAWHCiY",
