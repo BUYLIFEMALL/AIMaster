@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-28T10:51:17.646Z",
+  "checkedAt": "2026-11-28T10:52:30.527Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
@@ -9,10 +9,10 @@
       "owner": "CC-ECOM-IT12-01",
       "reviewer": "CX-MASTER-01",
       "title": "Windows 0.9.1 호환 검수 장비 사전 확인",
-      "status": "running",
-      "delivery": "owner_acknowledged_read_only_host_inventory",
-      "next": "IT12의 설치 버전·실행 프로세스·점유 여부를 읽고 증거를 회신. 장비가 가용해도 실제 Windows 시험은 4단계 뒤 Codex-test에 별도 배정.",
-      "evidence": "msg_194ec85fc02a 운영 0.9.2 JSON·EXE 응답 읽기 대조와 추가 작업 요청 → msg_6276513e34d3 → msg_55446a1aadd3 수락. 설치·시작·종료·브라우저·실로그인·렌더·제품 수정·빌드·커밋 0 범위."
+      "status": "done",
+      "delivery": "no_existing_engine_install_verified_from_host_inventory",
+      "next": "IT12에 기존 설치 없음. 4단계 완료 뒤 기존 0.9.1 검수 환경이나 별도 권한 있는 검수 경로를 Windows Codex-test와 조율.",
+      "evidence": "msg_194ec85fc02a 운영 0.9.2 JSON·EXE 응답 읽기 대조와 추가 작업 요청 → msg_6276513e34d3 → msg_55446a1aadd3 수락. 설치·시작·종료·브라우저·실로그인·렌더·제품 수정·빌드·커밋 0 범위. msg_baeac2b195f4 → msg_f6553ebca2e2. .ai/results/FREE-IMAGE-V116-WIN091-HOST-PREFLIGHT-IT12-CC-ECOM-IT12-01.md. 제거·프로토콜 등록, 실행 파일, Run, 프로세스와 포트에 엔진 없음. NVIDIA/CUDA 없음. 변경 0."
     },
     {
       "task_id": "MOV-M1-EXISTING-COVERAGE-READ",
@@ -74,10 +74,11 @@
       "owner": "CC-STOCK-01",
       "reviewer": "CX-QA-01",
       "title": "S1 순매수 합성 후보의 미연동 출처 설명 교정",
-      "status": "running",
-      "delivery": "owner_acknowledged_fixed_two_path_scope",
-      "next": "활성/백업·점유·고지 사전 확인. 기존 조건·점수/분모 유지, 공식 출처와 연결이 미확정임을 정확히 표시하는 합성 후보와 집중 시험.",
-      "evidence": "msg_99d4a64bb65e → msg_bddeddd076bd. 실연동·키·공유 반영·배포 없음. msg_d22e185e19b7 담당 수락. conditions.mjs와 직접 시험 두 경로, 공식 출처 미확보 문구만."
+      "status": "queued",
+      "delivery": "two_path_candidate_received_adjacent_copy_correction_assigned",
+      "next": "화면 안내와 프로젝트 지침의 순매수 출처 약속을 각각 한 줄 수정, 기존 OpenDART 안내 유지. 새 고정 후보 접수 뒤 맥미니 집중·관련 회귀.",
+      "evidence": "msg_99d4a64bb65e → msg_bddeddd076bd. 실연동·키·공유 반영·배포 없음. msg_d22e185e19b7 담당 수락. conditions.mjs와 직접 시험 두 경로, 공식 출처 미확보 문구만. msg_eff6949e1541, 후보 a0c66b4d7 두 경로 확인. 문법 통과 담당 보고, node --test 미실행. Master radar.html 및 영역 AGENTS.md 기존 문구 대조 후 msg_e88a1ab5efeb.",
+      "sha": "a0c66b4d7"
     },
     {
       "task_id": "STOCK-D7-INVESTOR-FLOW-OFFICIAL-SOURCES",
@@ -122,8 +123,8 @@
       "title": "5단계 무료 이미지 회원 화면 새 모델 3계열 확인",
       "status": "blocked",
       "delivery": "waiting_engine_and_web_publication",
-      "next": "0.9.2 세 계열 버튼과 Windows 0.9.1 호환을 4단계 뒤 검수. 0.9.1 장비는 IT12 읽기 확인 중. 실제 Animagine 렌더와 유료 호출 제외.",
-      "evidence": "msg_348f159ce5cd 회원 화면 5단계. 담당 GT1 Claude-ebiz. 0.9.1 장비 사전 확인 msg_6276513e34d3·msg_55446a1aadd3. GT1 기존 후보 검수와 별도."
+      "next": "0.9.2 세 계열과 Windows 0.9.1 화면 호환을 4단계 뒤 검수. IT12에 기존 엔진 없음. GT1 기존 엔진·Admin 0.9.2 점유를 대조하고 Windows Codex-test에 실제 시험 배정.",
+      "evidence": "msg_348f159ce5cd 회원 화면 5단계. 담당 GT1 Claude-ebiz. 0.9.1 장비 사전 확인 msg_6276513e34d3·msg_55446a1aadd3. GT1 기존 후보 검수와 별도. msg_baeac2b195f4 IT12 기존 설치 없음 확인."
     },
     {
       "task_id": "FREE-IMAGE-V116-MODEL-RELEASE",
