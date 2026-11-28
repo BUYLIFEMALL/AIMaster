@@ -1,6 +1,12 @@
 # 작업 중요 지침 — 에러 해결 기록 · 점검 체크리스트
 
 
+## 2026-11-29 [역할: sns] 도구 실패 직후 한국어 상기가 뜨지 않아 진행 안내·최종 보고가 영어로 나감 (Claude-sns, 영어 51줄)
+- 증상: Bash 따옴표 오류(`unexpected EOF`) 직후부터 안내 3줄과 최종 보고 전체가 영어. 종료 검사 훅이 막았지만 화면에는 이미 나간 뒤.
+- 원인: `~/.claude/korean-reminder-posttool.js`가 `PostToolUse`(성공)에만 걸려 있고 `PostToolUseFailure`(실패)에는 없음 + 스크립트가 사건 이름을 `PostToolUse`로 고정. 실패 직후엔 영어 오류 원문만 보여 영어로 흐름.
+- 해결: 스크립트가 입력의 `hook_event_name`을 돌려주고 실패 시 「오류가 났습니다.」 문구 추가(`scripts/mac-mini/korean-reminder-posttool.js`), 두 설정 폴더에 `PostToolUseFailure` 훅 추가, 일부러 실패시킨 명령에서 즉시 뜨는 것 확인. 설치 스크립트 등록은 다른 세션 미커밋 변경 때문에 Master 요청.
+- 다음부터 확인: 한국어 장치 점검 때 `PostToolUseFailure`도 본다. 도구 실패 직후 첫 문장은 「오류가 났습니다.」로 시작. 상세: 루트 `CLAUDE.md` 2026-11-29 재발 기록.
+
 ## 2026-11-28 [역할: mall-design-builder] 맥미니 `git push`가 pre-push 대량 삭제 검사에서 30분 가까이 멈춤 (공용 `scripts/check-index-health.mjs`, Claude-macb2bfront)
 - **증상**: 맥미니(SMB)에서 `git push origin master`가 pre-push 훅 `check-index-health.mjs --push` 단계에서 끝나지 않음(26분, 노드 CPU 3% — 거의 SMB 읽기 대기). 원격 변경 0.
 - **원인**: 올릴 범위가 4,091커밋(로컬 `origin/master`가 오래 안 갱신됨)인데 검사가 커밋마다 `git ls-tree -r` 2번(파일 약 1만 9천 개) + `git diff` 1번을 실행 → 약 1.2만 번 호출, SMB에서 커밋 1개 32초.
