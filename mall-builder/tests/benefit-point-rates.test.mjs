@@ -186,3 +186,26 @@ test("PostgREST 코드(PGRST…)도 확인된 거부 — 예: 0118 미적용 시
   const r = await run(() => load(db).actions.savePointSettingsAction("s1", form({ [`grade_rate_${G1}`]: "2" })));
   assert.equal(r.error, "포인트 설정은 저장했지만 등급별 적립률은 하나도 저장하지 못했습니다. Could not find the function public.mall_builder_grade_point_rates_save");
 });
+
+// ── Master msg_47913d4bf942: 코드가 있어도 DB가 결과를 모른다고 하는 08007·40003은 결과 불명 ──
+test("SQLSTATE 08007·40003은 결과 불명 — 재조회 안내, 재시도 0, 미저장 단정 없음", async () => {
+  for (const code of ["08007", "40003"]) {
+    const db = fakeDb({ rpcResult: { data: null, error: { code, message: code === "08007" ? "transaction resolution unknown" : "statement completion unknown" } } });
+    const { actions, revalidated } = load(db);
+    const r = await run(() => actions.savePointSettingsAction("s1", form({ [`grade_rate_${G1}`]: "2" })));
+    assert.equal(r.ok, null, code);
+    assert.equal(r.error, UNKNOWN, code);
+    assert.doesNotMatch(r.error, /하나도 저장하지 못했습니다/, code);
+    assert.equal(db.calls.filter((c) => c.name === RPC).length, 1, `${code} 재시도 0`);
+    assert.equal(revalidated.length, 1, code);
+  }
+});
+
+test("확인된 권한·값 거부 코드는 그대로 「하나도 저장하지 못했습니다」", async () => {
+  for (const [code, message] of [["42501", "permission denied for function mall_builder_grade_point_rates_save"], ["P0001", "등급을 찾을 수 없습니다."], ["22023", "invalid parameter value"]]) {
+    const db = fakeDb({ rpcResult: { data: null, error: { code, message } } });
+    const r = await run(() => load(db).actions.savePointSettingsAction("s1", form({ [`grade_rate_${G1}`]: "2" })));
+    assert.equal(r.error, `포인트 설정은 저장했지만 등급별 적립률은 하나도 저장하지 못했습니다. ${message}`, code);
+    assert.equal(db.calls.filter((c) => c.name === RPC).length, 1, code);
+  }
+});

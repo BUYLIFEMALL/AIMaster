@@ -23,12 +23,15 @@ async function staffStore(slug: string, back: string) {
 
 // 0118 함수 결과 구분 — DB가 확실히 거부(SQLSTATE·PGRST 코드가 있음)한 경우만 「저장 안 됨」으로 말한다.
 // 연결이 끊김·예외·응답 모양이 기대와 다름은 「모름」: 저장됐을 수도 있으니 다시 보내지 않고 다시 읽어 확인하게 한다
+// 코드가 있어도 결과를 DB 스스로 모른다고 하는 두 코드도 「모름」: 08007 transaction_resolution_unknown, 40003 statement_completion_unknown
+const OUTCOME_UNKNOWN_CODES = new Set(["08007", "40003"]);
 type RateOutcome = { kind: "saved" } | { kind: "rejected"; message: string } | { kind: "unknown" };
 async function saveGradeRates(supabase: Awaited<ReturnType<typeof createClient>>, storeId: string, rates: { grade_id: string; rate: number | null }[]): Promise<RateOutcome> {
   try {
     const { data, error } = await supabase.rpc("mall_builder_grade_point_rates_save", { p_store_id: storeId, p_rates: rates });
     if (error) {
       const code = String((error as { code?: unknown }).code ?? "");
+      if (OUTCOME_UNKNOWN_CODES.has(code)) return { kind: "unknown" };
       return /^([0-9A-Z]{5}|PGRST\d+)$/.test(code) ? { kind: "rejected", message: error.message } : { kind: "unknown" };
     }
     const total = (data as { total?: unknown } | null)?.total;
