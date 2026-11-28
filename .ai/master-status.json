@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-28T12:41:04.243Z",
+  "checkedAt": "2026-11-28T12:43:25.454Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
@@ -53,10 +53,11 @@
       "owner": "CC-B2B-BACK-IT12-01",
       "reviewer": "CX-QA-01",
       "title": "포인트 설정의 기존 고객 권한 서버 선검사",
-      "status": "ready_review",
-      "delivery": "mac_independent_59_and_3_pass_exact_local_commit_requested",
-      "next": "독립 수락된 두 blob만 경로 커밋 후 SHA와 점유 해제 회신. SQL 및 운영과 배포 보류.",
-      "evidence": "msg_efe6e2f48724 → msg_29c5c481b1b8. 두 경로 Master blob=HEAD, 이전 0118 점유 종료. 쿠폰·조정·정책·실 SQL/DB·Lab·배포 제외. msg_965a2ecd9443 Master 두 blob a0b21fee56b25b2acb3ee7075528159b08f512ef·47a4a0b8c509743bed8ecbb233b400138fa820a0 및 기존 점유 확인. 작성자 집중 22/22·관련 56/56·staff 3/3·타입. msg_f2cf8052f401 독립 요청. msg_407344aff6f8 맥미니 회귀 59/59·독립 모의 3/3·타입 통과, 정상 저장/0118, 권한 거부·오류 시 저장 없음, 기존 쿠폰 검사 유지. Master 원본 및 작업본 2/2 지문 일치 확인 후 msg_585af7d13108 로컬 커밋 요청."
+      "status": "done",
+      "delivery": "two_path_local_commit_matches_independent_candidate",
+      "next": "검수된 두 경로 로컬 반영·점유 종료. P4 DB 정책, 0118 및 Lab/운영 적용은 관련 선행조건과 승인 뒤.",
+      "evidence": "msg_efe6e2f48724 → msg_29c5c481b1b8. 두 경로 Master blob=HEAD, 이전 0118 점유 종료. 쿠폰·조정·정책·실 SQL/DB·Lab·배포 제외. msg_965a2ecd9443 Master 두 blob a0b21fee56b25b2acb3ee7075528159b08f512ef·47a4a0b8c509743bed8ecbb233b400138fa820a0 및 기존 점유 확인. 작성자 집중 22/22·관련 56/56·staff 3/3·타입. msg_f2cf8052f401 독립 요청. msg_407344aff6f8 맥미니 회귀 59/59·독립 모의 3/3·타입 통과, 정상 저장/0118, 권한 거부·오류 시 저장 없음, 기존 쿠폰 검사 유지. Master 원본 및 작업본 2/2 지문 일치 확인 후 msg_585af7d13108 로컬 커밋 요청. msg_4341556ff897, Master 968cdf4b3 HEAD 조상·정확 두 경로(+91/-3), 둘 다 독립 검수 blob과 일치, git show --check 통과, ACTIVE_WORK 점유 해제 확인.",
+      "sha": "968cdf4b3ca882add387f873bad95c7d128c2385"
     },
     {
       "task_id": "MOV-ONESTOP-M1-EFFECT-READ",
