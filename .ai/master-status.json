@@ -1,8 +1,52 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-28T04:59:19.734Z",
+  "checkedAt": "2026-11-28T05:02:32.215Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
+    {
+      "reviewer": "CX-MASTER-01",
+      "task_id": "STOCK-S4-DRAFT-HANDOFF",
+      "parent_task_id": "STOCK-S1-SIGNAL-RADAR",
+      "owner": "CC-STOCK-01",
+      "title": "주식 S4 카드뉴스·블로그 초안 연결",
+      "status": "backlog",
+      "delivery": "user_order_recorded_not_dispatched",
+      "next": "S3/S1 뒤 기존 도구의 초안 연결 범위만. 외부 발송 별도.",
+      "evidence": "msg_e69cfd3dedd1 사용자 순서. S2 별도 승인 대기."
+    },
+    {
+      "reviewer": "CX-MASTER-01",
+      "task_id": "STOCK-S1-SIGNAL-RADAR",
+      "parent_task_id": "STOCK-S3-TREEMAP-ISOLATED",
+      "owner": "CC-STOCK-01",
+      "title": "주식 S1 관심종목 조건 신호 레이더",
+      "status": "backlog",
+      "delivery": "user_order_recorded_not_dispatched",
+      "next": "S3 제출 뒤 한 책임자에 별도 구체화. 데이터 범위와 사실 표시 검수.",
+      "evidence": "msg_e69cfd3dedd1 사용자 순서."
+    },
+    {
+      "reviewer": "CX-MASTER-01",
+      "task_id": "STOCK-S3-TREEMAP-ISOLATED",
+      "owner": "CC-STOCK-01",
+      "coReviewer": "CX-QA-01",
+      "title": "주식 S3 업종·해외 트리맵 합성 후보",
+      "status": "queued",
+      "delivery": "orca_remote_queued_acceptance_pending",
+      "next": "stock-market-dashboard의 독자 UI. 합성값·기준일·휴장·빈 데이터·접근성 검수. 공개 데이터 사용 조건은 읽기만. 외부 호출·키·빌드·배포 없음.",
+      "evidence": "사용자 지시 보고 msg_e69cfd3dedd1 → msg_647afd4b9c8c. 신규 폴더 없음 확인 후 배정."
+    },
+    {
+      "reviewer": "CX-MASTER-01",
+      "task_id": "B2B-M3-S6-NOTICE-INQUIRY-ISOLATED",
+      "owner": "CC-B2B-BACK-MAC-01",
+      "coReviewer": "CX-QA-01",
+      "title": "B2B 공급사 공지·리셀러 문의 0117 격리 후보",
+      "status": "queued",
+      "delivery": "orca_remote_queued_acceptance_pending",
+      "next": "C6 뒤. 0117 후보 번호, 공지·문의·화면 새 소식만. 직접 SELECT의 공급사/리셀러 정보 범위와 차단 검수. SMS·알림톡·기존 번호 재사용, Lab/운영 적용 별도.",
+      "evidence": "msg_06cf5cc99236, 633740adf 플랜. mall-builder migrations 마지막 0116 확인 및 msg_970ec9fdd9b5 배정."
+    },
     {
       "reviewer": "CX-MASTER-01",
       "task_id": "AIF-SERVER-IMAGE-DERIVATION-READ",
@@ -21,10 +65,10 @@
       "owner": "CC-SNS-01",
       "coReviewer": "CX-QA-01",
       "title": "AIF 지정 시험 계정 한정 shadow 격리 후보",
-      "status": "queued",
-      "delivery": "orca_queued_acceptance_pending",
-      "next": "단일 합성 ID만 서버에서 정확히 대조, 실패 시 off. 일반·관리자·다른 시험 회원은 변화 없음, cleanup과 예약 off. 공용/운영 적용 별도.",
-      "evidence": "msg_8f1020c8d066. 그룹 속성과 요청 값으로 모드 결정 금지, 합성 기존 흐름 검수."
+      "status": "running",
+      "delivery": "isolated_scope_claim_verified",
+      "next": "고정 합성 사용자 한 명, 실패 시 off, cleanup off의 격리 결과 및 검수 기다림. 운영 적용 없음.",
+      "evidence": "msg_8f1020c8d066 → 756ade0ff 점유 커밋 확인. 실제 결과 및 독립 검수 미수신."
     },
     {
       "task_id": "AIF-ASSETS-SHADOW-QA-PREFLIGHT",
@@ -99,8 +143,8 @@
       "title": "주식 레퍼런스 공개 화면 및 후보 비교",
       "status": "ready_review",
       "delivery": "reference_commit_verified_comparison_returned",
-      "next": "953ca9a5f 분석 문서와 내부 비교. 사용자가 제품·표시 데이터 범위를 정할 때까지 개발 대기.",
-      "evidence": "msg_d4278abd9243, msg_605131430c11 → msg_f325c8068be5. 커밋 문서만·비교는 미커밋, 외부 API·개발 없음."
+      "next": "비교 Markdown 담당자 경로 정리. 사용자가 S3→S1→S4 우선순위를 지시했으며 실제 데이터 사용 조건은 별도.",
+      "evidence": "953ca9a5f·msg_f325c8068be5·msg_e69cfd3dedd1. msg_647afd4b9c8c 비교 문서 범위 확인."
     },
     {
       "task_id": "MOV-ONESTOP-WAN-LIVE-QA-ONE",
@@ -249,10 +293,10 @@
       "owner": "CC-B2B-BACK-MAC-01",
       "coReviewer": "CX-QA-01",
       "title": "B2B 리셀러 홍보 키트 격리 구현",
-      "status": "queued",
-      "delivery": "orca_queued_held_by_unsent_text",
+      "status": "running",
+      "delivery": "owner_acknowledgement_and_work_started_reported",
       "next": "6cf5fea61 4절 경로만 점유·격리하여 홍보 문구/원스톱 전달 구현. 가격은 공개 동일가만 포함. 시험/키보드/375px 검증은 모의, 운영 쓰기·빌드 없음.",
-      "evidence": "msg_94baa40ff781. 담당 단말 미송신 입력으로 전달 대기."
+      "evidence": "msg_94baa40ff781 → msg_06cf5cc99236 수락과 격리 구현 착수 보고. 커밋과 결과 대기."
     },
     {
       "reviewer": "CX-MASTER-01",
@@ -15769,51 +15813,34 @@
       "recipientStatus": "17 local, 3 MacMini and 1 Admin accepted by Orca; Codex-sns and Codex-test acknowledged. Sub runtime unreachable; shared TEAM.md has existing edits."
     },
     "lastInspection": {
-      "at": "2026-11-28T04:36:42.073Z",
+      "at": "2026-11-28T05:02:32.215Z",
       "timezone": "Asia/Seoul",
-      "trigger": "13:30 예약 수신 msg_b58b3031074e 및 담당 후속 보고.",
-      "scope": "13:00 이후 Orca·Git·운영 배포·요청함·공용 점유, 19개 카테고리 및 담당 원장, harness 103/1126, 예약 종료 0.",
+      "trigger": "14:00 예약 수신 msg_cde77e2fa3a2 및 주식 사용자 새 순서 보고 msg_e69cfd3dedd1.",
+      "scope": "직전 13:36 실제 점검 이후 Orca, 관련 Git·공용 점유·미배포·결과/인계, 19개 카테고리와 12개 세션 검토 원장, 요청함, harness rev103 seq1135. 보고 없는 역할은 기존 상태 유지.",
       "evidence": [
-        "예약 12:30 종료 0, 실제 수신 확인. AIF·Threads 공식 별칭 production Ready, Instagram 두 파일 사전 차이 재대조.",
-        "2044fe767 설치 파일 해시 대조, GT1 독립 정적 PASS 및 실설치 차단. c4f8b21c7 GT1 실렌더 결과 검토.",
-        "블로그 동일 승인 0/4, 실제 정리·재시도·DB 쓰기 대조. 무료 이미지 후보 25b13a71 확정.",
-        "12:30 점검 후 Instagram 공식 별칭 Ready. B2B 후보 21경로 Git 대조와 독립 검수 배정. Realty d70e8b68d·Workspace aa4072139.",
-        "원스톱 v1.62 운영 완료 회신 msg_499c03f96db1 및 Vercel 공식 도메인에서 dpl_6SJicd9irjaVXMx3VwXUsVpC4AoC production Ready 직접 확인.",
-        "부동산 기존 작업에 자료 연결, B2B 분리 후보 맥미니 46/46과 tsc 통과, 블로그 2경로 출력 제한 격리 후보 신청과 독립 검수 배정.",
-        "사용자 3건 진행 지시 CMD-20261128-038·039·040. B2B 741개 원본 바이트 검증 후 GT1 운영 명령 시작. 부동산 정적 확인 후 모의 재현 배정. Claude-subblog 인수와 대기열 확인.",
-        "13:00 예약 종료 0 및 현재 Master 수신. B2B 운영 dpl_89qoay… 두 도메인과 카탈로그 v1.17 재조회. Claude-ebiz 새 주소와 Claude-substock 역할 회신 검증.",
-        "B2B 운영 회원 화면 10곳·2폭 20/20, 운영사 권한 필요 범위 확인. 블로그 7종 운영 카탈로그 읽기 근거를 담당자에게 전달.",
-        "주식 내부 자료 조사 msg_770cbb997c9a와 운영 카탈로그 읽기 대조. 등록 0·활성 0, 원자료 미확인.",
-        "블로그 7종 대조 결과와 승인 문맥, 티스토리 운영 1회와 ZIP 해시·카탈로그 검증, 경쟁사 기존 v1.15 확인, B2B M4-C6 계획 수락.",
-        "상품소싱 운영 Ready, 매물 모의 중복 및 TTL, 이미지 외부 대체 후보, 블로그 부분 응답, AIF R1~R3, 음악 413 설계, 주식 분석 보고를 대조.",
-        "MVS v1.34 Ready·카탈로그 확인. Vidu 잔액 부족 1회 종료, Wan 1회 배정. AIF R4/R5 수신 및 기존 검수와 중복 없는 모의 검수 배정.",
-        "Wan은 배정 후 비용 불일치가 확인되어 호출 전 정지. 승인 480p, 운영 기본 720p.",
-        "AIF HEAD 모의 94/94, 신규 SQL 미실행. 로컬 aww-pg-test 실제 중지 및 중앙 기존 시험 대상 insta-post-images 확인.",
-        "AIF 중앙 연장회원 보관 경계 격리 PGlite 6/6. 발행 표시 선행과 자동 등록 위험의 순서 설계 배정.",
-        "AIF에서 원본 발행 연결이 없고 공용 첫 호출이 추적 전환한다는 읽기 근거 확보. 단계 A 격리만 배정.",
-        "AIF 단계 A의 테이블 열 3개 가안, 이미 보존된 격리 검수 698418047, 같은 후보의 모의 재개 기록.",
-        "AIF 브라우저 파생 사본의 서버 원본 증명 부재 확인. 단계 A 차단, 시험 계정 전용 검수 전제는 별도 읽기 배정.",
-        "AIF 시험 계정 전제 보고와 실제 admin 선례 대조. 단일 합성 ID 기준 후보 배정 및 Sub 분석·기획 역할 등록."
+        "14:00 예약 종료 0·전송 accepted·현재 Master 수신·harness synced. 관리자 요청함 중복 대기 0.",
+        "756ade0ff AIF shadow 점유 및 698418047 증거 9파일. 633740adf M3-S6, 0115/0116 선행, v1.34 운영 82d0b7417 기존 종결.",
+        "주식 S3→S1→S4 사용자 순서 수신, S3 합성 후보 배정. 기존 외부 실행 승인 변경 없음."
       ],
-      "judgment": "실제 완료·격리 구현·검수·외부 단계 구분. 공용 미커밋을 건드리지 않고 다음 순번과 차단 기록.",
-      "nextAction": "AIF 시험계정 격리 후보, 서버 이미지 변환 비교, 기존 웹툰·블로그·매물 검수 회수.",
-      "unverified": "MVS 착수·Ready, Windows 0.9.2 전용 환경, Admin Animagine 수락, Apple Silicon 장비, 유료 후속 실제 호출. 보고 없는 역할 기존 상태 유지.",
+      "judgment": "AIF·B2B C6 착수 근거 확인. M3-S6과 주식 S3는 제출 전 격리 범위만 배정. 운영·유료 재승인 없음. 공용 미커밋 유지.",
+      "nextAction": "S3 후보, AIF shadow와 서버 이미지 비교, 매물·블로그 및 웹툰 결과 회수. C6 이후 M3-S6. 다음 예약 14:30.",
+      "unverified": "AIF 결과/첫 분석 수락, 주식과 S6의 실제 수신·결과, 블로그 비용 후보 부분 응답, 웹툰 독립, 매물 보강, Windows 전용 환경·운영 DB/Lab 승인.",
       "ownerCoverage": {
-        "CC-WORKSPACE-01": "인수 최신 확정, 상위 권한 설계 읽기 msg_351e2484a563 배정.",
-        "CC-B2B-BACK-01": "홍보 키트 계획 제출, Mac 제한 구현 대기열. 기존 Lab/HEAD 차단 유지.",
-        "CC-B2B-FRONT-01": "회원 권한 E7 연결 20/20. 운영사 세션 필요 범위와 미확인 화면 기록.",
-        "CC-ECOM-01": "상품소싱 v1.40 운영 확인. Animagine Admin 주소 불일치 및 설치 선행.",
-        "CC-BLOG-01": "비용 후보 독립 27 통과, 부분 응답 보강 배정.",
-        "CC-MOVIE-01": "MVS v1.34 운영 확인. Vidu 잔액 거절 1회, Wan 해상도·비용 불일치로 0회.",
-        "CC-MUSIC-01": "Windows 설치 0, Animagine 연결 미확인, 유료 커버 통과와 413 설계 수신.",
-        "CC-REALTY-01": "매물 모의 재현 확인, 격리 수정 배정.",
-        "AG-UI-01": "등록 GT1 주소 미노출. 담당 수락 또는 기존 승인 Lab 확보 후.",
-        "CX-QA-01": "블로그 화면 검수 완료, 실호출 0. QA037 기존 입력 대기.",
-        "CC-SNS-01": "AIF 시험계정 사전 검토 수신, 기능 전용 단일 합성 ID 격리 코드 배정.",
-        "CC-SUPPORT-01": "신규 직접 지시 없음. 전담 범위 유지.",
+        "CC-WORKSPACE-01": "상위 권한 작업 기존 진행, 주소 후속 및 플래너 승인 대기.",
+        "CC-B2B-BACK-01": "Mac C6 격리 착수 보고, 0117 보조 순번 배정. Lab 0115/0116 유지.",
+        "CC-B2B-FRONT-01": "v1.17 회원 화면 20/20, 권한 운영사 시험과 기존 갤러리 대기.",
+        "CC-ECOM-01": "상품소싱 v1.40 운영 종료 유지. 엔진 실설치와 Animagine 담당 연결이 선행.",
+        "CC-BLOG-01": "비용 부분 응답 보강 수락 미확인, 실호출 0/4. 티스토리 출시 후 기록 업무 유지.",
+        "CC-MOVIE-01": "MVS v1.34 운영 완료. Vidu 잔액 및 Wan 해상도 사용자 결정 대기.",
+        "CC-MUSIC-01": "전용 Windows 환경 부족. 413 설계 검토 기존 대기.",
+        "CC-REALTY-01": "매물 재발송 모의 재현 완료, 격리 수정 결과 대기.",
+        "AG-UI-01": "새 근거 없음. E2/E14 기존 연결 확인 조건 유지.",
+        "CX-QA-01": "웹툰 독립·Lab QA037의 기존 접수/로그인 조건 유지.",
+        "CC-SNS-01": "AIF shadow 격리 범위 점유 756ade0ff.",
+        "CC-SUPPORT-01": "주인님 직접 지시 범위 유지.",
         "CX-QA-WIN-01": "정적 검증 반환. 운영 영향 없는 격리 대상 필요.",
-        "CC-STOCK-01": "참고사이트 분석 953ca9a5f와 후보 비교 수신.",
-        "CC-ANALYSIS-01": "Claude-subanalsys 등록, 첫 내부 재사용·비용 분석 배정."
+        "CC-STOCK-01": "S3 합성 후보 배정, S1/S4 후속 순서.",
+        "CC-ANALYSIS-01": "AIF 서버 이미지 비교 읽기 배정, 수락 미확인."
       }
     },
     "previousInspection": {
