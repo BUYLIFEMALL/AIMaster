@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>관심종목 조건 레이더 (미리보기)</title>
+<style>
+:root {
+  --bg: #f6f7f9; --panel: #ffffff; --ink: #14171c; --muted: #5b6472; --line: #dfe3e8;
+  --accent: #1f5fd1; --warn-bg: #fff4d6; --warn-ink: #6b4a00; --focus: #111;
+  --up: #c81e2d; --down: #1b54c4; --met-bg: #e6f4ea; --met-ink: #14632d; --off-ink: #6b7280;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1216; --panel: #171b21; --ink: #e8ebef; --muted: #9aa3b0; --line: #2a3038;
+    --accent: #6c9cff; --warn-bg: #3a2f12; --warn-ink: #f3d58a; --focus: #fff;
+    --up: #ff6b78; --down: #79a6ff; --met-bg: #133322; --met-ink: #8ee0a8; --off-ink: #8b93a0;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1216; --panel: #171b21; --ink: #e8ebef; --muted: #9aa3b0; --line: #2a3038;
+  --accent: #6c9cff; --warn-bg: #3a2f12; --warn-ink: #f3d58a; --focus: #fff;
+  --up: #ff6b78; --down: #79a6ff; --met-bg: #133322; --met-ink: #8ee0a8; --off-ink: #8b93a0;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, "Malgun Gothic", sans-serif; }
+.wrap { max-width: 1200px; margin: 0 auto; padding: 16px; }
+header { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; justify-content: space-between; margin-bottom: 12px; }
+h1 { font-size: 20px; margin: 0; }
+.controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+input[type=date] { font: inherit; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--ink); }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.banner { background: var(--warn-bg); color: var(--warn-ink); border-radius: 8px; padding: 8px 12px; margin-bottom: 10px; font-size: 14px; }
+.status { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 0 0 12px; }
+.status .msg { font-weight: 600; }
+.status .msg[data-status="weekend"], .status .msg[data-status="holiday"] { color: var(--warn-ink); }
+.counts { color: var(--muted); font-size: 14px; }
+.grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
+.card h2 { font-size: 17px; margin: 0; }
+.card .code { color: var(--muted); font-size: 13px; }
+.price { display: flex; gap: 10px; align-items: baseline; margin: 6px 0 2px; font-variant-numeric: tabular-nums; }
+.price .up { color: var(--up); } .price .down { color: var(--down); }
+.score { font-size: 13px; color: var(--muted); margin-bottom: 8px; }
+.conds { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.cond { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+.cond[data-status="met"] { background: var(--met-bg); border-color: transparent; }
+.cond .top { display: flex; justify-content: space-between; gap: 8px; font-weight: 600; font-size: 14px; }
+.cond .badge { font-size: 12px; padding: 1px 8px; border-radius: 999px; border: 1px solid currentColor; white-space: nowrap; }
+.cond[data-status="met"] .badge { color: var(--met-ink); }
+.cond[data-status="not-met"] .badge { color: var(--muted); }
+.cond[data-status="insufficient"] .badge { color: var(--warn-ink); }
+.cond[data-status="not-connected"] { color: var(--off-ink); border-style: dashed; }
+.cond .obs { font-size: 13px; font-variant-numeric: tabular-nums; margin-top: 2px; }
+.cond details { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.cond .hits { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.nodata { color: var(--muted); font-size: 14px; margin-top: 6px; }
+.empty { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; min-height: 220px; display: grid; place-items: center; text-align: center; color: var(--muted); padding: 24px; }
+footer { margin-top: 12px; color: var(--muted); font-size: 13px; }
+@media (max-width: 640px) { .grid { grid-template-columns: 1fr; } h1 { font-size: 18px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>관심종목 조건 레이더 <small style="font-weight:400;color:var(--muted)">S1 미리보기</small></h1>
+    <div class="controls">
+      <label>기준일 <input type="date" id="date" min="2026-08-01" max="2026-12-31"></label>
+      <label><input type="checkbox" id="onlyHits"> 충족 있는 종목만</label>
+    </div>
+  </header>
+
+  <p class="banner" role="note">⚠ 합성 데이터입니다. 실제 종목·시세가 아니며 매수·매도 판단 정보가 아닙니다. 조건 충족은 계산 결과(사실)만 뜻합니다.</p>
+
+  <div class="status" aria-live="polite">
+    <span class="msg" id="msg"></span>
+    <span class="counts" id="counts"></span>
+  </div>
+
+  <div id="list"></div>
+
+  <footer>
+    상태: <b>충족</b> · <b>미충족</b> · <b>자료 부족</b>(필요한 거래일이 모자라거나 빈값이 있어 계산하지 않음) · <b>미연결</b>(회원 본인 KRX·OpenDART 키 연결 뒤 계산 예정).
+    「최근 발생일」은 기준일까지 최근 7거래일 중 조건을 충족한 날입니다. 조건식은 각 항목의 「조건식 보기」에 있습니다. 실시간이 아니라 장 마감 기준입니다.
+  </footer>
+</div>
+<script type="module" src="./radar.mjs"></script>
+</body>
+</html>
