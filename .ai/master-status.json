@@ -1,8 +1,168 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-28T04:14:55.683Z",
+  "checkedAt": "2026-11-28T04:36:42.073Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
+    {
+      "task_id": "MUSIC-REMIX-UPLOAD-413-DESIGN",
+      "owner": "CC-MUSIC-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "음악 리믹스 파일 업로드 413 수정 설계",
+      "status": "ready_review",
+      "delivery": "provider_test_and_read_only_design_received",
+      "next": "설계 6a8c4398b의 사용자 소유 경로, 실제 크기·형식 검증, 정리 및 실패 응답 범위를 검토. 실제 빌드·유료 후속 시험 별도.",
+      "evidence": "msg_73bde3a362f9·cb7481006. 커버 PASS, Suno 약 12크레딧. 413으로 파일 기반 새 작사와 연장 미실행. msg_c902851a0cfd → msg_3265d93089b2 설계 6a8c4398b."
+    },
+    {
+      "task_id": "STOCK-REF-ZTRADE",
+      "owner": "CC-STOCK-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "주식 레퍼런스 공개 화면 및 후보 비교",
+      "status": "ready_review",
+      "delivery": "reference_commit_verified_comparison_returned",
+      "next": "953ca9a5f 분석 문서와 내부 비교. 사용자가 제품·표시 데이터 범위를 정할 때까지 개발 대기.",
+      "evidence": "msg_d4278abd9243, msg_605131430c11 → msg_f325c8068be5. 커밋 문서만·비교는 미커밋, 외부 API·개발 없음."
+    },
+    {
+      "task_id": "MOV-ONESTOP-WAN-LIVE-QA-ONE",
+      "owner": "CC-MOVIE-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "원스톱 Wan 상품 장면 실생성 시험 1회",
+      "status": "queued",
+      "delivery": "waiting_for_first_approved_test_result",
+      "next": "Vidu 결과 회수 뒤 별도 순번, 승인 480p 5초 1회, 예상 $0.25.",
+      "evidence": "msg_dcddb7ad67f7, 현재 배정 미전송."
+    },
+    {
+      "task_id": "MOV-AVS-VIDU-LIVE-QA-ONE",
+      "owner": "CC-MOVIE-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "Vidu 승인된 실생성 시험 1회",
+      "status": "queued",
+      "delivery": "owner_approval_scope_reported_orca_queued",
+      "next": "지정 계정 키와 합성 입력, 예상 약 360원 확인, 1회. 부족하면 충전·재시도 없이 결과 반환.",
+      "evidence": "msg_dcddb7ad67f7 → msg_43b51b5ddaf3"
+    },
+    {
+      "task_id": "MOV-AVS-V139-HIGH-NARRATION-LIVE",
+      "owner": "CC-MOVIE-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "AI 영상 v1.39 큰 내레이션 실제 감쇠",
+      "status": "waiting_human",
+      "delivery": "test_account_access_and_render_slot_pending",
+      "next": "시험 계정 로그인 및 합성 입력, 허용 쓰기·실기 순번을 먼저 확인. 기존 결과의 큰 소리 감쇠만 미검수.",
+      "evidence": "msg_48406f9c8ce6·msg_dcddb7ad67f7. 실호출 체크 신규 0."
+    },
+    {
+      "task_id": "MOV-ENCODER-APPLE-SILICON-QA",
+      "owner": "CX-QA-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "공용 MP4 인코더 Apple Silicon 실기",
+      "status": "blocked",
+      "delivery": "available_mac_intel_only",
+      "next": "Apple Silicon 장비와 담당 연결 후 동일 합성 검수. Intel 결과를 대체 근거로 쓰지 않는다.",
+      "evidence": "msg_0b85beec4005, 895d5f420, 현재 맥미니 접속 있음·기존 i7-8700B x86_64 기록, msg_4d358c7e3536."
+    },
+    {
+      "task_id": "REALTY-RESEND-DUPLICATE-FIX",
+      "owner": "CC-REALTY-MAC-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "매물 알림 재발송 중복 및 TTL 격리 수정",
+      "status": "queued",
+      "delivery": "orca_remote_queued_acceptance_pending",
+      "next": "확정 결과의 채널 단위 상태와 최초 실패 시각 보존. 저장 실패 잔여 한계 및 모의 회귀를 제출.",
+      "evidence": "msg_f822445f7e66. 공유 제품 적용·실발송 없음."
+    },
+    {
+      "task_id": "AIF-FINAL-STAGE-R4-R5-READ",
+      "owner": "CC-SNS-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "AIF 원본 저장 코드와 실행 순서 읽기",
+      "status": "queued",
+      "delivery": "orca_message_queued_acceptance_pending",
+      "next": "HEAD 코드 연결과 15개 완료 조건·승인·의존성 정리. 운영 쓰기, 활성화, 모델 비용 비교 없음.",
+      "evidence": "msg_7675baa4c583"
+    },
+    {
+      "task_id": "AIF-FINAL-STAGE-R3-READ",
+      "owner": "CC-SNS-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "AIF 함수·서명 URL 권한 대조",
+      "status": "done",
+      "delivery": "owner_metadata_and_git_contract_read_returned",
+      "next": "R4 코드 및 R5 실행 계획. 실제 서명·권한 실검수는 별도.",
+      "evidence": "msg_fd935a12c571 → msg_5184ae37c766. 15/15 본문 일치, 기존 제한 ACL, 향후 객체의 기본 권한 주의."
+    },
+    {
+      "task_id": "AIF-FINAL-STAGE-R2-READ",
+      "owner": "CC-SNS-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "AIF 중앙 보관 용량과 정리 실행자 읽기",
+      "status": "done",
+      "delivery": "owner_metadata_read_returned",
+      "next": "일반 회원 정리 비가동 및 연장 회원 미발행 처리 차이를 유지하려면 추적 등록과 코드 선행 정리.",
+      "evidence": "msg_5067117801d7 → msg_24e27f3fbcbc. 정의만 확인, 회원 자료·쓰기는 0."
+    },
+    {
+      "task_id": "AIF-FINAL-STAGE-R1-READ",
+      "owner": "CC-SNS-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "AIF 원본 저장 구조 운영 읽기",
+      "status": "done",
+      "delivery": "owner_metadata_read_returned",
+      "next": "R2 보관 흐름 대조로 넘김. 활성화 별도.",
+      "evidence": "msg_26fd95ac6314 → msg_04dcf8f59731 → msg_263b55af6d30. 기존 표·함수·버킷 운영 존재, 회원 영상 lease 기존 3개 운영 존재 정정."
+    },
+    {
+      "task_id": "WEBTOON-EXTERNAL-FALLBACK-MEMBER-CHOICE-QA",
+      "owner": "CX-QA-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "웹툰 외부 대체 선택 독립 모의 검수",
+      "status": "queued",
+      "delivery": "orca_remote_queued_acceptance_pending",
+      "next": "기존 순번 뒤 후보 sha 확인, 모의 호출 0 조건과 UI·원문 보호 확인.",
+      "evidence": "msg_ddfc3b60494b. SHA256 133e26272da771bd38f74b739a408e2a16eec474fe9696bcf3e9ec6309993262 실제 대조."
+    },
+    {
+      "task_id": "WEBTOON-EXTERNAL-FALLBACK-MEMBER-CHOICE",
+      "owner": "CC-SNS-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "웹툰 외부 대체 그림 회원 선택",
+      "status": "ready_review",
+      "delivery": "isolated_candidate_received",
+      "next": "Mac 독립 검수 뒤 공유 반영 판정. 기존 설정도 기본 꺼짐, 명시적 선택으로만 전송.",
+      "evidence": "msg_ded1a32a8398 사용자 보고 → msg_dc1368ddb2ff → msg_95a513e4afd0 후보 36bbd508, 9경로, 46/46·tsc. 직접 전송 0."
+    },
+    {
+      "task_id": "ENGINE-092-ANIMAGINE-ADMIN-ROUTE",
+      "owner": "CC-ECOM-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "Animagine 실기용 Admin 세션 및 설치 입력 확인",
+      "status": "blocked",
+      "delivery": "admin_registered_terminal_not_found",
+      "next": "Admin 최신 담당 확인과 동일 0.9.2 설치 시험 조건 확보. 실기와 공개는 별도.",
+      "evidence": "msg_d0e26dd25d34, msg_ab989715434b Admin 전달 실패, eBiz 협조 msg_c90cc69d2ec9. Admin Orca 현재 접속 주소와 등록 주소 불일치."
+    },
+    {
+      "task_id": "MOV-MVS-V134-PRODUCTION",
+      "owner": "CC-MOVIE-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "MVS v1.34 운영 배포 한 회",
+      "status": "queued",
+      "delivery": "approved_next_slot_orca_queued",
+      "next": "a639cb2bf 앱 2d12cb43 및 동일 직전 dpl_C6rtEZAWM7Kd6nDgSZweVeP3GARo와 팀 대기 0 확인 후 1회.",
+      "evidence": "msg_93b2abb4bdf2 승인 보고, msg_4d358c7e3536 순번 조정, msg_15123e84e730 다음 배정."
+    },
+    {
+      "task_id": "ECOM-SOURCING-V140-PRODUCTION",
+      "owner": "CC-ECOM-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "상품소싱 v1.40 운영 배포",
+      "status": "done",
+      "delivery": "production_ready_and_catalog_verified",
+      "next": "실제 AI 번역 사용은 별도. v1.40 공개 완료.",
+      "evidence": "msg_252514314eef 승인 보고 → msg_6b9d651d5542 → msg_c15d8ae882d5. 4860bc7f + 4f26c2f87 버전·manifest·ZIP 3경로, 77/77·tsc. Master 공식 dpl_5omJRgkPvbkFshS91jF6eseNALSE Ready와 카탈로그 앱·확장 v1.40 확인. 문서 03bd2b3a5."
+    },
     {
       "reviewer": "CX-MASTER-01",
       "task_id": "B2B-M4-C6-PROMO-KIT-IMPLEMENT",
@@ -74,10 +234,10 @@
       "parent_task_id": "REALTY-RESEND-QA-EXISTING-SCOPE",
       "owner": "CC-REALTY-MAC-01",
       "title": "매물 알림 재발송 중복 모의 재현",
-      "status": "queued",
-      "delivery": "orca_queued_held_by_unsent_text",
-      "next": "e31249f6e의 실제 전달 로직에 가짜 채널·저장소로 순차 재현하고 상태 기록 보강안을 제출. 실발송·공유 제품 패치 없음.",
-      "evidence": "CMD-20261128-039. msg_5519a950b3f1 대조 및 msg_191e05c9af08 배정. 상대 미송신 입력으로 전달 대기."
+      "status": "done",
+      "delivery": "synthetic_duplicate_and_ttl_reproduced",
+      "next": "격리 수정과 같은 모의 사례 검수.",
+      "evidence": "msg_b8d8646eb731·2e761d32c. B/C/D 중복 재현 두 회차, F 24시간 연장 문제, 정상 A·모호한 E 통과. 실제 운영 발송 0."
     },
     {
       "reviewer": "CX-MASTER-01",
@@ -96,10 +256,10 @@
       "parent_task_id": "BLOG-AGENT-PPLX-COST-CAP",
       "owner": "CX-QA-01",
       "title": "블로그 수집 비용 제한 후보 독립 검수",
-      "status": "queued",
-      "delivery": "orca_remote_queued_acceptance_pending",
-      "next": "기존 부동산 정적 검수 이후 2경로·요청 필드·SDK 재시도와 공유 정리 영향 대조. 관련 모의시험과 tsc. 실호출·배포 없음.",
-      "evidence": "msg_f65d3781bc05"
+      "status": "done",
+      "delivery": "independent_mock_and_types_pass_bounded_review",
+      "next": "부분 응답 흐름 지적은 다음 격리 후보에 반영.",
+      "evidence": "msg_2ce19d1b0488·msg_ff643b2fa3e1. bcf280f8, 모의 27 통과/1 skip·tsc 0. SDK·요청 출력 제한 확인, 전체 USD 강제 상한 없음."
     },
     {
       "reviewer": "CX-MASTER-01",
@@ -108,9 +268,9 @@
       "owner": "CC-BLOG-01",
       "title": "블로그 수집 AI 재시도·출력 제한 후보 검토",
       "status": "ready_review",
-      "delivery": "subblog_role_confirmed_qa_pending",
-      "next": "Mac 독립 검수와 비용 근거 결과를 회수한 뒤 정확 두 경로 적용 판정. v2.33 승인 1회와 기존 미증명 실호출 비용은 별도.",
-      "evidence": "CMD-20261128-040. msg_ded0b6624f33 후보, msg_5c2617ce4e72 금액 추정 정정 및 상한 미입증, 9753d8ce8 인수인계, msg_c29ed7ff12db 수락, msg_ca38d919f5d9 후속은 Sub 사람 입력으로 전달 대기. msg_26be9d4ec498 사용자 v2.33 빌드 1회 조건부 승인 보고. Mac 독립 검수 통과 전 공유 적용·운영 배포 보류."
+      "delivery": "partial_output_followup_held_by_human_prompt",
+      "next": "두 경로 격리 보강에서 제한에 걸린 부분 응답의 추가 정리·저장을 막고 검수 재대조. v2.33 배포 및 유료 실호출 별도.",
+      "evidence": "msg_2ce19d1b0488 및 msg_74ef79378816. Sub 그 시점 사용자 입력 대기."
     },
     {
       "reviewer": "CX-MASTER-01",
@@ -151,9 +311,9 @@
       "reviewer": "CX-MASTER-01",
       "title": "엔진 0.9.2 Windows 덮어 설치 독립 검수",
       "status": "blocked",
-      "delivery": "windows_static_pass_live_upgrade_blocked",
-      "next": "기존 동명 프로세스와 사용자 데이터에 영향 없는 격리 Windows 대상 확인 후 진행. 설치·MuiCache·확인창·음악 1곡·대기열 증거 회수.",
-      "evidence": "msg_374a17e41696 → msg_53deb9eded3f. 해시, 제품 식별자, NSIS 정적 검증. GT1 운영 0.9.1과 동명 4개 실행, 별도 시험 설치/VM 0. 설치 0."
+      "delivery": "same_windows_task_linked_test_host_missing",
+      "next": "전용 Windows 환경이 확인되면 기존 시험으로 이어간다. 운영 0.9.1·동명 프로세스·기존 데이터 보호.",
+      "evidence": "msg_374a17e41696 기존, msg_53deb9eded3f 정적 PASS. 직접 msg_34868e970c55는 동일 과제 통합. msg_f9fd268a2888·msg_ab989715434b 및 msg_04c15bedc490 연결 후 msg_13c1cb81d1da 전용 환경 미확인·설치 0."
     },
     {
       "task_id": "ENGINE-092-WINDOWS-INSTALLER-BUILD",
@@ -9860,8 +10020,8 @@
       "title": "원스톱 상품 영상 주소 반환 연동",
       "status": "reviewing",
       "delivery": "receiver_local_scope_1_to_3_complete_owner_and_sender_readback",
-      "next": "v1.60 onestop Ready owner report (msg_771fb1ecd7c1). Stage-3 GET denial checks: 4 PASS, DB rows 0 (msg_5fb44d45b4b6). ECOM reports isolated receiver RLS PGlite 49/49 + ESLint 0 at a451b7b42 (msg_15e74b0a84d8); owner evidence only, not live Supabase or Master-rerun. Normal/duplicate UI round trip remains NOT_RUN pending approved test product, uploaded video and channel. Production SQL step 4 remains behind user approval request 3ee19359. No duplicate QA, release/build or external write.",
-      "evidence": "msg_e5c9829ff031 / msg_f0e3a2708f43 / msg_0db800a4014d / msg_7cde041b1eaf / msg_1dff6cf6e442 / msg_a998e623f248 / d0c987547 / msg_c797653ca52b / msg_d8e495672e3b / msg_d0ee127209a9 / msg_2dc3dbedbb64 / msg_3d2394497fee / b3ef840eb / Master A6 diff / msg_17860ae8633f / msg_bfbbfb38f712 / cb8e2230e / browserUpload.ts:64 / msg_d790e8101dcf / msg_b7fa12a47ff0 / f132cc4c8 / msg_3ee32fd803846 / msg_fc7d096a623a / msg_3ee90759c02b / msg_771fb1ecd7c1 / msg_5fb44d45b4b6 / msg_15e74b0a84d8 / a451b7b42 / .ai/results/MOV-20261119-01-STAGE3-CC-MOVIE-01.md",
+      "next": "A6 정상·중복 운영 왕복과 DB 1행 증거 반영. 로그아웃 왕복·권한 없는 계정·무료 음성·내보낸 파일은 별도.",
+      "evidence": "msg_dcddb7ad67f7, 961478fa7·cb964f955·2cc9287e3 결과와 Git 이력 확인. e11bd8d19 및 5bdd55254 운영 포함 담당 확인. A3 재구현 철회.",
       "sha": "f132cc4c8"
     },
     {
@@ -15530,10 +15690,10 @@
       "recipientStatus": "17 local, 3 MacMini and 1 Admin accepted by Orca; Codex-sns and Codex-test acknowledged. Sub runtime unreachable; shared TEAM.md has existing edits."
     },
     "lastInspection": {
-      "at": "2026-11-28T04:02:12.654Z",
+      "at": "2026-11-28T04:36:42.073Z",
       "timezone": "Asia/Seoul",
-      "trigger": "13:00 정기 점검 수신 msg_abd86946b3ea 및 사용자 CMD-20261128-038~040 계속 처리.",
-      "scope": "이전 실제 점검 이후 역할·19개 카테고리 작업 원장, 메일과 이관 문서, Git·점유, 요청함, harness 103/1122, 정기 예약 반환 및 실제 운영 대상.",
+      "trigger": "13:30 예약 수신 msg_b58b3031074e 및 담당 후속 보고.",
+      "scope": "13:00 이후 Orca·Git·운영 배포·요청함·공용 점유, 19개 카테고리 및 담당 원장, harness 103/1126, 예약 종료 0.",
       "evidence": [
         "예약 12:30 종료 0, 실제 수신 확인. AIF·Threads 공식 별칭 production Ready, Instagram 두 파일 사전 차이 재대조.",
         "2044fe767 설치 파일 해시 대조, GT1 독립 정적 PASS 및 실설치 차단. c4f8b21c7 GT1 실렌더 결과 검토.",
@@ -15545,26 +15705,27 @@
         "13:00 예약 종료 0 및 현재 Master 수신. B2B 운영 dpl_89qoay… 두 도메인과 카탈로그 v1.17 재조회. Claude-ebiz 새 주소와 Claude-substock 역할 회신 검증.",
         "B2B 운영 회원 화면 10곳·2폭 20/20, 운영사 권한 필요 범위 확인. 블로그 7종 운영 카탈로그 읽기 근거를 담당자에게 전달.",
         "주식 내부 자료 조사 msg_770cbb997c9a와 운영 카탈로그 읽기 대조. 등록 0·활성 0, 원자료 미확인.",
-        "블로그 7종 대조 결과와 승인 문맥, 티스토리 운영 1회와 ZIP 해시·카탈로그 검증, 경쟁사 기존 v1.15 확인, B2B M4-C6 계획 수락."
+        "블로그 7종 대조 결과와 승인 문맥, 티스토리 운영 1회와 ZIP 해시·카탈로그 검증, 경쟁사 기존 v1.15 확인, B2B M4-C6 계획 수락.",
+        "상품소싱 운영 Ready, 매물 모의 중복 및 TTL, 이미지 외부 대체 후보, 블로그 부분 응답, AIF R1~R3, 음악 413 설계, 주식 분석 보고를 대조."
       ],
-      "judgment": "B2B 사용자 승인 범위 운영 반영. 매물 모의 재현과 블로그 독립 검수는 별도 전달 대기. 새 요청과 미확인 역할을 구분.",
-      "nextAction": "티스토리 출시 기록·블로그 독립 검수 회수. B2B 홍보 키트 수신과 매물 모의 결과 확인.",
-      "unverified": "B2B 로그인 뒤 운영 화면, 부동산 모의 결과와 인수 후속 수락, 블로그 실호출 0/4, Windows 엔진 실설치. 새 근거 없는 세션의 실행/수락은 기존 상태 유지.",
+      "judgment": "실제 완료·격리 구현·검수·외부 단계 구분. 공용 미커밋을 건드리지 않고 다음 순번과 차단 기록.",
+      "nextAction": "MVS 운영·Vidu 결과, 웹툰 독립 검수, 매물 격리 수정, 블로그 추가 검수, AIF R4/R5 회수.",
+      "unverified": "MVS 착수·Ready, Windows 0.9.2 전용 환경, Admin Animagine 수락, Apple Silicon 장비, 유료 후속 실제 호출. 보고 없는 역할 기존 상태 유지.",
       "ownerCoverage": {
         "CC-WORKSPACE-01": "인수 최신 확정, 상위 권한 설계 읽기 msg_351e2484a563 배정.",
         "CC-B2B-BACK-01": "홍보 키트 계획 제출, Mac 제한 구현 대기열. 기존 Lab/HEAD 차단 유지.",
         "CC-B2B-FRONT-01": "회원 권한 E7 연결 20/20. 운영사 세션 필요 범위와 미확인 화면 기록.",
-        "CC-ECOM-01": "새 단말 인수 msg_91a3b0b7a5eb 확인. 엔진 0.9.2 공개 의존 유지.",
-        "CC-BLOG-01": "블로그 7종 대조 완료. 티스토리 v2.04 GT1 Ready 및 DB 확인; 문서·ZIP 기록 배정. 비용 v2.33 독립 검수 대기.",
-        "CC-MOVIE-01": "GT1 실렌더 PASS와 원스톱 v1.62 운영 Ready 확인. 로그인 뒤 회원 화면 렌더 미검수.",
-        "CC-MUSIC-01": "Windows 0.9.2 빌드와 해시 검증. GT1 실설치 차단, 전용 Windows 대상 필요.",
-        "CC-REALTY-01": "매물 중복 가능성 정적 확인 후 Claude-macrealestate 모의 재현 큐.",
+        "CC-ECOM-01": "상품소싱 v1.40 운영 확인. Animagine Admin 주소 불일치 및 설치 선행.",
+        "CC-BLOG-01": "비용 후보 독립 27 통과, 부분 응답 보강 배정.",
+        "CC-MOVIE-01": "MVS와 Vidu 순번 배정, A6 단계 범위 정정, Apple Silicon·큰 내레이션 대기.",
+        "CC-MUSIC-01": "Windows 설치 0, Animagine 연결 미확인, 유료 커버 통과와 413 설계 수신.",
+        "CC-REALTY-01": "매물 모의 재현 확인, 격리 수정 배정.",
         "AG-UI-01": "등록 GT1 주소 미노출. 담당 수락 또는 기존 승인 Lab 확보 후.",
         "CX-QA-01": "블로그 화면 검수 완료, 실호출 0. QA037 기존 입력 대기.",
-        "CC-SNS-01": "AIF·Threads·Instagram 공식 운영 Ready 확인.",
+        "CC-SNS-01": "웹툰 독립 검수 배정, AIF R1~R3 수신 및 R4/R5 배정.",
         "CC-SUPPORT-01": "신규 직접 지시 없음. 전담 범위 유지.",
         "CX-QA-WIN-01": "정적 검증 반환. 운영 영향 없는 격리 대상 필요.",
-        "CC-STOCK-01": "내부 자료 읽기 완료 수락. 개발 대상·사용자 원자료가 오면 별도 배정."
+        "CC-STOCK-01": "참고사이트 분석 953ca9a5f와 후보 비교 수신."
       }
     },
     "previousInspection": {
