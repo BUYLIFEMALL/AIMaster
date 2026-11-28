@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-28T05:22:43.060Z",
+  "checkedAt": "2026-11-28T05:24:46.685Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
@@ -373,10 +373,11 @@
       "parent_task_id": "BLOG-ACTIVE-SEVEN-PENDING-AUDIT",
       "owner": "CC-BLOG-01",
       "title": "블로그 7종 미배포표와 티스토리 출시 기록 정리",
-      "status": "queued",
-      "delivery": "orca_remote_queued_acceptance_pending",
-      "next": "미배포표 제안 1~6번 및 티스토리 버전·확장 ZIP 기록. 블로그 개발/실서비스는 별도.",
-      "evidence": "msg_ecc364264bbc 및 msg_00f239738793. 공용 기준 사본과 점유 확인 조건."
+      "status": "done",
+      "delivery": "release_ledger_and_archive_hashes_verified",
+      "next": "v2.04 기록 완료. 남은 기능은 미배포표의 다음 승인 범위에서 검토.",
+      "evidence": "msg_ecc364264bbc 및 msg_00f239738793. 공용 기준 사본과 점유 확인 조건. → msg_5c24f226afc7. 63bf5691f 기존 대조, ddbd8c8e1 버전·확장 ZIP 3개, f51be87d4 출시 줄과 남은 항목 확인. 고정 후보 0a2f3f3a. 담당 공개 ZIP 대조 보고를 로컬 SHA-256 latest/v2.04 51e147f7e272a6ed07b33e23db23719b9a2fb4377538cdf36e1ca9b3d97a4a0a, v2.03 1eb90dd9b2d6a30c49a482d01d03a1a06b0d5cbce42bf36e3856453201039178와 대조. 요청 경로 인덱스·작업 파일 모두 HEAD와 일치해 별도 스테이징 불필요.",
+      "sha": "f51be87d4"
     },
     {
       "task_id": "BLOG-ACTIVE-SEVEN-PENDING-AUDIT",
@@ -448,10 +449,10 @@
       "parent_task_id": "BLOG-AGENT-V232-PPLX-COST-READ",
       "owner": "CC-BLOG-01",
       "title": "블로그 수집 AI 재시도·출력 제한 후보 검토",
-      "status": "ready_review",
-      "delivery": "partial_output_followup_held_by_human_prompt",
-      "next": "두 경로 격리 보강에서 제한에 걸린 부분 응답의 추가 정리·저장을 막고 검수 재대조. v2.33 배포 및 유료 실호출 별도.",
-      "evidence": "msg_2ce19d1b0488 및 msg_74ef79378816. Sub 그 시점 사용자 입력 대기."
+      "status": "running",
+      "delivery": "owner_acknowledged_partial_output_fix_in_progress",
+      "next": "기존 두 경로에서 Agent incomplete/max_output_tokens와 Orchestrator length가 정리·저장으로 넘어가지 않는 수정 후보 회수. 공급자별 정리 응답은 범위 확인. 정해진 후보로 맥미니 집중 모의 재검수 예정.",
+      "evidence": "msg_2ce19d1b0488 및 msg_74ef79378816. Sub 그 시점 사용자 입력 대기. → msg_5c24f226afc7. Claude-subblog 기존 격리 사본에서 착수, 외부 호출·빌드·공유 적용 없음. 기존 실호출 0/4."
     },
     {
       "reviewer": "CX-MASTER-01",
@@ -15884,17 +15885,18 @@
         "AIF 서버 이미지 검증표 V1–V15 완료 msg_1f1dff7e1059. 배포 환경의 실제 메모리·비용 미측정.",
         "S3 b54c17fc1·Workspace 934710277 접수, Mac msg_169d3b737b4f·Windows msg_eb131f1a7983 배정. S1 msg_93fb217b39b0 수신 보류.",
         "워크스페이스 msg_515d1fd90f17 Windows PostgreSQL 25/25 및 로그 SHA 확인. 계획 §7 잔여 검수 msg_6054928dc3b5 배정.",
-        "워크스페이스 C13 D45–D48 4/4, 누적 29/29와 후속 로그 SHA 확인. 잔여 시험 준비 msg_01bb33155922 배정."
+        "워크스페이스 C13 D45–D48 4/4, 누적 29/29와 후속 로그 SHA 확인. 잔여 시험 준비 msg_01bb33155922 배정.",
+        "티스토리 msg_5c24f226afc7 v2.04 출시 줄·ZIP 3개 해시·커밋 확인. 블로그 비용 제한 부분 응답 수정 착수."
       ],
       "judgment": "AIF·B2B C6 착수 근거 확인. M3-S6과 주식 S3는 제출 전 격리 범위만 배정. 운영·유료 재승인 없음. 공용 미커밋 유지.",
-      "nextAction": "맥미니 AIF·주식 독립 검수 및 Workspace 잔여 시험 자료를 회수. S1 터미널 수신 대기, 기존 웹툰·블로그·매물 순번 유지.",
+      "nextAction": "맥미니 AIF·주식 독립 검수, Workspace 잔여 시험 자료, 블로그 비용 제한 보강 후보를 회수. 웹툰·매물 기존 순번 유지.",
       "unverified": "AIF 독립 검수·배포 환경 sharp/libvips·비용, 주식 S3 검수 및 S1 수락, Workspace V3(a)/(c)·수정 전 비교·SQL 계측, S6 실제 수신·결과, 블로그 비용 부분 응답, 웹툰 독립, 매물 보강, 운영 DB/Lab 승인.",
       "ownerCoverage": {
         "CC-WORKSPACE-01": "934710277 독립 PG 검수 누적 29/29. Mac 구현 담당에게 잔여 합성 시험 준비 배정.",
         "CC-B2B-BACK-01": "Mac C6 격리 착수 보고, 0117 보조 순번 배정. Lab 0115/0116 유지.",
         "CC-B2B-FRONT-01": "v1.17 회원 화면 20/20, 권한 운영사 시험과 기존 갤러리 대기.",
         "CC-ECOM-01": "상품소싱 v1.40 운영 종료 유지. 엔진 실설치와 Animagine 담당 연결이 선행.",
-        "CC-BLOG-01": "비용 부분 응답 보강 수락 미확인, 실호출 0/4. 티스토리 출시 후 기록 업무 유지.",
+        "CC-BLOG-01": "티스토리 v2.04 출시 원장 확인 완료. 비용 제한 부분 응답 보강 착수. 실호출 0/4.",
         "CC-MOVIE-01": "MVS v1.34 운영 완료. Vidu 잔액 및 Wan 해상도 사용자 결정 대기.",
         "CC-MUSIC-01": "전용 Windows 환경 부족. 413 설계 검토 기존 대기.",
         "CC-REALTY-01": "매물 재발송 모의 재현 완료, 격리 수정 결과 대기.",
