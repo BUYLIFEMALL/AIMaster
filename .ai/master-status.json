@@ -1,8 +1,19 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-28T15:27:29.986Z",
+  "checkedAt": "2026-11-28T15:28:45.044Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
+    {
+      "task_id": "AIF-V144-MEMBER-LEASE-RECOVERY-DESIGN",
+      "parent_task_id": "AIF-V144-MEMBER-LEASE-PREFLIGHT-READ",
+      "owner": "CC-SNS-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "AIF 중단된 영상 작업의 점유 복구 설계",
+      "status": "queued",
+      "delivery": "existing_terminal_reply_registered_ack_pending",
+      "next": "공급자 종료·확인 불가·늦은 통지·토큰·중복 비용·삭제 보호를 포함한 복구 조건과 시험을 문서로 제출.",
+      "evidence": "msg_d98561fbb121→msg_bb7d92351bed. 코드·SQL·스위치·삭제·빌드·유료 호출 없음."
+    },
     {
       "task_id": "MOV-N1-CANDIDATE-V2-ISOLATED",
       "parent_task_id": "MOV-N1-CAPTURE-EXTENSION-ISOLATED-QA",
@@ -108,10 +119,11 @@
       "owner": "CC-SNS-01",
       "reviewer": "CX-MASTER-01",
       "title": "AIF 영상 임대 권한·SQL 적용 순서 읽기 대조",
-      "status": "queued",
-      "delivery": "assigned_to_existing_live_owner_ack_pending",
-      "next": "운영 ref·기존 이력·세 함수 서명과 실행 권한 및 고정 SQL의 선행·복귀 영향 확인. 기능 플래그/배포 범위 분리.",
-      "evidence": "msg_ced7623c02da→msg_8beaf02e3d08. 운영 쓰기·스위치·삭제·빌드·push 0."
+      "status": "done",
+      "delivery": "existing_production_holds_and_fixed_sql_match_report_accepted",
+      "next": "함수 추가 불필요. 고아 점유 복구 설계 수신 전 환경 스위치 유지.",
+      "evidence": "msg_ced7623c02da→msg_8beaf02e3d08. 운영 쓰기·스위치·삭제·빌드·push 0. msg_d98561fbb121, 담당 운영 SELECT 3회. 고정 20261127110030과 acquire·release·holds·권한 일치, 이력 110006/110030. 멤버 점유 자동 해제 없음. 기존 OFF 근거 재사용. Master 세 경로·HEAD 조상·show --check 및 문서 SHA256 8d6ccca57994c8760a369fa538e6aecc893304318396bfe72e5bd6e3f0a256e3 확인. 이전 msg_ced7623c02da의 holds 미존재는 정정. 운영 쓰기·설정·배포 없음.",
+      "sha": "fa3ad664a"
     },
     {
       "task_id": "B2B-IT12-E12-0083-PRODUCTION-APPLY",
