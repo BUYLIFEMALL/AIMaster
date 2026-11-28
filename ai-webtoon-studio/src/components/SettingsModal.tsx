@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { KeyRound, X, CheckCircle2, AlertCircle, Sparkles } from "lucide-react";
-import { AppSettings, saveStoredSettings } from "@/lib/storage";
+import { AppSettings, getStoredSettings, saveStoredSettings, settingsForSave } from "@/lib/storage";
 import { ScheduleSettings } from "./ScheduleSettings";
 import { InstagramStatusLine } from "./InstagramStatusLine";
 
@@ -28,8 +28,22 @@ export function SettingsModal({
   const [saving, setSaving] = useState(false);
   const [textModel, setTextModel] = useState(settings.textModel || "gemini-3.8-flash");
   const [imageModel, setImageModel] = useState(settings.imageModel || "nano-banana-2");
+  // 2026-11-28: Gemini 그림 실패 시 외부 무료 대체 그림 사용 — 회원이 직접 켤 때만(기본 꺼짐)
+  const [allowExternalFallback, setAllowExternalFallback] = useState(settings.allowExternalFallback === true);
+  // v3: 회원이 이번에 동의 칸을 직접 건드렸는지 — 안 건드렸으면 저장 때 지금 저장값의 동의를 그대로 둔다
+  const [consentTouched, setConsentTouched] = useState(false);
   const [testStatus, setTestStatus] = useState<"idle" | "testing" | "success" | "error">("idle");
   const [testMessage, setTestMessage] = useState("");
+
+  // v3: 창을 열 때마다 그 순간의 같은 회원 저장값으로 칸을 다시 채운다(부모가 늦게 불러와도 기본 꺼짐으로 남지 않게)
+  useEffect(() => {
+    if (!isOpen) return;
+    const fresh = getStoredSettings();
+    setTextModel(fresh.textModel || "gemini-3.8-flash");
+    setImageModel(fresh.imageModel || "nano-banana-2");
+    setAllowExternalFallback(fresh.allowExternalFallback === true);
+    setConsentTouched(false);
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -67,7 +81,8 @@ export function SettingsModal({
   const handleSave = async () => {
     const trimmedKey = keyInput.trim();
     // 모델 선택만 이 브라우저에 저장(키는 저장하지 않음)
-    const updated: AppSettings = { textModel, imageModel };
+    // v3: 건드리지 않은 동의·숨은 칸은 지금 저장값 그대로(다른 설정만 바꿔 저장해도 동의가 지워지지 않게)
+    const updated: AppSettings = settingsForSave(getStoredSettings(), { textModel, imageModel, allowExternalFallback }, { consentTouched });
     saveStoredSettings(updated);
     onSaveSettings(updated);
 
@@ -202,6 +217,22 @@ export function SettingsModal({
               <p className="text-[11px] text-amber-300 mt-0.5">
                 유료 그림 생성을 부르지 않고 바로 무료 렌더러로 그립니다. 컷 설명 앞부분이 외부 무료 서비스(pollinations.ai)로 전달되고, 캐릭터 참고 그림은 쓰이지 않습니다.
               </p>
+            )}
+            {imageModel !== "pollinations-flux" && (
+              <label className="flex items-start gap-2 mt-2 text-[12px] text-slate-300 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={allowExternalFallback}
+                  onChange={(e) => { setAllowExternalFallback(e.target.checked); setConsentTouched(true); }}
+                  className="mt-0.5 h-4 w-4 accent-indigo-500"
+                />
+                <span>
+                  Gemini 그림이 실패하면 무료 대체 그림 사용
+                  <span className="block text-[11px] text-slate-400">
+                    켜면 실패한 컷의 설명 앞부분(최대 500자)이 외부 무료 서비스(pollinations.ai)로 전달됩니다. 끄면 외부로 보내지 않고 실패만 알려 드립니다(기본 꺼짐).
+                  </span>
+                </span>
+              </label>
             )}
           </div>
 

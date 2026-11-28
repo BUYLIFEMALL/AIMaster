@@ -16,6 +16,8 @@ import {
   DEFAULT_SETTINGS,
   DEFAULT_PROJECT,
   getStoredSettings,
+  setCurrentAccountId,
+  revokeCurrentAccount,
   getStoredProject,
   saveStoredProject,
   exportProjectToJson,
@@ -24,12 +26,39 @@ import { WebtoonProject } from "@/lib/types";
 import { mergeAndDownloadLongScrollJpg, downloadAllImagesAsZip } from "@/lib/canvasMerge";
 import { APP_NAME } from "@/lib/version";
 import { ProgramNoticeBanner } from "@/components/ProgramNoticeBanner";
+import { createClient } from "@/lib/supabase/client";
 
 interface StudioWorkspaceProps {
   userEmail: string;
+  /** 서버가 인증한 로그인 회원 ID(v2, 2026-11-28) — 외부 대체 동의·무료 렌더러 선택을 이 계정 것만 인정 */
+  userId?: string;
 }
 
-export default function StudioWorkspace({ userEmail }: StudioWorkspaceProps) {
+export default function StudioWorkspace({ userEmail, userId }: StudioWorkspaceProps) {
+  // 설정을 읽는 효과보다 먼저 현재 계정을 등록한다(렌더마다 같은 값, 메모리에만). 화면을 떠나면 계정 미확인으로 되돌린다.
+  setCurrentAccountId(userId);
+  useEffect(() => () => setCurrentAccountId(null), []);
+  // v3(Master msg_17220537c65d): 인증 이벤트·탭 복귀는 이 화면 계정을 **무효화**할 때만 쓴다(허용·등록에는 쓰지 않음).
+  //   다른 탭 로그아웃(SIGNED_OUT)·다른 사용자 세션 → 무효화. 탭으로 돌아올 때 인증 서버(getUser)가 같은 사용자가 아니면 무효화.
+  //   외부 전송 허용은 여전히 전송 직전 getUser 확인(imageGen → aiModels.verifyExternalNow)으로만.
+  useEffect(() => {
+    const supabase = createClient();
+    const revoke = () => revokeCurrentAccount(userId ?? null);
+    const { data } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "SIGNED_OUT" || (session?.user?.id && session.user.id !== userId)) revoke();
+    });
+    const onVisible = () => {
+      if (document.visibilityState !== "visible") return;
+      void supabase.auth.getUser().then(({ data: u, error }) => {
+        if (error || u?.user?.id !== userId) revoke();
+      }).catch(revoke);
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      data.subscription.unsubscribe();
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [userId]);
   const [activeTab, setActiveTab] = useState<ActiveTab>("concept");
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);

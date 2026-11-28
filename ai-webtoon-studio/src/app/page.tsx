@@ -9,5 +9,6 @@ export default async function Page() {
   // 로그인 검증 및 프로그램 이용 권한 확인 (비로그인은 https://buylife.xyz/login 으로 자동 리다이렉트)
   const user = await requireProgramAccess();
 
-  return <StudioWorkspace userEmail={user.email ?? "회원"} />;
+  // v2(2026-11-28): 외부 대체 동의를 계정별로 다루려고 서버가 인증한 회원 ID를 함께 넘긴다(화면 메모리에만 등록)
+  return <StudioWorkspace userEmail={user.email ?? "회원"} userId={user.id} />;
 }

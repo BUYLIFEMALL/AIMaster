@@ -29,6 +29,9 @@ test("연결: 브라우저가 고른 글 모델을 보내고, 서버가 허용 �
 });
 
 test("연결: 그림은 「무료 대체 렌더러」면 /api/ai/image(유료)를 부르지 않는다, 설정 창은 외부 전달을 안내한다", () => {
-  assert.match(read("src/lib/imageGen.ts"), /if \(usesPaidImageModel\(getStoredSettings\(\)\.imageModel\)\) try \{\n\s+const res = await fetch\("\/api\/ai\/image"/);
+  // 2026-11-28: 유료/외부 분기를 runImageRoute(paid: false면 callPaid를 부르지 않음, externalFallback 시험이 동작 확인)로 옮김 — 연결 모양만 확인
+  const gen = read("src/lib/imageGen.ts");
+  assert.match(gen, /paid: usesPaidImageModel\(settings\.imageModel\)/);
+  assert.match(gen, /callPaid: async \(\): Promise<PaidImageResult> => \{\n\s+const res = await fetch\("\/api\/ai\/image"/);
   assert.match(read("src/components/SettingsModal.tsx"), /유료 그림 생성을 부르지 않고 바로 무료 렌더러로 그립니다/);
 });

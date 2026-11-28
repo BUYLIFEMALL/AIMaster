@@ -58,4 +58,8 @@ export interface WebtoonProject {
 export interface AppSettings {
   textModel: "gemini-3.8-flash" | "gemini-3.5-flash-lite";
   imageModel: "nano-banana-2" | "pollinations-flux";
+  /** Gemini 그림 실패 시 외부 무료 대체 그림(pollinations.ai) 사용 — 회원이 설정 창에서 켤 때만(2026-11-28, 기본 꺼짐) */
+  allowExternalFallback?: boolean;
+  /** v2: 이 설정을 저장한 로그인 회원 ID. 지금 계정과 다르면 외부 관련 선택은 기본값으로 읽는다(src/lib/storage.ts) */
+  settingsOwner?: string | null;
 }

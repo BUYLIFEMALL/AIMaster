@@ -338,7 +338,7 @@ export function GuideSection({ onGoToStep, onOpenSettings }: GuideSectionProps) 
             </li>
             <li className="flex items-start gap-2">
               <CheckCircle2 className="w-4 h-4 text-indigo-400 shrink-0 mt-0.5" />
-              <span><strong>그림 생성이 실패했을 때</strong>: 키가 없거나 한도·시간 초과로 Gemini 그림 생성이 실패하면 외부 무료 그림 서비스의 대체 그림을 대신 넣고, 실패 원인을 알림으로 보여 줍니다. 대체 그림은 품질과 인물 일관성이 다르니 원인을 해결한 뒤 그 컷만 다시 만드세요. 시놉시스·콘티 같은 글 생성은 본인 키가 꼭 있어야 합니다.</span>
+              <span><strong>그림 생성이 실패했을 때</strong>: 키가 없거나 한도·시간 초과로 Gemini 그림 생성이 실패하면 기본으로는 그 컷을 비워 두고 실패 원인을 알림으로 보여 줍니다. ⚙️ 설정에서 「Gemini 그림이 실패하면 무료 대체 그림 사용」을 켠 경우에만 외부 무료 그림 서비스(pollinations.ai)의 대체 그림을 넣습니다 — 이때 컷 설명 앞부분이 그 서비스로 전달됩니다. 대체 그림은 품질과 인물 일관성이 다르니 원인을 해결한 뒤 그 컷만 다시 만드세요. 시놉시스·콘티 같은 글 생성은 본인 키가 꼭 있어야 합니다.</span>
             </li>
           </ul>
         </div>

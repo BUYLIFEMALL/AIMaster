@@ -7,6 +7,7 @@ const PROJECT_KEY = "ai_webtoon_studio_project_v1";
 export const DEFAULT_SETTINGS: AppSettings = {
   textModel: "gemini-3.8-flash",
   imageModel: "nano-banana-2",
+  allowExternalFallback: false,
 };
 
 export const DEFAULT_PROJECT: WebtoonProject = {
@@ -33,6 +34,47 @@ export const DEFAULT_PROJECT: WebtoonProject = {
   updatedAt: new Date().toISOString(),
 };
 
+// ── 외부 대체 동의 v2(2026-11-28, Master msg_c14f3ed45a35): 설정의 외부 관련 선택은 저장한 계정에만 유효 ──
+// 현재 계정은 서버가 인증한 회원 ID를 작업 화면(StudioWorkspace)이 메모리에만 등록한다(브라우저 저장소에 두지 않음).
+// 저장할 때 settingsOwner로 소유 계정을 기록하고, 읽을 때 소유 계정이 지금 계정과 다르면(계정 미확인·예전 저장값 포함)
+// 「무료 대체 그림 사용」은 꺼짐, 「무료 대체 렌더러 직접 선택」은 기본 유료 모델로 보인다 — 같은 브라우저의 다른 계정 선택을 승계하지 않는다.
+const ACCOUNT_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+let currentAccountId: string | null = null;
+// v3: 인증 이벤트(로그아웃·다른 사용자)로 무효화된 계정. 같은 화면이 다시 렌더돼도 이 계정은 되살리지 않는다(페이지를 새로 열면 초기화)
+let revokedAccountId: string | null = null;
+
+/** 작업 화면이 서버에서 받은 로그인 회원 ID를 등록한다. 정규 UUID가 아니거나 무효화된 계정이면 계정 미확인(null) */
+export function setCurrentAccountId(id: unknown): void {
+  const ok = typeof id === "string" && ACCOUNT_ID.test(id) && id !== revokedAccountId;
+  currentAccountId = ok ? (id as string) : null;
+}
+/** 인증 이벤트로 지금 계정을 무효화한다(허용에는 쓰지 않는다). null을 넘기면 무효화 기록만 지운다(시험용) */
+export function revokeCurrentAccount(id: string | null): void {
+  revokedAccountId = typeof id === "string" && ACCOUNT_ID.test(id) ? id : null;
+  if (revokedAccountId) currentAccountId = null;
+}
+/**
+ * 설정 저장 합치기(v3): 설정 창에서 회원이 동의 칸을 직접 건드리지 않았으면 지금 저장값의 동의를 그대로 둔다
+ * (늦게 불러온 화면·숨은 칸 때문에 동의가 지워지지 않게). 나머지 칸은 화면 값.
+ */
+export function settingsForSave(fresh: AppSettings, edits: Pick<AppSettings, "textModel" | "imageModel" | "allowExternalFallback">, opts: { consentTouched: boolean }): AppSettings {
+  return {
+    ...fresh,
+    textModel: edits.textModel,
+    imageModel: edits.imageModel,
+    allowExternalFallback: opts.consentTouched ? edits.allowExternalFallback === true : fresh.allowExternalFallback === true,
+  };
+}
+export function getCurrentAccountId(): string | null {
+  return currentAccountId;
+}
+
+/** 소유 계정이 지금 계정과 다르면 외부 관련 선택을 기본값으로 */
+function scopeToAccount(s: AppSettings): AppSettings {
+  if (currentAccountId && s.settingsOwner === currentAccountId) return s;
+  return { ...s, allowExternalFallback: false, imageModel: s.imageModel === "pollinations-flux" ? DEFAULT_SETTINGS.imageModel : s.imageModel };
+}
+
 export function getStoredSettings(): AppSettings {
   if (typeof window === "undefined") return DEFAULT_SETTINGS;
   try {
@@ -46,7 +88,7 @@ export function getStoredSettings(): AppSettings {
     }
     // 2026-11-03: 종료되는 옛 글 모델(Gemini 2.5, 12-01)로 저장된 설정은 새 모델 이름으로 바꿔 보여 준다.
     const textModel = parsed?.textModel === "gemini-2.5-flash-lite" ? "gemini-3.5-flash-lite" : parsed?.textModel === "gemini-2.5-flash" ? "gemini-3.8-flash" : parsed?.textModel;
-    return { ...DEFAULT_SETTINGS, ...parsed, ...(textModel ? { textModel } : {}) };
+    return scopeToAccount({ ...DEFAULT_SETTINGS, ...parsed, ...(textModel ? { textModel } : {}) });
   } catch (e) {
     console.warn("Failed to load settings:", e);
     return DEFAULT_SETTINGS;
@@ -56,7 +98,8 @@ export function getStoredSettings(): AppSettings {
 export function saveStoredSettings(settings: AppSettings): void {
   if (typeof window === "undefined") return;
   try {
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+    // v2: 저장한 계정을 함께 기록(계정 미확인이면 null → 다음에 읽을 때 외부 관련 선택은 기본값)
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...settings, settingsOwner: currentAccountId }));
   } catch (e) {
     console.error("Failed to save settings:", e);
   }

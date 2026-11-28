@@ -82,6 +82,10 @@ export function WebtoonCanvasSection({
     let fallbackCount = 0;
     let firstFallbackReason = "";
     const onFallback = (reason: string) => { fallbackCount++; firstFallbackReason ||= reason; };
+    // 2026-11-28: 무료 대체를 켜지 않았으면 실패한 장은 비워 두고, 몇 장이 왜 실패했는지 마지막에 알린다
+    let failCount = 0;
+    let firstFailMessage = "";
+    const onFail = (err: unknown) => { failCount++; if (!firstFailMessage && err instanceof Error) firstFailMessage = err.message; };
 
     // 표지 포함 설정 시 표지 먼저 생성
     if (project.includeCover && !project.coverImageUrl) {
@@ -91,6 +95,7 @@ export function WebtoonCanvasSection({
         onChangeProject({ coverImageUrl: cover });
       } catch (err) {
         console.warn("Cover generation error in batch:", err);
+        onFail(err);
       } finally {
         setIsCoverGenerating(false);
       }
@@ -108,15 +113,17 @@ export function WebtoonCanvasSection({
         onChangeProject({ cuts: [...currentCuts] });
       } catch (err) {
         console.warn(`Cut ${cut.cutIndex} generation error:`, err);
+        onFail(err);
       } finally {
         setGeneratingCutIndices((prev) => prev.filter((idx) => idx !== cut.cutIndex));
       }
     }
 
     setIsBatchGenerating(false);
-    if (fallbackCount > 0) {
-      alert(`${fallbackCount}장은 AI(Gemini) 그림 생성에 실패해 무료 대체 그림을 넣었습니다. 원인: ${firstFallbackReason}`);
-    }
+    const notes: string[] = [];
+    if (fallbackCount > 0) notes.push(`${fallbackCount}장은 AI(Gemini) 그림 생성에 실패해 무료 대체 그림을 넣었습니다. 원인: ${firstFallbackReason}`);
+    if (failCount > 0) notes.push(`${failCount}장은 그림을 만들지 못해 비워 두었습니다. ${firstFailMessage} 원인을 해결한 뒤 그 컷만 다시 생성해 주세요.`);
+    if (notes.length) alert(notes.join("\n\n"));
   };
 
   // 4. 전체 이어붙여 저장 (JPG)
