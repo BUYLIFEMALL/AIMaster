@@ -1,6 +1,28 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { isTradingDay, latestTradingDayOnOrBefore, formatKoreanDate, resolveBaseDate } from "../src/lib/marketDate.mjs";
+import { isTradingDay, latestTradingDayOnOrBefore, formatKoreanDate, resolveBaseDate, KRX_HOLIDAYS_2026_DRAFT } from "../src/lib/marketDate.mjs";
+
+// 한국거래소 공식 휴장일 2026년(open.krx.co.kr 휴장일 페이지, 2026-11-28 확인)
+const KRX_OFFICIAL_2026 = [
+  "2026-01-01", "2026-02-16", "2026-02-17", "2026-02-18", "2026-03-02", "2026-05-01", "2026-05-05", "2026-05-25",
+  "2026-06-03", "2026-07-17", "2026-08-17", "2026-09-24", "2026-09-25", "2026-10-05", "2026-10-09", "2026-12-25", "2026-12-31",
+];
+
+test("휴장일 목록이 KRX 공식 2026년 17일과 같다", () => {
+  assert.deepEqual([...KRX_HOLIDAYS_2026_DRAFT].sort(), [...KRX_OFFICIAL_2026].sort());
+  assert.equal(KRX_HOLIDAYS_2026_DRAFT.length, 17);
+});
+
+test("7월 17일(제헌절, 금)은 거래일이 아니고 직전 거래일은 7월 16일(목)", () => {
+  assert.equal(isTradingDay("2026-07-17"), false);
+  assert.equal(isTradingDay("2026-07-16"), true);
+  assert.equal(latestTradingDayOnOrBefore("2026-07-17"), "2026-07-16");
+  assert.equal(latestTradingDayOnOrBefore("2026-07-19"), "2026-07-16"); // 제헌절 + 주말
+  const r = resolveBaseDate("2026-07-17", ["2026-07-16"]);
+  assert.equal(r.status, "holiday");
+  assert.equal(r.baseDate, "2026-07-16");
+  assert.match(r.message, /7월 16일\(목\)/);
+});
 
 test("주말·휴장일은 거래일이 아니다", () => {
   assert.equal(isTradingDay("2026-11-27"), true); // 금
