@@ -1,8 +1,19 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-28T13:03:51.724Z",
+  "checkedAt": "2026-11-28T13:06:15.588Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
+    {
+      "task_id": "STOCK-SYNTHETIC-PREVIEW-MAINTENANCE",
+      "parent_task_id": "STOCK-SYNTHETIC-NAVIGATION-CANDIDATE",
+      "owner": "CC-STOCK-01",
+      "reviewer": "CX-QA-01",
+      "title": "주식 합성 미리보기 지침·화면 공통화·로컬 실행기",
+      "status": "running",
+      "delivery": "owner_reported_direct_user_start_scope_reconciled",
+      "next": "AGENTS.md 현행 문구, 기존 세 화면/모듈 공통화, loopback 미리보기 서버 순서. 단계별 diff·지문·기능 보존 근거를 받고 맥미니 검수 후 판정.",
+      "evidence": "msg_2d608dfce6ad 직접 사용자 착수 보고 → msg_63ab56c22a1f 범위·인수 기준 전달. 기존 데이터·점수·초안·키보드 동작 유지, 127.0.0.1에서 필요한 앱 정적 파일만. 제품 외부 호출·DB·배포 0. 실제 후보 변경·시험 미확인."
+    },
     {
       "task_id": "MUSIC-REMIX-V166-LIVE-QA",
       "parent_task_id": "MUSIC-REMIX-V166-RELEASE",
