@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-28T10:52:30.527Z",
+  "checkedAt": "2026-11-28T10:54:35.569Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
@@ -41,10 +41,10 @@
       "owner": "CC-B2B-BACK-IT12-01",
       "reviewer": "CX-QA-01",
       "title": "등급 저장 서버 선검사와 권한 보호 설계",
-      "status": "queued",
-      "delivery": "scope_reconciled_after_owner_direct_user_instructions",
-      "next": "두 저장 동작과 직접 시험, 권한 회수·포인트 정책은 지정 설계 문서. P1 실제 마이그레이션·DB 적용 및 통합 대기.",
-      "evidence": "msg_d35b02002ee6 사용자 착수 보고 및 점유 등록. msg_95910de09d2c 재확인 요청, msg_1504bda22c05 확정된 범위 전달. E12와 별도."
+      "status": "ready_review",
+      "delivery": "three_path_workcopy_verified_independent_review_requested",
+      "next": "맥미니 고정 사본에서 허용·거부·오류 시 저장 판정과 회귀, P4/P1 3단계 설계만 대조. 제품·설계 후보 커밋은 검수 후. 마이그레이션·운영 대기.",
+      "evidence": "msg_d35b02002ee6 사용자 착수 보고 및 점유 등록. msg_95910de09d2c 재확인 요청, msg_1504bda22c05 확정된 범위 전달. E12와 별도. msg_e46fed429e79. 1061b4b99 기준 grade-actions.ts 118bf497d7f2, grade-actions-validation.test.mjs f3b1ffa6b795, PLAN_20261128_B2B_POINT_SETTINGS_GRADE_WRITE.md 559ae1805eac, Master 작업본 blob 3/3 및 점유 확인. 작성자 집중 25/25, 관련 49/49, 타입 통과. msg_03da0389cc4c 검수 요청."
     },
     {
       "task_id": "B2B-IT12-POINT-SETTINGS-POLICY-READ",
@@ -74,11 +74,11 @@
       "owner": "CC-STOCK-01",
       "reviewer": "CX-QA-01",
       "title": "S1 순매수 합성 후보의 미연동 출처 설명 교정",
-      "status": "queued",
-      "delivery": "two_path_candidate_received_adjacent_copy_correction_assigned",
-      "next": "화면 안내와 프로젝트 지침의 순매수 출처 약속을 각각 한 줄 수정, 기존 OpenDART 안내 유지. 새 고정 후보 접수 뒤 맥미니 집중·관련 회귀.",
-      "evidence": "msg_99d4a64bb65e → msg_bddeddd076bd. 실연동·키·공유 반영·배포 없음. msg_d22e185e19b7 담당 수락. conditions.mjs와 직접 시험 두 경로, 공식 출처 미확보 문구만. msg_eff6949e1541, 후보 a0c66b4d7 두 경로 확인. 문법 통과 담당 보고, node --test 미실행. Master radar.html 및 영역 AGENTS.md 기존 문구 대조 후 msg_e88a1ab5efeb.",
-      "sha": "a0c66b4d7"
+      "status": "ready_review",
+      "delivery": "copy_followup_commit_verified_independent_review_requested",
+      "next": "맥미니가 두 커밋의 집중·회귀와 화면 문구를 점검. 조건·점수·분모 및 기존 OpenDART 보존 확인 뒤 판정.",
+      "evidence": "msg_99d4a64bb65e → msg_bddeddd076bd. 실연동·키·공유 반영·배포 없음. msg_d22e185e19b7 담당 수락. conditions.mjs와 직접 시험 두 경로, 공식 출처 미확보 문구만. msg_eff6949e1541, 후보 a0c66b4d7 두 경로 확인. 문법 통과 담당 보고, node --test 미실행. Master radar.html 및 영역 AGENTS.md 기존 문구 대조 후 msg_e88a1ab5efeb. msg_d2097427ae23, 97344c250 HEAD 조상 및 두 경로 각 한 줄 대조. 초기 a0c66b4d7 유지. msg_03da0389cc4c 맥미니 요청.",
+      "sha": "97344c250690ed67fc4964a6c2503d7060e0d354"
     },
     {
       "task_id": "STOCK-D7-INVESTOR-FLOW-OFFICIAL-SOURCES",
@@ -110,10 +110,10 @@
       "owner": "CC-B2B-FRONT-IT12-01",
       "reviewer": "CX-MASTER-01",
       "title": "E12 본사 템플릿 1~5 단계와 E8 접합 조정",
-      "status": "queued",
-      "delivery": "second_independent_review_returned_revision_and_validation_corrections",
-      "next": "revision 변경 시 체크 초기화와 저장 경계 검증 계약 정합성만 기존 9경로로 보완. 일수 갤러리 전달 문제는 E8/5차 접합에서 후속. SQL 적용·Lab·배포 대기.",
-      "evidence": "msg_b6eaf04b7ebc 주인님 진행 보고 → msg_8e37fd81851c 신규 경로 한정 → msg_b3b7d1a06e24 기존 두 화면 미편집·점유 해제, 0083 작업본 시작. Mac 기존 등록 단말 terminal_not_found, 통지 실패. 5차 미커밋 계속 보존. msg_1e9664d0e44f: 신규 9경로 미추적 후보, 지문 9개 직접 일치, 0083 b603b5deac377f064ccda77aae5f482cd06bc2c777f904d0302b7b280974c43e. 작성자 78/78·타입, 실제 DB 미실행. msg_207d77c125df 고정 요청 → msg_9811b73fec12 확인, msg_65b7c66d1c5e 맥미니 검수 접수. 기존 화면 두 경로 diff 0. msg_0c2f10e33e40: 9경로 지문 일치, 독립 78/78+64/64·합성 3/3·타입. 공개 RPC와 직접 읽기 ACL 차이, 원본 오류 뒤 저장·서로 다른 게시 시점 위험, 기존 원본과 하위 구조 검증 부족, 검토 revision 미연결. 상대 타임세일 일수 미전달. 대상 DB grants·실제 동시 SQL 미검증. msg_fbfeb212fa24 동일 9경로 보완 접수. SQL 적용·공유 커밋·Lab·배포 대기. msg_acc8e9458de0 보완본 Master 9/9 지문 대조. msg_bda3386764bc → msg_15c0b360b3b4 맥미니 독립 87/87·합성 4/4·타입 통과, revision 변경 후 체크 유지와 저장 경계 검증 깊이 차이. 읽기 모델 일수 미전달. msg_53b767a7a594 두 항목 재보완 요청."
+      "status": "ready_review",
+      "delivery": "third_candidate_received_independent_review_requested",
+      "next": "맥미니에서 같은 행 판 교체의 점검 초기화와 저장 경계의 검증 깊이를 재검수. 실제 DB 판정과 합성 정적 검사를 구분. 타임세일은 E8/5차 접합, SQL·Lab·배포 보류.",
+      "evidence": "msg_b6eaf04b7ebc 주인님 진행 보고 → msg_8e37fd81851c 신규 경로 한정 → msg_b3b7d1a06e24 기존 두 화면 미편집·점유 해제, 0083 작업본 시작. Mac 기존 등록 단말 terminal_not_found, 통지 실패. 5차 미커밋 계속 보존. msg_1e9664d0e44f: 신규 9경로 미추적 후보, 지문 9개 직접 일치, 0083 b603b5deac377f064ccda77aae5f482cd06bc2c777f904d0302b7b280974c43e. 작성자 78/78·타입, 실제 DB 미실행. msg_207d77c125df 고정 요청 → msg_9811b73fec12 확인, msg_65b7c66d1c5e 맥미니 검수 접수. 기존 화면 두 경로 diff 0. msg_0c2f10e33e40: 9경로 지문 일치, 독립 78/78+64/64·합성 3/3·타입. 공개 RPC와 직접 읽기 ACL 차이, 원본 오류 뒤 저장·서로 다른 게시 시점 위험, 기존 원본과 하위 구조 검증 부족, 검토 revision 미연결. 상대 타임세일 일수 미전달. 대상 DB grants·실제 동시 SQL 미검증. msg_fbfeb212fa24 동일 9경로 보완 접수. SQL 적용·공유 커밋·Lab·배포 대기. msg_acc8e9458de0 보완본 Master 9/9 지문 대조. msg_bda3386764bc → msg_15c0b360b3b4 맥미니 독립 87/87·합성 4/4·타입 통과, revision 변경 후 체크 유지와 저장 경계 검증 깊이 차이. 읽기 모델 일수 미전달. msg_53b767a7a594 두 항목 재보완 요청. msg_26417ee3c579 고정 9개 Master 대조, 고친 파일 3개 0b16c37e5edf3fde·9cb219a0ba9dc2b1·b57b6549727bb14e. 작성자 회귀 89/89·타입, 실제 Postgres 미실행. msg_03da0389cc4c 후속 검수"
     },
     {
       "task_id": "FREE-IMAGE-V116-MEMBER-MODEL-QA",
