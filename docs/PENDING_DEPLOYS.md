@@ -106,6 +106,8 @@
 
 ## 내보낸 기록
 
+- **mall-builder v1.17** · 2026-11-28 KST · 사용자 CMD-20261128-038 · 운영 빌드 1회 `dpl_89qoayAUDuPJBRz6jspnjrXjnuoU` Ready, 카탈로그 v1.17. 정확 분리 후보 `4e7a6959`의 E7 4커밋과 D5+ 4차, 버전 한 줄. 프런트 운영 화면 읽기 검수 대기. 직전 `dpl_64nEf2KbmKTWspA6fx8RtVLSo5kj`.
+
 - 2026-11-11 메인 사이트(세션 `claude-win-rea`): 저작권·AI 분석 금지 고지 — `public/ai.txt`, 응답 헤더 `X-Robots-Tag: noai, noimageai`, 하단 저작권 한 줄(약관 제14조 링크) — 저장공간 2단계(관리자 미리보기)와 같은 빌드로 내보냄.
 | 프로그램 | 배포 버전 · 날짜 | 함께 나간 대기 항목 |
 | `free-image-studio` | v1.15 · 2026-11-28 ([역할: ecommerce-image] Claude-ebiz `term_2a3feeef`, 주인님 채팅 「진행해」 빌드 1회, Master 순번 msg_dea9a8812d70) | 여러 모델 비교 생성(받아 둔 모델만·최대 24장) 917cd556d, 새 계열 표시 e68d6c2c0, 장수 표시 정리 5a00c3eaf · dpl_3w8ALogcvLGKaQDkQAYSBF7jjFqP · 배포 입력 앱 tree 48033838(A1 v1.11 blob·docs/patches 제외) |
