@@ -2,6 +2,7 @@ import { getCategoryRows, getStaffStore } from "@/lib/store";
 import { createClient } from "@/lib/supabase/server";
 import { buildCategoryTree, flattenTree } from "@/lib/categories";
 import { deleteGradeAction, saveCategoryRatesAction, saveGradeAction, saveMinMarginAction } from "@/lib/grade-actions";
+import { canSeeMenu, type MyStaff } from "@/lib/staff";
 import { AdminShell, NoPermission } from "../admin-shell";
 
 export const dynamic = "force-dynamic";
@@ -17,11 +18,16 @@ export default async function AdminGradesPage({ params, searchParams }: { params
   const { store, staff } = await getStaffStore(slug, `/s/${slug}/admin/grades`);
   if (!staff) return <NoPermission />;
   const supabase = await createClient();
+  // 카테고리 할인율·최소 마진 표(0057)는 읽기·쓰기 모두 staff_can(몰, 'products')만 허용한다.
+  // 같은 기준(대표 또는 products 권한)일 때만 두 구역을 편집으로 보여 준다. 권한 조회가 실패하면 보여 주지 않는다
+  const { data: meRow, error: meErr } = await supabase.rpc("mall_builder_my_staff", { p_store_id: store.id });
+  const canPricing = !meErr && canSeeMenu("/products", (meRow ?? null) as MyStaff);
+  const none = Promise.resolve({ data: null });
   const [{ data: gradeRows }, categoryRows, { data: rateRows }, { data: rule }, { data: counts }] = await Promise.all([
     supabase.from("mall_builder_customer_grades").select("id, code, name, rank, is_business, default_discount_rate").eq("store_id", store.id).order("rank"),
-    getCategoryRows(store.id),
-    supabase.from("mall_builder_category_grade_rates").select("category_id, grade_id, discount_rate").eq("store_id", store.id),
-    supabase.from("mall_builder_price_rules").select("min_margin_rate").eq("store_id", store.id).maybeSingle(),
+    canPricing ? getCategoryRows(store.id) : Promise.resolve([]),
+    canPricing ? supabase.from("mall_builder_category_grade_rates").select("category_id, grade_id, discount_rate").eq("store_id", store.id) : none,
+    canPricing ? supabase.from("mall_builder_price_rules").select("min_margin_rate").eq("store_id", store.id).maybeSingle() : none,
     supabase.from("mall_builder_store_customers").select("grade_id").eq("store_id", store.id),
   ]);
   const grades = (gradeRows ?? []) as GradeRow[];
@@ -72,6 +78,7 @@ export default async function AdminGradesPage({ params, searchParams }: { params
         <p className="mt-1 text-xs text-gray-500">가입하면 「일반」, 사업자 승인을 받으면 「사업자」 등급이 됩니다. 다른 등급은 유저 상세 화면에서 바꿔 주세요(사업자 등급은 승인된 사업자만).</p>
       </section>
 
+      {canPricing ? (<>
       <section id="category-rates" className="mt-8 scroll-mt-4" data-category-rates>
         <h3 className="text-sm font-semibold">카테고리별 등급 할인율(%)</h3>
         <p className="mt-1 text-xs text-gray-500">비워 두면 상위 카테고리 값, 그것도 없으면 등급 기본 할인율을 씁니다. 상품이 여러 카테고리에 있으면 큰 할인율을 씁니다.</p>
@@ -110,6 +117,12 @@ export default async function AdminGradesPage({ params, searchParams }: { params
           <span className="text-xs text-gray-500">예: 공급가 10,000원·최소 마진 5% → 10,500원 밑으로 안 팔림</span>
         </form>
       </section>
+      </>) : (
+      <section id="category-rates" className="mt-8 scroll-mt-4" data-pricing-locked>
+        <h3 id="margin" className="scroll-mt-4 text-sm font-semibold">카테고리별 등급 할인율 · 최저 판매가</h3>
+        <p className="mt-1 rounded border border-dashed px-3 py-2 text-xs text-gray-600">이 두 설정은 「상품·재고·공동구매」 권한이 있는 직원만 보고 바꿀 수 있습니다. 필요하면 대표에게 권한을 요청해 주세요.</p>
+      </section>
+      )}
     </AdminShell>
   );
 }
