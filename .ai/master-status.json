@@ -1,18 +1,29 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-28T04:43:17.879Z",
+  "checkedAt": "2026-11-28T04:47:55.801Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
+    {
+      "task_id": "AIF-POSTED-TRACKING-RELEASE-SEQUENCE",
+      "parent_task_id": "AIF-CENTRAL-RETENTION-BOUNDARY-QA",
+      "owner": "CC-SNS-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "AIF 원본 발행 표시와 버킷 추적 등록 순서",
+      "status": "queued",
+      "delivery": "orca_queued_acceptance_pending",
+      "next": "본인 원본의 발행 성공 연결점 및 첫 호출 자동 등록 위험을 확인. 선행 표시와 기존 발행분 보호, 보관 전환 및 승인 필요 항목 읽기 설계. 운영 쓰기 없음.",
+      "evidence": "msg_3f7c9f59a2a2. 공용 markPosted 현재 주석의 첫 호출 추적 등록과 W00 §15-1·W07 근거 대조, Instagram 버킷 기존 승인 대기 별도."
+    },
     {
       "task_id": "AIF-CENTRAL-RETENTION-BOUNDARY-QA",
       "parent_task_id": "AIF-FINAL-STAGE-REMAINING-MOCK-QA",
       "owner": "CC-SNS-01",
       "reviewer": "CX-MASTER-01",
       "title": "AIF 원본 버킷 중앙 보관 30/90일 경계 모의 검수",
-      "status": "queued",
-      "delivery": "orca_queued_acceptance_pending",
-      "next": "기존 등록 게이트와 겹치지 않는 aif-assets 합성 회원 만료 경계를 좁혀 격리 후보 1개 제출. 가동·검증된 로컬 환경만 실행 가능. 제품/운영 변화 없음.",
-      "evidence": "msg_ceb8ba161332. 공유 aww-pg-test 종료 상태, 이미 준비된 대체 격리 환경 사용 가능 범위."
+      "status": "done",
+      "delivery": "isolated_current_sql_body_matrix_verified",
+      "next": "기존 발행분 보호를 위한 표시·추적 등록 순서 설계. 전체 운영 원본 활성화는 별도.",
+      "evidence": "msg_ceb8ba161332 → msg_cb3409b7d1c6. PGlite 0.5.10 6/6, 운영과 일치한 본문 md5 1fcda993/b74bac32(담당 대조). 중앙 연장 라이트 미등록 90일·등록 미발행 30일·표시 90일, 일반 및 관리자 제외. 결과와 시험 .ai/results/AIF-CENTRAL-RETENTION-BOUNDARY-QA-CC-SNS-01, Master 시험 SHA-256 dae19ab5851df38c3bbab677e18aa4eb29e71579fd50a76b493bf8eaa7bb2da4 확인. 운영 실행 없이 합성 자료."
     },
     {
       "task_id": "AIF-FINAL-STAGE-REMAINING-MOCK-QA",
@@ -15731,10 +15742,11 @@
         "상품소싱 운영 Ready, 매물 모의 중복 및 TTL, 이미지 외부 대체 후보, 블로그 부분 응답, AIF R1~R3, 음악 413 설계, 주식 분석 보고를 대조.",
         "MVS v1.34 Ready·카탈로그 확인. Vidu 잔액 부족 1회 종료, Wan 1회 배정. AIF R4/R5 수신 및 기존 검수와 중복 없는 모의 검수 배정.",
         "Wan은 배정 후 비용 불일치가 확인되어 호출 전 정지. 승인 480p, 운영 기본 720p.",
-        "AIF HEAD 모의 94/94, 신규 SQL 미실행. 로컬 aww-pg-test 실제 중지 및 중앙 기존 시험 대상 insta-post-images 확인."
+        "AIF HEAD 모의 94/94, 신규 SQL 미실행. 로컬 aww-pg-test 실제 중지 및 중앙 기존 시험 대상 insta-post-images 확인.",
+        "AIF 중앙 연장회원 보관 경계 격리 PGlite 6/6. 발행 표시 선행과 자동 등록 위험의 순서 설계 배정."
       ],
       "judgment": "실제 완료·격리 구현·검수·외부 단계 구분. 공용 미커밋을 건드리지 않고 다음 순번과 차단 기록.",
-      "nextAction": "AIF 중앙 만료 후보, 웹툰 독립 검수, 블로그·매물 보강 결과 회수. Wan 사용자 결정 대기.",
+      "nextAction": "AIF 발행 표시·버킷 추적 순서, 웹툰 독립 검수, 블로그·매물 보강 결과 회수.",
       "unverified": "MVS 착수·Ready, Windows 0.9.2 전용 환경, Admin Animagine 수락, Apple Silicon 장비, 유료 후속 실제 호출. 보고 없는 역할 기존 상태 유지.",
       "ownerCoverage": {
         "CC-WORKSPACE-01": "인수 최신 확정, 상위 권한 설계 읽기 msg_351e2484a563 배정.",
@@ -15747,7 +15759,7 @@
         "CC-REALTY-01": "매물 모의 재현 확인, 격리 수정 배정.",
         "AG-UI-01": "등록 GT1 주소 미노출. 담당 수락 또는 기존 승인 Lab 확보 후.",
         "CX-QA-01": "블로그 화면 검수 완료, 실호출 0. QA037 기존 입력 대기.",
-        "CC-SNS-01": "원본 저장 모의 94/94. aif-assets 중앙 보관 조건에 대한 격리 검수만 재배정.",
+        "CC-SNS-01": "AIF 중앙 보관 PGlite 6/6 수신. 발행 표시와 추적 등록 순서 읽기 설계 발송.",
         "CC-SUPPORT-01": "신규 직접 지시 없음. 전담 범위 유지.",
         "CX-QA-WIN-01": "정적 검증 반환. 운영 영향 없는 격리 대상 필요.",
         "CC-STOCK-01": "참고사이트 분석 953ca9a5f와 후보 비교 수신."
