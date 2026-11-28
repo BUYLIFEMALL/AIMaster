@@ -14,7 +14,12 @@ export function connectionMode(flags = DEFAULT_FLAGS) {
 
 /** 공용 공시 목록에 남길 수 있는 칸(§8-2). 본문·첨부·요약 등 나머지는 모두 버린다. */
 export const DISCLOSURE_ALLOWED_FIELDS = Object.freeze(["corpName", "stockCode", "reportName", "receiptNo", "receiptDate", "dartUrl"]);
-export const DISCLOSURE_SOURCE_LABEL = "출처: 금융감독원 전자공시시스템(DART)";
+// 공시 목록 출처 표기 — 공공데이터포털 「금융감독원_공시정보_공시검색」(data.go.kr 3075133) 이용허락범위 「공공저작물 : 출처표시 (제 1유형)」(2026-11-28 확인).
+export const DISCLOSURE_SOURCE_LABEL = "출처: 금융감독원 전자공시시스템(DART), 공공누리 제1유형(출처표시)";
+// 공시 본문·첨부는 작성 회사 등 제3자 권리가 있을 수 있어 표시·저장하지 않는다(공공데이터법 제17조①2호, Master msg_57b3363f7dc7).
+export const DISCLOSURE_RIGHTS_NOTE = "공시 본문과 첨부는 작성 회사 등의 권리가 있어 여기에 싣지 않습니다. 제목을 누르면 DART 원문으로 이동합니다.";
+/** 지금 단계에서는 실제 공개를 하지 않는다(합성 미리보기만). 공개는 주인님·Master 결정 뒤 별도 작업. */
+export const DISCLOSURE_PUBLISH_STATUS = "합성 미리보기 — 실제 공개 전";
 
 const RECEIPT_NO = /^\d{14}$/;
 const STOCK_CODE = /^[0-9A-Z]{6}$/;
@@ -62,7 +67,7 @@ export function sanitizeDisclosure(raw) {
 export function buildPublicDisclosureView(rawList, { flags = DEFAULT_FLAGS, viewer = {} } = {}) {
   const visible = flags?.publicDisclosures === true || viewer?.isAdmin === true;
   if (!visible) {
-    return { visible: false, reason: "공용 공시는 공개 전 확인을 마칠 때까지 관리자에게만 보입니다.", items: [], rejected: 0, sourceLabel: DISCLOSURE_SOURCE_LABEL };
+    return { visible: false, reason: "공용 공시는 공개 전 확인을 마칠 때까지 관리자에게만 보입니다.", items: [], rejected: 0, sourceLabel: DISCLOSURE_SOURCE_LABEL, rightsNote: DISCLOSURE_RIGHTS_NOTE, publishStatus: DISCLOSURE_PUBLISH_STATUS };
   }
   const items = [];
   let rejected = 0;
@@ -81,6 +86,8 @@ export function buildPublicDisclosureView(rawList, { flags = DEFAULT_FLAGS, view
     items,
     rejected,
     sourceLabel: DISCLOSURE_SOURCE_LABEL,
+    rightsNote: DISCLOSURE_RIGHTS_NOTE,
+    publishStatus: DISCLOSURE_PUBLISH_STATUS,
   };
 }
 

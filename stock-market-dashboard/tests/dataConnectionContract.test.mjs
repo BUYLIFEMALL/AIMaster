@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   DEFAULT_FLAGS, connectionMode,
   DISCLOSURE_ALLOWED_FIELDS, sanitizeDisclosure, buildPublicDisclosureView, dartViewerUrl,
+  DISCLOSURE_SOURCE_LABEL, DISCLOSURE_RIGHTS_NOTE, DISCLOSURE_PUBLISH_STATUS,
   MEMBER_STATUS, normalizeMemberResponse, assertSingleOwner,
   buildServerSettingsPayload, checkServerPayload,
 } from "../src/lib/dataConnectionContract.mjs";
@@ -60,6 +61,22 @@ test("공용 공시 화면: 기본은 관리자에게만, 일반 회원에게는
   assert.equal(open.visible, true);
   assert.equal(open.adminPreview, false);
   assert.match(open.sourceLabel, /DART/);
+});
+
+test("공시 표시 기준: 출처에 공공누리 제1유형, 제3자 권리 안내, 실제 공개 전 상태가 늘 붙는다", () => {
+  for (const v of [
+    buildPublicDisclosureView([RAW_DISCLOSURE]),
+    buildPublicDisclosureView([RAW_DISCLOSURE], { viewer: { isAdmin: true } }),
+    buildPublicDisclosureView([], { flags: { publicDisclosures: true } }),
+  ]) {
+    assert.equal(v.sourceLabel, DISCLOSURE_SOURCE_LABEL);
+    assert.match(v.sourceLabel, /금융감독원 전자공시시스템\(DART\).*공공누리 제1유형/);
+    assert.equal(v.rightsNote, DISCLOSURE_RIGHTS_NOTE);
+    assert.match(v.rightsNote, /본문과 첨부.*싣지 않습니다/);
+    assert.equal(v.publishStatus, DISCLOSURE_PUBLISH_STATUS);
+    assert.match(v.publishStatus, /실제 공개 전/);
+    for (const it of v.items) for (const k of ["body", "attachments", "summary"]) assert.equal(it[k], undefined);
+  }
 });
 
 test("공용 공시 화면: 중복·형식 오류 제외, 최신순, 빈 목록 안내", () => {
