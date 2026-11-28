@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-28T08:33:52.021Z",
+  "checkedAt": "2026-11-28T09:01:32.188Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
@@ -16734,6 +16734,37 @@
       "recipientStatus": "17 local, 3 MacMini and 1 Admin accepted by Orca; Codex-sns and Codex-test acknowledged. Sub runtime unreachable; shared TEAM.md has existing edits."
     },
     "lastInspection": {
+      "at": "2026-11-28T09:01:32.188Z",
+      "timezone": "Asia/Seoul",
+      "trigger": "18:00 KST Windows 예약 메시지",
+      "scope": "17:33 실제 점검 이후 Orca, Git, 결과·인수인계·역할 문서와 현재 점검 표시 11역할, 작업·점유·승인·미배포 대조.",
+      "evidence": "msg_c58cefbbac96. 18:00:01 예약 종료 0, receipt message_accepted, 기존 Master 수신·새 에이전트 0. 컨트롤러 rev103 seq1165, 12역할·109배정·26 사람 항목. Orca 작업자 31개(성공 19, 실패 1, 비감독 11), Master dev-requests 0. 지난 점검 이후 신규 제품 커밋·결과·인수인계 없음. 배포 대기표 16b0fef58과 pending-check 결과 재확인.",
+      "judgment": "신규 담당 보고 없음. 0118 교정, 주식 확장 계약 및 블로그 격리 후보는 기존 배정 회신 대기. 제품 배포·계정 조건 및 미커밋·점유 유지. 중복 재발송·시험 없음.",
+      "nextAction": "기존 담당 결과 이벤트 수신 뒤 증거 판정. 매물 차기 빌드와 원스톱 v1.63은 주인님 승인, 음악·무료 이미지 엔진은 기존 설치 검수·0.9.2 공개 순서. 18:30 KST 다음 예약.",
+      "unverified": "0118 교정 새 SHA, 주식 확장·블로그 후보 수락 및 착수, Lab/ESM/11번가 제어 반환, 상품상세·블로그 시험 로그인, INSTA 시험 계정·공개 범위, 실매물 발송, 엔진 0.9.2 설치 합격·공개, 일부 단말 활동과 공용 잠금 소유.",
+      "ownerCoverage": {
+        "CC-WORKSPACE-01": "v1.69 노션 운영 증거 유지. 시험 계정 실제 업로드 대기.",
+        "CC-B2B-BACK-01": "이전 M3 R1 전달 후 수락 근거 미확인. 기존 점유와 인수 경계 유지. IT12 0118 별도.",
+        "CC-B2B-FRONT-01": "이전 모바일 메뉴 확인 전달 뒤 새 수락 미회수. E7·E8·5차 기존 범위 유지.",
+        "CC-ECOM-01": "무료 이미지 검수 보존. 웹 v1.16은 엔진 0.9.2 공개 대기, IT12 상품상세 로그인 준비 완료.",
+        "CC-BLOG-01": "이전 개선 선별 완료. ai-auto-blog 격리 후보 배정 접수. C안 시험 계정·OpenAI 단독 확인 대기.",
+        "CC-MOVIE-01": "SVS 낮은 높이 흉내 결과와 v2.02 운영 기록 대조. 실제 낮은 창 미검수. 원스톱 v1.63 승인 대기.",
+        "CC-MUSIC-01": "공용 엔진 모델 계약 완료 및 0.9.2 설치 검수 선행 확인. 413 운영 승인 별도.",
+        "CC-REALTY-01": "이전 담당으로 새 작업 없음. 상가·알림 연동 실화면/권한 단계 대기. 알림은 Mac 담당 진행.",
+        "AG-UI-01": "54cf7e0e3 기준 A3 주문 표시 기존 독립 7/7 + 분기 7/7. 실제 Lab·직원 로그인·375px 대기.",
+        "CX-QA-01": "기존 Mac Lab·ESM·11번가 세 공간의 사용자 제어 반환 대기. 0118 및 주식 합성 새 근거 회수.",
+        "CC-SNS-01": "INSTA v1.77 운영 확인, 실제 발행 계정·공개 범위 대기. 기존 역할 인계 완료.",
+        "CC-SUPPORT-01": "사용자 직접 지시 전담, 새 지시 확인되지 않음.",
+        "CX-QA-WIN-01": "부모 세 로그와 10개 단정 회수.",
+        "CC-STOCK-01": "2faef34d0 합성 공시 독립 36/36 완료. 웹·확장 읽기 계약 배정.",
+        "CC-ANALYSIS-01": "AIF 서버 파생안 15개 합성 계획 검토 완료, 실제 환경·비용 확인 별도.",
+        "CC-B2B-FRONT-IT12-01": "E12 교정 독립 49/49 수락·점유 해제.",
+        "CC-B2B-BACK-IT12-01": "0118 앱 39/39 후 완료 불명 코드 두 건 보완 배정, SQL 미실행.",
+        "CC-ECOM-IT12-01": "상품상세 로컬 통합, 운영 로그인 검수 준비 수락.",
+        "CC-REALTY-MAC-01": "로컬 재발송과 기본 시험 178/178, 배포 사전 검토 완료."
+      }
+    },
+    "previousInspection": {
       "at": "2026-11-28T08:33:52.021Z",
       "timezone": "Asia/Seoul",
       "trigger": "17:30 KST Windows 예약과 연속 Orca 결과",
@@ -16762,36 +16793,6 @@
         "CC-B2B-BACK-IT12-01": "0118 앱 39/39 후 완료 불명 코드 두 건 보완 배정, SQL 미실행.",
         "CC-ECOM-IT12-01": "상품상세 로컬 통합, 운영 로그인 검수 준비 수락.",
         "CC-REALTY-MAC-01": "로컬 재발송과 기본 시험 178/178, 배포 사전 검토 완료."
-      }
-    },
-    "previousInspection": {
-      "at": "2026-11-28T08:12:22.782Z",
-      "timezone": "Asia/Seoul",
-      "trigger": "17:00 KST Windows 예약으로 기존 Master 호출 및 후속 Orca 결과",
-      "scope": "컨트롤러 체크포인트와 점검 대상 세션, 16:37 이후 수신 결과·공유 Git·운영 별칭 대조",
-      "evidence": "msg_dffac28f0fa4, 예약 종료 0. 컨트롤러 rev103 seq1157 RUNNING_WITH_HUMAN_PENDING, 체크포인트 12역할·109배정. Orca 작업자 31개(성공 19, 실패 1, 미감독 11). dev-requests Master 0. INSTA msg_7d11d8c56e30, E12 msg_044fcc43b366·msg_25117ba4a3c1, 0118 msg_f9af27d8db95, ECOM msg_93aab033649b.",
-      "judgment": "INSTA v1.77 공식 운영과 E12·상품상세 로컬 완료를 각각 확인. 기존 점유와 공용 인덱스 보호.",
-      "nextAction": "IT12 0118 앱 접합 보고, 상품상세 로그인 검수 준비, D6 출처 확인 회신 수집. 다음 예약 17:30 KST.",
-      "unverified": "실제 SNS 게시와 가시성, 운영 상품상세 로그인, E12 실제 공개 계약, 원스톱 v1.63 빌드, 0118 SQL 실행, 일부 단말의 현재 생존, 인덱스 잠금 소유.",
-      "ownerCoverage": {
-        "CC-WORKSPACE-01": "수정판 42/42, 수정 전 5건 실측/5건 정적.",
-        "CC-B2B-BACK-01": "기존 GT1 실행 역할 유지, 단말 미확인. Mac E8/C6/0113·0114 유지.",
-        "CC-B2B-FRONT-01": "E7·E8·5차 템플릿 점유 유지. 기존 단말 미연결. E12 기획 IT12로 분리.",
-        "CC-ECOM-01": "공용 엔진 이미지 모델 유지. Admin 실기 대기, IT12 별도 범위 확인.",
-        "CC-BLOG-01": "C안 승인, OpenAI 단독 확인 이전 0회.",
-        "CC-MOVIE-01": "원스톱 v1.63 사전 검토 완료, 운영 빌드 승인 대기.",
-        "CC-MUSIC-01": "391+22와 타입, 보류 2조건 수정 배정.",
-        "CC-REALTY-01": "31bf99111 보고. 표준 3경로 패치 응답 대기.",
-        "AG-UI-01": "기존 대화 재개 후 375px 원스톱 카드 명세 회수.",
-        "CX-QA-01": "E12 49/49, 0118 정적 7/7, 상품상세 독립 3/3·16/16.",
-        "CC-SNS-01": "INSTA v1.77 운영 승격, 실제 게시 대기.",
-        "CC-SUPPORT-01": "사용자 직접 지시 전담, 새 지시 확인되지 않음.",
-        "CX-QA-WIN-01": "부모 세 로그와 10개 단정 회수.",
-        "CC-STOCK-01": "카드뉴스 운영 수신 확인, D6 출처와 실제 게시 조건 대기.",
-        "CC-ANALYSIS-01": "AIF 서버 파생안 15개 합성 계획 검토 완료, 실제 환경·비용 확인 별도.",
-        "CC-B2B-FRONT-IT12-01": "E12 교정 독립 49/49 수락·점유 해제.",
-        "CC-B2B-BACK-IT12-01": "0118 정적 7/7 전달, 앱 후보 대기.",
-        "CC-ECOM-IT12-01": "상품상세 로컬 통합, 운영 로그인 검수 준비 수락."
       }
     },
     "notifications": [
@@ -16860,7 +16861,7 @@
       "masterTerminal": "term_0bf04631-7ae2-4e0d-809c-9ea7f708ae25",
       "sameTerminalOnly": true,
       "createsAgentOrTerminal": false,
-      "nextScheduledAt": "2026-11-28T09:00:00.000Z",
+      "nextScheduledAt": "2026-11-28T09:30:00.000Z",
       "configuredAt": "2026-11-17T15:23:15.099Z",
       "scheduledOccurrenceVerified": true,
       "test": {
@@ -16878,12 +16879,12 @@
         "Master부재/실패시새창생성0·재전송자동반복0"
       ],
       "lastScheduledRun": {
-        "scheduledAt": "2026-11-28T08:30:00.000Z",
-        "messageId": "msg_9f7fd2a82499",
+        "scheduledAt": "2026-11-28T09:00:00.000Z",
+        "messageId": "msg_c58cefbbac96",
         "taskExitCode": 0,
         "masterReceived": true,
         "newAgentCreated": false,
-        "receipt": "17:30 KST 기존 Master 접수. 실제 점검은 lastInspection."
+        "receipt": "18:00 KST 기존 Master 접수. 실제 점검은 lastInspection."
       }
     },
     "supersededOrcaAutomation": {
