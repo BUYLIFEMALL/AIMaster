@@ -53,6 +53,14 @@ export function publicImageSystem(sys, art) {
  */
 const VARIANT_FIELDS = ["id", "family", "familyName", "quant", "note", "minVramGB", "recVramGB", "status", "reason", "tight", "installed", "downloadBytes", "recommended", "familyRecommended"];
 const ID_LIKE = /^[A-Za-z0-9_.:-]{1,80}$/;
+/** 0.9.2 확장 응답(?families=all)의 새 계열 설명 칸 — 엔진 계열 표(라이선스·카드로 확인한 값)만, 제어 문자 제거·길이 제한, 비면 칸 없음 */
+export const FAMILY_LICENSE_MAX = 80;
+export const FAMILY_DESCRIPTION_MAX = 160;
+const famText = (key, v, max) => {
+  if (typeof v !== "string") return {};
+  const t = v.replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, max).trim();
+  return t ? { [key]: t } : {};
+};
 export function publicImageModels(st, { extended = false } = {}) {
   const s = st && typeof st === "object" ? st : {};
   // 0.9.2: ?families=all(기능 「image-families」) 응답에만 계열 칸 tier·kind·use·sizes — 기존 응답 모양은 그대로
@@ -62,7 +70,7 @@ export function publicImageModels(st, { extended = false } = {}) {
   const families = (Array.isArray(s.families) ? s.families : []).map((f) => ({
     id: plain(f?.id),
     name: plain(f?.name),
-    ...(extended && f?.tier ? { tier: plain(f.tier), kind: plain(f.kind), use: f.use === "personal" ? "personal" : "commercial", ...(sizeList(f.sizes) ? { sizes: sizeList(f.sizes) } : {}) } : {}),
+    ...(extended && f?.tier ? { tier: plain(f.tier), kind: plain(f.kind), use: f.use === "personal" ? "personal" : "commercial", ...(sizeList(f.sizes) ? { sizes: sizeList(f.sizes) } : {}), ...famText("license", f.license, FAMILY_LICENSE_MAX), ...famText("description", f.description, FAMILY_DESCRIPTION_MAX) } : {}),
     variants: (Array.isArray(f?.variants) ? f.variants : []).map((v) => {
       const out = {};
       for (const k of VARIANT_FIELDS) {

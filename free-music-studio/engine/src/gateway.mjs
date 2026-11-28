@@ -797,10 +797,14 @@ async function handleScopedQueue(req, res, url, origin, ctx, json, scope) {
       if (seed !== undefined && !(Number.isInteger(seed) && seed >= 0 && seed <= 2147483647)) return reject(400, "시드 값이 올바르지 않습니다.");
       if (picked?.sizes && !variantRenderSize(picked, body.task)) return reject(400, "이 그림 모델이 그릴 수 없는 크기입니다.");
       // 0.9.2: 새 계열 작업은 옛 엔진으로 되돌려도 그 건만 실패하도록 variantKey·promptV2에(V2_PROMPT_PLACEHOLDER 설명은 imageArt.mjs)
-      const v2 = picked?.tier ? { prompt: V2_PROMPT_PLACEHOLDER, promptV2: prompt, variantKey: variantId } : { prompt, variantId };
+      // 0.9.2 비교 생성: installedOnly(true만)는 구성 이름이 필요하고, 옛 엔진이 받기를 시작하지 않게 V2 칸에 담는다
+      const installedOnly = body.task.installedOnly === true;
+      if (body.task.installedOnly !== undefined && body.task.installedOnly !== true) return reject(400, "installedOnly 값이 올바르지 않습니다.");
+      if (installedOnly && !picked) return reject(400, "비교 생성 작업은 이 엔진이 아는 그림 모델 구성을 정해야 합니다.");
+      const v2 = picked?.tier || installedOnly ? { prompt: V2_PROMPT_PLACEHOLDER, promptV2: prompt, variantKey: variantId, ...(installedOnly ? { installedOnly: true } : {}) } : { prompt, variantId };
       const task = { ...v2, ...(sized ? { width, height } : {}), ...(seed !== undefined ? { seed } : {}) };
       // 같은 접수 번호가 다른 내용으로 오면 막기 위한 요약(모델 판·설명·크기·시드)
-      const digest = createHash("sha256").update(JSON.stringify([variantId ?? null, prompt, width ?? null, height ?? null, seed ?? null])).digest("hex");
+      const digest = createHash("sha256").update(JSON.stringify(installedOnly ? [variantId ?? null, prompt, width ?? null, height ?? null, seed ?? null, "installedOnly"] : [variantId ?? null, prompt, width ?? null, height ?? null, seed ?? null])).digest("hex");
       let job;
       try {
         job = await q.add({ ...meta, task, engine: "art", license: "commercial", site: origin, scope, clientRequestId, digest });

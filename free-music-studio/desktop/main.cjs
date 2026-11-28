@@ -10,7 +10,9 @@ const path = require("node:path");
 const SITE = "https://free-music-studio.buylife.xyz";
 // 엔진 0.8.6부터 격리 범위로 연결되는 그림 사이트(engine/src/security.mjs SCOPED_SITE_ORIGINS)
 const IMAGE_SITE = "https://free-image-studio.buylife.xyz";
-// 보이는 이름만 바꾼다. 앱 ID·패키지 name·실행 파일·프로토콜·설치/userData 폴더·build.productName(맥 앱 번들·기본 앱 ID)은 그대로 — 덮어쓰기 호환
+// 보이는 이름만 바꾼다. 앱 ID·패키지 name·실행 파일·프로토콜·설치/userData 폴더는 그대로 — 덮어쓰기 호환.
+// build.productName도 표시명(실행 파일 설명·크롬 「여시겠습니까?」 확인 창의 앱 이름)으로만 쓰인다 — 설치 폴더·userData는 name,
+// 실행 파일·제거 프로그램·맥 .app 파일 이름은 executableName, 앱 ID는 appId에서 나오므로 바뀌지 않는다(ENGINE-091-PROTOCOL-DIALOG-LABEL-PREFLIGHT).
 const DISPLAY_NAME = "AIMaster-MyPC-Engine"; // 2026-11-25 주인님 결정(「이름이 너무 길다」 → 짧은 영문 표시명, 11-24 「AIMaster 내 PC 엔진」 대체). 표시 전용 — 식별자는 그대로
 // 윈도우 자동 실행 등록(HKCU Run) 값 이름·인수 — 0.8.6까지 기본값으로 쓰인 그 값에 고정해 표시명과 분리(이름이 바뀌어 옛 등록이 남는 일 방지)
 const AUTOSTART = { name: "electron.app.AI 무료음악 자동화 엔진", args: ["--hidden"] };

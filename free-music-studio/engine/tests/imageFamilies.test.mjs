@@ -217,7 +217,7 @@ test("연결 문: 새 계열은 ?families=all을 보낸 새 그림 사이트에�
     assert.deepEqual(plain.body.families.map((f) => f.id), ["z-image-turbo", "flux2-klein-4b"]);
     assert.deepEqual(plain.body.installed, ["z-image-turbo:q8_0"]);
     const all = await g.call("GET", "/image-models?families=all", { origin: NEW, token: t });
-    assert.deepEqual(all.body.families.map((f) => f.id), ["z-image-turbo", "flux2-klein-4b", "sdxl-lightning-4step"]);
+    assert.deepEqual(all.body.families.map((f) => f.id), ["z-image-turbo", "flux2-klein-4b", "sdxl-lightning-4step", "realvisxl-v5", "animagine-xl4"]);
     assert.equal(all.body.families[2].use, "commercial");
     const legacy = await g.pair(MUSIC);
     for (const origin of [MUSIC, STUDIO]) {

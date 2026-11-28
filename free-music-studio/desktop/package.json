@@ -17,7 +17,7 @@
   },
   "build": {
     "appId": "xyz.buylife.free-music-engine",
-    "productName": "AI 무료음악 자동화 엔진",
+    "productName": "AIMaster-MyPC-Engine",
     "executableName": "FreeMusicEngine",
     "asar": true,
     "directories": {

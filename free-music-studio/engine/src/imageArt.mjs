@@ -96,6 +96,46 @@ export const IMAGE_FAMILIES_V2 = [
       { quant: "FP16", note: "공식 전체 체크포인트(줄이지 않은 판), 8GB 이상 그래픽카드", minVramGB: 8, recVramGB: 12, checkpoint: hf("ByteDance/SDXL-Lightning", "sdxl_lightning_4step.safetensors", 6938040682, "e0d996ee0013e79d9d3561f50fcafb9a17e3ff07b780358e3b66d67932c4d490", "sdxl-lightning-4step", "c9a24f48e1c025556787b0c58dd67a091ece2e44") },
     ],
   },
+  // 같은 unet-ckpt 규칙의 데이터 추가 후보(2026-11-28 Master msg_21945c1186bf) — VAE는 아직 계열마다 자기 폴더(공용 VAE는 별도 설계)
+  {
+    id: "realvisxl-v5",
+    name: "RealVisXL V5.0",
+    vendor: "SG161222",
+    license: "CreativeML Open RAIL++-M(사용 제한 적용)",
+    use: "commercial",
+    parameters: "2.6B",
+    description: "사진처럼 사실적인 인물·풍경에 강한 SDXL 모델입니다. 50단계로 정성껏 그려 시간이 더 걸립니다. 1024×1024 정사각형으로 그립니다.",
+    tier: 2,
+    kind: "unet-ckpt",
+    steps: 50,
+    cfgScale: 5,
+    sampler: "dpm++2m",
+    scheduler: "karras",
+    sizes: [{ width: 1024, height: 1024 }],
+    vae: hf("madebyollin/sdxl-vae-fp16-fix", "sdxl_vae.safetensors", 334641162, "235745af8d86bf4a4c1b5b4f529868b37019a10f7c0b2e79ad0abca3a22bc6e1", "realvisxl-v5", "207b116dae70ace3637169f1ddd2434b91b3a8cd"),
+    variants: [
+      { quant: "FP16", note: "공식 fp16 전체 체크포인트, 8GB 이상 그래픽카드", minVramGB: 8, recVramGB: 12, checkpoint: hf("SG161222/RealVisXL_V5.0", "RealVisXL_V5.0_fp16.safetensors", 6938065488, "6a35a7855770ae9820a3c931d4964c3817b6d9e3c6f9c4dabb5b3a94e5643b80", "realvisxl-v5", "ac93e0dda1f6d448cae19bbfab8c5e720a5e48bc") },
+    ],
+  },
+  {
+    id: "animagine-xl4",
+    name: "Animagine XL 4.0",
+    vendor: "Cagliostro Research Lab",
+    license: "CreativeML Open RAIL++-M(사용 제한 적용)",
+    use: "commercial",
+    parameters: "2.6B",
+    description: "애니메이션·일러스트 그림체에 맞춘 SDXL 모델입니다. 태그처럼 짧은 단어를 쉼표로 이어 쓰면 잘 그립니다. 1024×1024 정사각형으로 그립니다.",
+    tier: 2,
+    kind: "unet-ckpt",
+    steps: 28,
+    cfgScale: 5,
+    sampler: "euler_a",
+    sizes: [{ width: 1024, height: 1024 }],
+    vae: hf("madebyollin/sdxl-vae-fp16-fix", "sdxl_vae.safetensors", 334641162, "235745af8d86bf4a4c1b5b4f529868b37019a10f7c0b2e79ad0abca3a22bc6e1", "animagine-xl4", "207b116dae70ace3637169f1ddd2434b91b3a8cd"),
+    variants: [
+      { quant: "FP16", note: "공식 전체 체크포인트, 8GB 이상 그래픽카드", minVramGB: 8, recVramGB: 12, checkpoint: hf("cagliostrolab/animagine-xl-4.0", "animagine-xl-4.0.safetensors", 6938434056, "1d5b43ff75b6ab598502d4c779d2fbfa3dceca51c60c3b609640a60772333916", "animagine-xl4", "2b7c1b397761bf5bd3cc42e5b39ec99314a75a96") },
+    ],
+  },
 ];
 /** 모든 계열(기존 + 새) — 판 목록·찾기·설치·그리기는 전부 이것을 본다 */
 export const ALL_IMAGE_FAMILIES = [...IMAGE_FAMILIES, ...IMAGE_FAMILIES_V2];
@@ -103,6 +143,8 @@ export const isLegacyFamilyId = (id) => IMAGE_FAMILIES.some((f) => f.id === id);
 /** 그림 작업 저장용 — 새 계열 작업은 옛 엔진(0.9.1 이하)이 대기열을 닫지 않게 variantId 대신 variantKey·promptV2에 담고, prompt에는
  *  ASCII가 하나도 없는 안내문을 둔다(옛 엔진 cleanArtPrompt가 그 작업만 「영어 3단어」 오류로 실패시키고 다른 작업은 계속). */
 export const V2_PROMPT_PLACEHOLDER = "새 엔진에서만 그릴 수 있는 그림 모델 작업입니다";
+/** 비교 생성(받아 둔 구성만) 작업도 같은 방식으로 저장한다 — 0.9.1로 되돌리면 그 작업만 「영어 3단어」로 실패해 다운로드가 다시 시작되지 않는다 */
+export const INSTALLED_ONLY_FEATURE = "image-installed-only";
 
 const GB = 1024 ** 3;
 export const variantId = (family, variant) => `${family.id}:${variant.quant.toLowerCase()}`;
@@ -309,6 +351,7 @@ export function isScopedArtJob(j) {
   if (t.variantId !== undefined && !(str(t.variantId) && /^[A-Za-z0-9_.:-]{1,80}$/.test(t.variantId))) return false;
   if (t.variantKey !== undefined && !(str(t.variantKey) && /^[A-Za-z0-9_.:-]{1,80}$/.test(t.variantKey))) return false;
   if (t.promptV2 !== undefined && !str(t.promptV2)) return false;
+  if (t.installedOnly !== undefined && t.installedOnly !== true) return false;
   const sized = t.width !== undefined || t.height !== undefined;
   if (sized && !(Number.isInteger(t.width) && Number.isInteger(t.height) && isImageSize(t.width, t.height))) return false;
   if (t.seed !== undefined && !(Number.isInteger(t.seed) && t.seed >= 0 && t.seed <= 2147483647)) return false;
@@ -614,6 +657,10 @@ export function createImageArt({ dataDir, getCustomDir = () => "", getSystem, lo
     if (!v) throw new Error(st.reason || "이 PC에서 쓸 수 있는 그림 모델이 없습니다.");
     const size = variantRenderSize(v, job.task);
     if (!size) throw new Error("이 그림 모델이 그릴 수 없는 크기입니다.");
+    // 0.9.2 비교 생성(installedOnly): 받아 둔 구성이 아니면 받지 않고 이 작업만 실패한다(자동 다운로드 없음, 다른 작업·단일 생성의 받기 경로는 그대로)
+    if (job.task?.installedOnly === true && !st.installed.includes(id)) {
+      throw new Error(`비교 생성은 이 PC에 받아 둔 모델로만 그립니다. ${v.familyName} ${v.quant}이(가) 받아 둔 상태가 아니라 그리지 않았습니다(받지 않음). 「💻 내 PC 엔진」에서 받은 뒤 다시 맡겨 주세요.`);
+    }
     if (!st.installed.includes(id)) await install(id, { signal, stage });
     stage("그림 모델 확인 중");
     const verified = (await readReceipt()).verified || {};
