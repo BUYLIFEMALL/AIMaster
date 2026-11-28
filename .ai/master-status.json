@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-28T01:31:25.841Z",
+  "checkedAt": "2026-11-28T02:01:09.661Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
@@ -15120,10 +15120,10 @@
       "recipientStatus": "17 local, 3 MacMini and 1 Admin accepted by Orca; Codex-sns and Codex-test acknowledged. Sub runtime unreachable; shared TEAM.md has existing edits."
     },
     "lastInspection": {
-      "at": "2026-11-28T01:31:25.841Z",
+      "at": "2026-11-28T02:01:09.661Z",
       "timezone": "Asia/Seoul",
-      "trigger": "10:30 기존 Master 정기 메시지 msg_60e212b2f994 수신. 스케줄러 10:30:01 성공(0), 다음 11:00.",
-      "scope": "10:01 이후 Orca·Git, 결과 및 인수인계와 19개 카테고리, 검토 표시 11개와 Support, harness rev102 seq1109 체크포인트, 미배포·공용 점유·관리자 요청·GT1/Mac/Admin 연결 대조.",
+      "trigger": "11:00 기존 Master 정기 메시지 msg_19eee870e33e 수신. 스케줄러 11:00:01 성공(0), 다음 11:30.",
+      "scope": "10:31 이후 Orca·Git, 결과 및 인수인계와 19개 카테고리, 검토 표시 11개와 Support, harness rev102 seq1110 체크포인트, 미배포·공용 점유·관리자 요청·GT1/Mac/Admin 연결 대조.",
       "evidence": [
         "새 작업자 보고·결과·인수인계나 관리자 지시 없음. CMD-20261128-036 적용 유지. 기존 공용 파일 변경 보존.",
         "GT1·Mac 등록 주소 변동 없음. AdminPC Orca remote_runtime_unavailable. 원스톱 실제 MP4 전송·수락·실렌더 0.",
