@@ -1,18 +1,95 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-28T09:27:50.274Z",
+  "checkedAt": "2026-11-28T09:39:33.268Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
+    {
+      "task_id": "STOCK-D7-KRX-OFFICIAL-READ",
+      "parent_task_id": "STOCK-D7-EXTENSION-CONTRACT-PREFLIGHT",
+      "owner": "CC-STOCK-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "KRX 공식 API와 신청 범위 공개 문서 대조",
+      "status": "running",
+      "delivery": "remote_owner_acknowledged_read_only",
+      "next": "공식 주소·신청·이용 근거의 확인/미확인만 보고. 실제 API·키 신청·구현 없음.",
+      "evidence": "msg_e6186dfb1475 → msg_23866c77766f 수락. 회원 PC 보관기간 미정."
+    },
+    {
+      "task_id": "B2B-IT12-E12-FULL",
+      "parent_task_id": "B2B-IT12-E12-GALLERY-MERGE",
+      "owner": "CC-B2B-FRONT-IT12-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "E12 본사 템플릿 1~5 단계와 E8 접합 조정",
+      "status": "running",
+      "delivery": "owner_acknowledged_new_isolated_files_shared_pages_paused",
+      "next": "0083 가칭 SQL·정적 시험과 신규 경로 격리 후보. E8 및 5차와 기존 두 화면 접합 순서 확인 뒤 변경. Lab·공개·빌드는 별도.",
+      "evidence": "msg_b6eaf04b7ebc 주인님 진행 보고 → msg_8e37fd81851c 신규 경로 한정 → msg_b3b7d1a06e24 기존 두 화면 미편집·점유 해제, 0083 작업본 시작. Mac 기존 등록 단말 terminal_not_found, 통지 실패. 5차 미커밋 계속 보존."
+    },
+    {
+      "task_id": "FREE-IMAGE-V116-MEMBER-MODEL-QA",
+      "parent_task_id": "FREE-IMAGE-V116-MODEL-RELEASE",
+      "owner": "CC-ECOM-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "5단계 무료 이미지 회원 화면 새 모델 3계열 확인",
+      "status": "blocked",
+      "delivery": "waiting_engine_and_web_publication",
+      "next": "0.9.2 설치 환경에서 세 계열 버튼 및 0.9.1 호환 확인. 실제 Animagine 렌더와 유료 호출은 제외.",
+      "evidence": "msg_348f159ce5cd 회원 화면 5단계. 담당 GT1 Claude-ebiz."
+    },
+    {
+      "task_id": "FREE-IMAGE-V116-MODEL-RELEASE",
+      "parent_task_id": "FIS-NEXT-RELEASE-FIXED-QA",
+      "owner": "CC-ECOM-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "4단계 무료 이미지 v1.16 한 빌드",
+      "status": "blocked",
+      "delivery": "reported_approved_one_build_waiting_fixed_candidate_qa",
+      "next": "25b13a71 고정 시험 PASS, A1 제외 재확인, 팀 대기열 및 Master 순번 후 한 번. 운영 v1.16과 카탈로그 확인.",
+      "evidence": "msg_348f159ce5cd 빌드 1회 승인 보고. 별도 순번 대기."
+    },
+    {
+      "task_id": "ENGINE-092-FREE-MUSIC-PUBLICATION",
+      "parent_task_id": "FREE-IMAGE-092-MODELS-GO",
+      "owner": "CC-MUSIC-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "2단계 무료음악 한 빌드로 엔진 0.9.2 공개",
+      "status": "blocked",
+      "delivery": "owner_acknowledged_waiting_actual_admin_pass_and_build_slot",
+      "next": "Admin 실제 PASS 뒤 후보 업로드 범위·이전 다운로드 보존·팀 빌드 대기열을 대조하고 한 번 순번. 웹 v1.77 제안; 0.9.1 EXE 유지.",
+      "evidence": "msg_a53f6ffed734 수신·대기, msg_7f04810fa472 기존 0.9.1 해시·EXE 대조, msg_66e86033a7ec 승인 보고·msg_609dc76db422 재공지·msg_30da4c4ce46d 수락. msg_dac5a0af6887 직전 Ready free-music-studio-7aiyeil76, v1.76/0.9.1 복귀 기준."
+    },
+    {
+      "task_id": "ENGINE-092-ADMIN-UPGRADE-QA",
+      "parent_task_id": "FREE-IMAGE-092-MODELS-GO",
+      "owner": "CX-QA-ADMIN-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "1단계 Admin PC 엔진 0.9.2 실제 덮어 설치",
+      "status": "running",
+      "delivery": "owner_acknowledged_and_started_after_preflight",
+      "next": "설치판·프로토콜·등록값·사용자 자료·기능·음악 모의 회귀 등 실제 결과 회수. 기존 세션·렌더 확인 조건 유지.",
+      "evidence": "msg_66247e4876ff·msg_8a7635134776 기존 요청. Admin msg_2f8c33245f4f 0.9.1·큐 0·다른 렌더 0·스냅샷·착수. Master EXE 112168235, SHA-256 5e03c7fdce063b706684a6e2d4a66256a5f6ea5abf824a64f4c0f60fb8bfd90b 대조."
+    },
+    {
+      "task_id": "FREE-IMAGE-092-MODELS-GO",
+      "owner": "CX-MASTER-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "공용 엔진 0.9.2 새 그림 모델 회원 화면까지",
+      "status": "running",
+      "delivery": "five_step_user_scope_reported_and_separate_builds_recorded",
+      "next": "Admin 실제 덮어쓰기 → 엔진 0.9.2 무료음악 공개 → 이미지 고정 후보 시험 → v1.16 배포 → 회원 화면 확인. 각 단계 증거 뒤 다음 순번.",
+      "evidence": "msg_348f159ce5cd 주인님 진행 보고, msg_53c6fb67923f 비용 범위 확인, msg_66e86033a7ec 엔진 공개 빌드 1회 별도 승인 보고. v1.16 빌드 1회도 각각 기록. Animagine 실렌더·리믹스 별도."
+    },
     {
       "task_id": "B2B-IT12-GRADE-PERMITTED-SECTIONS-CANDIDATE",
       "parent_task_id": "B2B-IT12-GRADE-AUTH-REMEDIATION-DESIGN",
       "owner": "CC-B2B-BACK-IT12-01",
       "reviewer": "CX-QA-01",
       "title": "B2B 등급 화면 편집 구역을 기존 권한과 맞추는 격리 후보",
-      "status": "queued",
-      "delivery": "remote_reply_accepted_ack_pending",
-      "next": "기존 진입 권한 유지. grades/page.tsx 한 경로에서 기존 products 쓰기 권한자에게만 카테고리 할인율·최소 마진 편집. 역할별 합성 시험과 패치 제출. SQL·의존 화면·서버 액션·운영 없음.",
-      "evidence": "msg_db0b71ab0b77 점유 0과 주인님 작업 진행 보고. staff.ts의 /grades=customers와 page.tsx의 현재 가격 양식 대조. msg_1987e490f5b5 동일 역할 배정 접수."
+      "status": "done",
+      "delivery": "isolated_scope_deviation_reviewed_and_local_candidate_accepted",
+      "next": "독립 검수 뒤 로컬 수락과 점유 해제. 운영 배포는 별도. products-only의 기존 서버 조회 2회는 유지.",
+      "evidence": "msg_db0b71ab0b77 점유 0과 주인님 작업 진행 보고. staff.ts의 /grades=customers와 page.tsx의 현재 가격 양식 대조. msg_1987e490f5b5 동일 역할 배정 접수. msg_aea3edc9bdd1 한 경로 공유 HEAD 선반영으로 격리 범위 이탈. msg_15464cfb58fa 추가 편집·배포 보류. msg_13720ed3ee54 작성자 결과, msg_268e86311914 → msg_d465cae00df7 맥미니 실제 AdminShell 합성 44/44·타입. msg_22ad72404ba5 수락 → msg_785ec9caeea5 점유 0·미푸시.",
+      "sha": "a86f5268412d20ad7c19cf0f0366b9c3d402197c"
     },
     {
       "task_id": "B2B-IT12-0118-FIXTURE-UUID-FIX",
@@ -66,10 +143,11 @@
       "owner": "CC-STOCK-01",
       "reviewer": "CX-MASTER-01",
       "title": "주식 웹과 회원 확장 연결 범위 읽기 검토",
-      "status": "queued",
-      "delivery": "remote_reply_accepted_ack_pending",
-      "next": "회원 본인 키와 저장·권한 경계, 검수 방법만 제안. 운영자 키 확장 제공, 실제 호출과 웹·확장 코드 생성은 별도.",
-      "evidence": "msg_23c7ae2cb8a2 → msg_4b76bd1bedb8. OpenDART 공식 기업용 신청은 요청 IP 기재, Vercel 공식 Pro/Enterprise 고정 송신 IP 옵션을 확인. 현 프로젝트 설정·비용과 개인용 키 운영 적합성 미확인."
+      "status": "done",
+      "delivery": "read_only_contract_accepted",
+      "next": "실제 키·저장기간·구현은 결정 대기. KRX 공식 공개 문서 대조로 이어감.",
+      "evidence": "msg_23c7ae2cb8a2 → msg_4b76bd1bedb8. OpenDART 공식 기업용 신청은 요청 IP 기재, Vercel 공식 Pro/Enterprise 고정 송신 IP 옵션을 확인. 현 프로젝트 설정·비용과 개인용 키 운영 적합성 미확인. msg_8c587ac303a6 수락 → msg_ede8f6d35af7 adbf3e5c0 정확 결과 문서 한 경로, 키 분리·비저장·회원 PC와 서버 경계 확인.",
+      "sha": "adbf3e5c0"
     },
     {
       "task_id": "REALTY-RESEND-RELEASE-PREFLIGHT",
@@ -1387,8 +1465,8 @@
       "title": "엔진 0.9.2 Windows 덮어 설치 독립 검수",
       "status": "blocked",
       "delivery": "same_windows_task_linked_test_host_missing",
-      "next": "전용 Windows 환경이 확인되면 기존 시험으로 이어간다. 운영 0.9.1·동명 프로세스·기존 데이터 보호.",
-      "evidence": "msg_374a17e41696 기존, msg_53deb9eded3f 정적 PASS. 직접 msg_34868e970c55는 동일 과제 통합. msg_f9fd268a2888·msg_ab989715434b 및 msg_04c15bedc490 연결 후 msg_13c1cb81d1da 전용 환경 미확인·설치 0."
+      "next": "GT1 설치판 정적 확인 통과. 기존 GT1 엔진 4개 영향으로 실제 설치를 Admin PC의 ENGINE-092-ADMIN-UPGRADE-QA에서 수행. GT1 재실행 없음.",
+      "evidence": "msg_374a17e41696 기존, msg_53deb9eded3f 정적 PASS. 직접 msg_34868e970c55는 동일 과제 통합. msg_f9fd268a2888·msg_ab989715434b 및 msg_04c15bedc490 연결 후 msg_13c1cb81d1da 전용 환경 미확인·설치 0. msg_66247e4876ff·msg_2f8c33245f4f. Admin 지정과 착수 확인."
     },
     {
       "task_id": "ENGINE-092-WINDOWS-INSTALLER-BUILD",
@@ -1427,8 +1505,8 @@
       "title": "무료 이미지 차기 후보의 배포 전 시험",
       "status": "blocked",
       "delivery": "engine_release_dependency",
-      "next": "공용 엔진 0.9.2 공개 뒤 25b13a71 고정 조합 1회 검증, 배포 승인·순번 확인과 0.9.2 화면 확인.",
-      "evidence": "msg_bfd719abae49·msg_9f03f072623f. 제품 5경로만, A1 공개 반영 대상 제외."
+      "next": "3단계. 엔진 0.9.2 공개 검증 뒤 25b13a71 고정 조합 LF 사본 1회. A1 제외, GT1 Claude-ebiz 기존 책임 유지.",
+      "evidence": "msg_bfd719abae49·msg_9f03f072623f. 제품 5경로만, A1 공개 반영 대상 제외. 상위 순서 FREE-IMAGE-092-MODELS-GO, msg_348f159ce5cd. 엔진 공개 대기."
     },
     {
       "task_id": "BLOG-AGENT-V232-PPLX-COST-READ",
@@ -16791,6 +16869,38 @@
       "recipientStatus": "17 local, 3 MacMini and 1 Admin accepted by Orca; Codex-sns and Codex-test acknowledged. Sub runtime unreachable; shared TEAM.md has existing edits."
     },
     "lastInspection": {
+      "at": "2026-11-28T09:39:33.268Z",
+      "timezone": "Asia/Seoul",
+      "trigger": "18:30 KST Windows 예약 및 새 Orca 보고",
+      "scope": "18:01 이후 수신함·Git·결과·인수인계·점유·미배포·사용자 승인과 컨트롤러 점검 표시 11역할 대조.",
+      "evidence": "msg_0d99911f9e90 기존 Master 예약 수신·종료 0. rev103 seq1173, 12역할·109배정, Orca 31(성공 19·실패 1·비감독 11), Master 요청 0. EXE 해시 직접 확인. GMT+9 18:01 이후 Git·결과/역할 파일과 기존 HANDOFF·ACTIVE_WORK·점유 대조.",
+      "judgment": "엔진/이미지 각 빌드 1회 승인과 Admin 착수 확인. 운영 순번은 아직 미발행. 0118 로컬 격리 수락, 등급 P2 독립 수락 및 E12 신규 경로 한정, 주식 읽기 결과 확인. 기존 배포/사람 조건 보존.",
+      "nextAction": "Admin 실제 PASS 결과가 오면 무료음악 후보 1회 순번 판단. 이후 이미지 고정 시험→별도 1회 빌드→회원 화면. E12 신규 후보 및 KRX 근거 회수. 다음 예약 19:00 KST.",
+      "unverified": "Admin 실제 설치 결과, 음악·이미지 운영 적용, E8/5차 기존 단말의 접합 수락, E12 실제 Lab, B2B 0118 공용/운영, 기존 INSTA 계정/가시성·Workspace 업로드·블로그 로그인/제공자, 일부 역할의 현재 활동과 공용 인덱스 소유.",
+      "ownerCoverage": {
+        "CC-WORKSPACE-01": "v1.69 노션 운영 증거 유지. 시험 계정 실제 업로드 대기.",
+        "CC-B2B-BACK-01": "이전 M3 R1 전달 후 수락 근거 미확인. 기존 점유와 인수 경계 유지. IT12 0118 별도.",
+        "CC-B2B-FRONT-01": "E8/5차 보존. E12 접합 공지 등록 단말 미연결.",
+        "CC-ECOM-01": "무료 이미지 25b13a71은 엔진 0.9.2 공개 먼저. v1.16 1빌드 별도 승인 보고.",
+        "CC-BLOG-01": "이전 개선 선별 완료. ai-auto-blog 격리 후보 배정 접수. C안 시험 계정·OpenAI 단독 확인 대기.",
+        "CC-MOVIE-01": "SVS 낮은 높이 흉내 결과와 v2.02 운영 기록 대조. 실제 낮은 창 미검수. 원스톱 v1.63 승인 대기.",
+        "CC-MUSIC-01": "엔진 공개 1회 사용자 승인 보고 수신·직전 Ready 롤백 기준 회수. Admin 실제 결과 대기. 리믹스 v1.66 분리.",
+        "CC-REALTY-01": "이전 담당으로 새 작업 없음. 상가·알림 연동 실화면/권한 단계 대기. 알림은 Mac 담당 진행.",
+        "AG-UI-01": "54cf7e0e3 기준 A3 주문 표시 기존 독립 7/7 + 분기 7/7. 실제 Lab·직원 로그인·375px 대기.",
+        "CX-QA-01": "0118 앱 및 P2 독립 검수 수락. 기존 사용자 제어 반환 차단 유지.",
+        "CC-SNS-01": "INSTA v1.77 운영 확인, 실제 발행 계정·공개 범위 대기. 기존 역할 인계 완료.",
+        "CC-SUPPORT-01": "사용자 직접 지시 전담, 새 지시 확인되지 않음.",
+        "CX-QA-WIN-01": "0118 로컬 격리 36항목 완료·컨테이너 원복.",
+        "CC-STOCK-01": "확장 연결 계약 수락. KRX 공식 문서 검토 수락.",
+        "CC-ANALYSIS-01": "AIF 서버 파생안 15개 합성 계획 검토 완료, 실제 환경·비용 확인 별도.",
+        "CC-B2B-FRONT-IT12-01": "E12 신규 경로 격리 착수. 기존 두 화면 점유 해제.",
+        "CC-B2B-BACK-IT12-01": "0118 GT1 36항목 및 P2 맥미니 44/44 수락·점유 해제.",
+        "CC-ECOM-IT12-01": "상품상세 v1.51 배포 범위 완료. 엔진 승인 보고·단계 조정.",
+        "CC-REALTY-MAC-01": "로컬 재발송과 기본 시험 178/178, 배포 사전 검토 완료.",
+        "CC-QA-ADMIN-01": "엔진 0.9.2 Admin 덮어 설치 사전 확인 완료·시험 착수."
+      }
+    },
+    "previousInspection": {
       "at": "2026-11-28T09:01:32.188Z",
       "timezone": "Asia/Seoul",
       "trigger": "18:00 KST Windows 예약 메시지",
@@ -16799,37 +16909,6 @@
       "judgment": "신규 담당 보고 없음. 0118 교정, 주식 확장 계약 및 블로그 격리 후보는 기존 배정 회신 대기. 제품 배포·계정 조건 및 미커밋·점유 유지. 중복 재발송·시험 없음.",
       "nextAction": "기존 담당 결과 이벤트 수신 뒤 증거 판정. 매물 차기 빌드와 원스톱 v1.63은 주인님 승인, 음악·무료 이미지 엔진은 기존 설치 검수·0.9.2 공개 순서. 18:30 KST 다음 예약.",
       "unverified": "0118 교정 새 SHA, 주식 확장·블로그 후보 수락 및 착수, Lab/ESM/11번가 제어 반환, 상품상세·블로그 시험 로그인, INSTA 시험 계정·공개 범위, 실매물 발송, 엔진 0.9.2 설치 합격·공개, 일부 단말 활동과 공용 잠금 소유.",
-      "ownerCoverage": {
-        "CC-WORKSPACE-01": "v1.69 노션 운영 증거 유지. 시험 계정 실제 업로드 대기.",
-        "CC-B2B-BACK-01": "이전 M3 R1 전달 후 수락 근거 미확인. 기존 점유와 인수 경계 유지. IT12 0118 별도.",
-        "CC-B2B-FRONT-01": "이전 모바일 메뉴 확인 전달 뒤 새 수락 미회수. E7·E8·5차 기존 범위 유지.",
-        "CC-ECOM-01": "무료 이미지 검수 보존. 웹 v1.16은 엔진 0.9.2 공개 대기, IT12 상품상세 로그인 준비 완료.",
-        "CC-BLOG-01": "이전 개선 선별 완료. ai-auto-blog 격리 후보 배정 접수. C안 시험 계정·OpenAI 단독 확인 대기.",
-        "CC-MOVIE-01": "SVS 낮은 높이 흉내 결과와 v2.02 운영 기록 대조. 실제 낮은 창 미검수. 원스톱 v1.63 승인 대기.",
-        "CC-MUSIC-01": "공용 엔진 모델 계약 완료 및 0.9.2 설치 검수 선행 확인. 413 운영 승인 별도.",
-        "CC-REALTY-01": "이전 담당으로 새 작업 없음. 상가·알림 연동 실화면/권한 단계 대기. 알림은 Mac 담당 진행.",
-        "AG-UI-01": "54cf7e0e3 기준 A3 주문 표시 기존 독립 7/7 + 분기 7/7. 실제 Lab·직원 로그인·375px 대기.",
-        "CX-QA-01": "기존 Mac Lab·ESM·11번가 세 공간의 사용자 제어 반환 대기. 0118 및 주식 합성 새 근거 회수.",
-        "CC-SNS-01": "INSTA v1.77 운영 확인, 실제 발행 계정·공개 범위 대기. 기존 역할 인계 완료.",
-        "CC-SUPPORT-01": "사용자 직접 지시 전담, 새 지시 확인되지 않음.",
-        "CX-QA-WIN-01": "부모 세 로그와 10개 단정 회수.",
-        "CC-STOCK-01": "2faef34d0 합성 공시 독립 36/36 완료. 웹·확장 읽기 계약 배정.",
-        "CC-ANALYSIS-01": "AIF 서버 파생안 15개 합성 계획 검토 완료, 실제 환경·비용 확인 별도.",
-        "CC-B2B-FRONT-IT12-01": "E12 교정 독립 49/49 수락·점유 해제.",
-        "CC-B2B-BACK-IT12-01": "0118 앱 39/39 후 완료 불명 코드 두 건 보완 배정, SQL 미실행.",
-        "CC-ECOM-IT12-01": "상품상세 로컬 통합, 운영 로그인 검수 준비 수락.",
-        "CC-REALTY-MAC-01": "로컬 재발송과 기본 시험 178/178, 배포 사전 검토 완료."
-      }
-    },
-    "previousInspection": {
-      "at": "2026-11-28T08:33:52.021Z",
-      "timezone": "Asia/Seoul",
-      "trigger": "17:30 KST Windows 예약과 연속 Orca 결과",
-      "scope": "컨트롤러 12역할 체크포인트의 점검 표시 11역할, 카테고리 잔여·미배포, 17:12 이후 Git·수신함·결과/인수인계, 작업표·점유·사람 승인 대조.",
-      "evidence": "msg_9f7fd2a82499 예약 receipt message_accepted, 종료 0, 기존 Master 수신. 컨트롤러 rev103 seq1164, 109배정·26사람 항목·작업자 31, dev-requests Master 0. 매물 ec502d8ac·msg_63cbeecd6f54, 공시 2faef34d0·msg_cef97e4cebb1, 0118 msg_5aa5e55e81d9, 블로그 msg_652b26acefe1. 17:12 이후 고정 커밋과 HANDOFF·결과 경로 대조.",
-      "judgment": "매물 배포 입력 대조와 주식 합성 공시 로컬 수락. 오래된 컨트롤러 항목은 더 최신 근거 또는 기존 차단과 대조했으며 신규 완료를 추정하지 않음.",
-      "nextAction": "매물·원스톱 승인 대기, 0118 결과 불명 코드 교정 접수 뒤 재검수, ai-auto-blog 후보 확인, 주식 웹·확장 계약 결과 회수. 18:00 KST 다음 예약.",
-      "unverified": "실매물 발송, INSTA 시험 계정·게시 가시성, 블로그 C안 로그인·정리 제공자, Workspace 실제 업로드, B2B 프런트 옛 전달 수락과 Lab, Admin 실기·엔진 공개, 각 단말 실제 생존, 공용 index.lock 소유, OpenDART 운영 적합성.",
       "ownerCoverage": {
         "CC-WORKSPACE-01": "v1.69 노션 운영 증거 유지. 시험 계정 실제 업로드 대기.",
         "CC-B2B-BACK-01": "이전 M3 R1 전달 후 수락 근거 미확인. 기존 점유와 인수 경계 유지. IT12 0118 별도.",
@@ -16918,7 +16997,7 @@
       "masterTerminal": "term_0bf04631-7ae2-4e0d-809c-9ea7f708ae25",
       "sameTerminalOnly": true,
       "createsAgentOrTerminal": false,
-      "nextScheduledAt": "2026-11-28T09:30:00.000Z",
+      "nextScheduledAt": "2026-11-28T10:00:00.000Z",
       "configuredAt": "2026-11-17T15:23:15.099Z",
       "scheduledOccurrenceVerified": true,
       "test": {
@@ -16936,12 +17015,12 @@
         "Master부재/실패시새창생성0·재전송자동반복0"
       ],
       "lastScheduledRun": {
-        "scheduledAt": "2026-11-28T09:00:00.000Z",
-        "messageId": "msg_c58cefbbac96",
+        "scheduledAt": "2026-11-28T09:30:00.000Z",
+        "messageId": "msg_0d99911f9e90",
         "taskExitCode": 0,
         "masterReceived": true,
         "newAgentCreated": false,
-        "receipt": "18:00 KST 기존 Master 접수. 실제 점검은 lastInspection."
+        "receipt": "18:30 KST 기존 Master 접수. 점검 근거는 lastInspection."
       }
     },
     "supersededOrcaAutomation": {
