@@ -96,8 +96,8 @@ test("등록표에 이어 붙고 기존 27종은 그대로, 모든 업종 10종 
   for (const l of [...EXTRA_LAYOUTS, ...EXTRA_LAYOUTS_2, ...EXTRA_LAYOUTS_3, ...EXTRA_LAYOUTS_4]) assert.ok(LAYOUTS.includes(l), l.id);
   const keep = ["clean-wellness", "luxury-boutique", "trendy-pop", "neo-modern", "clean-select", "market-daily", "brand-story", "kids-toy", "digital-tech", "wholesale-catalog", "editorial-magazine", "minimal-showroom", "street-night", "fresh-market", "bakery-cafe", "premium-deli", "kids-pastel", "mom-baby-care", "color-cosmetic", ...EXTRA_LAYOUTS_3.map((l) => l.id)];
   for (const k of keep) assert.ok(LAYOUTS.some((l) => l.id === k), `기존 템플릿 사라짐: ${k}`);
-  assert.equal(LAYOUTS.length, 33);
-  assert.equal(new Set(LAYOUTS.map((l) => l.id)).size, 33);
+  assert.ok(LAYOUTS.length >= 33, `등록표 ${LAYOUTS.length}종 — 4차까지 33종, 5차 이후 늘어남(최종 개수는 templates-extra-5 시험이 고정)`);
+  assert.equal(new Set(LAYOUTS.map((l) => l.id)).size, LAYOUTS.length);
   for (const i of INDUSTRIES) assert.ok(layoutsFor(i).length >= 10, `${i}: ${layoutsFor(i).length}`);
-  assert.equal(layoutsFor("").length, 33);
+  assert.equal(layoutsFor("").length, LAYOUTS.length);
 });
