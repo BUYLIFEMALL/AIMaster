@@ -1,0 +1,35 @@
+{
+ "date": "2026-11-28",
+ "version": "v1.65",
+ "account": "시험 계정",
+ "approval": "주인님 「진행해」(남은 작업 표 music 유료 시험 줄)",
+ "creditsBefore": 4852.8,
+ "cases": [
+  {
+   "name": "커버(내 곡 원곡, 가사 비움, 한국어 보컬)",
+   "remixId": "7150a054-22b8-43f9-9a9d-196edb6fb18c",
+   "mode": "cover",
+   "status": "completed",
+   "secondsToComplete": 80,
+   "targetSeconds": 175,
+   "variants": [
+    { "seconds": 175, "lyricsLength": 633, "equalsSourceLyrics": true, "lyrics_status": "provided_unverified" },
+    { "seconds": 175, "lyricsLength": 633, "equalsSourceLyrics": true, "lyrics_status": "provided_unverified" }
+   ],
+   "extendHops": 0,
+   "result": "PASS — 원곡 저장 가사 그대로, 지시문 0"
+  },
+  {
+   "name": "새 작사(파일 직접 올림, 가사 비움)",
+   "status": "NOT_RUN — 업로드 결함",
+   "finding": "POST /remix/new 413 「Body exceeded 1 MB limit」(Next.js Server Action 기본 본문 한도). 3.45MB mp3가 서버에 닿지 못함. 화면은 「최대 50MB」 안내, 오류 표시 없음. Suno·OpenAI 호출 0",
+   "evidence": "vercel logs 13:25:56 music-automation.buylife.xyz POST /remix/new statusCode 413",
+   "historicalUploads": "music_remix_sources kind=upload 전체 1건(2026-08-17)"
+  },
+  {
+   "name": "자동 연장",
+   "status": "NOT_TRIGGERED — 커버가 목표 175초를 채움(90% 기준 미만이어야 연장)"
+  }
+ ],
+ "cost": "Suno 커버 1회(약 12크레딧, 시험 계정 본인 키). OpenAI 0(원곡 가사 사용)"
+}
