@@ -1,8 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { createRemixAction } from "@/lib/actions/remix";
+import { createRemixAction, startRemixUploadAction, cancelRemixUploadAction } from "@/lib/actions/remix";
+import { createClient as createBrowserClient } from "@/lib/supabase/client";
+import { REMIX_UPLOAD_ACCEPT, checkUploadRequest } from "@/lib/remixUpload";
 import { ApiKeyRequiredModal } from "@/components/settings/ApiKeyRequiredModal";
 import { VOCAL_GENDER_OPTIONS, LANG_OPTIONS } from "@/lib/constants";
 import type { RemixMode, VocalGender } from "@/types/database.types";
@@ -54,28 +57,104 @@ export function RemixForm({
   const [isPending, setIsPending] = useState(false);
   const [missingProvider, setMissingProvider] = useState<string | null>(null);
 
+  // 2026-11-28 서명 업로드(MUSIC-REMIX-UPLOAD-413): 파일은 저장소에 바로 올리고 서버에는 경로만 보낸다.
+  // 같은 파일로 다시 누르면 같은 경로를 다시 보내 서버가 중복을 막는다(자동 재호출 없음).
+  const [notice, setNotice] = useState<{ text: string; href: string } | null>(null);
+  const [upgradeUrl, setUpgradeUrl] = useState<string | null>(null);
+  const [phase, setPhase] = useState<"idle" | "uploading" | "submitting">("idle");
+  const uploadedRef = useRef<{ key: string; path: string } | null>(null);
+
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError(null);
+    setNotice(null);
+    setUpgradeUrl(null);
 
     const formData = new FormData(e.currentTarget);
-    if (!source && !(formData.get("sourceFile") instanceof File && (formData.get("sourceFile") as File).size > 0)) {
-      setError("리믹스할 원곡 오디오 파일을 업로드해주세요.");
+    const picked = formData.get("sourceFile");
+    const file = picked instanceof File && picked.size > 0 ? picked : null;
+    formData.delete("sourceFile"); // 파일 자체는 서버 액션으로 보내지 않는다(1MB 한도)
+    if (!source && !file) {
+      setError("리믹스할 원곡 오디오 파일을 올려 주세요.");
       return;
     }
 
     setIsPending(true);
     try {
-      const result = await createRemixAction(formData);
+      if (!source && file) {
+        const key = `${file.name}:${file.size}:${file.lastModified}`;
+        let path = uploadedRef.current?.key === key ? uploadedRef.current.path : null;
+        if (!path) {
+          const pre = checkUploadRequest({ name: file.name, size: file.size, type: file.type });
+          if (!pre.ok) {
+            setError(pre.error);
+            return;
+          }
+          setPhase("uploading");
+          let started: Awaited<ReturnType<typeof startRemixUploadAction>>;
+          try {
+            started = await startRemixUploadAction({ name: file.name, size: file.size, type: file.type });
+          } catch {
+            setError("업로드를 준비하지 못했습니다. 잠시 뒤 다시 시도해 주세요.");
+            return;
+          }
+          if (started.needsApiKey) {
+            setMissingProvider(started.needsApiKey);
+            return;
+          }
+          if (started.error || !started.path || !started.token) {
+            setError(started.error ?? "업로드를 준비하지 못했습니다.");
+            if (started.upgradeUrl) setUpgradeUrl(started.upgradeUrl);
+            return;
+          }
+          let uploadError: string | null = null;
+          try {
+            const { error: upErr } = await createBrowserClient()
+              .storage.from("music-audio")
+              .uploadToSignedUrl(started.path, started.token, file, { contentType: started.contentType });
+            if (upErr) uploadError = upErr.message;
+          } catch (err) {
+            uploadError = err instanceof Error ? err.message : "연결이 끊겼습니다.";
+          }
+          if (uploadError) {
+            // 리믹스 시작을 보내기 전 실패만 취소한다(보낸 뒤에는 취소하지 않음 — 동작 규칙)
+            void cancelRemixUploadAction(started.path).catch(() => undefined);
+            setError(`파일을 올리지 못했습니다: ${uploadError}`);
+            return;
+          }
+          path = started.path;
+          uploadedRef.current = { key, path };
+        }
+        formData.set("uploadedPath", path);
+      }
+
+      setPhase("submitting");
+      let result: Awaited<ReturnType<typeof createRemixAction>>;
+      try {
+        result = await createRemixAction(formData);
+      } catch {
+        // 응답을 받지 못함(413·연결 끊김 포함) — 접수됐을 수 있어 다시 보내지 않고 목록 확인으로 안내
+        setNotice({
+          text: "응답을 받지 못했습니다. 접수됐을 수 있으니 리믹스 목록에서 먼저 확인해 주세요. 같은 파일로 다시 눌러도 중복 요청은 보내지 않습니다.",
+          href: "/remix",
+        });
+        return;
+      }
       if (result.needsApiKey) {
         setMissingProvider(result.needsApiKey);
+      } else if (result.notice) {
+        setNotice({ text: result.notice, href: result.sourceId ? `/remix/${result.sourceId}` : "/remix" });
       } else if (result.error) {
         setError(result.error);
+        if (result.upgradeUrl) setUpgradeUrl(result.upgradeUrl);
+        // 서버가 파일을 지웠거나 받지 않은 경우에는 다음 시도에서 새로 올린다(확인 실패 안내 때만 같은 경로 유지)
+        if (!result.goToList) uploadedRef.current = null;
       } else {
         router.push(result.sourceId ? `/remix/${result.sourceId}` : "/remix");
       }
     } finally {
       setIsPending(false);
+      setPhase("idle");
     }
   }
 
@@ -111,11 +190,11 @@ export function RemixForm({
               <input
                 type="file"
                 name="sourceFile"
-                accept="audio/*"
+                accept={REMIX_UPLOAD_ACCEPT}
                 required
                 className="block w-full text-xs text-zinc-300 rounded-xl border border-[#272738] bg-[#1a1926] p-2 file:mr-3 file:rounded-lg file:border-0 file:bg-gradient-to-r file:from-orange-500 file:to-amber-500 file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-white hover:file:from-orange-600 hover:file:to-amber-600 cursor-pointer"
               />
-              <p className="mt-1 text-[11px] text-zinc-400">최대 50MB 고음질 오디오 파일 지원</p>
+              <p className="mt-1 text-[11px] text-zinc-400">mp3·wav·m4a·aac·flac·ogg, 최대 50MB</p>
             </div>
             <div>
               <label className="block text-xs font-bold text-zinc-300 mb-1.5">원곡 제목 (선택)</label>
@@ -321,6 +400,19 @@ export function RemixForm({
         {error && (
           <div className="rounded-xl border border-rose-500/30 bg-rose-950/40 p-3 text-xs text-rose-300">
             ⚠️ {error}
+            {upgradeUrl && (
+              <a href={upgradeUrl} target="_blank" rel="noreferrer" className="ml-2 underline font-bold text-rose-200">
+                저장공간 늘리기
+              </a>
+            )}
+          </div>
+        )}
+        {notice && (
+          <div className="rounded-xl border border-amber-500/30 bg-amber-950/30 p-3 text-xs text-amber-200 space-y-2">
+            <p>ℹ️ {notice.text}</p>
+            <Link href={notice.href} className="inline-block underline font-bold text-amber-100">
+              {notice.href === "/remix" ? "리믹스 목록 보기 →" : "원곡 화면에서 확인하기 →"}
+            </Link>
           </div>
         )}
 
@@ -329,7 +421,7 @@ export function RemixForm({
           disabled={isPending}
           className="w-full rounded-full bg-gradient-to-r from-orange-500 via-amber-500 to-orange-500 hover:from-orange-600 hover:to-amber-600 disabled:opacity-60 text-white font-black py-4 px-6 shadow-xl shadow-orange-500/25 hover:shadow-orange-500/40 transition-all duration-200 hover:scale-[1.01] active:scale-[0.99] text-sm tracking-wide"
         >
-          {isPending ? "⚡ Suno AI 리믹스 엔진 가동 중..." : "🎛️ Suno AI 리믹스 생성 시작"}
+          {phase === "uploading" ? "📤 원곡 파일 올리는 중..." : isPending ? "⚡ Suno AI 리믹스 엔진 가동 중..." : "🎛️ Suno AI 리믹스 생성 시작"}
         </button>
       </form>
 

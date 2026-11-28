@@ -18,15 +18,43 @@ import { runRemixCallback } from "@/lib/remixCallbackWiring";
 import { REMIX_CALLBACK_SELECT, remixManualEntry } from "@/lib/remixEntry";
 import type { RemixMode, RemixStatus, VocalGender } from "@/types/database.types";
 import { signStorageUrl, SUNO_FETCH_TTL_SECONDS } from "@/lib/storageSign";
+import { randomUUID } from "node:crypto";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { checkStorageQuota } from "@/lib/storage/storageQuota";
+import {
+  DUPLICATE_NOTICE,
+  IN_PROGRESS_NOTICE,
+  checkUploadRequest,
+  claimedDir,
+  createSubmitDeadline,
+  finalizeUpload,
+  parseUploadPath,
+  requestingMarker,
+  runGuardedSunoStep,
+  submitNotice,
+  unknownMarker,
+  uploadDir,
+  uploadPathFor,
+  withStepTimeout,
+} from "@/lib/remixUpload";
 
 export interface CreateRemixState {
   error?: string;
   needsApiKey?: string; // "openai" | "suno"
   sourceId?: string;
+  /** 업로드 제출: 부분 접수·결과 확인 필요·이미 접수됨 안내(화면은 자동 이동 대신 이 문구와 링크를 보여 준다) */
+  notice?: string;
+  /** 원곡 번호를 아직 모를 때(다른 요청이 처리 중) 리믹스 목록으로 안내 */
+  goToList?: boolean;
+  storageFull?: boolean;
+  upgradeUrl?: string;
 }
 
+const REMIX_BUCKET = "music-audio";
+// 공용 사본 lib/storage/storageQuota.ts는 rpc만 쓰는 간단한 형식을 받는다 — 타입이 지정된 관리자 클라이언트를 그 형식으로 넘긴다(사본은 고치지 않음)
+const quotaClient = (c: ReturnType<typeof createAdminClient>) => c as unknown as Parameters<typeof checkStorageQuota>[0];
+
 const MAX_REMIX_COUNT = 10;
-const MAX_SOURCE_FILE_BYTES = 50 * 1024 * 1024; // 50MB — Suno가 받는 원곡 업로드 크기 여유
 
 // v1.63(2026-11-23): 리믹스 계열의 prompt·lyrics는 그대로 불리는 「가사」다(매시업 실측·공식 문서).
 // 가사가 비면 지시문이 아니라 원곡 저장 가사 또는 새로 쓴 가사를 보낸다 — 판단은 lib/remixLyricsSource.ts.
@@ -59,8 +87,13 @@ function clampDuration(seconds: number | null | undefined): number {
  *   나타내는 새 소스 그룹(kind='upload')을 만든다.
  */
 export async function createRemixAction(formData: FormData): Promise<CreateRemixState> {
+  // 업로드 가지의 제출 마감(270초)은 액션 시작부터 센다 — 페이지 maxDuration 300초 안(app/(dashboard)/remix/new/page.tsx)
+  const deadline = createSubmitDeadline(Date.now());
   const user = await requireProgramAccess();
   const supabase = await createClient();
+  const uploadedPath = String(formData.get("uploadedPath") ?? "").trim() || null;
+  // 업로드 가지만 마감·요청 직전 표시·결과 불명 구분을 쓴다. 내 곡·MR·원곡 묶음 가지는 지금과 같다.
+  let guarded = false;
 
   const desiredFeel = String(formData.get("desiredFeel") ?? "").trim();
   if (!desiredFeel) return { error: "원하는 느낌/분위기를 입력해주세요." };
@@ -165,40 +198,73 @@ export async function createRemixAction(formData: FormData): Promise<CreateRemix
       sourceRowId = newSource.id;
     }
   } else {
-    const file = formData.get("sourceFile");
-    if (!(file instanceof File) || file.size === 0) {
-      return { error: "리믹스할 원곡 오디오 파일을 업로드해주세요." };
+    // 2026-11-28 서명 업로드(MUSIC-REMIX-UPLOAD-413): 파일은 브라우저가 저장소에 바로 올리고, 여기에는 경로만 온다.
+    // 파일을 FormData로 보내는 옛 화면은 1MB를 넘으면 413이라 받지 않는다(새로고침 안내).
+    if (formData.get("sourceFile") instanceof File) return { error: "화면이 예전 판입니다. 새로고침한 뒤 파일을 다시 올려 주세요." };
+    const parsed = parseUploadPath(user.id, uploadedPath);
+    if (!parsed) return { error: "리믹스할 원곡 오디오 파일을 올려 주세요." };
+    // 키가 없으면 잡기·원곡 행 전에 멈춘다(파일은 회원 폴더에 남고 정리 5단계가 24시간 뒤 지운다)
+    if (!(await resolveApiKey(supabase, user.id, "openai"))) return { needsApiKey: "openai" };
+    if (!(await resolveApiKey(supabase, user.id, "suno"))) return { needsApiKey: "suno" };
+
+    const admin = createAdminClient();
+    const bucket = admin.storage.from(REMIX_BUCKET);
+    const urlOf = (p: string) => bucket.getPublicUrl(p).data.publicUrl; // DB에는 지금처럼 공개 주소 형식(= 파일 위치)
+    const findFile = async (dir: string, name: string) => {
+      const { data, error } = await bucket.list(dir, { search: name, limit: 10 });
+      if (error) throw new Error("올린 파일을 확인하지 못했습니다. 잠시 뒤 다시 시도해 주세요.");
+      return (data ?? []).find((f) => f.name === name && f.id) ?? null;
+    };
+    const fileName = (p: string) => p.slice(p.lastIndexOf("/") + 1);
+    let outcome;
+    try {
+      outcome = await finalizeUpload(
+        {
+          findSourceByPath: async (claimed) => {
+            const { data, error } = await supabase
+              .from("music_remix_sources")
+              .select("id")
+              .eq("user_id", user.id)
+              .eq("kind", "upload")
+              .eq("audio_url", urlOf(claimed))
+              .limit(1)
+              .maybeSingle();
+            if (error) throw new Error("접수 기록을 확인하지 못했습니다. 잠시 뒤 리믹스 목록에서 확인해 주세요.");
+            return data ?? null;
+          },
+          statOriginal: async (p) => {
+            const f = await findFile(uploadDir(user.id), fileName(p));
+            return f ? ((f.metadata as { size?: unknown; mimetype?: unknown } | null) ?? {}) : null;
+          },
+          claimedExists: async (c) => !!(await findFile(claimedDir(user.id), fileName(c))),
+          removeOriginal: async (p) => {
+            await bucket.remove([p]);
+          },
+          checkQuota: (bytes) => checkStorageQuota(quotaClient(admin), user.id, bytes),
+          move: async (from, to) => !(await bucket.move(from, to)).error,
+          insertSource: async (claimed) => {
+            const { data, error } = await supabase
+              .from("music_remix_sources")
+              .insert({ user_id: user.id, kind: "upload", title: resolvedSourceTitle ?? "제목 없음", audio_url: urlOf(claimed) })
+              .select("id")
+              .single();
+            return error || !data ? { error: error?.message ?? "리믹스 원본 생성에 실패했습니다." } : { id: data.id };
+          },
+        },
+        user.id,
+        parsed.id,
+        parsed.ext,
+      );
+    } catch (err) {
+      return { error: err instanceof Error ? err.message : "올린 파일을 확인하지 못했습니다.", goToList: true };
     }
-    if (file.size > MAX_SOURCE_FILE_BYTES) {
-      return { error: "파일 용량이 너무 큽니다 (최대 50MB)." };
-    }
-
-    const ext = (file.name.split(".").pop() || "mp3").toLowerCase().replace(/[^a-z0-9]/g, "") || "mp3";
-    const path = `${user.id}/remix-sources/${Date.now()}.${ext}`;
-    const buffer = Buffer.from(await file.arrayBuffer());
-
-    const { error: uploadError } = await supabase.storage
-      .from("music-audio")
-      .upload(path, buffer, { contentType: file.type || "audio/mpeg", upsert: true });
-    if (uploadError) return { error: `원곡 업로드에 실패했습니다: ${uploadError.message}` };
-
-    const { data: publicUrlData } = supabase.storage.from("music-audio").getPublicUrl(path);
-    sourceAudioUrl = publicUrlData.publicUrl;
-
-    const { data: newSource, error: sourceInsertError } = await supabase
-      .from("music_remix_sources")
-      .insert({
-        user_id: user.id,
-        kind: "upload",
-        title: resolvedSourceTitle ?? "제목 없음",
-        audio_url: sourceAudioUrl,
-      })
-      .select("id")
-      .single();
-    if (sourceInsertError || !newSource) {
-      return { error: sourceInsertError?.message ?? "리믹스 원본 생성에 실패했습니다." };
-    }
-    sourceRowId = newSource.id;
+    if (outcome.kind === "duplicate") return { sourceId: outcome.sourceId, notice: DUPLICATE_NOTICE };
+    if (outcome.kind === "in_progress") return { notice: IN_PROGRESS_NOTICE, goToList: true };
+    if (outcome.kind === "rejected") return { error: outcome.error, storageFull: outcome.storageFull, upgradeUrl: outcome.upgradeUrl };
+    // 이 요청이 파일을 잡았다 — 이 요청 하나만 아래에서 Suno를 부른다
+    sourceRowId = outcome.sourceId;
+    sourceAudioUrl = urlOf(outcome.claimedPath);
+    guarded = true;
   }
 
   const openaiKey = await resolveApiKey(supabase, user.id, "openai");
@@ -226,64 +292,87 @@ export async function createRemixAction(formData: FormData): Promise<CreateRemix
   try {
     let songLyrics: string | null = lyricsPlan.kind === "lyrics" ? lyricsPlan.lyrics : null;
     const usedStyles: string[] = [];
+    // 업로드 가지 집계(부분 접수·결과 불명·거절·시간 부족). 다른 가지는 쓰지 않는다.
+    const tally = { requested: 0, unknown: 0, stopped: false, failedError: null as string | null, prepError: null as string | null };
+    // 스타일·가사 준비도 전체 마감 안에서 — 남은 시간 40초 미만이면 시작하지 않고, 시간 제한을 넘기면 그 개수부터 멈춘다(Suno 요청 전이라 요금 없음)
+    const prep = <T,>(work: Promise<T>): Promise<T> => (guarded ? withStepTimeout(work, deadline.stepTimeoutMs()) : work);
 
     for (let i = 0; i < clampedCount; i++) {
-      const styleResult = await generateRemixStyle(
-        {
-          desiredFeel,
-          sourceDescription: resolvedSourceTitle ?? undefined,
-          vocalGender,
-          avoidStyles: usedStyles.length > 0 ? usedStyles : undefined,
-        },
-        openaiKey,
-      );
+      if (guarded && !deadline.canStart()) {
+        tally.stopped = true;
+        break;
+      }
+      let styleResult: Awaited<ReturnType<typeof generateRemixStyle>>;
+      try {
+        styleResult = await prep(
+          generateRemixStyle(
+            {
+              desiredFeel,
+              sourceDescription: resolvedSourceTitle ?? undefined,
+              vocalGender,
+              avoidStyles: usedStyles.length > 0 ? usedStyles : undefined,
+            },
+            openaiKey,
+          ),
+        );
+      } catch (err) {
+        if (!guarded) throw err;
+        tally.prepError = err instanceof Error ? err.message : "스타일을 만들지 못했습니다.";
+        tally.stopped = true;
+        break;
+      }
       usedStyles.push(styleResult.styleDescription);
       const style = styleWithDuet(styleResult.styleDescription, instrumental || mode === "add_instrumental" ? null : vocalGender);
       // 새 작사는 한 번만(세트로 여러 개 만들어도 같은 가사). 실패하면 Suno를 부르기 전에 멈춘다.
       if (lyricsPlan.kind === "generate" && !songLyrics) {
-        songLyrics = await generateLyrics(
-          { title: resolvedSourceTitle ?? "리믹스", description: desiredFeel, lang, styleDescription: style, vocalGender },
-          openaiKey,
-        );
+        if (guarded && !deadline.canStart()) {
+          tally.stopped = true;
+          break;
+        }
+        try {
+          songLyrics = await prep(
+            generateLyrics(
+              { title: resolvedSourceTitle ?? "리믹스", description: desiredFeel, lang, styleDescription: style, vocalGender },
+              openaiKey,
+            ),
+          );
+        } catch (err) {
+          if (!guarded) throw err;
+          tally.prepError = err instanceof Error ? err.message : "가사를 만들지 못했습니다.";
+          tally.stopped = true;
+          break;
+        }
         if (!songLyrics.trim()) return { error: "가사를 만들지 못했습니다. 가사를 직접 넣거나 잠시 후 다시 시도해주세요." };
       }
 
-      const { data: remix, error: insertError } = await supabase
-        .from("music_track_remixes")
-        .insert({
-          user_id: user.id,
-          source_id: sourceRowId,
-          source_audio_url: sourceAudioUrl,
-          source_title: resolvedSourceTitle,
-          desired_feel: desiredFeel,
-          lyrics: songLyrics, // 실제로 Suno에 보낸 가사(자동 연장·가사 영상이 쓴다)
-          style_description: style,
-          style_weight: styleWeight,
-          weirdness_constraint: weirdnessConstraint,
-          audio_weight: audioWeight,
-          vocal_gender: instrumental || mode === "add_instrumental" ? null : vocalGender,
-          suno_model: DEFAULT_SUNO_MODEL,
-          status: "generating",
-          // 자동 연장(lib/remixSaveFlow.ts)은 스타일 커버에서만 — 다른 방식은 목표 길이를 비워 연장하지 않는다.
-          target_duration_seconds: mode === "cover" ? durationSeconds : null,
-          instrumental,
-          lang,
-          mode,
-          second_source_id: second?.id ?? null,
-          second_source_audio_url: second?.audioUrl ?? null,
-        })
-        .select("id")
-        .single();
-      if (insertError || !remix) {
-        return { error: insertError?.message ?? "리믹스 요청 저장에 실패했습니다." };
-      }
+      const remixRow = {
+        user_id: user.id,
+        source_id: sourceRowId,
+        source_audio_url: sourceAudioUrl,
+        source_title: resolvedSourceTitle,
+        desired_feel: desiredFeel,
+        lyrics: songLyrics, // 실제로 Suno에 보낸 가사(자동 연장·가사 영상이 쓴다)
+        style_description: style,
+        style_weight: styleWeight,
+        weirdness_constraint: weirdnessConstraint,
+        audio_weight: audioWeight,
+        vocal_gender: instrumental || mode === "add_instrumental" ? null : vocalGender,
+        suno_model: DEFAULT_SUNO_MODEL,
+        status: "generating" as const,
+        // 자동 연장(lib/remixSaveFlow.ts)은 스타일 커버에서만 — 다른 방식은 목표 길이를 비워 연장하지 않는다.
+        target_duration_seconds: mode === "cover" ? durationSeconds : null,
+        instrumental,
+        lang,
+        mode,
+        second_source_id: second?.id ?? null,
+        second_source_audio_url: second?.audioUrl ?? null,
+      };
 
-      // music-audio는 비공개 저장소라 Suno 서버가 원곡을 받아 갈 수 있게 24시간짜리 서명 주소로 넘긴다(lib/storageSign.ts).
-      const sunoFetchUrl = await signStorageUrl(sourceAudioUrl, SUNO_FETCH_TTL_SECONDS);
-      let taskId: string;
-      try {
+      const sendToSuno = async (): Promise<string> => {
+        // music-audio는 비공개 저장소라 Suno 서버가 원곡을 받아 갈 수 있게 24시간짜리 서명 주소로 넘긴다(lib/storageSign.ts).
+        const sunoFetchUrl = await signStorageUrl(sourceAudioUrl, SUNO_FETCH_TTL_SECONDS);
         if (mode === "cover") {
-          taskId = await requestSunoRemix(
+          return requestSunoRemix(
             {
               uploadUrl: sunoFetchUrl,
               title: `${resolvedSourceTitle ?? "리믹스"} Remix`,
@@ -298,46 +387,137 @@ export async function createRemixAction(formData: FormData): Promise<CreateRemix
             },
             sunoKey,
           );
-        } else {
-          const uploadUrls = [sunoFetchUrl];
-          if (second) uploadUrls.push(await signStorageUrl(second.audioUrl, SUNO_FETCH_TTL_SECONDS));
-          taskId = await requestSunoRemixMode(
-            {
-              mode,
-              uploadUrls,
-              title: `${resolvedSourceTitle ?? "리믹스"} ${REMIX_TITLE_SUFFIX[mode]}`,
-              style,
-              lyrics: songLyrics ?? undefined,
-              styleWeight: styleWeight ?? undefined,
-              weirdnessConstraint: weirdnessConstraint ?? undefined,
-              audioWeight: audioWeight ?? undefined,
-              vocalGender: mode === "add_instrumental" ? undefined : toSunoVocalGender(vocalGender),
-              durationSeconds: mode === "mashup" ? durationSeconds : undefined,
-            },
-            sunoKey,
-          );
         }
-      } catch (err) {
-        // 요청이 거절되면 「생성 중」으로 남지 않게 실패로 표시한다(크레딧은 나가지 않음).
-        await markRemixFailed(supabase, remix, err instanceof Error ? err.message : "Suno 요청이 실패했습니다.");
-        throw err;
+        const uploadUrls = [sunoFetchUrl];
+        if (second) uploadUrls.push(await signStorageUrl(second.audioUrl, SUNO_FETCH_TTL_SECONDS));
+        return requestSunoRemixMode(
+          {
+            mode,
+            uploadUrls,
+            title: `${resolvedSourceTitle ?? "리믹스"} ${REMIX_TITLE_SUFFIX[mode]}`,
+            style,
+            lyrics: songLyrics ?? undefined,
+            styleWeight: styleWeight ?? undefined,
+            weirdnessConstraint: weirdnessConstraint ?? undefined,
+            audioWeight: audioWeight ?? undefined,
+            vocalGender: mode === "add_instrumental" ? undefined : toSunoVocalGender(vocalGender),
+            durationSeconds: mode === "mashup" ? durationSeconds : undefined,
+          },
+          sunoKey,
+        );
+      };
+
+      if (!guarded) {
+        // 내 곡·MR·원곡 묶음 가지 — 지금과 같다
+        const { data: remix, error: insertError } = await supabase.from("music_track_remixes").insert(remixRow).select("id").single();
+        if (insertError || !remix) {
+          return { error: insertError?.message ?? "리믹스 요청 저장에 실패했습니다." };
+        }
+        let taskId: string;
+        try {
+          taskId = await sendToSuno();
+        } catch (err) {
+          // 요청이 거절되면 「생성 중」으로 남지 않게 실패로 표시한다(크레딧은 나가지 않음).
+          await markRemixFailed(supabase, remix, err instanceof Error ? err.message : "Suno 요청이 실패했습니다.");
+          throw err;
+        }
+        await supabase.from("music_track_remixes").update({ task_id: taskId }).eq("id", remix.id);
+        continue;
       }
 
-      await supabase.from("music_track_remixes").update({ task_id: taskId }).eq("id", remix.id);
+      // 업로드 가지: 요청 직전 표시 → 마감 재확인 → 시간 제한 안 요청 → 접수/거절/결과 불명(결과 불명은 다시 보내지 않음)
+      const step = await runGuardedSunoStep({
+        deadline,
+        insertRow: async () => {
+          const { data, error } = await supabase
+            .from("music_track_remixes")
+            .insert({ ...remixRow, error_message: requestingMarker() })
+            .select("id")
+            .single();
+          return error || !data ? { error: error?.message ?? "리믹스 요청 저장에 실패했습니다." } : { id: data.id };
+        },
+        discardRow: async (id) => {
+          const { data } = await supabase.from("music_track_remixes").delete().eq("id", id).eq("user_id", user.id).select("id");
+          if (!data?.length) await markRemixFailed(supabase, { id }, "시간이 부족해 요청하지 않았습니다(요금 없음).");
+        },
+        request: sendToSuno,
+        accept: async (id, taskId) =>
+          !(await supabase.from("music_track_remixes").update({ task_id: taskId, error_message: null }).eq("id", id).eq("user_id", user.id)).error,
+        markUnknown: async (id) => {
+          await supabase.from("music_track_remixes").update({ error_message: unknownMarker() }).eq("id", id).eq("user_id", user.id);
+        },
+        markFailed: (id, message) => markRemixFailed(supabase, { id }, message),
+      });
+      if (step.result === "requested") {
+        tally.requested++;
+        continue;
+      }
+      if (step.result === "unknown") tally.unknown++;
+      else if (step.result === "failed") tally.failedError = step.error ?? "Suno 요청이 실패했습니다.";
+      else tally.stopped = true;
+      break; // 결과 불명·거절·시간 부족이면 남은 개수는 보내지 않는다
     }
 
     await logProgramUsage({
       userId: user.id,
       action: "create_remix",
-      metadata: { count: clampedCount, sourceVariantId, instrumental, mode },
+      metadata: { count: clampedCount, sourceVariantId, instrumental, mode, ...(guarded ? { upload: true, requested: tally.requested, unknown: tally.unknown, stopped: tally.stopped } : {}) },
     });
 
     revalidatePath("/remix");
     revalidatePath(`/remix/${sourceRowId}`);
+    if (guarded) {
+      const notice = submitNotice({ total: clampedCount, requested: tally.requested, stopped: tally.stopped, unknown: tally.unknown, failedError: tally.failedError });
+      if (notice) return { sourceId: sourceRowId, notice: tally.prepError ? `${notice} (준비 단계: ${tally.prepError})` : notice };
+    }
     return { sourceId: sourceRowId };
   } catch (err) {
     return { error: err instanceof Error ? err.message : "리믹스 요청 중 오류가 발생했습니다." };
   }
+}
+
+export interface StartRemixUploadState {
+  error?: string;
+  needsApiKey?: string;
+  storageFull?: boolean;
+  upgradeUrl?: string;
+  path?: string;
+  token?: string;
+  contentType?: string;
+}
+
+/**
+ * 2026-11-28 서명 업로드 1단계: 권한·키·신고 형식/크기·회원 용량을 확인하고 일회용 업로드 주소를 준다.
+ * 경로는 서버가 만든다(`{회원}/remix-sources/{uuid}.{확장자}`). 파일은 브라우저가 저장소에 바로 올린다(서버 요청 본문 1MB와 무관).
+ */
+export async function startRemixUploadAction(input: { name: string; size: number; type?: string }): Promise<StartRemixUploadState> {
+  const user = await requireProgramAccess();
+  const supabase = await createClient();
+  const checked = checkUploadRequest({ name: String(input?.name ?? ""), size: Number(input?.size), type: input?.type ?? "" });
+  if (!checked.ok) return { error: checked.error };
+  // 키가 없으면 파일을 만들기 전에 멈춘다
+  if (!(await resolveApiKey(supabase, user.id, "openai"))) return { needsApiKey: "openai" };
+  if (!(await resolveApiKey(supabase, user.id, "suno"))) return { needsApiKey: "suno" };
+  const admin = createAdminClient();
+  const quota = await checkStorageQuota(quotaClient(admin), user.id, Number(input.size));
+  if (!quota.allowed) return { error: quota.message ?? "저장공간이 가득 찼습니다.", storageFull: true, upgradeUrl: quota.upgradeUrl };
+  const path = uploadPathFor(user.id, randomUUID(), checked.ext);
+  const { data, error } = await admin.storage.from(REMIX_BUCKET).createSignedUploadUrl(path);
+  if (error || !data) return { error: "업로드 주소를 만들지 못했습니다. 잠시 뒤 다시 시도해 주세요." };
+  return { path, token: data.token, contentType: checked.contentType };
+}
+
+/**
+ * 업로드 실패·업로드 전 검사 실패 때만 화면이 부른다(리믹스 시작을 보낸 뒤에는 부르지 않는다 — 동작 규칙).
+ * 잡히지 않은 원래 경로만 지운다. 원곡 행은 claimed 경로만 가리키므로 연결된 파일은 이 함수로 지워질 수 없다.
+ */
+export async function cancelRemixUploadAction(path: string): Promise<{ ok: boolean }> {
+  const user = await requireProgramAccess();
+  const parsed = parseUploadPath(user.id, path);
+  if (!parsed) return { ok: false };
+  const admin = createAdminClient();
+  await admin.storage.from(REMIX_BUCKET).remove([uploadPathFor(user.id, parsed.id, parsed.ext)]);
+  return { ok: true };
 }
 
 const REMIX_MODES = ["cover", "add_vocals", "add_instrumental", "mashup"] as const;

@@ -4,6 +4,7 @@ import { retentionCutoff } from "@/lib/retention";
 import { addCleanupCount, logCleanupUsage, type CleanupCounts } from "@/lib/cleanupUsageLog";
 import { exemptInFilter, loadRetentionExemptIds } from "@/lib/retentionExempt";
 import { remixCleanupTargets } from "@/lib/remixCleanup";
+import { ORPHAN_BATCH, claimedDir, isOrphanCandidate, isUuid, unreferencedPaths, uploadDir } from "@/lib/remixUpload";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
@@ -50,6 +51,41 @@ async function removeFolders(db: Db, prefixes: string[]): Promise<number> {
   return count;
 }
 
+type StorageFile = { name: string; id?: string | null; created_at?: string | null };
+
+/** 5단계 — 회원 폴더마다 원래 경로·claimed 경로의 오래된 uuid 파일 중 원곡 행이 가리키지 않는 것만 지운다 */
+async function removeOrphanUploads(db: Db, exemptIds: Set<string>): Promise<number> {
+  const bucket = db.storage.from(BUCKET);
+  const { data: userDirs, error: dirErr } = await bucket.list("", { limit: 1000 });
+  if (dirErr) return 0;
+  const now = Date.now();
+  let removed = 0;
+  for (const dir of (userDirs ?? []) as StorageFile[]) {
+    if (removed >= ORPHAN_BATCH) break;
+    if (dir.id || !isUuid(dir.name) || exemptIds.has(dir.name)) continue;
+    const dirs = [uploadDir(dir.name), claimedDir(dir.name)];
+    const listings = await Promise.all(dirs.map((p) => bucket.list(p, { limit: 1000 })));
+    if (listings.some((l: { error: unknown }) => l.error)) continue;
+    const candidates = dirs.flatMap((p, i) =>
+      ((listings[i].data ?? []) as StorageFile[]).filter((f) => isOrphanCandidate(f, now)).map((f) => `${p}/${f.name}`),
+    );
+    if (!candidates.length) continue;
+    const { data: refs, error: refErr } = await db
+      .from("music_remix_sources")
+      .select("audio_url")
+      .eq("user_id", dir.name)
+      .like("audio_url", "%/remix-sources/%")
+      .limit(1000);
+    if (refErr) continue;
+    const rows = (refs ?? []) as { audio_url: unknown }[];
+    const targets = unreferencedPaths(candidates, rows.map((r) => r.audio_url), rows.length >= 1000).slice(0, ORPHAN_BATCH - removed);
+    if (!targets.length) continue;
+    const { error: rmErr } = await bucket.remove(targets);
+    if (!rmErr) removed += targets.length;
+  }
+  return removed;
+}
+
 export async function GET(request: NextRequest) {
   // 비밀값이 비어 있으면 「Bearer undefined」로 통과되는 사고를 막는다(docs/ERROR_LESSONS.md 2026-10-20).
   const secret = process.env.CRON_SECRET?.trim();
@@ -62,7 +98,8 @@ export async function GET(request: NextRequest) {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const db = createAdminClient() as any;
   const result = { tracks: 0, plannings: 0, remixes: 0, sources: 0, files: 0 };
-  const exempt = exemptInFilter(await loadRetentionExemptIds(db));
+  const exemptIds = await loadRetentionExemptIds(db);
+  const exempt = exemptInFilter(exemptIds);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const notExempt = (q: any) => (exempt ? q.not("user_id", "in", exempt) : q);
 
@@ -149,5 +186,11 @@ export async function GET(request: NextRequest) {
     result.sources = emptySources.length;
   }
 
-  return NextResponse.json({ ok: true, cutoff: iso, ...result });
+  // 5) 행 없는 올리기 파일(2026-11-28, MUSIC-REMIX-UPLOAD-413): 서명 업로드 뒤 창을 닫았거나 완료가 원곡 행 저장 전에 끊긴 파일.
+  // 지우는 조건(셋 다 증명될 때만): 예외 회원 아님 · 이름이 `{uuid}.{허용 확장자}`이고 24시간 지남 · 그 파일을 가리키는 원곡 행 없음.
+  // 예전 방식 파일(`{시각}.{ext}`)·폴더·진행 중(24시간 안)·행이 가리키는 파일은 건드리지 않는다. 목록·행을 못 읽으면 그 회원은 건너뛴다(삭제 0).
+  // 판정: lib/remixUpload.ts isOrphanCandidate·unreferencedPaths
+  const uploads = await removeOrphanUploads(db, exemptIds);
+
+  return NextResponse.json({ ok: true, cutoff: iso, ...result, uploads });
 }

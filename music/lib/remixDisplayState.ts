@@ -5,13 +5,17 @@
 // - 실패 문구에 내부 표시(`__`로 시작)가 있으면 그 글자를 보이지 않고 일반 실패 문구로 바꾼다. 완료는 error_message를 보지 않는다(지금과 같음).
 import { INSERTING_PREFIX, EXTEND_FAILED_KEPT_MESSAGE } from "./remixSaveLock";
 import { UNCERTAIN_SAVE_MESSAGE } from "./remixCallbackView";
+import { CHECK_NEEDED_MESSAGE, isCheckNeeded, isRequestingMarker } from "./remixUpload";
 
-export type DisplayKind = "generating" | "save_unknown" | "failed" | "completed";
+// 2026-11-28 업로드 리믹스(MUSIC-REMIX-UPLOAD-413): Suno 요청 결과를 모르는 행(`__runknown__:`, 또는 오래된 `__rreq__:`)은
+// 「결과 확인 필요」 — 자동 재호출 없이 회원이 Suno 크레딧 내역을 먼저 확인하게 한다(주인님 결정 3). 작업 번호가 없어 새로고침 버튼은 숨김.
+export type DisplayKind = "generating" | "save_unknown" | "check_needed" | "failed" | "completed";
 
 /** 지금 카드 STATUS_LABEL과 같은 이름표(시험이 카드 원문과 대조) + 미확정 이름표 */
 export const DISPLAY_LABEL: Record<DisplayKind, string> = {
   generating: "생성 중...",
   save_unknown: "저장 확인 필요",
+  check_needed: "결과 확인 필요",
   failed: "실패",
   completed: "완료",
 };
@@ -51,8 +55,15 @@ export function containsInternalMarker(s: string): boolean {
 }
 const isInternal = containsInternalMarker;
 
-export function remixDisplayState(row: RemixDisplayInput): RemixDisplay {
+export function remixDisplayState(row: RemixDisplayInput, nowMs: number = Date.now()): RemixDisplay {
   const em = typeof row.error_message === "string" ? row.error_message : null;
+  if (row.status === "generating" && isCheckNeeded(em, nowMs)) {
+    return { kind: "check_needed", label: DISPLAY_LABEL.check_needed, showRefresh: false, message: CHECK_NEEDED_MESSAGE, showRetention: false, isExtending: false };
+  }
+  if (row.status === "generating" && isRequestingMarker(em)) {
+    // 요청 중(10분 안) — 작업 번호가 아직 없어 새로고침해도 알 수 없으니 버튼만 숨긴다
+    return { kind: "generating", label: DISPLAY_LABEL.generating, showRefresh: false, message: null, showRetention: false, isExtending: false };
+  }
   if (row.status === "completed") {
     // 완료에서는 정해진 안내 하나만 보인다(그 밖 error_message는 숨김)
     const note = em === EXTEND_FAILED_KEPT_MESSAGE ? em : null;

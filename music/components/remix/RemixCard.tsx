@@ -103,7 +103,8 @@ export function RemixCard({ remix }: { remix: RemixCardData }) {
 
   // 표시 판정(2026-11-22 본 연결, lib/remixDisplayState.ts): 저장 결과를 확인하지 못한 리믹스는 「저장 확인 필요」, 실패 문구의 내부 표시는 가림
   const display = remixDisplayState(remix);
-  const badge = display.kind === "save_unknown" ? SAVE_UNKNOWN_BADGE : STATUS_LABEL[remix.status];
+  // 2026-11-28 업로드 리믹스: 결과 확인 필요(자동 재호출 없음)도 같은 노란 배지에 이름만 다르게
+  const badge = display.kind === "save_unknown" || display.kind === "check_needed" ? { ...SAVE_UNKNOWN_BADGE, label: display.label } : STATUS_LABEL[remix.status];
   const visibleVariants = latestBatch(remix.music_track_remix_variants);
   const currentDuration = visibleVariants.reduce((max, v) => Math.max(max, v.duration_seconds ?? 0), 0);
   const target = remix.target_duration_seconds;
@@ -157,7 +158,7 @@ export function RemixCard({ remix }: { remix: RemixCardData }) {
           </p>
         )}
 
-        {(display.kind === "save_unknown" || display.kind === "completed") && display.message && (
+        {(display.kind === "save_unknown" || display.kind === "check_needed" || display.kind === "completed") && display.message && (
           <p className="mb-3 text-xs text-amber-200 bg-amber-950/30 border border-amber-500/30 rounded-xl px-3 py-2">
             ℹ️ {display.message}
           </p>

@@ -5,6 +5,8 @@ import { RemixForm, type MashupCandidate } from "@/components/remix/RemixForm";
 import type { RemixMode } from "@/types/database.types";
 
 export const dynamic = "force-dynamic";
+// 리믹스 제출(서버 액션)은 이 페이지에서 돈다 — 업로드 제출 마감 270초(lib/remixUpload.ts)가 들어가도록 300초를 명시(2026-11-28)
+export const maxDuration = 300;
 
 interface RemixSource {
   title: string;

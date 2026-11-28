@@ -282,6 +282,23 @@
   - 요청 직전에 `__rreq__:` 표시를 먼저 저장하므로, 함수가 끊겨도 그 행은 「결과 확인 필요」로 보입니다(화면 판별: `__rreq__:`가 오래되면, 예: 10분, 결과 불명으로 표시).
   - 시험: 모의 Suno가 느릴 때 남은 개수를 요청하지 않음, 시간 초과는 결과 불명, 거절은 실패.
 
+## 구현 결과 — 로컬 (2026-11-28, Master `MUSIC-REMIX-UPLOAD-413-IMPLEMENT` msg_3801d0c7c808, 미배포 대기)
+
+| 파일 | 변경 |
+|---|---|
+| `lib/remixUpload.ts`(새) | 형식·바이트·경로 검사, 완료 판정 `finalizeUpload`(이미 접수 → 실제 파일·형식 → 용량 → move 잡기 → 원곡 행), 마감 `createSubmitDeadline`(270초·min(120초, 남은−30초)·40초 미만 시작 금지), `runGuardedSunoStep`(요청 직전 `__rreq__:` → 마감 재확인 → 시간 제한 요청 → 접수/거절/결과 불명), 오류 분류, 표시 판별, 정리 판정 `isOrphanCandidate`·`unreferencedPaths` |
+| `lib/actions/remix.ts` | `startRemixUploadAction`(권한·키·신고 형식/크기·용량 → 서명 주소), `cancelRemixUploadAction`(원래 경로만), `createRemixAction` 파일 가지 → `uploadedPath` 가지(키를 잡기 전에 확인, 옛 FormData 파일은 새로고침 안내). 업로드 가지만 스타일·가사 준비·Suno 요청에 마감 적용, 결과 불명·거절·시간 부족이면 남은 개수 요청 0, 결과 안내 `notice`. 내 곡·MR·원곡 묶음 가지는 같은 동작(같은 함수로 묶기만) |
+| `components/remix/RemixForm.tsx` | 브라우저 미리 검사 → 주소 발급 → `uploadToSignedUrl` → 경로만 제출. 업로드 실패 때만 취소, 제출을 보낸 뒤엔 취소 안 함. 응답 유실은 목록 확인 안내(같은 파일 재제출은 같은 경로로 중복 차단), 「올리는 중」 표시, 저장공간 늘리기 링크, 안내 문구 「mp3·wav·m4a·aac·flac·ogg, 최대 50MB」 |
+| `lib/remixDisplayState.ts`·`components/remix/RemixCard.tsx` | `check_needed`「결과 확인 필요」(새로고침 없음, 크레딧 내역 확인 문구), 10분 안 요청 중은 생성 중(새로고침 숨김). 카드는 배지·안내 분기 두 곳 |
+| `app/(dashboard)/remix/new/page.tsx` | `maxDuration = 300` |
+| `app/api/cron/cleanup/route.ts` | 5단계 `removeOrphanUploads` — 예외 회원 제외, `{uuid}.{ext}`·24시간·원곡 행 참조 없음이 모두 증명될 때만, 목록·행 조회 실패나 행 1000개 이상이면 그 회원 삭제 0, 최대 100개 |
+| `lib/storage/storageQuota.ts`(공용 사본, `--sync`) + `scripts/check-shared-modules.mjs` copies 한 줄 | 다른 사본 5개 OK 그대로 |
+| `tests/remixUpload.test.mjs`(새, 15개) | 경계·경로·합성 경쟁(동시 10개 × 20회, 잡기 1·행 1)·중복 재제출·처리 중·검사 실패 삭제·취소 회귀·마감 수치·Suno 단계 분류·시간 부족·부분 접수(60초씩 느릴 때 4개, 시작 시 남은 시간 모두 40초 이상)·표시·정리 회귀 |
+
+- 검사: `npm test` 462/462 + 서버 22/22, `tsc --noEmit` 0, 바꾼 파일 `eslint` 0. 빌드·배포·운영 쓰기·실호출·DB 변경 없음(배정 범위 밖).
+- 남은 것: Mac 독립 검수(CX-QA-01) → 배포 1회(v1.66, 주인님 승인·순번) → 운영 무료 업로드 확인 → 새 작사 실호출 1회(별도 유료 승인).
+- 한계: 시간 초과 때 Suno 요청 자체는 멈추지 않는다(공용 `suno.ts`를 고치지 않아 취소 신호를 넘길 수 없음) — 그래서 결과 불명으로 남기고 다시 보내지 않는다. 파일 내용 바이트 검사는 범위 밖.
+
 ## 참고 (범위 밖)
 
 - 올린 파일 길이: 지금은 기본값을 목표로 둡니다. 브라우저 `<audio>`의 `duration`을 함께 넘기면 커버 자동 연장 판단이 정확해집니다(작은 후속 후보).
