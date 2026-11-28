@@ -113,6 +113,51 @@ test("7. 업종 거르기: 등록표 layoutsFor와 같은 규칙으로 본사 �
   assert.equal(filterByIndustry(cards, null).length, cards.length);
 });
 
+test("9. 교정 — version은 number 타입 1 이상 안전 정수만, colorPicker는 실제 boolean만(없으면 기본 true)", () => {
+  const keys = (rows) => readHqGalleryRows(rows).map((r) => r.key);
+  // 정상
+  assert.deepEqual(keys([row({ key: "v1", version: 1 }), row({ key: "v9", version: 9 }), row({ key: "vmax", version: Number.MAX_SAFE_INTEGER })]), ["v1", "v9", "vmax"]);
+  // 잘못된 version: 문자열 숫자·소수·0·음수·안전 범위 밖·NaN·무한·배열·true·없음
+  for (const v of ["1", "2", 1.5, 0, -1, Number.MAX_SAFE_INTEGER + 1, NaN, Infinity, [1], true, null, undefined]) {
+    assert.deepEqual(keys([row({ key: "bad", version: v })]), [], `version ${String(v)}`);
+  }
+  // colorPicker: true/false는 그대로, 칸이 없으면 기본 true
+  const [t, f] = readHqGalleryRows([row({ key: "t", colorPicker: true }), row({ key: "f", colorPicker: false })]);
+  assert.deepEqual([t.colorPicker, f.colorPicker], [true, false]);
+  const noField = row({ key: "none" });
+  delete noField.colorPicker;
+  assert.equal(readHqGalleryRows([noField])[0].colorPicker, true);
+  // 실제 boolean이 아니면(문자열·숫자·배열·객체·null, 참 값 포함) 행을 버린다
+  for (const v of ["true", "false", "", 1, 0, [], [true], {}, null]) {
+    assert.deepEqual(keys([row({ key: "badcp", colorPicker: v })]), [], `colorPicker ${JSON.stringify(v)}`);
+  }
+});
+
+test("10. 교정 — 같은 공개 시각이면 최종 선택된 판의 원래 입력 위치를 따른다(처음 나온 판 위치에 묶이지 않음)", () => {
+  const T = "2026-11-20T00:00:00Z";
+  // 입력 순서: a(1판) · b · a(2판). 최종 a는 2판(입력 위치 2) → b 다음
+  const replaced = mergeGalleryCards([], readHqGalleryRows([
+    row({ key: "a", version: 1, published_at: T, name: "a 1판" }),
+    row({ key: "b", version: 1, published_at: T }),
+    row({ key: "a", version: 2, published_at: T, name: "a 2판" }),
+  ]));
+  assert.deepEqual(replaced.map((c) => [c.id, c.name]), [["hq-b", "본사 A"], ["hq-a", "a 2판"]]);
+  // 낮은 판이 뒤에 와도 교체되지 않으면 위치는 선택된 판 그대로: a(2판) · b · a(1판) → a, b
+  const kept = mergeGalleryCards([], readHqGalleryRows([
+    row({ key: "a", version: 2, published_at: T, name: "a 2판" }),
+    row({ key: "b", version: 1, published_at: T }),
+    row({ key: "a", version: 1, published_at: T, name: "a 1판" }),
+  ]));
+  assert.deepEqual(kept.map((c) => [c.id, c.name]), [["hq-a", "a 2판"], ["hq-b", "본사 A"]]);
+  // 같은 판·같은 시각이 다시 오면 나중 행이 선택되고 위치도 나중 행: a · b · a → b, a
+  const sameVer = mergeGalleryCards([], readHqGalleryRows([
+    row({ key: "a", version: 1, published_at: T, name: "a 앞" }),
+    row({ key: "b", version: 1, published_at: T }),
+    row({ key: "a", version: 1, published_at: T, name: "a 뒤" }),
+  ]));
+  assert.deepEqual(sameVer.map((c) => [c.id, c.name]), [["hq-b", "본사 A"], ["hq-a", "a 뒤"]]);
+});
+
 test("8. 편집기 주소값: 등록표 id는 그대로, 본사는 key 모양만, 이상한 값은 null — 입력은 바뀌지 않음", () => {
   for (const l of LAYOUTS) assert.deepEqual(parseTemplateParam(l.id), { kind: "code", id: l.id }, l.id);
   assert.deepEqual(parseTemplateParam("hq-spring-sale-2"), { kind: "hq", key: "spring-sale-2" });

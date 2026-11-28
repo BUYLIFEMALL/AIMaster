@@ -47,6 +47,10 @@ const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
 /**
  * 공개 목록 결과(모양 미정) → 본사 행. 허용 목록 칸만 읽고, 틀린 행은 조용히 버린다.
  * 배열이 아니면(오류·빈 응답) 빈 배열 → 갤러리는 등록표만 보여 준다.
+ * 칸 규칙(Master 교정 msg_50a85b2deab1):
+ * - version: number 타입의 1 이상 안전 정수만. 문자열("1")·소수·안전 범위 밖은 그 행을 버림
+ * - colorPicker: 실제 boolean만. **칸이 없으면 기본값 true**(색 고르기 보임 — 등록표와 같음).
+ *   문자열·숫자·배열·객체 같은 다른 값(참 값 포함)은 잘못된 행으로 버림
  */
 export function readHqGalleryRows(raw: unknown): HqGalleryRow[] {
   if (!Array.isArray(raw)) return [];
@@ -56,11 +60,12 @@ export function readHqGalleryRows(raw: unknown): HqGalleryRow[] {
     if (!o) continue;
     if (o.status !== undefined && o.status !== "published") continue;
     const key = str(o.key);
-    const version = Number(o.version);
+    const version = o.version;
     const name = str(o.name);
     const design = obj(o.design);
     const publishedAt = typeof o.published_at === "number" ? o.published_at : Date.parse(str(o.published_at));
-    if (!KEY.test(key) || !Number.isInteger(version) || version < 1) continue;
+    if (!KEY.test(key) || typeof version !== "number" || !Number.isSafeInteger(version) || version < 1) continue;
+    if (o.colorPicker !== undefined && typeof o.colorPicker !== "boolean") continue;
     if (!name || name.length > 30 || !design || !Number.isFinite(publishedAt)) continue;
     if (!DESIGN_KEYS.every((k) => obj(design[k]))) continue;
     const industries = (Array.isArray(o.industries) ? o.industries : []).filter((i): i is Industry => (INDUSTRIES as readonly unknown[]).includes(i));
@@ -76,7 +81,7 @@ export function readHqGalleryRows(raw: unknown): HqGalleryRow[] {
       industries: uniqIndustries,
       moods,
       defaultColor: colorId && findColor(colorId) ? colorId : null,
-      colorPicker: o.colorPicker !== false,
+      colorPicker: o.colorPicker === undefined ? true : o.colorPicker, // 없으면 기본 true
       design: design as unknown as HqTemplateDesign,
       publishedAt,
     });
@@ -93,7 +98,8 @@ export function hqCardShape(design: unknown): CardShape {
 /**
  * 등록표 카드(받은 순서 그대로) 뒤에 본사 카드를 붙인다.
  * 본사: key마다 판이 가장 큰 것 하나(같은 판이면 나중 공개분), 등록표 id와 겹치면 버림, 몰 자료가 남은 design은 버림,
- * 최신 공개 순(같은 시각이면 들어온 순서), 최대 HQ_GALLERY_LIMIT개.
+ * 최신 공개 순(같은 시각이면 **최종 선택된 판의 원래 입력 위치** 순서), 최대 HQ_GALLERY_LIMIT개.
+ * 판이 바뀌면 위치도 그 판의 입력 위치로 바뀐다 — 처음 나온 판의 위치에 묶이지 않는다(교정 msg_50a85b2deab1).
  */
 export function mergeGalleryCards(codeLayouts: readonly CodeLayout[], hqRows: readonly HqGalleryRow[]): GalleryCard[] {
   const code: GalleryCard[] = codeLayouts.map((l) => ({
@@ -114,7 +120,7 @@ export function mergeGalleryCards(codeLayouts: readonly CodeLayout[], hqRows: re
     if (findStoreData(row.design).length) return;
     const prev = best.get(row.key);
     if (!prev || row.version > prev.row.version || (row.version === prev.row.version && row.publishedAt >= prev.row.publishedAt)) {
-      best.set(row.key, { row, order: prev && row.version === prev.row.version ? prev.order : order });
+      best.set(row.key, { row, order }); // 위치 = 선택된 판의 원래 입력 순서
     }
   });
   const hq = [...best.values()]
