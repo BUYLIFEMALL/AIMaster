@@ -1999,3 +1999,4 @@ ENGINE-092-PACKAGE-APPLY / CC-MUSIC-01 Claude-music: 주인님 「진행해」(2
 FIS-META-CONSISTENCY-APPLY 해제 / CC-ECOM-01: 65cda427d 3경로(+62/-10, show --check 통과, 배포 입력 앱 트리 2e557f93과 동일), IMPROVEMENTS 미배포 대기 1줄. 버전·빌드·배포 0.
 ENGINE-092-PACKAGE-APPLY 해제 / CC-MUSIC-01: f642f448f 12경로(engine 4c0e6750·desktop 1dfcc265, 검수 트리 일치) → e6fe2c3f2 시험 한 줄(scopedQueue retryDelays, 윈도우 EPERM 재시도 5초가 확인 대기 초과하던 가끔 실패) → 31ad47e25 버전 0.9.2(engine 8ff2b62b·desktop f0b1ef51). 시험 1130/0(건너뜀 26). 엔진·desktop status 0(icon.png은 남의 것 그대로). 설치판·public/downloads·배포 0.
 ECOM-PENDING-STALE-CLEANUP / Claude-ebiz(CC-ECOM-01 term_1fe8371d) 등록: 주인님 채팅 「진행해」(2026-11-28). docs/PENDING_DEPLOYS.md 「대기 중」의 ecommerce-image 지난 줄 4개(banana 5019f9b6b→v1.51, Next 16.4.6 f5bc0fef9→4앱, shop-detail 9243d0edd→v1.49, emotion 1965b2c6c→v1.30)만 「내보낸 기록」으로 옮김. 다른 세션 줄·제품·빌드·배포 0.
+ECOM-PENDING-STALE-CLEANUP 해제 / Claude-ebiz: c9e28775d(PENDING_DEPLOYS 4줄 내보낸 기록으로 이동, 1파일).
