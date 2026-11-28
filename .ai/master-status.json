@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-28T04:50:41.768Z",
+  "checkedAt": "2026-11-28T04:53:44.666Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
@@ -11,9 +11,9 @@
       "coReviewer": "CX-QA-01",
       "title": "AI 인플루언서 원본 ID와 발행 입력 격리 연결",
       "status": "queued",
-      "delivery": "orca_queued_acceptance_pending",
-      "next": "후보 A만. 저장된 ID의 히스토리·갤러리 호환, 발행의 본인·ready 검증. 기존 경로 유지. 표시 RPC·버킷 등록·30일 운영 정리·배포 별도.",
-      "evidence": "msg_d38e49f55589. 이후 표시 보정과 승인 게이트는 별도."
+      "delivery": "proposal_reviewed_same_isolated_task_resumed",
+      "next": "이력 1개와 발행 두 표의 원본 ID 목록을 시험 대역으로만 연결. 실제 게시 사본과 서버에서 확인된 본인 ready 원본만 연결하고 없는 경우 기존 발행 유지. 운영 스키마·표시·활성화 별도.",
+      "evidence": "msg_d38e49f55589 → msg_f45fd20c1319 프로덕션 스키마 메타 읽기만, 제안서 대조. 앞선 근거 698418047 9파일 보존. msg_12d723568e80 기존 격리 과제 재개, 새 운영 SQL 승인 없음."
     },
     {
       "task_id": "AIF-POSTED-TRACKING-RELEASE-SEQUENCE",
@@ -15756,7 +15756,8 @@
         "Wan은 배정 후 비용 불일치가 확인되어 호출 전 정지. 승인 480p, 운영 기본 720p.",
         "AIF HEAD 모의 94/94, 신규 SQL 미실행. 로컬 aww-pg-test 실제 중지 및 중앙 기존 시험 대상 insta-post-images 확인.",
         "AIF 중앙 연장회원 보관 경계 격리 PGlite 6/6. 발행 표시 선행과 자동 등록 위험의 순서 설계 배정.",
-        "AIF에서 원본 발행 연결이 없고 공용 첫 호출이 추적 전환한다는 읽기 근거 확보. 단계 A 격리만 배정."
+        "AIF에서 원본 발행 연결이 없고 공용 첫 호출이 추적 전환한다는 읽기 근거 확보. 단계 A 격리만 배정.",
+        "AIF 단계 A의 테이블 열 3개 가안, 이미 보존된 격리 검수 698418047, 같은 후보의 모의 재개 기록."
       ],
       "judgment": "실제 완료·격리 구현·검수·외부 단계 구분. 공용 미커밋을 건드리지 않고 다음 순번과 차단 기록.",
       "nextAction": "AIF 원본 연결 후보와 기존 웹툰·블로그·매물 검수 결과 회수.",
@@ -15772,7 +15773,7 @@
         "CC-REALTY-01": "매물 모의 재현 확인, 격리 수정 배정.",
         "AG-UI-01": "등록 GT1 주소 미노출. 담당 수락 또는 기존 승인 Lab 확보 후.",
         "CX-QA-01": "블로그 화면 검수 완료, 실호출 0. QA037 기존 입력 대기.",
-        "CC-SNS-01": "AIF 표시·추적 등록 순서 설계 수신 및 원본 ID 격리 연결 배정.",
+        "CC-SNS-01": "AIF 단계 A 표 구조 제안 수신. 실제 게시 사본 대응을 포함한 격리 후보만 진행.",
         "CC-SUPPORT-01": "신규 직접 지시 없음. 전담 범위 유지.",
         "CX-QA-WIN-01": "정적 검증 반환. 운영 영향 없는 격리 대상 필요.",
         "CC-STOCK-01": "참고사이트 분석 953ca9a5f와 후보 비교 수신."
