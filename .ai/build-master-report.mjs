@@ -27,9 +27,9 @@ const programs = read(source).split(/\r?\n/).flatMap((line,i) => {
 // Korean labels are kept explicit, rather than inferring completion from absence of a pending marker.
 for(const p of programs) if(!overrides.has(p.slug)) Object.assign(p,{owner:'기존 담당 확인 대기',stage:'비교표 기록·담당 재확인',
   completed:'개별 완료 근거 미회수',next:'기존 담당·최신 기록 대조 후 배정',evidenceLevel:'목록 기록만 확인·이번 실동작 검증 없음'});
-const esm=overrides.get('esm-register');
-if(esm&&!programs.some(p=>p.slug===esm.slug)) programs.push({sourceId:null,name:'G마켓·옥션 등록기',slug:esm.slug,folder:esm.slug,
-  category:'이커머스 (현재 비공개)',catalogVersion:null,catalogState:'비교표 미등재 신규',source:{path:esm.evidence},...esm});
+for (const program of overrides.values()) {
+  if (program.sourceId === null && !programs.some(p => p.slug === program.slug)) programs.push(program);
+}
 // Audit metadata describes document coverage, never runtime health or completion.
 for (const p of programs) {
   p.documentReview = state.programDocumentReviews?.find(x => x.slug === p.slug) ?? null;
@@ -51,7 +51,7 @@ const intro=[
 '이 문서는 비교표 전체와 실제 담당 보고를 함께 정리한 작업판이다. 완료율은 산출하지 않는다. 담당 보고·Git·문서 확인과 Master의 제품 실동작 재시험을 구분한다. 실시간 화면이 아니라 아래 명령으로 갱신하는 스냅샷이다.', '',
 `Master 마지막 실제 점검: ${inspectionLabel} · 실행 중 점검 주기: ${state.monitoring?.activeTurnIntervalMinutes ?? 5}분 · 턴 밖 자동 점검: ${outsideInspection}`, '',
 `점검 범위: ${md(state.monitoring?.lastInspection?.scope ?? '미기록')} · 문서 생성 시각과 실제 점검 시각은 다르며 전체 서비스 운영 검증을 뜻하지 않는다.`, '',
-`범위: 비교표 ${programs.filter(p=>p.sourceId!==null).length}개 + 신규 ESM 1개 = ${programs.length}개. 병합·폐지·비공개 기록도 누락 없이 포함한다. 메인 사이트·공통 보안/저장 정책은 별도 공통 업무다. 비교표의 '운영'은 지금 모든 기능이 검수 완료됐다는 의미가 아니다.`, '',
+`범위: 비교표 ${programs.filter(p=>p.sourceId!==null).length}개 + 별도 등록 ${programs.filter(p=>p.sourceId===null).length}개 = ${programs.length}개. 병합·폐지·비공개 기록도 누락 없이 포함한다. 메인 사이트·공통 보안/저장 정책은 별도 공통 업무다. 비교표의 '운영'은 지금 모든 기능이 검수 완료됐다는 의미가 아니다.`, '',
 '[팀·실제 연결](../.ai/TEAM.md) · [수정 전 점유표](../.ai/FILE_OWNERSHIP.md) · [사람의 결정함](../.ai/decisions/DEC-20261116-001.md) · [전체 목록 CSV](MASTER_DEVELOPMENT_PLAN_20261116.csv) · [전체 목록 JSON](MASTER_DEVELOPMENT_PLAN_20261116.inventory.json)', '',
 '## 지금 내린 지휘와 우선순위', '',
 table(['순서','담당','진행 단계','다음 작업·통과 기준'],state.commandBoard?.map(x=>[x.order,x.owner,x.stage,x.next]) ?? [

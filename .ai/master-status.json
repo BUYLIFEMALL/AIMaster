@@ -1,8 +1,30 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-28T05:27:19.167Z",
+  "checkedAt": "2026-11-28T05:36:18.153Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
+    {
+      "task_id": "BLOG-AGENT-PPLX-COST-CAP-PARTIAL-QA",
+      "parent_task_id": "BLOG-AGENT-PPLX-COST-CAP",
+      "owner": "CX-QA-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "블로그 한도 도달 부분 응답 맥미니 독립 검수",
+      "status": "blocked",
+      "delivery": "orca_remote_delivery_unverified",
+      "next": "6da4c1b4 패치, 부분 응답·정상 응답·정리/저장/재호출 없음·타입 확인. 유료 호출 없음. MacMini Orca 접근 복구 후 수신함의 동일 제목 착신 여부부터 확인. 확인된 배정만 이어가고 중복 전송하지 않는다.",
+      "evidence": "msg_81c1c3c54620 / msg_e7545099427e 후보 확인 후 두 범위를 한 번 전달 시도. 로컬 수신함에 영수증 없음, 원격 조회 remote_runtime_unavailable."
+    },
+    {
+      "task_id": "STOCK-S1-QA-INDEPENDENT",
+      "parent_task_id": "STOCK-S1-SIGNAL-RADAR",
+      "owner": "CX-QA-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "주식 S1 합성 레이더 맥미니 독립 검수",
+      "status": "blocked",
+      "delivery": "orca_remote_delivery_unverified",
+      "next": "c50d8ddc2 S1 모의 시험 두 파일·로컬 레이더 화면. S3 기존 검수와 범위 분리. MacMini Orca 접근 복구 후 수신함의 동일 제목 착신 여부부터 확인. 확인된 배정만 이어가고 중복 전송하지 않는다.",
+      "evidence": "msg_81c1c3c54620 / msg_e7545099427e 후보 확인 후 두 범위를 한 번 전달 시도. 로컬 수신함에 영수증 없음, 원격 조회 remote_runtime_unavailable."
+    },
     {
       "task_id": "WS-ANCESTOR-LOCK-TEST-FIXTURE",
       "parent_task_id": "WS-ANCESTOR-LOCK-IMPLEMENT",
@@ -66,10 +88,11 @@
       "parent_task_id": "STOCK-S1-SIGNAL-RADAR",
       "owner": "CC-STOCK-01",
       "title": "주식 S4 카드뉴스·블로그 초안 연결",
-      "status": "backlog",
-      "delivery": "user_order_recorded_not_dispatched",
-      "next": "S3/S1 뒤 기존 도구의 초안 연결 범위만. 외부 발송 별도.",
-      "evidence": "msg_e69cfd3dedd1 사용자 순서. S2 별도 승인 대기."
+      "status": "running",
+      "delivery": "orca_remote_acknowledged_and_started",
+      "next": "S3/S1 파일·기존 앱을 보존하고 합성 카드뉴스·블로그 초안과 연결 명세 제출. 기존 후보 검수 결함은 우선 수정.",
+      "evidence": "msg_e69cfd3dedd1 사용자 순서. S2 별도 승인 대기. → msg_81c1c3c54620 S1 제출 → msg_1f1708f45bd8 배정, Sub 사람 입력 대기 경고. → msg_a180ca795066 수락·착수.",
+      "coReviewer": "CX-QA-01"
     },
     {
       "reviewer": "CX-MASTER-01",
@@ -77,11 +100,12 @@
       "parent_task_id": "STOCK-S3-TREEMAP-ISOLATED",
       "owner": "CC-STOCK-01",
       "title": "주식 S1 관심종목 조건 신호 레이더",
-      "status": "running",
-      "delivery": "orca_remote_acknowledged_and_started",
-      "next": "별도 S1 파일에서 합성 관심종목 조건식·관측값·발생일·데이터 부족 상태를 구현. 고정 후보와 집중 시험 근거를 받아 맥미니 검수. S3는 기존 검수 순번, S4는 후속.",
-      "evidence": "msg_e69cfd3dedd1 사용자 순서, b54c17fc1 S3 제출. msg_93fb217b39b0 Sub 터미널의 사람 입력 대기 경고로 보류. → msg_b6a3672e74a0 수락·착수. 4b9982fe7 주식 계획 문서 한 경로와 HEAD blob 확인. S3 b54c17fc1 보존. 외부 호출·키·DB·발송·빌드·배포 없음.",
-      "coReviewer": "CX-QA-01"
+      "status": "ready_review",
+      "delivery": "candidate_verified_mac_delivery_unverified",
+      "next": "추가된 S1 모의 시험 두 파일과 로컬 레이더 화면을 독립 검수. MacMini Orca 접근 복구 후 수신함의 동일 제목 착신 여부부터 확인. 확인된 배정만 이어가고 중복 전송하지 않는다.",
+      "evidence": "msg_e69cfd3dedd1 사용자 순서, b54c17fc1 S3 제출. msg_93fb217b39b0 Sub 터미널의 사람 입력 대기 경고로 보류. → msg_b6a3672e74a0 수락·착수. 4b9982fe7 주식 계획 문서 한 경로와 HEAD blob 확인. S3 b54c17fc1 보존. 외부 호출·키·DB·발송·빌드·배포 없음. → msg_212e95a3adc6 작성 중 보고 → msg_81c1c3c54620 v0.2.0 c50d8ddc2 10경로·공백 검사·현재 앱 일치. 작성자 구문 검사, Node·UI 미실행.",
+      "coReviewer": "CX-QA-01",
+      "sha": "c50d8ddc2"
     },
     {
       "reviewer": "CX-MASTER-01",
@@ -449,10 +473,11 @@
       "parent_task_id": "BLOG-AGENT-V232-PPLX-COST-READ",
       "owner": "CC-BLOG-01",
       "title": "블로그 수집 AI 재시도·출력 제한 후보 검토",
-      "status": "running",
-      "delivery": "owner_acknowledged_partial_output_fix_in_progress",
-      "next": "기존 두 경로에서 Agent incomplete/max_output_tokens와 Orchestrator length가 정리·저장으로 넘어가지 않는 수정 후보 회수. 공급자별 정리 응답은 범위 확인. 정해진 후보로 맥미니 집중 모의 재검수 예정.",
-      "evidence": "msg_2ce19d1b0488 및 msg_74ef79378816. Sub 그 시점 사용자 입력 대기. → msg_5c24f226afc7. Claude-subblog 기존 격리 사본에서 착수, 외부 호출·빌드·공유 적용 없음. 기존 실호출 0/4."
+      "status": "ready_review",
+      "delivery": "patched_two_paths_verified_mac_delivery_unverified",
+      "next": "고정 패치로 잘린 응답 3종과 정상 응답, 후속 정리·저장·재호출 없음 및 타입을 독립 검수. MacMini Orca 접근 복구 후 수신함의 동일 제목 착신 여부부터 확인. 확인된 배정만 이어가고 중복 전송하지 않는다.",
+      "evidence": "msg_2ce19d1b0488 및 msg_74ef79378816. Sub 그 시점 사용자 입력 대기. → msg_5c24f226afc7. Claude-subblog 기존 격리 사본에서 착수, 외부 호출·빌드·공유 적용 없음. 기존 실호출 0/4. → msg_e7545099427e 541e97c9 앱 기준·정확 두 경로·12,842B·git apply --check 및 SHA256 6da4c1b4410e8cd5359991f4d18deb5dea6c24d49517d934a53e6e30a1e51f22 확인. 격리 작성자 16/16 및 회귀 전후 비교 보고. 타입 미실행·실호출 0/4.",
+      "sha": "d76880c"
     },
     {
       "reviewer": "CX-MASTER-01",
@@ -15640,6 +15665,25 @@
         "method": "파일수집/상태표식계수·현재성은담당회신/근거수동판정만",
         "gap": ""
       }
+    },
+    {
+      "sourceId": null,
+      "name": "주식 시황 대시보드",
+      "slug": "stock-market-dashboard",
+      "folder": "stock-market-dashboard",
+      "category": "주식",
+      "catalogVersion": null,
+      "catalogState": "비교표 미등재 격리 후보",
+      "source": {
+        "path": "docs/analysis-stock-20261128/PLAN_20261128_STOCK_PROGRAM.md"
+      },
+      "owner": "CC-STOCK-01",
+      "reportedVersion": "v0.2.0",
+      "stage": "S3·S1 합성 후보 제출, 맥미니 검수 대기. S4 합성 초안 착수.",
+      "completed": "S3 b54c17fc1, S1 c50d8ddc2, 계획 4b9982fe7. 파일 범위·구문 확인 보고.",
+      "next": "S3/S1 독립 검수 및 S4 합성 초안 후보 회수. 실제 데이터 연동은 별도.",
+      "evidence": "docs/analysis-stock-20261128/PLAN_20261128_STOCK_PROGRAM.md · msg_212e95a3adc6 · msg_81c1c3c54620 · msg_a180ca795066",
+      "evidenceLevel": "커밋·경로 확인 및 작성자 구문 검사 보고. 독립 실행 미확인."
     }
   ],
   "rules": {
@@ -15873,6 +15917,40 @@
       "recipientStatus": "17 local, 3 MacMini and 1 Admin accepted by Orca; Codex-sns and Codex-test acknowledged. Sub runtime unreachable; shared TEAM.md has existing edits."
     },
     "lastInspection": {
+      "at": "2026-11-28T05:35:25.269Z",
+      "timezone": "Asia/Seoul",
+      "trigger": "14:30 Windows 예약 msg_0be4a8b03418 기존 Master 수신.",
+      "scope": "14:02 이후 Orca 보고·31개 worker 리소스, harness rev103 seq1142 및 담당 플래그, 20개 카테고리 12개 등록 검토 원장, 요청함·점유·미배포·새 결과/인계의 Git·수정시각 대조.",
+      "evidence": [
+        "예약 14:30 종료 0, 메시지 accepted, 같은 터미널 수신, 예약 프로세스 harness synced. 다음 15:00.",
+        "주식 4b9982fe7·b54c17fc1·c50d8ddc2 확인, 보고 msg_212e95a3adc6 및 msg_81c1c3c54620, 승인 순서의 S4 msg_1f1708f45bd8 접수 후 전달 보류.",
+        "워크스페이스 PG 29/29와 후속 준비, 티스토리 ddbd8c8e1/f51be87d4, AIF 분석과 53057169 기존 배정 원장 대조.",
+        "블로그 msg_e7545099427e 두 경로 541e97c9 적용 검사 및 해시 확인. S1/블로그 MacMini 메시지 수신 미확인, 원격 조회 무응답.",
+        "새 결과: AIF 분석과 shadow 기존 기록, 블로그 부분 응답 패치 연동. Orca ready 0. 관리자 요청함 0.",
+        "S4 분리 합성 작업 msg_a180ca795066 수락·착수 확인."
+      ],
+      "judgment": "미완료 원장 127건. S4 합성 초안 배정, 작성자 범위와 기존 QA 순번 유지. 기존 세션·승인·점유 유지. 운영 재검수·배포·유료 호출 없음.",
+      "nextAction": "MacMini 연결 후 S1과 블로그 두 검수 착신을 대조해 이어가고 AIF·S3 기존 순번, Workspace 잔여 자료, 매물 보강 회신을 추적. S4 합성 초안 후보 회수. CSV·JSON 공유 변경은 소유자 대조 후 선택 커밋.",
+      "unverified": "S4 결과, MacMini 새 배정 착신과 주식·블로그·AIF 독립 검수, Workspace V3·SQL 계측, S6 실제 결과, 웹툰·매물 후속 및 Lab/운영 승인. worker 유지 상태만으로 실행을 판단하지 않았다.",
+      "ownerCoverage": {
+        "CC-WORKSPACE-01": "934710277 독립 PG 검수 누적 29/29. Mac 구현 담당에게 잔여 합성 시험 준비 배정.",
+        "CC-B2B-BACK-01": "Mac C6 격리 착수 보고, 0117 보조 순번 배정. Lab 0115/0116 유지.",
+        "CC-B2B-FRONT-01": "v1.17 회원 화면 20/20, 권한 운영사 시험과 기존 갤러리 대기.",
+        "CC-ECOM-01": "상품소싱 v1.40 운영 종료 유지. 엔진 실설치와 Animagine 담당 연결이 선행.",
+        "CC-BLOG-01": "티스토리 출시 원장 완료. 비용 한도 부분 응답 후보의 해시·두 경로 확인, 맥미니 연결 미확인.",
+        "CC-MOVIE-01": "MVS v1.34 운영 완료. Vidu 잔액 및 Wan 해상도 사용자 결정 대기.",
+        "CC-MUSIC-01": "전용 Windows 환경 부족. 413 설계 검토 기존 대기.",
+        "CC-REALTY-01": "매물 재발송 모의 재현 완료, 격리 수정 결과 대기.",
+        "AG-UI-01": "새 근거 없음. E2/E14 기존 연결 확인 조건 유지.",
+        "CX-QA-01": "기존 웹툰·AIF·주식 S3 배정 유지. 주식 S1·블로그 부분 응답 추가 검수는 MacMini 응답과 수신 확인이 선행.",
+        "CC-SNS-01": "시험계정 AIF 후보 53057169 제출·독립 검수 배정.",
+        "CC-SUPPORT-01": "주인님 직접 지시 범위 유지.",
+        "CX-QA-WIN-01": "워크스페이스 신규 13건과 D45–D60 16건 결과 확인. 별도 합성 시험 자료가 준비되면 Windows 실행.",
+        "CC-STOCK-01": "S3/S1 합성 후보 확인, S4 수락·착수. 기존 독립 검수 순번 유지.",
+        "CC-ANALYSIS-01": "AIF 서버 파생안 15개 합성 검증표 검토 완료."
+      }
+    },
+    "previousInspection": {
       "at": "2026-11-28T05:02:32.215Z",
       "timezone": "Asia/Seoul",
       "trigger": "14:00 예약 수신 msg_cde77e2fa3a2 및 주식 사용자 새 순서 보고 msg_e69cfd3dedd1.",
@@ -15909,53 +15987,6 @@
         "CC-STOCK-01": "S3 합성 후보 b54c17fc1 맥미니 검수 대기. Sub S1 합성 조건 레이더 착수, 계획 4b9982fe7.",
         "CC-ANALYSIS-01": "AIF 서버 파생안 15개 합성 검증표 검토 완료."
       }
-    },
-    "previousInspection": {
-      "at": "2026-11-24T05:44:33.000Z",
-      "timezone": "UTC",
-      "trigger": "Orca scheduled review msg_1f4ce118b59e and subsequent owner reports through msg_f1965355f1e1",
-      "scope": "Checked Orca messages, controller sync/status and matching checkpoint, source freshness, all 13 role request queues, task/worker delivery and liveness, and current Workspace/B2B/ECOM/Blog/Music/Realty/SNS/Movie/Tester reports. Master statically reviewed Workspace 24cb7caff and SNS 0a4a5b12b/37d862dc6; updated master plan, role log, active work and file ownership.",
-      "evidence": [
-        "Controller RUNNING_WITH_HUMAN_PENDING rev40 seq693, sourceCheckedAt 2026-11-24T04:10:45Z; ownerCoverage 11/12 due; all 13 request queues empty. Sync/status did not ingest later Orca messages; master status is manually reconciled.",
-        "Workspace msg_6b5091ee741a corrected prior completion report and began WS-MEMBER-REQUESTS-LOCK on membership.ts/workspace.ts request writes, detachMemberTx.test.ts and improvement note; exact paths registered. One test file modified by owner. No DB/deploy.",
-        "Music msg_1a0ba5656dde reports tsc 7/7, five suites 309/309, pending-check no missing common item; role note commit 07bd1b8aa, no push/deploy.",
-        "Blog msg_60625fc85c3d commit c5ccbd79f changes local logout and User-Agent in four programs; focused suites 25/15/13/50 and tsc owner-reported; no build/browser/deploy. Ownership release 9e57a0836; one user decision remains separate.",
-        "ECOM shop-detail-page v1.50 Ready owner report msg_08e3e48fc804. banana erase 5019f9b6b static-reviewed against IMPROVEMENTS proposal: same-origin HTTPS storage validation and target flow present; no blocking issue found. Owner-reported tests/build not rerun; candidate local/undeployed.",
-        "Blog rerender release ancestry 2f88499da→486e3bbb6 statically confirmed. Tistory Windows Tester fixture result reviewed, actual page blocked; result and screenshot/harness SHA verified.",
-        "Realty msg_71c077a63c6c reports scoped widget/sidebar overlap cause; no global z-index change or duplicate QA.",
-        "SNS C9k-1 remains with Mac Tester; no duplicate. Shared insta-post-images rollout waits for user plan approval and owner resolution.",
-        "No new agent/window/worktree. Master did not run tests/build/API/DB/env/deploy/push or change product code."
-      ],
-      "reviewAddendum": [
-        "Controller RUNNING_WITH_HUMAN_PENDING rev40 seq694; sourceCheckedAt 04:44:09Z stale; checkpoint matches; ownerCoverage 11/12 due; all 13 queues empty.",
-        "Workspace msg_f90089b171c9: 24cb7caff, D25-D30, owner reports 30/30, regression 1,524/1,524, TSC 0, no deploy/push. Master scoped static review and git show --check found no blocker; independent QA/PG/multi-instance/release remain open.",
-        "Workspace task_207db38bc314 and CX-QA ECOM task_2163a923fe10 remain in_progress/liveness unverifiable; worker-read for Workspace returned worker_identity_changed. B2B QA task_ad994fe5e317 blocked. No retry or duplicate assignment.",
-        "Realty C1 hold confirmed by msg_8dfb32155894: no Mac login/consent/collection/candidate save; Windows read-only daily check only.",
-        "SNS webtoon 0a4a5b12b/37d862dc6: owner reports 32/32 and 34/34, TSC 0, undeployed; Master static review no blocker; independent QA/runtime not verified.",
-        "Music msg_f1965355f1e1 reports six user-approved sequential READY deployments and DB/crawler/widget checks; no browser verification or push. music-video-studio already in Movie v1.32 per owner.",
-        "Movie CMD-033 blocked by ego viewport (msg_2531e6926216); bc7480675 undeployed. Omni 1.2 and four deployments remain owner-reported (msg_2ae257638ecd). AVS GenerationCard already renders gen.modelName, so unclear gallery-name change not assigned.",
-        "Blog receiver/version choice, ECOM free erase QA, shared markPosted plan/owner approval, and Music model/remix decisions remain open. No new agent/window/worktree; no Master tests/build/API/DB/env/paid call/deploy/push/cleanup."
-      ],
-      "judgment": "Master static review passed only for bounded candidate diffs. Preserve owner-run tests/deployment claims as owner-reported. QA availability and two existing dispatches remain unverifiable; hold conflicting work and keep human/product approvals separate.",
-      "nextAction": "Reconcile task_207 and task_2163 with current owners before retry or duplicate assignment. When CX-QA-01 is confirmed free, prioritize Workspace lock independent QA; revisit Realty C1 only with user-controlled login/consent steps. Keep release, browser, production and build/deploy approval gates unchanged.",
-      "followups": [
-        "Workspace 24cb7caff: independent QA pending; do not begin settings-writer continuation until task_207 and ownership are reconciled.",
-        "SNS webtoon 0a4a5b12b/37d862dc6: static pass only; independent QA before release when tester is available.",
-        "Music six approved releases are owner-reported; browser verification absent and no push reported.",
-        "Realty C1 remains on hold; Mac member actions are user-controlled, Windows check read-only.",
-        "Movie CMD-033 resume condition: a real browser with controllable viewport or separately approved v2.02 build; no resize-only retry in ego.",
-        "Shared markPosted cohort and Blog v1.92/Tistory v2.02 remain user/owner decision gated."
-      ],
-      "newEvidence": [
-        "Movie msg_47b915e8c9f2: owner reports shorts-viral-studio v2.02 READY r42drzh2f, DB 2.02, one user-approved build, tests 62/TSC/local build pass, no push. Commit 2630425a4 changes version only; Master did not verify production UI.",
-        "Result 0420a1e69 / report update fd9ba717f: CSS-emulated 1365x768 shows account/logout at 713-739 and nav client/scroll 580. Browser 4 is ego extension; OS window resize remains NOT_RUN. Master accepts simulated viewport only; CMD-033 is reviewing, not DONE.",
-        "Judgment msg_6e17f091d1aa sent to owner: actual window test resumes only with a controllable Chrome window; do not retry ego resize.",
-        "Movie msg_a3f9f9101c07 reports user-approved production apply of SVS retention eff9dc0da: hourly cron active at :41, first run removed 2 old eligible svs_projects rows. Saved prompts excluded. Request 399308ed done; evidence commit 09abadaaa.",
-        "Music msg_917d4a9a3770: owner reports user-approved gpt-6-luna and v1.65 release, no browser verification/push; three follow-up apps pending.",
-        "SNS Mac msg_dfc2627ff52e: four original requests unread, A/B approval incomplete, no actionable activity row; no duplicate Windows dispatch or external execution.",
-        "Workspace c6b493454 review msg_e804236688a7 found pre-lock member-domain permissions check; existing owner has scoped request msg_61b5844c1e33, no duplicate.",
-        "SNS msg_9ed04c77cdf5 reports AI Influencer v1.34 and approved DB sequence R1→0078→0077→D2; shared DB sequence not released and no Master DB write."
-      ]
     },
     "notifications": [
       {
@@ -16020,10 +16051,10 @@
       "config": ".ai/master-wake-config.json",
       "receipt": ".ai/master-wake-status.json",
       "masterRun": "run_6e348395e1fe",
-      "masterTerminal": "term_6c4dd0b2-8e11-4845-99fc-7a25aa0acf86",
+      "masterTerminal": "term_0bf04631-7ae2-4e0d-809c-9ea7f708ae25",
       "sameTerminalOnly": true,
       "createsAgentOrTerminal": false,
-      "nextScheduledAt": "2026-11-26T10:30:00.000Z",
+      "nextScheduledAt": "2026-11-28T06:00:00.000Z",
       "configuredAt": "2026-11-17T15:23:15.099Z",
       "scheduledOccurrenceVerified": true,
       "test": {
@@ -16041,12 +16072,12 @@
         "Master부재/실패시새창생성0·재전송자동반복0"
       ],
       "lastScheduledRun": {
-        "scheduledAt": "2026-11-18T18:00:00.000Z",
-        "messageId": "msg_d6f2c8db1a87",
+        "scheduledAt": "2026-11-28T05:30:00.000Z",
+        "messageId": "msg_0be4a8b03418",
         "taskExitCode": 0,
         "masterReceived": true,
         "newAgentCreated": false,
-        "receipt": "03:00:03 KST 전송 종료 및 기존 Master 수신. 실제 점검 시각 별도."
+        "receipt": "14:30:03 KST 전송 접수. 실제 점검은 lastInspection."
       }
     },
     "supersededOrcaAutomation": {
@@ -16789,10 +16820,10 @@
     },
     {
       "category": "블로그",
-      "stage": "티스토리 v2.03 운영, 통합 36/36·ZIP 보존 4/4.",
-      "next": "정확한 후보·공식 이전 ZIP 대조 후 승인 순번 진행.",
+      "stage": "티스토리 v2.04 출시 기록 확인. 블로그 AI 출력 제한 모의 후보 보강 제출.",
+      "next": "비용 후보 부분 응답과 타입의 독립 검수. 유료 호출 0/4.",
       "coordinator": "Blog / Master",
-      "reviewedAt": "2026-11-27T19:46:02.022Z"
+      "reviewedAt": "2026-11-28T05:35:25.269Z"
     },
     {
       "category": "네이버",
@@ -16863,6 +16894,13 @@
       "next": "정책/병합완료/제안과잔여분리·현재성확인후작업화",
       "coordinator": "Master (담당확인)",
       "reviewedAt": "2026-11-18T02:50:31.105Z"
+    },
+    {
+      "category": "주식",
+      "stage": "S3·S1 합성 후보 제출, 맥미니 검수 대기. S4 합성 초안 착수.",
+      "next": "S3/S1 독립 검수 및 S4 합성 초안 후보 회수. 실제 데이터 연동은 별도.",
+      "coordinator": "CC-STOCK-01 / CX-MASTER-01",
+      "reviewedAt": "2026-11-28T05:36:18.153Z"
     }
   ],
   "programDocumentReviews": [
