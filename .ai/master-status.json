@@ -1,8 +1,41 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-28T15:11:24.525Z",
+  "checkedAt": "2026-11-28T15:18:44.222Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
+    {
+      "task_id": "AIF-V144-GALLERY-LIVE-DELETE-READINESS",
+      "parent_task_id": "SNS-AIF-V144-PRODUCTION",
+      "owner": "CX-MASTER-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "AIF 갤러리 실제 삭제 확인 대상 대기",
+      "status": "waiting_human",
+      "delivery": "anonymous_rejection_verified_no_designated_fixture",
+      "next": "주인님이 삭제 가능한 지정 시험 계정 항목 하나를 정하면 Mac 독립 검수 범위·복귀/잔존 영향을 확인해 배정.",
+      "evidence": "msg_ced7623c02da. 비로그인 거부 및 합성은 기존 근거, 실제 삭제 실행 0. 큰 Stage3 작업과 분리."
+    },
+    {
+      "task_id": "AIF-V144-MEMBER-LEASE-PREFLIGHT-READ",
+      "parent_task_id": "SNS-AIF-V144-PRODUCTION",
+      "owner": "CC-SNS-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "AIF 영상 임대 권한·SQL 적용 순서 읽기 대조",
+      "status": "queued",
+      "delivery": "assigned_to_existing_live_owner_ack_pending",
+      "next": "운영 ref·기존 이력·세 함수 서명과 실행 권한 및 고정 SQL의 선행·복귀 영향 확인. 기능 플래그/배포 범위 분리.",
+      "evidence": "msg_ced7623c02da→msg_8beaf02e3d08. 운영 쓰기·스위치·삭제·빌드·push 0."
+    },
+    {
+      "task_id": "B2B-IT12-E12-0083-PRODUCTION-APPLY",
+      "parent_task_id": "B2B-IT12-E12-0083-PRODUCTION-PREFLIGHT-READ",
+      "owner": "CX-MASTER-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "E12 운영 본사 템플릿 SQL 0083 적용 승인 대기",
+      "status": "waiting_human",
+      "delivery": "fixed_sql_and_production_metadata_verified_approval_pending",
+      "next": "승인되면 고정 SQL 한 건과 이름으로 이력 등록, 표/함수·권한 검증. 운영 앱 배포·템플릿 공개·계정 권한 변경은 별도.",
+      "evidence": "운영 metadata 0/0/0/0 및 선행 스키마·칸 존재, 고정 0083 HEAD blob 02edab45086aeb93fdc407785cf16391d0ae9481, SHA256 2cf46661f30aa6624636e543dfc337466c322d6072757327432b1954fdc2945f, 일회용 검수 39/39·273/273·경계 위반 34건 기록 재사용. CMD-20261129-002 범위는 읽기."
+    },
     {
       "task_id": "MUSIC-REMIX-V166-ORPHAN-CLEANUP-READBACK",
       "parent_task_id": "MUSIC-REMIX-V166-LIVE-QA",
@@ -20,21 +53,22 @@
       "owner": "CC-MUSIC-01",
       "reviewer": "CX-MASTER-01",
       "title": "리믹스 가사 플랜 잔여 체크 근거 대조",
-      "status": "queued",
-      "delivery": "live_terminal_reply_registered_ack_pending",
-      "next": "플랜 한 파일만 기존 운영/검수 근거로 갱신하고 잔여 실제 검수·승인 조건과 커밋 반환.",
-      "evidence": "msg_00af68eecb35→msg_35bea4519e04. 현재 터미널 전달, 수락 미확인. 코드·Lab 쓰기·실호출·배포 0."
+      "status": "done",
+      "delivery": "single_document_commit_verified",
+      "next": "남은 4항목은 지정된 실호출 승인 및 실증 근거 전까지 보존. 자연 발생 자동 정리 검수는 별도.",
+      "evidence": "msg_00af68eecb35→msg_35bea4519e04. 현재 터미널 전달, 수락 미확인. 코드·Lab 쓰기·실호출·배포 0. msg_c7b5138b6ea9, Master 정확 단일 문서·HEAD 조상·show --check와 구현 커밋 4건 존재를 확인. 8개 중 4개 정리, 운영 PostgREST 버전·유료 실측 경계 명시. 추가 비용 0.",
+      "sha": "987917642"
     },
     {
       "task_id": "B2B-IT12-E12-0083-PRODUCTION-PREFLIGHT-READ",
       "parent_task_id": "B2B-IT12-E12-0083-READINESS",
-      "owner": "CC-B2B-FRONT-IT12-01",
+      "owner": "CX-MASTER-01",
       "reviewer": "CX-MASTER-01",
       "title": "E12 0083 운영 대상 메타데이터 읽기",
-      "status": "running",
-      "delivery": "existing_owner_retained_and_read_scope_confirmed_outcome_pending",
-      "next": "운영 Supabase UI 프로젝트 ref 확인 후 0028·profiles.is_admin·0083 객체와 이력만 조회. 결과/차단 회신 뒤 변경 여부는 별도 결정.",
-      "evidence": "CMD-20261129-002 주인님 「그냥 본운영 DB에서 작업하라고 했어」에 범위 「읽기 확인만 먼저」 선택 msg_b07dace604c9→msg_f4b60c338051. 작성자 수락/실행 결과 대기. DDL·권한·계정·공개·0082·push 없음."
+      "status": "done",
+      "delivery": "master_production_connector_read_once_completed",
+      "next": "운영 0083 승인 판단으로 인계. IT12 브라우저 재시도 불필요.",
+      "evidence": "CMD-20261129-002 주인님 「그냥 본운영 DB에서 작업하라고 했어」에 범위 「읽기 확인만 먼저」 선택 msg_b07dace604c9→msg_f4b60c338051. 작성자 수락/실행 결과 대기. DDL·권한·계정·공개·0082·push 없음. msg_73ea0b086db4와 msg_2b7a49c27721는 같은 IT12 권한 오류, SQL 0. msg_edb06020b217로 단일 책임 Master 인수. 기존 Supabase 연결의 프로젝트 AIMaster esgxyikcnnvmlhygjkth 확인 후 메타데이터 SELECT 1회. mall_builder_private·profiles·is_admin 칸 존재, 0083 표/공개함수/내부함수/관련 이력 0/0/0/0, 번호 0083도 0. 최신 이력 20261128140354. 계정 값·쓰기 0. 결과 중계 msg_150199c31283."
     },
     {
       "task_id": "FIS-NEXT-UI-RELEASE-AUTHORIZATION",
@@ -77,8 +111,8 @@
       "title": "무료 이미지 대기열 모델 배지",
       "status": "done",
       "delivery": "independent_pass_and_gt1_exact_local_commit",
-      "next": "차기 승인 배포 때 함께 검토, IT12 점유 종료 및 프로그램 기록 반환 대기.",
-      "evidence": "msg_d2e3a46eb084, 직접 지시. 01edc0636 기준 3경로와 blob 확인, SHA256 596dbbe13a5a345984aeb88565dcb48902204e8c5077376a770d7fa721abcd89. 점유 유지, r3/v1.16과 분리. msg_f52ac0494bfb 관련18/18·타입0·320/375/1280 각8. Master 공유 3 blob, 32d6d5e88 정확 3경로와 show --check. 메일 msg_5476fa86e6ef·msg_6d06df198eb1.",
+      "next": "점유 종료 확인, 프로그램·공용 대기표 등록 완료. 차기 승인 배포 범위에서 검토.",
+      "evidence": "msg_d2e3a46eb084, 직접 지시. 01edc0636 기준 3경로와 blob 확인, SHA256 596dbbe13a5a345984aeb88565dcb48902204e8c5077376a770d7fa721abcd89. 점유 유지, r3/v1.16과 분리. msg_f52ac0494bfb 관련18/18·타입0·320/375/1280 각8. Master 공유 3 blob, 32d6d5e88 정확 3경로와 show --check. 메일 msg_5476fa86e6ef·msg_6d06df198eb1. msg_23d557b6016c, 파일 점유 해제 행 확인 및 프로그램 개선표 정확 1경로 fd3b558ca.",
       "sha": "32d6d5e88"
     },
     {
@@ -88,9 +122,9 @@
       "reviewer": "CX-QA-01",
       "title": "무료 이미지 작업 대기열 숫자",
       "status": "queued",
-      "delivery": "three_runtime_failures_returned_to_existing_owner",
-      "next": "32d6d5e88 기준 새 격리 사본. 회원/엔진 전환·숨김·늦은 응답 고치고 같은 화면의 목록 호출 중복 제거. JobsScreen 조회 구간만 점유 해제 후 다섯 번째 경로, 모델 배지 유지. QA 재검수.",
-      "evidence": "msg_11c9c31d7791·msg_d2e3a46eb084, 직접 지시. 01edc0636 기준 4경로와 blob 확인, SHA256 2f18bd2893953fe9d10d2cfef8f080d2c548a6d062d29b71bf259d9967140a4b. 점유 유지, v1.16 제외. msg_22697a6a1483 관련18/18·tsc0, React 합성 2/5. 회원 변경 후 이전 수 잔류 및 B 최초 조회 누락, 숨김 최초 요청, unmount 늦은 응답 뒤 접수 재조회. JobsScreen/메뉴의 독립 목록 폴링도 확인. msg_6d06df198eb1 원 담당에게 전달, 수락 미확인. CMD-20261129-001(msg_9aabdfb81ffa) 기존 수정·재검수 지시 유지, 완료 두 항목 재배정 없음. 범위 중계 msg_128eb8597ce6, 담당 수신 미확인."
+      "delivery": "received_r2_returned_concurrent_start_case_before_qa",
+      "next": "공유 조회 권한 안에서 목록과 메뉴의 동시 cold 요청 1회, 늦은 이전 scope 응답 폐기 문제 보완. 첨부 다섯 파일과 기존 screens.test 읽기 assertion 하나까지 등록 후 허용. 새 고정 패치 후 맥미니 재검수.",
+      "evidence": "msg_11c9c31d7791·msg_d2e3a46eb084, 직접 지시. 01edc0636 기준 4경로와 blob 확인, SHA256 2f18bd2893953fe9d10d2cfef8f080d2c548a6d062d29b71bf259d9967140a4b. 점유 유지, v1.16 제외. msg_22697a6a1483 관련18/18·tsc0, React 합성 2/5. 회원 변경 후 이전 수 잔류 및 B 최초 조회 누락, 숨김 최초 요청, unmount 늦은 응답 뒤 접수 재조회. JobsScreen/메뉴의 독립 목록 폴링도 확인. msg_6d06df198eb1 원 담당에게 전달, 수락 미확인. CMD-20261129-001(msg_9aabdfb81ffa) 기존 수정·재검수 지시 유지, 완료 두 항목 재배정 없음. 범위 중계 msg_128eb8597ce6, 담당 수신 미확인. msg_23d557b6016c r2 SHA256 3a526843c3bf8dacded88698a80e0f1e7eb9ad19fa21bc449323cf58e13c8150, 작성자 343 통과/2 건너뜀·타입·lint. Master는 두 소비자가 cold 동시 시작 시 JobsScreen 직접 호출과 메뉴 별도 inflight가 겹침을 소스에서 확인. scope가 바뀐 뒤 이전 목록을 소비하는 경계도 보완 요청 msg_186581c812c5. 새 독립 시험 미실행."
     },
     {
       "task_id": "FIS-ENGINE-LAYOUT-MATCH-QA-R3",
@@ -325,8 +359,8 @@
       "title": "무료 이미지 엔진 화면 폭과 권장 사양 배열 조정",
       "status": "done",
       "delivery": "independent_pass_and_gt1_exact_local_commit",
-      "next": "차기 승인 배포 때 모델 배지와 묶음 검토. IT12 점유 종료 및 프로그램 기록 반환 대기.",
-      "evidence": "msg_60548dad70ac. 기준 01edc0636, 패치 SHA256 b2ede04b12c0acf819dc03c36ab40616341f40949c98c94c5e07fc86c3b6fa41. Master 역적용 check 및 4개 blob c41a5951ed0c·1b255d2447ba·11806568fc1d·9e72ada1e450 확인. 고지0, 다른 담당 문서 두 경로 보존. 작성자 tsc·331/332, 계약 실패 1 기준 동일 여부 독립 확인 예정. msg_aa06e14ecee7 Mac 및 msg_4b47691b0dc1 원 담당. msg_6a4f42bc9292 36/36·타입·320/375/1440 통과. 전체 기준/후보 동일 1실패. 미설치/크기 미상인데 「받아 둠」 표시. GT1 기존 11806568fc1d, Mac 읽기 8723945c1f5e. msg_0160562cbc1a 보완 전달. r2 msg_11c9c31d7791→msg_744d9de1a5a5→msg_66e72d313dea 관련37/37·12/12·타입·320/375/1440, InfinityGB 한 건 반환 msg_0cdfc953dd33. r3 msg_eb7faa8e5c4a, Master 깨끗한 01edc0636 위 4/4 blob 검증, 패치 afc33711ea9d42fd19d554613c3399f9f1a917d87b0615942f677294f1b55eab, 작성자 14/14·338/339 기존 실패 하나·타입0, 재검수 msg_83e9cf9cec2e. msg_3f60b7ec79b8 37/37·합성16·타입0, 화면 바이트 동일·이전 근거 재사용. Master 공유 4 blob, f0aee199f 정확 4경로와 show --check. msg_5476fa86e6ef 통합 공지, msg_6d06df198eb1 점유 해제/기록 요청. v1.16 미포함.",
+      "next": "점유 종료 확인, 프로그램·공용 대기표 등록 완료. 차기 승인 배포 범위에서 검토.",
+      "evidence": "msg_60548dad70ac. 기준 01edc0636, 패치 SHA256 b2ede04b12c0acf819dc03c36ab40616341f40949c98c94c5e07fc86c3b6fa41. Master 역적용 check 및 4개 blob c41a5951ed0c·1b255d2447ba·11806568fc1d·9e72ada1e450 확인. 고지0, 다른 담당 문서 두 경로 보존. 작성자 tsc·331/332, 계약 실패 1 기준 동일 여부 독립 확인 예정. msg_aa06e14ecee7 Mac 및 msg_4b47691b0dc1 원 담당. msg_6a4f42bc9292 36/36·타입·320/375/1440 통과. 전체 기준/후보 동일 1실패. 미설치/크기 미상인데 「받아 둠」 표시. GT1 기존 11806568fc1d, Mac 읽기 8723945c1f5e. msg_0160562cbc1a 보완 전달. r2 msg_11c9c31d7791→msg_744d9de1a5a5→msg_66e72d313dea 관련37/37·12/12·타입·320/375/1440, InfinityGB 한 건 반환 msg_0cdfc953dd33. r3 msg_eb7faa8e5c4a, Master 깨끗한 01edc0636 위 4/4 blob 검증, 패치 afc33711ea9d42fd19d554613c3399f9f1a917d87b0615942f677294f1b55eab, 작성자 14/14·338/339 기존 실패 하나·타입0, 재검수 msg_83e9cf9cec2e. msg_3f60b7ec79b8 37/37·합성16·타입0, 화면 바이트 동일·이전 근거 재사용. Master 공유 4 blob, f0aee199f 정확 4경로와 show --check. msg_5476fa86e6ef 통합 공지, msg_6d06df198eb1 점유 해제/기록 요청. v1.16 미포함. msg_23d557b6016c, 파일 점유 해제 행 확인 및 프로그램 개선표 정확 1경로 fd3b558ca.",
       "sha": "f0aee199f"
     },
     {
@@ -359,8 +393,8 @@
       "title": "다음 GIF ZIP 빌드에서 Windows N1 시험 폴더 제외 확인",
       "status": "blocked",
       "delivery": "author_and_tester_reported_master_source_checked",
-      "next": "Windows 검사 종료 및 내부 사본 연결 해제·점유 보고 이후, 다음 승인 빌드 입력에 N1-QA가 없는지 확인. 추적 소스만 쓰는 고정 빌드 후보를 우선 대조. 과거 v1.35 기록 유지.",
-      "evidence": "msg_54696cd144bd·msg_727ba7071e8c. build-local-renderer.mjs의 숨김 이름 필터 직후 readFileSync를 대조. N1-QA는 숨김 이름이 아닌 디렉터리라 공유 작업본에서 ZIP 빌드 실패 위험, .n1-gt1-qa-*는 필터 제외. 두 폴더 모두 추적 경로 아님. 현재 빌드·삭제·새 검수 0."
+      "next": "평소 ego 프로필의 정식 경로 복귀와 N1 종료를 확인한 뒤 다음 승인 GIF ZIP 입력에서 N1-QA 제외. 후보는 복귀 전 보존.",
+      "evidence": "msg_54696cd144bd·msg_727ba7071e8c. build-local-renderer.mjs의 숨김 이름 필터 직후 readFileSync를 대조. N1-QA는 숨김 이름이 아닌 디렉터리라 공유 작업본에서 ZIP 빌드 실패 위험, .n1-gt1-qa-*는 필터 제외. 두 폴더 모두 추적 경로 아님. 현재 빌드·삭제·새 검수 0. msg_86b2fdf16a06·msg_9903ef12c4ef·msg_d9402c752c5b. 평소 프로필에서 참조 중인 N1-QA 보존."
     },
     {
       "task_id": "REALTY-SALES-NEXT-RELEASE-PREP",
@@ -619,13 +653,16 @@
     {
       "task_id": "MOV-N1-CAPTURE-EXTENSION-ISOLATED-QA",
       "parent_task_id": "MOV-N1-CAPTURE-PREFLIGHT-READ",
-      "owner": "CX-QA-WIN-01",
+      "owner": "CC-MOVIE-01",
       "reviewer": "CX-MASTER-01",
-      "title": "N1 선택 권한 녹화와 Windows 네이티브 변환 격리 검수",
+      "title": "N1 Windows ego lite 합성 실기와 정식 확장 복귀",
       "status": "waiting_human",
-      "delivery": "windows_fixed_repo_copy_confirmed_correct_unpacked_reselection_pending",
-      "next": "Windows 시험 프로필에서 저장소 내부 N1-QA 8파일을 다시 선택한 뒤 고정 후보 실기와 결과 회수. 종료/연결 해제 뒤 시험 사본 상태 보고.",
-      "evidence": "docs/PLAN_20261125_VIDEO_AUTOMATION_TECH.md §2·§5 및 5e26427e3. msg_b055f4846ea1·msg_492872ae2afc. GT1 별도 시험 프로필은 계획 단계. 프로그램 설치·시험 프로필 생성·권한 요청·녹화·배포 미실행. msg_dc7393c0ec4f 읽기 준비 수락. 기존 제품·사용자 프로필 변경 없음. msg_6f99f60809f0·msg_fcaf49c993f3. Chrome 공식 screen-capture 서비스 워커 흐름과 후보 팝업 흐름의 차이를 실제 Chrome에서 확인. 사용자 프로필/호스트 변경 및 공개 없음. msg_ab0301f7ba32. 7경로·패치 SHA·LF 고정, 정적/모의 9/9. 별도 Chrome 158·합성 탭 준비. Orca UI가 파일 선택 경로 입력을 거부, 담당이 승인 요청. 실제 브라우저 확장 로드·권한·녹화·Native Messaging 미실행. msg_2823d3e01bb4 영상 담당 직접 지시 보고, msg_95255561d9c3 기존 Windows 검수 1건 유지 통지. 전경 승인은 Windows 담당의 기존 요청 유지. msg_727ba7071e8c: 외부 C:/N1TEST 등록은 시험에 사용하지 않음, 실기 0, 저장소 내부 N1-QA 8파일 동일 해시 담당 대조. Master 실제 폴더와 Git 미추적 상태 확인. msg_799d2180ad44 기존 순서 유지 전달."
+      "delivery": "normal_ego_profile_selected_by_owner_single_video_operator",
+      "next": "주인님 클릭·녹화 권한으로 평소 ego lite에서 승인 N1-QA 합성 탭 한정. Windows Tester는 결과 파일 검수. 시험 후 정식 v1.35 경로/고정 ID 복귀 확인.",
+      "evidence": "docs/PLAN_20261125_VIDEO_AUTOMATION_TECH.md §2·§5 및 5e26427e3. msg_b055f4846ea1·msg_492872ae2afc. GT1 별도 시험 프로필은 계획 단계. 프로그램 설치·시험 프로필 생성·권한 요청·녹화·배포 미실행. msg_dc7393c0ec4f 읽기 준비 수락. 기존 제품·사용자 프로필 변경 없음. msg_6f99f60809f0·msg_fcaf49c993f3. Chrome 공식 screen-capture 서비스 워커 흐름과 후보 팝업 흐름의 차이를 실제 Chrome에서 확인. 사용자 프로필/호스트 변경 및 공개 없음. msg_ab0301f7ba32. 7경로·패치 SHA·LF 고정, 정적/모의 9/9. 별도 Chrome 158·합성 탭 준비. Orca UI가 파일 선택 경로 입력을 거부, 담당이 승인 요청. 실제 브라우저 확장 로드·권한·녹화·Native Messaging 미실행. msg_2823d3e01bb4 영상 담당 직접 지시 보고, msg_95255561d9c3 기존 Windows 검수 1건 유지 통지. 전경 승인은 Windows 담당의 기존 요청 유지. msg_727ba7071e8c: 외부 C:/N1TEST 등록은 시험에 사용하지 않음, 실기 0, 저장소 내부 N1-QA 8파일 동일 해시 담당 대조. Master 실제 폴더와 Git 미추적 상태 확인. msg_799d2180ad44 기존 순서 유지 전달. msg_5d3dadb6798f·msg_86b2fdf16a06·msg_d9bcb478b5a5: 후보가 Profile 1 정식 v1.35를 같은 ID로 대체, 격리 미로드·실기0. CMD-20261129-003 주인님 「그냥 정식 프로필에서 해」 msg_9903ef12c4ef 및 Windows 수신 msg_d9402c752c5b. Master 지시 영상 msg_1ac957fa1137·Tester msg_17a0bcb3e08f. 127.0.0.1만, 새 프로필·배포 없음.",
+      "collaborators": [
+        "CX-QA-WIN-01"
+      ]
     },
     {
       "task_id": "MOV-N1-CAPTURE-PREFLIGHT-READ",
@@ -2297,8 +2334,8 @@
       "title": "AI 인플루언서 v1.44 승인 배포 1회",
       "status": "done",
       "delivery": "production_ready_alias_independently_verified",
-      "next": "공식 별칭에서 운영 Ready 확인. Threads 검증 뒤 Instagram 순번.",
-      "evidence": "msg_c2da3375f2c9. dpl_DJLAJbah42K7svdzMTsUYmyGwos3. Master vercel inspect로 공식 별칭의 production Ready 대조. 담당자가 화면 v1.44와 버전 한 행 동기화 검증.",
+      "next": "고정 v1.44 운영 유지. 영상 임대 함수 사전 읽기와 지정 시험 자료 실제 삭제 검수는 별도.",
+      "evidence": "msg_c2da3375f2c9. dpl_DJLAJbah42K7svdzMTsUYmyGwos3. Master vercel inspect로 공식 별칭의 production Ready 대조. 담당자가 화면 v1.44와 버전 한 행 동기화 검증. msg_ced7623c02da. Master be2eefa04 정확 버전 1경로, de2cfc5a9 문서 2경로·HEAD 포함·show --check 확인. 담당의 비로그인 삭제 401·로그인 200/DB 읽기 보고 수락, 실제 삭제 0.",
       "sha": "3d945e498976a9a89dd5336b4f9e42020c81bd52"
     },
     {
