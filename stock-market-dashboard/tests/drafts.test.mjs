@@ -4,7 +4,7 @@ import { buildTreemapView } from "../src/lib/dashboard.mjs";
 import { buildRadarView } from "../src/lib/radar.mjs";
 import { syntheticMarket } from "../src/data/synthetic.mjs";
 import { SYNTHETIC_WATCHLIST, syntheticWatchSeries } from "../src/data/syntheticWatchlist.mjs";
-import { buildFactSheet, buildCardNewsDraft, buildBlogDraft, remakeSourceText, clip, CARD_LIMITS } from "../src/lib/drafts.mjs";
+import { buildFactSheet, buildCardNewsDraft, buildBlogDraft, remakeSourceText, clip, CARD_LIMITS, validateCardDraft } from "../src/lib/drafts.mjs";
 
 const MARKET = syntheticMarket({ from: "2026-11-01", to: "2026-12-04", missing: ["2026-11-20"] });
 const WATCH = syntheticWatchSeries();
@@ -119,6 +119,101 @@ test("카드뉴스 원문 붙여넣기용 글은 12,000자 이하", () => {
   const t = remakeSourceText(buildBlogDraft(factsFor("2026-11-27")));
   assert.ok(t.length > 0 && t.length <= CARD_LIMITS.remakeText);
   assert.equal(remakeSourceText({ ok: false, draft: null }), "");
+});
+
+test("캡션 한도 상수가 카드뉴스 앱 값과 같다", () => {
+  assert.equal(CARD_LIMITS.captionHook, 200);
+  assert.equal(CARD_LIMITS.captionBody, 1500);
+  assert.equal(CARD_LIMITS.captionCta, 300);
+  assert.equal(CARD_LIMITS.captionFull, 2500);
+  assert.equal(CARD_LIMITS.minPages, 4);
+  assert.equal(CARD_LIMITS.minPoints, 2);
+});
+
+test("실제 초안은 여러 날짜에서 카드뉴스 규칙 검사를 통과한다", () => {
+  for (const date of ["2026-11-27", "2026-11-28", "2026-11-20", "2026-11-13", "2026-11-03"]) {
+    const r = buildCardNewsDraft(factsFor(date));
+    assert.equal(r.limits.ok, true, `${date}: ${r.limits.errors.join(", ")}`);
+    assert.equal(r.ok, true);
+  }
+});
+
+/** 규칙 경계 시험용 최소 초안(합성) */
+function baseDraft() {
+  const page = (i) => ({ id: `p${i}`, layout: "background", headline: "제목", sub: "" });
+  return {
+    title: "합성 초안",
+    pages: [page(1), page(2), page(3), page(4)],
+    caption: { headlineHook: "도입", body: "본문", cta: "안내", hashtags: ["#주식시황"], fullCaption: "전체" },
+  };
+}
+
+test("캡션: 한도와 같으면 통과, 1자 넘으면 막음(자르지 않음)", () => {
+  for (const [field, max] of [["headlineHook", 200], ["body", 1500], ["cta", 300], ["fullCaption", 2500]]) {
+    const ok = baseDraft();
+    ok.caption[field] = "가".repeat(max);
+    assert.equal(validateCardDraft(ok).ok, true, `${field} = ${max}`);
+    const bad = baseDraft();
+    bad.caption[field] = "가".repeat(max + 1);
+    const r = validateCardDraft(bad);
+    assert.equal(r.ok, false, `${field} = ${max + 1}`);
+    assert.equal(bad.caption[field].length, max + 1, "검사가 값을 잘라 바꾸지 않음");
+  }
+});
+
+test("해시태그: 35개 통과·36개 막음, # 없거나 공백 있으면 막음", () => {
+  const ok = baseDraft();
+  ok.caption.hashtags = Array.from({ length: 35 }, (_, i) => `#태그${i}`);
+  assert.equal(validateCardDraft(ok).ok, true);
+  const many = baseDraft();
+  many.caption.hashtags = Array.from({ length: 36 }, (_, i) => `#태그${i}`);
+  assert.equal(validateCardDraft(many).ok, false);
+  for (const t of ["태그", "#두 단어", "#", 3]) {
+    const bad = baseDraft();
+    bad.caption.hashtags = [t];
+    assert.equal(validateCardDraft(bad).ok, false, `태그 ${String(t)}`);
+  }
+});
+
+test("장 수: 4~10장만 통과, 3장·11장은 막음(보충·자르기 없음)", () => {
+  const three = baseDraft();
+  three.pages = three.pages.slice(0, 3);
+  assert.equal(validateCardDraft(three).ok, false);
+  const ten = baseDraft();
+  ten.pages = Array.from({ length: 10 }, (_, i) => ({ id: `p${i}`, layout: "background", headline: "제목", sub: "" }));
+  assert.equal(validateCardDraft(ten).ok, true);
+  const eleven = baseDraft();
+  eleven.pages = Array.from({ length: 11 }, (_, i) => ({ id: `p${i}`, layout: "background", headline: "제목", sub: "" }));
+  const r = validateCardDraft(eleven);
+  assert.equal(r.ok, false);
+  assert.equal(eleven.pages.length, 11);
+});
+
+test("목록 2~4개만, 1개·5개는 막음, 비교형은 막음, 큰 숫자 16자 경계", () => {
+  const list = (n) => ({ id: "x", layout: "list", headline: "목록", sub: "", points: Array.from({ length: n }, (_, i) => ({ title: `항목${i}`, desc: "설명" })) });
+  for (const [n, ok] of [[1, false], [2, true], [4, true], [5, false]]) {
+    const d = baseDraft();
+    d.pages[1] = list(n);
+    assert.equal(validateCardDraft(d).ok, ok, `목록 ${n}개`);
+  }
+  const vs = baseDraft();
+  vs.pages[1] = { id: "v", layout: "vs", headline: "비교", sub: "", points: [{ title: "a", desc: "b" }, { title: "c", desc: "d" }] };
+  assert.equal(validateCardDraft(vs).ok, false);
+  const num = baseDraft();
+  num.pages[1] = { id: "n", layout: "number", headline: "숫자", sub: "", number: { value: "1".repeat(16), label: "설명" } };
+  assert.equal(validateCardDraft(num).ok, true);
+  num.pages[1].number.value = "1".repeat(17);
+  assert.equal(validateCardDraft(num).ok, false);
+});
+
+test("규칙을 넘는 초안은 ok=false와 이유를 돌려준다", () => {
+  const f = factsFor("2026-11-27");
+  f.disclaimer = "가".repeat(1600); // 캡션 본문이 1,500자를 넘게 만듦(권유 표현 없음)
+  const r = buildCardNewsDraft(f);
+  assert.equal(r.guard.ok, true);
+  assert.equal(r.limits.ok, false);
+  assert.equal(r.ok, false);
+  assert.match(r.reason, /카드뉴스 규칙을 넘어/);
 });
 
 test("자르기는 단어 경계에서(숫자를 반으로 끊지 않음)", () => {

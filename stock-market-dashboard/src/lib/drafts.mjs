@@ -6,7 +6,59 @@
 import { checkDraft } from "./draftGuard.mjs";
 import { formatKoreanDate } from "./marketDate.mjs";
 
-export const CARD_LIMITS = Object.freeze({ title: 80, headline: 120, sub: 300, pointTitle: 60, pointDesc: 200, numberValue: 16, numberLabel: 60, pages: 10, points: 4, hashtags: 35, remakeText: 12000 });
+export const CARD_LIMITS = Object.freeze({
+  title: 80, headline: 120, sub: 300, pointTitle: 60, pointDesc: 200, numberValue: 16, numberLabel: 60,
+  pages: 10, minPages: 4, points: 4, minPoints: 2, hashtags: 35, remakeText: 12000,
+  // 캡션 — insta_auto_poster sanitize.ts 118~122행과 같은 값(HANDOFF_S4_DRAFT_SPEC.md §3-1)
+  captionHook: 200, captionBody: 1500, captionCta: 300, captionFull: 2500,
+});
+
+/**
+ * 카드뉴스 앱 규칙 검사(명세 §3-1). 넘치면 자르지 않고 오류로 돌려준다 — 앱이 조용히 잘라 숫자가 바뀌는 일을 막기 위해서.
+ * @returns {{ ok: boolean, errors: string[] }}
+ */
+export function validateCardDraft(draft) {
+  const errors = [];
+  if (!draft || !Array.isArray(draft.pages)) return { ok: false, errors: ["초안 구조 없음"] };
+  const over = (label, text, max) => {
+    if (typeof text === "string" && text.length > max) errors.push(`${label} ${text.length}자 > ${max}자`);
+  };
+  over("제목", draft.title, CARD_LIMITS.title);
+  if (draft.pages.length < CARD_LIMITS.minPages || draft.pages.length > CARD_LIMITS.pages) {
+    errors.push(`장 수 ${draft.pages.length}장(허용 ${CARD_LIMITS.minPages}~${CARD_LIMITS.pages}장)`);
+  }
+  draft.pages.forEach((p, i) => {
+    const at = `${i + 1}장`;
+    over(`${at} 제목`, p.headline, CARD_LIMITS.headline);
+    over(`${at} 부제`, p.sub, CARD_LIMITS.sub);
+    if (p.layout === "list") {
+      const n = Array.isArray(p.points) ? p.points.length : 0;
+      if (n < CARD_LIMITS.minPoints || n > CARD_LIMITS.points) errors.push(`${at} 목록 ${n}개(허용 ${CARD_LIMITS.minPoints}~${CARD_LIMITS.points}개)`);
+      (p.points ?? []).forEach((pt, j) => {
+        over(`${at} 항목${j + 1} 제목`, pt.title, CARD_LIMITS.pointTitle);
+        over(`${at} 항목${j + 1} 설명`, pt.desc, CARD_LIMITS.pointDesc);
+      });
+    }
+    if (p.layout === "vs") errors.push(`${at} 비교형은 쓰지 않음`);
+    if (p.layout === "number") {
+      over(`${at} 큰 숫자`, p.number?.value, CARD_LIMITS.numberValue);
+      over(`${at} 큰 숫자 설명`, p.number?.label, CARD_LIMITS.numberLabel);
+    }
+  });
+  const c = draft.caption;
+  if (c) {
+    over("캡션 도입", c.headlineHook, CARD_LIMITS.captionHook);
+    over("캡션 본문", c.body, CARD_LIMITS.captionBody);
+    over("캡션 행동 유도", c.cta, CARD_LIMITS.captionCta);
+    over("캡션 전체", c.fullCaption, CARD_LIMITS.captionFull);
+    const tags = Array.isArray(c.hashtags) ? c.hashtags : [];
+    if (tags.length > CARD_LIMITS.hashtags) errors.push(`해시태그 ${tags.length}개 > ${CARD_LIMITS.hashtags}개`);
+    tags.forEach((t, i) => {
+      if (typeof t !== "string" || !/^#\S+$/.test(t)) errors.push(`해시태그 ${i + 1}번 형식 오류`);
+    });
+  }
+  return { ok: errors.length === 0, errors };
+}
 const DISCLAIMER = "이 내용은 계산 결과를 정리한 참고 자료이며 투자 권유가 아닙니다. 투자 판단과 책임은 본인에게 있습니다.";
 const SOURCE_LABEL = { synthetic: "합성 데이터 — 실제 시세가 아닙니다" };
 
@@ -128,9 +180,11 @@ export function buildCardNewsDraft(facts) {
   const caption = { headlineHook: `${label} 시장 정리`, body, cta: "자세한 조건과 계산식은 대시보드에서 확인하세요.", hashtags, fullCaption: "" };
   caption.fullCaption = [caption.headlineHook, caption.body, caption.cta, hashtags.join(" ")].join("\n\n");
 
-  const draft = { title: clip(`${label} 시장 정리`, CARD_LIMITS.title), pages: pages.slice(0, CARD_LIMITS.pages), caption };
+  const draft = { title: clip(`${label} 시장 정리`, CARD_LIMITS.title), pages, caption };
   const guard = checkDraft(draft);
-  return { ok: guard.ok, reason: guard.ok ? "" : "권유 표현이 있어 내보내지 않습니다.", draft, guard };
+  const limits = validateCardDraft(draft); // 장 수를 몰래 자르지 않고 검사로 막는다
+  const reason = !guard.ok ? "권유 표현이 있어 내보내지 않습니다." : !limits.ok ? `카드뉴스 규칙을 넘어 내보내지 않습니다: ${limits.errors.join(", ")}` : "";
+  return { ok: guard.ok && limits.ok, reason, draft, guard, limits };
 }
 
 /** 블로그 초안 — 제목·소제목·본문(Markdown·일반 글) */
