@@ -1,18 +1,40 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-28T12:36:34.338Z",
+  "checkedAt": "2026-11-28T12:39:26.633Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
+    {
+      "task_id": "MUSIC-REMIX-V166-LIVE-QA",
+      "parent_task_id": "MUSIC-REMIX-V166-RELEASE",
+      "owner": "CC-MUSIC-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "음악 v1.66 승인된 시험 계정 리믹스 제출 1회",
+      "status": "running",
+      "delivery": "owner_reported_user_approval_and_start_exact_attempt_limit_confirmed",
+      "next": "지정 시험 계정 기존 승인 유료 제출 1회 결과·호출 수·금액 회신. 결과 불명 재시도 금지, 중복은 무과금 보장 범위, 잔류 파일 테스트는 합성 근거.",
+      "evidence": "msg_fff4cc394da3 주인님 진행해 및 담당 시작 보고. 약 12 Suno 크레딧 및 OpenAI 1회의 예고, 실제 사용량 미확인. msg_7a3338d383f5 승인 범위 조정. 빌드·스키마 변경 0."
+    },
+    {
+      "task_id": "MOV-N1-CAPTURE-EXTENSION-PATCH",
+      "parent_task_id": "MOV-N1-CAPTURE-EXTENSION-ISOLATED-QA",
+      "owner": "CC-MOVIE-01",
+      "reviewer": "CX-QA-WIN-01",
+      "title": "승인된 N1 선택 권한 확장 격리 패치",
+      "status": "queued",
+      "delivery": "terminal_mailbox_registered_for_isolated_patch_only",
+      "next": "정확한 확장 경로의 패치와 기존 네이티브 기능·권한 동의·중단 정적 근거. 제품 파일이나 실제 프로필 수정 없이 제출.",
+      "evidence": "msg_dc7393c0ec4f Windows 환경 읽기 PASS → msg_a861d0cdd6ae. 실제 설치·권한 요청·녹화·ZIP·배포는 별도."
+    },
     {
       "task_id": "MOV-N1-WINDOWS-HOST-PREFLIGHT-READ",
       "parent_task_id": "MOV-N1-CAPTURE-EXTENSION-ISOLATED-QA",
       "owner": "CX-QA-WIN-01",
       "reviewer": "CX-MASTER-01",
       "title": "N1 GT1 네이티브 호스트와 시험 프로필 환경 읽기",
-      "status": "queued",
-      "delivery": "windows_native_read_only_mailbox_registered",
-      "next": "GT1 Windows 네이티브 호스트·확장 ID 일치와 시험용 프로필 격리 가용성·점유만 읽기 확인. 실제 시험은 기존 영상 순서 뒤.",
-      "evidence": "msg_389cf8b43b39·msg_1fa40d8770b1·msg_8334b8cf4472. 사용자 프로필·권한·설치·등록·녹화·파일 변경 없음."
+      "status": "done",
+      "delivery": "windows_host_id_and_isolation_feasibility_confirmed_by_tester",
+      "next": "GT1 고정 확장 ID와 호스트 일치. 별도 프로필 지정·실제 권한 및 연결 검수는 후보와 영상 순서 뒤.",
+      "evidence": "msg_389cf8b43b39·msg_1fa40d8770b1·msg_8334b8cf4472. 사용자 프로필·권한·설치·등록·녹화·파일 변경 없음. msg_dc7393c0ec4f. Windows Codex-test 확인. 표준 프로필에서 동일 ID와 활성 Chrome/호스트 없음, 별도 Chrome 프로필 가용성만 확인. 다른 프로필·실설치·연결 미확인."
     },
     {
       "task_id": "ECOM-IT12-SDP-GIF-ROUNDTRIP-SCOPE-READ",
@@ -31,10 +53,10 @@
       "owner": "CC-B2B-BACK-IT12-01",
       "reviewer": "CX-QA-01",
       "title": "포인트 설정의 기존 고객 권한 서버 선검사",
-      "status": "queued",
-      "delivery": "registered_two_path_local_candidate_after_user_direction_report",
-      "next": "benefit-actions.ts의 지정 저장 경로와 기존 benefit-point-rates.test.mjs 두 경로만. 정상 저장 보존 및 거부·조회 실패 합성 회귀와 타입, 고정 후보 지문.",
-      "evidence": "msg_efe6e2f48724 → msg_29c5c481b1b8. 두 경로 Master blob=HEAD, 이전 0118 점유 종료. 쿠폰·조정·정책·실 SQL/DB·Lab·배포 제외."
+      "status": "ready_review",
+      "delivery": "two_path_workcopy_frozen_mac_independent_review_requested",
+      "next": "맥미니 격리 합성에서 정상 흐름·권한/조회 실패의 저장 차단·기존 쿠폰/입력 검사와 회귀·타입 대조. 제품·SQL 적용 보류.",
+      "evidence": "msg_efe6e2f48724 → msg_29c5c481b1b8. 두 경로 Master blob=HEAD, 이전 0118 점유 종료. 쿠폰·조정·정책·실 SQL/DB·Lab·배포 제외. msg_965a2ecd9443 Master 두 blob a0b21fee56b25b2acb3ee7075528159b08f512ef·47a4a0b8c509743bed8ecbb233b400138fa820a0 및 기존 점유 확인. 작성자 집중 22/22·관련 56/56·staff 3/3·타입. msg_f2cf8052f401 독립 요청."
     },
     {
       "task_id": "MOV-ONESTOP-M1-EFFECT-READ",
@@ -114,8 +136,8 @@
       "title": "N1 선택 권한 녹화와 Windows 네이티브 변환 격리 검수",
       "status": "blocked",
       "delivery": "waiting_existing_video_sequence_and_isolated_profile_readiness",
-      "next": "기존 영상 대기 순서와 확장 파일 점유 해소 뒤 영상 담당이 시험 후보를 고정. Windows Codex-test가 GT1 별도 Chrome 시험 프로필과 고정 ID의 네이티브 연결 가용성을 확인한 뒤, 승인된 검수 순서에 따라 선택 권한·취소·고속 변환 회귀·30초 합성 탭을 확인.",
-      "evidence": "docs/PLAN_20261125_VIDEO_AUTOMATION_TECH.md §2·§5 및 5e26427e3. msg_b055f4846ea1·msg_492872ae2afc. GT1 별도 시험 프로필은 계획 단계. 프로그램 설치·시험 프로필 생성·권한 요청·녹화·배포 미실행."
+      "next": "격리 패치 후보 접수 뒤 기존 영상 순서·별도 GT1 시험 프로필 확정. Windows Codex-test만 실제 네이티브 연결·권한·회귀 검수.",
+      "evidence": "docs/PLAN_20261125_VIDEO_AUTOMATION_TECH.md §2·§5 및 5e26427e3. msg_b055f4846ea1·msg_492872ae2afc. GT1 별도 시험 프로필은 계획 단계. 프로그램 설치·시험 프로필 생성·권한 요청·녹화·배포 미실행. msg_dc7393c0ec4f 읽기 준비 수락. 기존 제품·사용자 프로필 변경 없음."
     },
     {
       "task_id": "MOV-N1-CAPTURE-PREFLIGHT-READ",
@@ -237,10 +259,10 @@
       "owner": "CC-B2B-FRONT-IT12-01",
       "reviewer": "CX-MASTER-01",
       "title": "E12 본사 템플릿 1~5 단계와 E8 접합 조정",
-      "status": "ready_review",
-      "delivery": "popup_value_candidate_verified_mac_focused_review_requested",
-      "next": "팝업 일수 정수값 경계의 정적·합성 독립 검수를 기다림. 타임세일 값 동등성과 실제 Postgres/Lab은 별도.",
-      "evidence": "msg_b6eaf04b7ebc 주인님 진행 보고 → msg_8e37fd81851c 신규 경로 한정 → msg_b3b7d1a06e24 기존 두 화면 미편집·점유 해제, 0083 작업본 시작. Mac 기존 등록 단말 terminal_not_found, 통지 실패. 5차 미커밋 계속 보존. msg_1e9664d0e44f: 신규 9경로 미추적 후보, 지문 9개 직접 일치, 0083 b603b5deac377f064ccda77aae5f482cd06bc2c777f904d0302b7b280974c43e. 작성자 78/78·타입, 실제 DB 미실행. msg_207d77c125df 고정 요청 → msg_9811b73fec12 확인, msg_65b7c66d1c5e 맥미니 검수 접수. 기존 화면 두 경로 diff 0. msg_0c2f10e33e40: 9경로 지문 일치, 독립 78/78+64/64·합성 3/3·타입. 공개 RPC와 직접 읽기 ACL 차이, 원본 오류 뒤 저장·서로 다른 게시 시점 위험, 기존 원본과 하위 구조 검증 부족, 검토 revision 미연결. 상대 타임세일 일수 미전달. 대상 DB grants·실제 동시 SQL 미검증. msg_fbfeb212fa24 동일 9경로 보완 접수. SQL 적용·공유 커밋·Lab·배포 대기. msg_acc8e9458de0 보완본 Master 9/9 지문 대조. msg_bda3386764bc → msg_15c0b360b3b4 맥미니 독립 87/87·합성 4/4·타입 통과, revision 변경 후 체크 유지와 저장 경계 검증 깊이 차이. 읽기 모델 일수 미전달. msg_53b767a7a594 두 항목 재보완 요청. msg_26417ee3c579 고정 9개 Master 대조, 고친 파일 3개 0b16c37e5edf3fde·9cb219a0ba9dc2b1·b57b6549727bb14e. 작성자 회귀 89/89·타입, 실제 Postgres 미실행. msg_03da0389cc4c 후속 검수 msg_a56fdc9ae307 맥미니 9개 지문 일치, 89/89·타입·합성 5/5(잔여 관찰 포함). 같은 행 판 변경 뒤 체크 0, 새 점검 뒤 새 판 승인 전송. 0083 중첩 구조 검증 및 실제 DB 파서 동등성 미확인. msg_5bc16d58de05 방어 보완만 재배정. msg_d2b8c7785063 Master 고정 9지문 일치, msg_541d3a79e48e → msg_22f35bdd06c6 맥미니 90/90·타입·기준 33종/이전 형식 33종. 추가 6종·실DB 미확인. msg_2a7516f3aa55 팝업 값 계약 좁은 보완. msg_da0e79bae2ea, Master 9/9 SHA. 변경 0083 2cf46661f30aa662·규칙 054e669be3749666·시험 456d26c59620091a. 작성자 회귀 91/91·타입 보고. msg_f2e4c2fa60b5 집중 검수 요청."
+      "status": "blocked",
+      "delivery": "static_qa_accepted_candidate_held_for_isolated_postgres_and_sequence",
+      "next": "점유 9파일 고정. 독립 일회용 DB 대상·0081/0082 선행·가번호/적용 순서·타임세일 JSONB 검수 확정 전 공용 통합/SQL/Lab/운영 대기.",
+      "evidence": "msg_b6eaf04b7ebc 주인님 진행 보고 → msg_8e37fd81851c 신규 경로 한정 → msg_b3b7d1a06e24 기존 두 화면 미편집·점유 해제, 0083 작업본 시작. Mac 기존 등록 단말 terminal_not_found, 통지 실패. 5차 미커밋 계속 보존. msg_1e9664d0e44f: 신규 9경로 미추적 후보, 지문 9개 직접 일치, 0083 b603b5deac377f064ccda77aae5f482cd06bc2c777f904d0302b7b280974c43e. 작성자 78/78·타입, 실제 DB 미실행. msg_207d77c125df 고정 요청 → msg_9811b73fec12 확인, msg_65b7c66d1c5e 맥미니 검수 접수. 기존 화면 두 경로 diff 0. msg_0c2f10e33e40: 9경로 지문 일치, 독립 78/78+64/64·합성 3/3·타입. 공개 RPC와 직접 읽기 ACL 차이, 원본 오류 뒤 저장·서로 다른 게시 시점 위험, 기존 원본과 하위 구조 검증 부족, 검토 revision 미연결. 상대 타임세일 일수 미전달. 대상 DB grants·실제 동시 SQL 미검증. msg_fbfeb212fa24 동일 9경로 보완 접수. SQL 적용·공유 커밋·Lab·배포 대기. msg_acc8e9458de0 보완본 Master 9/9 지문 대조. msg_bda3386764bc → msg_15c0b360b3b4 맥미니 독립 87/87·합성 4/4·타입 통과, revision 변경 후 체크 유지와 저장 경계 검증 깊이 차이. 읽기 모델 일수 미전달. msg_53b767a7a594 두 항목 재보완 요청. msg_26417ee3c579 고정 9개 Master 대조, 고친 파일 3개 0b16c37e5edf3fde·9cb219a0ba9dc2b1·b57b6549727bb14e. 작성자 회귀 89/89·타입, 실제 Postgres 미실행. msg_03da0389cc4c 후속 검수 msg_a56fdc9ae307 맥미니 9개 지문 일치, 89/89·타입·합성 5/5(잔여 관찰 포함). 같은 행 판 변경 뒤 체크 0, 새 점검 뒤 새 판 승인 전송. 0083 중첩 구조 검증 및 실제 DB 파서 동등성 미확인. msg_5bc16d58de05 방어 보완만 재배정. msg_d2b8c7785063 Master 고정 9지문 일치, msg_541d3a79e48e → msg_22f35bdd06c6 맥미니 90/90·타입·기준 33종/이전 형식 33종. 추가 6종·실DB 미확인. msg_2a7516f3aa55 팝업 값 계약 좁은 보완. msg_da0e79bae2ea, Master 9/9 SHA. 변경 0083 2cf46661f30aa662·규칙 054e669be3749666·시험 456d26c59620091a. 작성자 회귀 91/91·타입 보고. msg_f2e4c2fa60b5 집중 검수 요청. msg_9448e3b416bf 맥미니 집중 2/2·타입·지문 동일·정상 정수 1~30, 기존 읽기 보존. 실제 Postgres 미실행. msg_c7b4421d05d0 → msg_8dadd5715061 담당 수락·후보 점유 유지."
     },
     {
       "task_id": "FREE-IMAGE-V116-MEMBER-MODEL-QA",
