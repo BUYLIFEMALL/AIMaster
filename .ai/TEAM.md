@@ -14,6 +14,7 @@
 | Claude-sns | CC-SNS-01 | sns | GT1_Mega · `term_76f22608-3bdb-45d4-9929-43c7c37aee61` | AI 인플루언서·Threads·Instagram 제품 담당. 범위와 기존 작업 조정은 [SNS 역할 지침](../docs/roles/sns.md) 참조 | 사용자 범위 확정 msg_b945ebf2fe22. 인수 결과 msg_f9f824470ce2 |
 | Claude-subblog | CC-BLOG-01 | blog | Sub · `term_82715b33-90c5-4b74-bd20-24ab2e386000` | 블로그 편집·검수 및 자기 경로 커밋. 운영 빌드·배포는 GT1에서 Master가 조정 | 사용자 명명 및 인수 msg_c29ed7ff12db, 인수인계 9753d8ce8 |
 | Claude-substock | CC-STOCK-01 | stock | Sub · `term_b89781a9-8ef6-42c9-b49f-1c86e0cca535` | 주식 관련 프로그램·문서 편집과 자기 경로 커밋. 운영 변경은 Master 조정 | 역할 직접 회신 msg_0cc952aff954. 내부 자료 읽기 배정 msg_db40bb4992d4 수락 대기 |
+| Claude-subanalsys | CC-ANALYSIS-01 | analysis-planning | Sub · `term_c5446b20-1d0e-4a0e-8f1e-5e37e92e59c1` | 사이트·프로그램·앱 분석과 개발 플랜. 배정된 분석 범위와 Sub 실행 제약 준수 | 사용자 명명·역할 인수 `msg_858721203373`, 첫 읽기 배정 `msg_8609b01b3f3a` |
 | Claude-workspace | CC-WORKSPACE-01 | workspace | GT1_Mega · `term_427fd9c2-5d88-4284-bc4d-c1d1228d7a2d` | 이전 담당. 인계 후 휴식 | 인계 b34cfaf33·39639f3b1, 결과 msg_24da05ed9754 |
 | Claude-macworkspace | CC-WORKSPACE-MAC-01 | workspace | MacMini · `term_624b2589-775e-4a85-9f9d-2cbed98b03d3` | 워크스페이스·플래너 편집 및 검수. GT1 실행자는 필요 시 Master 지정 | 현 단말 직접 확인 msg_f75c8ff6c795, 교차 확인 msg_9f5fc726ba09 |
 | Claude-realstate | CC-REALTY-01 | realty | GT1_Mega · `term_ab4a3b75-5156-48ab-a115-6c4cc0eebf65` | 이전 부동산 담당. 인계 후 새 작업을 받지 않음 | 사용자 인계, b7b053211·msg_c888bac804f5 |
