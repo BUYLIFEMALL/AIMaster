@@ -1,8 +1,107 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-28T14:47:06.831Z",
+  "checkedAt": "2026-11-28T14:59:43.084Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
+    {
+      "task_id": "FIS-QUEUE-MODEL-BADGES-QA",
+      "parent_task_id": "FIS-QUEUE-BADGE",
+      "owner": "CX-QA-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "무료 이미지 배지 두 후보 독립 검수",
+      "status": "queued",
+      "delivery": "remote_mailbox_registered_ack_pending",
+      "next": "두 SHA·제품 경계와 합성 반례를 패치별로 보고.",
+      "evidence": "msg_eb8028de80dc. 7경로 중복 0, 계정·실엔진·비용·빌드·배포 0."
+    },
+    {
+      "task_id": "FIS-JOB-MODEL-BADGE",
+      "parent_task_id": "FREE-IMAGE-V116-MODEL-RELEASE",
+      "owner": "CC-ECOM-IT12-01",
+      "reviewer": "CX-QA-01",
+      "title": "무료 이미지 대기열 모델 배지",
+      "status": "ready_review",
+      "delivery": "fixed_three_path_patch_reproduced_qa_sent",
+      "next": "Mac의 완료/대기/누락과 기존 갤러리 확인 후 통합 판단.",
+      "evidence": "msg_d2e3a46eb084, 직접 지시. 01edc0636 기준 3경로와 blob 확인, SHA256 596dbbe13a5a345984aeb88565dcb48902204e8c5077376a770d7fa721abcd89. 점유 유지, r3/v1.16과 분리."
+    },
+    {
+      "task_id": "FIS-QUEUE-BADGE",
+      "parent_task_id": "FREE-IMAGE-V116-MODEL-RELEASE",
+      "owner": "CC-ECOM-IT12-01",
+      "reviewer": "CX-QA-01",
+      "title": "무료 이미지 작업 대기열 숫자",
+      "status": "ready_review",
+      "delivery": "fixed_four_path_patch_reproduced_qa_sent",
+      "next": "Mac의 숫자 일치·연결/회원/가시성 수명·반응형 확인 후 통합 판단.",
+      "evidence": "msg_11c9c31d7791·msg_d2e3a46eb084, 직접 지시. 01edc0636 기준 4경로와 blob 확인, SHA256 2f18bd2893953fe9d10d2cfef8f080d2c548a6d062d29b71bf259d9967140a4b. 점유 유지, v1.16 제외."
+    },
+    {
+      "task_id": "FIS-ENGINE-LAYOUT-MATCH-QA-R3",
+      "parent_task_id": "FIS-ENGINE-LAYOUT-MATCH",
+      "owner": "CX-QA-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "무료 이미지 비유한 크기 표시 r3 맥미니 검수",
+      "status": "queued",
+      "delivery": "remote_mailbox_registered_ack_pending",
+      "next": "r2 화면 근거를 재사용하고 동일 유한 양수 판정 및 설치/정상 용량 회귀, 타입만 비교.",
+      "evidence": "msg_eb7faa8e5c4a→msg_83e9cf9cec2e. 실엔진·빌드·배포 없음."
+    },
+    {
+      "task_id": "FIS-ENGINE-LAYOUT-MATCH-QA-R2",
+      "parent_task_id": "FIS-ENGINE-LAYOUT-MATCH",
+      "owner": "CX-QA-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "무료 이미지 엔진 화면 r2 맥미니 검수",
+      "status": "done",
+      "delivery": "related_checks_passed_infinity_defect_returned",
+      "next": "r3에서 비유한 입력 회귀 재검수.",
+      "evidence": "msg_744d9de1a5a5·msg_66e72d313dea·msg_0cdfc953dd33, 합계 크기 모름·개별 행 InfinityGB, 브라우저 로그 536d622004c99117d827b0d925c74d7419c731555cf83b405c9b015bc18813a3."
+    },
+    {
+      "task_id": "B2B-IT12-E12-0083-READINESS",
+      "parent_task_id": "B2B-IT12-E12-SCREEN-CONNECTION-CANDIDATE",
+      "owner": "CC-B2B-FRONT-IT12-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "E12 0083과 계정 읽기 시나리오 준비",
+      "status": "done",
+      "delivery": "read_only_document_received_and_hashed",
+      "next": "Lab is_admin·0028 및 이력/대상 확인 뒤 승인된 범위 적용 판단. 0082(E8)와 분리.",
+      "evidence": "msg_5468b70ae23e→msg_b23738f3c7bf→msg_6de1c56b3cad, .ai/results/B2B-IT12-E12-0083-READINESS-CC-B2B-FRONT-IT12-01.md SHA256 5844dbfee0a982042e3cab18c30b638846011fcc04d597cb84389a0665baca92. 공개 없는/있는 시나리오, 계정 네 등급, 실제 Lab/DB 미확인."
+    },
+    {
+      "task_id": "B2B-IT12-E12-SCREEN-CONNECTION-QA-R2",
+      "parent_task_id": "B2B-IT12-E12-SCREEN-CONNECTION-CANDIDATE",
+      "owner": "CX-QA-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "E12 화면 연결 v2의 독립 재검수",
+      "status": "done",
+      "delivery": "independent_qa_pass_accepted",
+      "next": "기존 실패 2건과 불량 단독 해소. 실제 Lab/인증/DB는 별도.",
+      "evidence": "msg_bb1496f8534a·msg_6cab1d35212d, LF 4/4·관련68/68·합성7/7·tsc0, 독립 로그 SHA c895bfc5825fe5e59ae2c4be69a872af6076e3539d4de098d5e2f62a1a635abd."
+    },
+    {
+      "task_id": "B2B-IT12-P1-RLS-DRAFT",
+      "parent_task_id": "B2B-IT12-0118-PRODUCTION-APP-RELEASE",
+      "owner": "CC-B2B-BACK-IT12-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "등급 직접 쓰기 회수·복귀 초안",
+      "status": "queued",
+      "delivery": "acknowledged_paused_for_account_readback",
+      "next": "IT12가 읽기 검수 대기에서 독립 진행 가능해지면 P1 초안만 제출. 0043 및 신규 앱 운영 검수 선행, 정책 적용은 별도 결정.",
+      "evidence": "msg_329fa59e056e→msg_d2b94ad9e78b→msg_58f08307d5dd. 작성 파일·SQL 실행·DB 0, 쿠폰·포인트 표 제안은 별도."
+    },
+    {
+      "task_id": "B2B-IT12-0118-PRODUCTION-READBACK",
+      "parent_task_id": "B2B-IT12-0118-PRODUCTION-APP-RELEASE",
+      "owner": "CC-B2B-BACK-IT12-01",
+      "reviewer": "CX-MASTER-01",
+      "title": "B2B v1.18 운영 등급 화면 읽기",
+      "status": "waiting_human",
+      "delivery": "assignee_received_unauthenticated_redirect_owner_login_handoff",
+      "next": "주인님이 IT12 ego-lite 작업공간 116에 로그인하고 제어를 돌려주시면 현재 계정의 등급 화면 읽기. 저장·역할 추가 없음.",
+      "evidence": "msg_7473c3a969c2·msg_58f08307d5dd, 로그인 리디렉션 정상. 대상 몰 로그인 검수와 다른 역할은 미확인."
+    },
     {
       "task_id": "B2B-IT12-E12-SCREEN-CONNECTION-QA",
       "parent_task_id": "B2B-IT12-E12-SCREEN-CONNECTION-CANDIDATE",
@@ -20,10 +119,10 @@
       "owner": "CX-MASTER-01",
       "reviewer": "CX-QA-01",
       "title": "B2B 0118 앱 3경로 고정판 운영 전환",
-      "status": "waiting_human",
-      "delivery": "fixed_candidate_and_acceptance_prepared_release_authorization_pending",
-      "next": "고정 a4a40acf와 확인된 버전 차이만 운영 승인 뒤 GT1에서 한 번 빌드. 별칭·HTTP·카탈로그와 사용할 수 있는 시험 역할의 읽기 화면을 대조. 값 저장이나 역할 생성은 별도 보류. 장애 때 승인된 복귀 범위 안에서 v1.17 별칭 및 버전 정합성 확인.",
-      "evidence": "msg_b8b5e118ea7d 독립 통과·msg_d06e25b7698b DB 적용 지시만 확인·msg_5945a5ff191f 인수표. 기준 dpl_89qoayAUDuPJBRz6jspnjrXjnuoU, 0118 적용 유지. 주문 0113/0114 및 다른 변경은 제외. 운영 빌드·DB 쓰기·실계정 검수 미실행."
+      "status": "ready_review",
+      "delivery": "production_aliases_switched_and_catalog_verified_account_read_pending",
+      "next": "IT12 역할별 실제 읽기는 주인님 로그인과 제어 반환 뒤. 비활성/없음 역할은 미확인으로 남기고 운영 저장 없음.",
+      "evidence": "msg_b8b5e118ea7d 독립 통과·msg_d06e25b7698b DB 적용 지시만 확인·msg_5945a5ff191f 인수표. 기준 dpl_89qoayAUDuPJBRz6jspnjrXjnuoU, 0118 적용 유지. 주문 0113/0114 및 다른 변경은 제외. 운영 빌드·DB 쓰기·실계정 검수 미실행. CMD-20261128-041, msg_568cf6de565d 배포만 승인. GT1 고정 v1.17→a4a40acf→d35ad4b1(741개, 정확히 제품 3경로+v1.18 한 줄), Vercel dry 740/740 해시 및 0번 고지 일치. 1회 호스팅 dpl_54qyBQfPaG5ZQAs8ShBhPPhXJ6kw Ready·CLI 주요 함수 icn1·서버 목록 515/515 지문. 목록에 없는 등급 페이지는 파일 조회의 2000 base64문자 접두 일치, 전체 원격 범위 미검증. 두 공식 별칭과 공개 200/200/200/401, 카탈로그 활성 단일 행 v1.17→v1.18 갱신·재확인. 주문 0113/0114·운영 고객 설정 저장·추가 빌드 0. 미배포 문서의 내보낸 기록 00ded136d. 읽기 검수 msg_7473c3a969c2→msg_58f08307d5dd."
     },
     {
       "task_id": "B2B-IT12-0118-PRODUCTION-ACCEPTANCE-PREP",
@@ -53,10 +152,11 @@
       "owner": "CC-B2B-FRONT-IT12-01",
       "reviewer": "CX-QA-01",
       "title": "E12 본사 후보를 기존 두 화면에 격리 연결",
-      "status": "queued",
-      "delivery": "two_qa_findings_returned_to_existing_owner_ack_pending",
-      "next": "같은 네 경로 격리 사본에서 공통 공개 행 검증 뒤 같은 판을 선택. 두 합성 반례에서 유효 공개 구판 동일 선택, 잘못된 단일 행은 목록 제외·직접 링크 초안 유지. 고정 패치·지문·타입 제출 후 재검수.",
-      "evidence": "msg_4492da284651·5affff592·01edc0636. 합성만, 0082/0083·DB·공용 적용·배포 없음. msg_595afd9bd02d 작업 수락·두 화면 점유, 두 추가 경로 기존 파일/다른 점유 없음 확인 뒤 msg_2ac44f5a3e63 범위 승인. 추가 범위 수신 미확인. msg_712ef8a42bc5, 기준 3748a0fdd, +264/-4 4경로, 작성자 66/66·타입0·변이11/11. Master 공유 apply --check, PDS 격리 복원 뒤 LF SHA256·Git blob 4/4 일치, patch SHA256 9110c2015d0ba9c0c2ebec17da37611fec133b50e2c0bce20693285a52b100ea. msg_a9c7cb975ab3 독립 검수 전달, 수락 미확인. msg_de1c22995ade 독립 반려 근거, msg_b0fa42706767 같은 IT12 담당에 기존 점유 내 수정 요청. 동일 공개 원본·행 기간, 권한 뒤 RPC 최대 1회 및 39종 보존. 공유 반영·0082/0083·DB·배포 없음."
+      "status": "done",
+      "delivery": "r2_independent_qa_and_exact_local_commit_verified",
+      "next": "기존 4경로 로컬 인수 완료. 0083 대상 DB와 승인·시험 환경 확인. E8 0082 보존.",
+      "evidence": "msg_4492da284651·5affff592·01edc0636. 합성만, 0082/0083·DB·공용 적용·배포 없음. msg_595afd9bd02d 작업 수락·두 화면 점유, 두 추가 경로 기존 파일/다른 점유 없음 확인 뒤 msg_2ac44f5a3e63 범위 승인. 추가 범위 수신 미확인. msg_712ef8a42bc5, 기준 3748a0fdd, +264/-4 4경로, 작성자 66/66·타입0·변이11/11. Master 공유 apply --check, PDS 격리 복원 뒤 LF SHA256·Git blob 4/4 일치, patch SHA256 9110c2015d0ba9c0c2ebec17da37611fec133b50e2c0bce20693285a52b100ea. msg_a9c7cb975ab3 독립 검수 전달, 수락 미확인. msg_de1c22995ade 독립 반려 근거, msg_b0fa42706767 같은 IT12 담당에 기존 점유 내 수정 요청. 동일 공개 원본·행 기간, 권한 뒤 RPC 최대 1회 및 39종 보존. 공유 반영·0082/0083·DB·배포 없음. msg_9ba740e9c7e5 v2 patch d31cb7048165acc6620271ae05dff1307e67ca1486ebb4e7ed70a1e3acbd9e39, Master LF 4/4, QA msg_bb1496f8534a→msg_6cab1d35212d 68/68·합성 7/7·타입0. msg_2cae35399deb→msg_8c8d08322804, 76a89ffaa 정확 4경로·blob 4/4·show --check·점유 해제, 작성자 공유 관련 37/37. 인덱스 동기화만 기존 잠금 대기. 운영 배포 0.",
+      "sha": "76a89ffaa"
     },
     {
       "task_id": "REALTY-SALES-V163-RELEASE",
@@ -167,10 +267,10 @@
       "owner": "CC-ECOM-IT12-01",
       "reviewer": "CX-QA-01",
       "title": "무료 이미지 엔진 화면 폭과 권장 사양 배열 조정",
-      "status": "queued",
-      "delivery": "independent_size_label_defect_returned_to_owner",
-      "next": "미설치이면서 용량 미상 표시 보완을 같은 범위에서 제출. Mac 공유 지문 차이는 통합 전 다시 대조. 기존 v1.16과 별도.",
-      "evidence": "msg_60548dad70ac. 기준 01edc0636, 패치 SHA256 b2ede04b12c0acf819dc03c36ab40616341f40949c98c94c5e07fc86c3b6fa41. Master 역적용 check 및 4개 blob c41a5951ed0c·1b255d2447ba·11806568fc1d·9e72ada1e450 확인. 고지0, 다른 담당 문서 두 경로 보존. 작성자 tsc·331/332, 계약 실패 1 기준 동일 여부 독립 확인 예정. msg_aa06e14ecee7 Mac 및 msg_4b47691b0dc1 원 담당. msg_6a4f42bc9292 36/36·타입·320/375/1440 통과. 전체 기준/후보 동일 1실패. 미설치/크기 미상인데 「받아 둠」 표시. GT1 기존 11806568fc1d, Mac 읽기 8723945c1f5e. msg_0160562cbc1a 보완 전달."
+      "status": "ready_review",
+      "delivery": "r3_patch_verified_and_independent_regression_queued",
+      "next": "유한 숫자 표시·합계 일치의 맥미니 판정 뒤 기존 네 경로 통합 판단. 두 배지 및 운영 v1.16과 분리.",
+      "evidence": "msg_60548dad70ac. 기준 01edc0636, 패치 SHA256 b2ede04b12c0acf819dc03c36ab40616341f40949c98c94c5e07fc86c3b6fa41. Master 역적용 check 및 4개 blob c41a5951ed0c·1b255d2447ba·11806568fc1d·9e72ada1e450 확인. 고지0, 다른 담당 문서 두 경로 보존. 작성자 tsc·331/332, 계약 실패 1 기준 동일 여부 독립 확인 예정. msg_aa06e14ecee7 Mac 및 msg_4b47691b0dc1 원 담당. msg_6a4f42bc9292 36/36·타입·320/375/1440 통과. 전체 기준/후보 동일 1실패. 미설치/크기 미상인데 「받아 둠」 표시. GT1 기존 11806568fc1d, Mac 읽기 8723945c1f5e. msg_0160562cbc1a 보완 전달. r2 msg_11c9c31d7791→msg_744d9de1a5a5→msg_66e72d313dea 관련37/37·12/12·타입·320/375/1440, InfinityGB 한 건 반환 msg_0cdfc953dd33. r3 msg_eb7faa8e5c4a, Master 깨끗한 01edc0636 위 4/4 blob 검증, 패치 afc33711ea9d42fd19d554613c3399f9f1a917d87b0615942f677294f1b55eab, 작성자 14/14·338/339 기존 실패 하나·타입0, 재검수 msg_83e9cf9cec2e."
     },
     {
       "task_id": "FIS-ENGINE-LAYOUT-MATCH-QA",
@@ -20447,6 +20547,16 @@
       "catalogVersion": "v1.62",
       "catalogWrites": 0,
       "verifiedAt": "2026-11-28T14:27:21.208Z"
+    },
+    "mallBuilderV118": {
+      "task": "B2B-IT12-0118-PRODUCTION-APP-RELEASE",
+      "command": "CMD-20261128-041",
+      "approval": "msg_568cf6de565d",
+      "tree": "d35ad4b1696902d22902cd4d8f59b6a2afc42fa1",
+      "deployment": "dpl_54qyBQfPaG5ZQAs8ShBhPPhXJ6kw",
+      "buildsUsed": 1,
+      "state": "promoted_public_health_pass_account_read_pending",
+      "rollback": "dpl_89qoayAUDuPJBRz6jspnjrXjnuoU"
     }
   }
 }
