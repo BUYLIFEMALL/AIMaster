@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-28T12:35:46.600Z",
+  "checkedAt": "2026-11-28T12:36:34.338Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
@@ -54,11 +54,11 @@
       "owner": "CC-STOCK-01",
       "reviewer": "CX-QA-01",
       "title": "기존 주식 합성 화면 세 곳의 탐색 연결",
-      "status": "ready_review",
-      "delivery": "independent_92_and_browser_pass_local_integration_authorized",
-      "next": "기존 원본 3경로 확인 뒤 담당에게 검수된 정확 패치만 로컬 통합 배정. 제품·운영 배포 별도.",
-      "evidence": "msg_9b4c48782b4f → msg_d018621e82e1. 수정 전 관련 세 작업본 blob=HEAD. 외부·키·DB·배포 0. msg_aeae00a891ac·5d2e03c2f. Master 패치 SHA-256 0a9897f43e653688dca1667df896abe95b2ec95be5b55fdaa86b2ed91a98d528, apply --check, 각 HTML 8줄 추가·삭제 0, 원본 세 blob=HEAD 대조. 작성자 로컬 키보드 이동 3경로·내용 유지 보고, node 시험 미실행 및 화면 캡처 시간 초과. msg_e4f1fcfe2532 맥미니 요청. msg_4c9233bb8664 맥미니 독립 92/92, 250/320/640px 양 테마와 Tab/Enter, 세 후보 지문·초안 견본·기존 내용 유지. Master 작업본 원본 3/3 재대조 및 msg_6fc2096af8b2 로컬 통합 요청.",
-      "sha": "5d2e03c2f"
+      "status": "done",
+      "delivery": "exact_three_html_local_integration_verified",
+      "next": "로컬 통합과 점유 종료. 실제 데이터·추가 앱 뼈대·운영·배포는 별도.",
+      "evidence": "msg_9b4c48782b4f → msg_d018621e82e1. 수정 전 관련 세 작업본 blob=HEAD. 외부·키·DB·배포 0. msg_aeae00a891ac·5d2e03c2f. Master 패치 SHA-256 0a9897f43e653688dca1667df896abe95b2ec95be5b55fdaa86b2ed91a98d528, apply --check, 각 HTML 8줄 추가·삭제 0, 원본 세 blob=HEAD 대조. 작성자 로컬 키보드 이동 3경로·내용 유지 보고, node 시험 미실행 및 화면 캡처 시간 초과. msg_e4f1fcfe2532 맥미니 요청. msg_4c9233bb8664 맥미니 독립 92/92, 250/320/640px 양 테마와 Tab/Enter, 세 후보 지문·초안 견본·기존 내용 유지. Master 작업본 원본 3/3 재대조 및 msg_6fc2096af8b2 로컬 통합 요청. msg_60b0ee027821, Master 93bf904c9 HEAD 조상, 정확 HTML 3경로 +24/0, 후보 blob a04433b9·48f6cc54·3b5a4cbb 일치와 git show --check 통과. 같은 후보로 별도 중복 시험 없음.",
+      "sha": "93bf904c9f9a5c4ff7594b9114f0fa14d30c4fd8"
     },
     {
       "task_id": "STOCK-SYNTHETIC-WEB-SCOPE-READ",
