@@ -36,10 +36,13 @@ import { handleGenerateImageRequest, JSON_BODY_MAX_BYTES, readJsonBodyLimited } 
 import { imageProviderOf, PROVIDER_NAME, type ImageProvider } from "../imageModels";
 import type { GeneratedHistory, KeepResult } from "../generatedHistory";
 import { decodeGeneratedDataUrl, precheckGenerated, saveGeneratedOriginal, type AssetStoreDeps, type SaveResult } from "./store";
+import { effectiveAssetsMode } from "./shadowGate";
 
 export type AccessResult = { allowed: true; user: { id: string } } | { allowed: false; error: string; status: number };
 export type GenerateImagePostDeps = {
   mode: AssetsMode;
+  /** 시험 계정 한정 shadow(2026-11-28): 권한 확인 뒤 인증된 회원 ID로 실효 모드를 정한다. 없으면 mode 그대로(./shadowGate) */
+  modeFor?: (userId: string) => AssetsMode;
   checkAccess: () => Promise<AccessResult>;
   /** provider(2026-11-20 R3 3-A): 사전 검사가 정한 회사. 없으면 Gemini(예전 호출은 인자 하나 그대로) */
   getApiKey: (userId: string, provider?: ImageProvider) => Promise<string | null>;
@@ -190,7 +193,7 @@ export async function handleGenerateImagePost(req: Request, deps: GenerateImageP
   };
 
   // off: 예전과 같은 경로(요청 검증 → 생성 1회 → 응답). 자산 의존성은 만들지도 부르지도 않는다. 끊긴 요청은 본문 읽기·생성 직전에 멈춘다.
-  if (!assetsEnabled(deps.mode)) {
+  if (!assetsEnabled(effectiveAssetsMode(deps, userId))) {
     if (deps.history) return generateAndKeep(req, { userId, history: deps.history, generate, signal, deadline: startedAt + KEEP_DEADLINE_MS });
     return limitResponseBody(await handleGenerateImageRequest(req, generate, { signal }));
   }

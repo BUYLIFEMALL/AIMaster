@@ -5,6 +5,7 @@ import { generateInfluencerImage } from "@/lib/gemini";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { AIF_ASSETS_MODE } from "@/lib/assets/generation";
 import { handlePostGeneration } from "@/lib/assets/generations";
+import { assetsModeForUser } from "@/lib/assets/shadowGate";
 import { ASSET_BUCKET } from "@/lib/assets/paths";
 import type { InfluencerConfig } from "@/types/influencer";
 
@@ -19,6 +20,8 @@ export const maxDuration = 300; // 생성 호출 240초 + 참고 자산 읽기·
 export async function POST(req: Request) {
   const r = await handlePostGeneration(req, {
     mode: AIF_ASSETS_MODE,
+    // 시험 계정 한정 shadow(2026-11-28): 인증된 회원 ID가 서버 설정의 시험 ID와 정확히 같을 때만(src/lib/assets/shadowGate.ts)
+    modeFor: (userId) => assetsModeForUser(AIF_ASSETS_MODE, userId, process.env),
     checkAccess: checkProgramAccessApi,
     getApiKey: getUserGeminiApiKey,
     generate: (apiKey, config) => generateInfluencerImage(apiKey, config as unknown as InfluencerConfig),

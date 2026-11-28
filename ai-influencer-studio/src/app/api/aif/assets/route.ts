@@ -4,6 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { AIF_ASSETS_MODE } from "@/lib/assets/generation";
 import { ASSET_BUCKET } from "@/lib/assets/paths";
 import { handlePostAsset } from "@/lib/assets/upload";
+import { assetsModeForUser } from "@/lib/assets/shadowGate";
 
 export const dynamic = "force-dynamic";
 export const fetchCache = "force-no-store";
@@ -15,6 +16,8 @@ export const fetchCache = "force-no-store";
 export async function POST(req: Request) {
   const r = await handlePostAsset(req, {
     mode: AIF_ASSETS_MODE,
+    // 시험 계정 한정 shadow(2026-11-28): 인증된 회원 ID가 서버 설정의 시험 ID와 정확히 같을 때만(src/lib/assets/shadowGate.ts)
+    modeFor: (userId) => assetsModeForUser(AIF_ASSETS_MODE, userId, process.env),
     checkAccess: checkProgramAccessApi,
     // shadow일 때, 본문 검사를 통과한 뒤에만 실행 시점에 만든다(지연 생성)
     getAssetDeps: () => {

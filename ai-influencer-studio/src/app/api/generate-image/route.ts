@@ -7,6 +7,7 @@ import { AIF_ASSETS_MODE, handleGenerateImagePost } from "@/lib/assets/generatio
 import { ASSET_BUCKET } from "@/lib/assets/paths";
 import { checkImageSelection } from "@/lib/imageModels";
 import { generatedHistory } from "@/lib/generatedHistoryDeps";
+import { assetsModeForUser } from "@/lib/assets/shadowGate";
 import type { InfluencerConfig } from "@/types/influencer";
 
 export const maxDuration = 300; // 2026-10-18: Pro 이미지 모델 시간 초과 방지(60 → 300초)
@@ -17,6 +18,8 @@ export const maxDuration = 300; // 2026-10-18: Pro 이미지 모델 시간 초�
 export async function POST(req: Request) {
   const r = await handleGenerateImagePost(req, {
     mode: AIF_ASSETS_MODE,
+    // 시험 계정 한정 shadow(2026-11-28): 인증된 회원 ID가 서버 설정의 시험 ID와 정확히 같을 때만(src/lib/assets/shadowGate.ts)
+    modeFor: (userId) => assetsModeForUser(AIF_ASSETS_MODE, userId, process.env),
     checkAccess: checkProgramAccessApi,
     // 고른 모델의 회사 키만(2026-11-20 R3 3-A): OpenAI를 골랐으면 본인 OpenAI 키, 그 밖은 지금처럼 본인 Gemini 키. 다른 키로 대신하지 않는다
     getApiKey: (userId, provider) => (provider === "openai" ? getUserOpenAIApiKey(userId) : provider === "replicate" || provider === "fal" ? getUserHostedApiKey(userId, provider) : getUserGeminiApiKey(userId)),

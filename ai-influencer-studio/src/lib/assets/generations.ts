@@ -25,6 +25,7 @@
 import { collectReferences, readJsonBodyLimited, sniffImageKind } from "../referenceImage";
 import { checkImageSelection, IMAGE_MODELS } from "../imageModels";
 import { assetsEnabled, limitResponseBody, NEED_KEY_MESSAGE, type AssetsMode } from "./generation";
+import { effectiveAssetsMode } from "./shadowGate";
 import { ASSET_BUCKET, REF_MAX_BYTES, buildAssetPath, isCanonicalUuid, parseAssetPath } from "./paths";
 import { SIGNED_URL_TTL_SECONDS, validSignedUrl } from "./read";
 import { decodeGeneratedDataUrl, precheckGenerated, saveGeneratedOriginal, verifyReferenceBytes, type AssetStoreDeps, type SaveResult } from "./store";
@@ -68,6 +69,8 @@ export type GenerationsAssetDeps = AssetStoreDeps & {
 };
 export type GenerationsDeps = {
   mode: AssetsMode;
+  /** 시험 계정 한정 shadow(2026-11-28): 권한 확인 뒤 인증된 회원 ID로 실효 모드를 정한다. 없으면 mode 그대로(./shadowGate) */
+  modeFor?: (userId: string) => AssetsMode;
   checkAccess: () => Promise<AccessResult>;
   getApiKey: (userId: string) => Promise<string | null>;
   generate: (apiKey: string, config: Record<string, unknown>) => Promise<string>;
@@ -256,7 +259,7 @@ export async function handlePostGeneration(req: Request, deps: GenerationsDeps):
   const auth = access.value;
   if (!auth.allowed) return out(auth.status, { error: auth.error });
   const userId = auth.user.id;
-  if (!assetsEnabled(deps.mode)) return out(404, { error: "자료를 찾을 수 없습니다.", code: "ASSET_FEATURE_OFF" });
+  if (!assetsEnabled(effectiveAssetsMode(deps, userId))) return out(404, { error: "자료를 찾을 수 없습니다.", code: "ASSET_FEATURE_OFF" });
 
   // ③ 본인 키(회원 본인 것만 — 없으면 등록 안내, 다른 키로 대신하지 않는다)
   const key = await bounded(() => deps.getApiKey(userId), pre(L.keyMs));

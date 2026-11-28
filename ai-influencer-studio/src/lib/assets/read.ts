@@ -16,6 +16,7 @@
 
 import { assetsEnabled, type AssetsMode } from "./generation";
 import { ASSET_BUCKET, isCanonicalUuid, parseAssetPath } from "./paths";
+import { effectiveAssetsMode } from "./shadowGate";
 
 export const SIGNED_URL_TTL_SECONDS = 120;
 
@@ -54,6 +55,8 @@ export function validSignedUrl(value: unknown, storageOrigin: unknown, bucket: u
 }
 export type AssetGetDeps = {
   mode: AssetsMode;
+  /** 시험 계정 한정 shadow(2026-11-28): 권한 확인 뒤 인증된 회원 ID로 실효 모드를 정한다. 없으면 mode 그대로(./shadowGate) */
+  modeFor?: (userId: string) => AssetsMode;
   checkAccess: () => Promise<AccessResult>;
   /** shadow일 때만 불린다(off에서는 호출 0) */
   getReadDeps?: () => AssetReadDeps;
@@ -71,7 +74,7 @@ export async function handleGetAsset(deps: AssetGetDeps, assetId: unknown): Prom
   const userId = auth.user.id;
 
   // off: 기능이 꺼져 있다. 자산용 DB·저장소 의존성을 만들지도 부르지도 않는다.
-  if (!assetsEnabled(deps.mode)) return out(404, { error: "자료를 찾을 수 없습니다.", code: "ASSET_FEATURE_OFF" });
+  if (!assetsEnabled(effectiveAssetsMode(deps, userId))) return out(404, { error: "자료를 찾을 수 없습니다.", code: "ASSET_FEATURE_OFF" });
 
   if (!isCanonicalUuid(assetId) || !isCanonicalUuid(userId)) return NOT_FOUND();
 

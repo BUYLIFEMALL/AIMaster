@@ -4,6 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { AIF_ASSETS_MODE } from "@/lib/assets/generation";
 import { ASSET_BUCKET } from "@/lib/assets/paths";
 import { handleGetAsset } from "@/lib/assets/read";
+import { assetsModeForUser } from "@/lib/assets/shadowGate";
 
 export const dynamic = "force-dynamic";
 export const fetchCache = "force-no-store";
@@ -15,6 +16,8 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
   const r = await handleGetAsset(
     {
       mode: AIF_ASSETS_MODE,
+      // 시험 계정 한정 shadow(2026-11-28): 인증된 회원 ID가 서버 설정의 시험 ID와 정확히 같을 때만(src/lib/assets/shadowGate.ts)
+      modeFor: (userId) => assetsModeForUser(AIF_ASSETS_MODE, userId, process.env),
       checkAccess: checkProgramAccessApi,
       // shadow일 때만 실행 시점에 만든다(지연 생성). 본인 행은 id와 user_id를 둘 다 조건으로 조회한다.
       getReadDeps: () => {
