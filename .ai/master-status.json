@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-28T12:53:02.819Z",
+  "checkedAt": "2026-11-28T12:57:02.571Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
@@ -286,8 +286,8 @@
       "title": "4단계 무료 이미지 v1.16 한 빌드",
       "status": "blocked",
       "delivery": "exact_version_input_verified_engine_contract_followup_pending",
-      "next": "배포 입력 4aa2a4c9 준비. 엔진 계약 실패 원인 및 잔여 단언 판정 전 승인 1회 빌드 보류.",
-      "evidence": "msg_348f159ce5cd 빌드 1회 승인 보고. 별도 순번 대기. msg_9f2813557e5d. 3단계 접수됨, 4단계 시작 없음. msg_9de107745472 승인 근거 재확인. Master v1.15 공식 별칭 dpl_3w8ALogcvLGKaQDkQAYSBF7jjFqP Ready 및 팀 BUILDING/QUEUED/INITIALIZING 0. msg_e0d521736285 정확 입력만 준비. 새 빌드 0. msg_70e396d6214f, Master 25b13a71→4aa2a4c9 버전 한 경로, 48033838 대비 고정 5경로와 버전 하나. A1·docs/patches 제외. 빌드·DB·전환 0."
+      "next": "기존 정적 단언의 호환성 집중 독립 판정 뒤 A1 및 시험 파일 그대로의 4aa2a4c9 한 번 빌드.",
+      "evidence": "msg_348f159ce5cd 빌드 1회 승인 보고. 별도 순번 대기. msg_9f2813557e5d. 3단계 접수됨, 4단계 시작 없음. msg_9de107745472 승인 근거 재확인. Master v1.15 공식 별칭 dpl_3w8ALogcvLGKaQDkQAYSBF7jjFqP Ready 및 팀 BUILDING/QUEUED/INITIALIZING 0. msg_e0d521736285 정확 입력만 준비. 새 빌드 0. msg_70e396d6214f, Master 25b13a71→4aa2a4c9 버전 한 경로, 48033838 대비 고정 5경로와 버전 하나. A1·docs/patches 제외. 빌드·DB·전환 0. msg_332a95486ce6 시험 보정은 독립 검수 사본만. 고정 배포 트리와 빌드 1회 승인 유지."
     },
     {
       "task_id": "ENGINE-092-FREE-MUSIC-PUBLICATION",
@@ -1747,9 +1747,9 @@
       "reviewer": "CX-MASTER-01",
       "title": "무료 이미지 차기 후보의 배포 전 시험",
       "status": "ready_review",
-      "delivery": "next_followup_pass_engine_contract_assertion_failed_reconciliation_assigned",
-      "next": "GT1 0.9.2 일반·설치 전용 요청의 계약 및 나머지 단언을 대조. 테스트 문자열만 낡았다면 정확한 격리 보정 제안과 맥미니 집중 검수. 실제 불일치가 있으면 별도 판정.",
-      "evidence": "msg_bfd719abae49·msg_9f03f072623f. 제품 5경로만, A1 공개 반영 대상 제외. 상위 순서 FREE-IMAGE-092-MODELS-GO, msg_348f159ce5cd. 엔진 공개 대기. msg_1a001a688c5c. Orca 대기열 등록, 알림과 수락 미확인. 20:00 점검 등록 GT1 단말 connected/writable, 이전 발송 기록 unhandled로 알림과 담당 수락 미확인. IT12의 간접 착수 보고와 구분. msg_9f2813557e5d GT1 직접 수락과 맥미니 요청 보고. Master git tree 존재와 기존 5경로 인수 내용 대조. 맥미니 수락·실행·결과 미확인. msg_8e1c86b00dc6·msg_9de107745472, 결과 .ai/results/FIS-NEXT-RELEASE-FIXED-QA-STEP3-CX-QA-01.md. 321 중 319 통과·0 실패·2 건너뜀, tsc 0, 48033838 대비 5경로와 A1 제외, 고지·위젯·속도표, docs/patches 없음. Master 고정 트리 diff 대조 및 msg_18e3a3f94cfa 두 시험 요청. msg_63700f319fe2 대상 두 항목 중 Next 16.4.6 통과·엔진 31ad47e25 정적 단언 실패, 첫 실패 이후 미확인. Master gateway.mjs:807 두 분기 대조. msg_efcd6b427fa8 GT1 읽기 결과 같은 고정 테스트가 운영 기준·후보·입력에 존재. msg_84e4ab203975 계약 대조 배정."
+      "delivery": "test_only_compatibility_patch_verified_scope_independent_confirmation_requested",
+      "next": "Mac이 고정 후보의 시험 전용 패치로 실제 엔진 계약 한 건과 두 버전 표기를 끝까지 확인. 배포 입력 A1 고정 시험 파일 유지.",
+      "evidence": "msg_bfd719abae49·msg_9f03f072623f. 제품 5경로만, A1 공개 반영 대상 제외. 상위 순서 FREE-IMAGE-092-MODELS-GO, msg_348f159ce5cd. 엔진 공개 대기. msg_1a001a688c5c. Orca 대기열 등록, 알림과 수락 미확인. 20:00 점검 등록 GT1 단말 connected/writable, 이전 발송 기록 unhandled로 알림과 담당 수락 미확인. IT12의 간접 착수 보고와 구분. msg_9f2813557e5d GT1 직접 수락과 맥미니 요청 보고. Master git tree 존재와 기존 5경로 인수 내용 대조. 맥미니 수락·실행·결과 미확인. msg_8e1c86b00dc6·msg_9de107745472, 결과 .ai/results/FIS-NEXT-RELEASE-FIXED-QA-STEP3-CX-QA-01.md. 321 중 319 통과·0 실패·2 건너뜀, tsc 0, 48033838 대비 5경로와 A1 제외, 고지·위젯·속도표, docs/patches 없음. Master 고정 트리 diff 대조 및 msg_18e3a3f94cfa 두 시험 요청. msg_63700f319fe2 대상 두 항목 중 Next 16.4.6 통과·엔진 31ad47e25 정적 단언 실패, 첫 실패 이후 미확인. Master gateway.mjs:807 두 분기 대조. msg_efcd6b427fa8 GT1 읽기 결과 같은 고정 테스트가 운영 기준·후보·입력에 존재. msg_84e4ab203975 계약 대조 배정. msg_57361fa2e096 38항목 대조 및 합성 해시 3건, 일반 요청 의미 유지와 기존 단언 표기 5곳 차이 보고. Master 시험 한 경로 +12/-6 및 SHA-256 66e90e4a1dc78441a8f871cfd5713238b15537fe26e42ebe09a2a567e36320d5 확인. msg_262e1a910c30 독립 확인 요청."
     },
     {
       "task_id": "BLOG-AGENT-V232-PPLX-COST-READ",
