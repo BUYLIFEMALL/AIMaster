@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checkedAt": "2026-11-28T09:19:53.057Z",
+  "checkedAt": "2026-11-28T09:22:35.857Z",
   "method": "2026-11-27 13:07 KST: verified Video ownership release and Music clean baseline; dispatched the waiting helper integration.",
   "tasks": [
     {
@@ -9,10 +9,11 @@
       "owner": "CC-B2B-BACK-IT12-01",
       "reviewer": "CX-QA-WIN-01",
       "title": "0118 합성 SQL 검수 사용자 UUID 초기화 보정",
-      "status": "queued",
-      "delivery": "remote_reply_accepted_ack_pending",
-      "next": "시나리오 SQL 한 경로의 합성 사용자 ID와 참조 보정. 의도된 음성 시험을 유지하고 고정 SHA 제출. 재실행은 GT1.",
-      "evidence": "msg_4f65cee9aaaf → msg_db0102131ddf. 실제 마이그레이션·앱·DB 변경 없음."
+      "status": "ready_review",
+      "delivery": "one_path_fixed_candidate_verified_pending_gt1",
+      "next": "같은 GT1 격리 검수에서 R4 전체 실행 완료 후 판정.",
+      "evidence": "msg_4f65cee9aaaf → msg_db0102131ddf. 실제 마이그레이션·앱·DB 변경 없음. msg_f8b14e8b2c50. 시험 SQL 한 경로 7줄 교정, d26749ad0303af19cb6a46ad8715067e644d4c53. 음성 시험 유지, 담당 정적 7/7. Master git show --check 및 동일 migration 트리·실행기 확인.",
+      "sha": "17bc46262b5ab6a89447e3bdba27c97d62c21a29"
     },
     {
       "task_id": "B2B-IT12-0118-GT1-ISOLATED-QA",
@@ -20,10 +21,10 @@
       "owner": "CX-QA-WIN-01",
       "reviewer": "CX-MASTER-01",
       "title": "GT1 격리 PostgreSQL 0118 검수 한 회",
-      "status": "blocked",
-      "delivery": "first_run_returned_fixture_initialization_failure",
-      "next": "IT12 시나리오의 합성 사용자 UUID 보정 후 새 고정 SHA를 GT1 Windows에서 같은 범위로 재검수. 운영·Lab·배포 대기.",
-      "evidence": "msg_aaa2c3271e4f, GT1 Windows 전용 Docker fixture. 터미널 접수, 작업자 수락·착수 미확인. msg_4f65cee9aaaf: 고정 0139207ee, migrations 트리 8baf1be4d5edaebc5035f8c4140b36cf7f62f955, 179블롭, --db 1회 종료 1. S1~S7·R1~R3 통과, 함수 375개·등급표 권한/정책 보존·재적용 무변화. 잘못된 합성 UUID 때문에 R4 초기화, 36항목 도달 0. 담당 임시 DB 삭제·기존 DB/역할 지문 동일. Master 로그 SHA 861e5fee2618c3866c85a5df08121bf792f73bc4b0a262918fd56482c3b10b6d와 컨테이너 exited 0 확인."
+      "status": "queued",
+      "delivery": "corrected_fixture_retry_accepted_ack_pending",
+      "next": "17bc46262 고정, GT1 기존 격리 환경에서 한 번 재검수. R1~R4와 실제 도달한 36항목 및 정리 evidence를 수집.",
+      "evidence": "msg_aaa2c3271e4f, GT1 Windows 전용 Docker fixture. 터미널 접수, 작업자 수락·착수 미확인. msg_4f65cee9aaaf: 고정 0139207ee, migrations 트리 8baf1be4d5edaebc5035f8c4140b36cf7f62f955, 179블롭, --db 1회 종료 1. S1~S7·R1~R3 통과, 함수 375개·등급표 권한/정책 보존·재적용 무변화. 잘못된 합성 UUID 때문에 R4 초기화, 36항목 도달 0. 담당 임시 DB 삭제·기존 DB/역할 지문 동일. Master 로그 SHA 861e5fee2618c3866c85a5df08121bf792f73bc4b0a262918fd56482c3b10b6d와 컨테이너 exited 0 확인. msg_f8b14e8b2c50 신규 시험 파일, msg_a9946d00de82 동일 GT1 담당에게 한 회 재배정 접수. 직전 컨테이너 exited·루프백 확인."
     },
     {
       "task_id": "B2B-IT12-0118-LAB-READINESS",
