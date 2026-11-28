@@ -7,7 +7,7 @@
 - 맡은 폴더: `ai-video-studio/` · 공용 `ai-video-*` 기준 코드 · 영상 합치기 공용화(`video-edit-composer` 예정) · `infinite-loop-video/` · 내 PC 렌더러 영상 쪽(`video-to-gif/local-renderer` 영상 명령) · 실제로 함께 맡아 온 폴더: `shorts-onestop-studio/`(v1.62) · `shots/`(v1.52) · `music-video-studio/`(v1.33, 음악 담당과 겹침) · `video-to-gif/`(v1.33) · `youtube-viral-studio/`(v1.30) — 버전은 2026-11-18 코드 `version.ts`·이 파일 배포 기록 기준
 - 카테고리: 유튜브·멀티미디어(영상)
 - 주력 업무: 영상 연동 레퍼런스·영상 합치기·무료 브라우저/내 PC 렌더
-- 마지막 갱신 2026-11-28 · Claude-video(신기술 플랜 승인 기록·버킷 300MB 확인). 이전 갱신 2026-11-27 · Codex(Video). [임시 인수](../HANDOFF_20261126_VIDEO_TO_CODEX.md)
+- 마지막 갱신 2026-11-28 · Claude-video(원스톱 쉼 컷 보류 수락·MVS v1.34 줄 정리). 이전 갱신 2026-11-27 · Codex(Video). [임시 인수](../HANDOFF_20261126_VIDEO_TO_CODEX.md)
 
 ## 2026-11-27 진행 및 검수
 
@@ -26,7 +26,6 @@
 ## 지금 하는 일
 | 프로그램 | 작업 | 시작 | 상태 |
 |---|---|---|---|
-| `music-video-studio` | v1.34 배포 — 보관함 한글 내려받기 이름 `96ee1428a` · 삭제 DB 오류 500 `a61c291ef` (v1.33 `b587deafc`에 미포함 확인). 시험 53/53·tsc 0·로컬 빌드 통과, 버전 `a639cb2bf` | 2026-11-28 | 주인님 빌드 1회 승인 · Master: 상품소싱 v1.40 운영 결과 뒤 다음 후보(`msg_4d358c7e3536`) |
 | `shorts-onestop-studio` | Gemini 낱말 시각 1원 시험 PASS 결과를 백로그로 옮기기 · 보류였던 유료 시험 2건(Vidu 약 360원 · 상품 장면 AI 영상 변형 약 $0.25) | 2026-11-28 | 낱말 시각은 11-25에 이미 백로그 20행 반영(할 일 없음). 유료 시험 2건 Master 순번 요청 `msg_dcddb7ad67f7` 대기 — 시험 계정 vidu·fal 키·ego 로그인 확인 |
 | `shots` | SHOTS-V152-RELEASE 읽기 대조 `f96032e4c` | 2026-11-26 | Master: 운영 v1.52 기록 확인·재빌드 없음, 0079는 중앙 0077 선행 이력·독립 SQL·승인 실행자 미확인으로 차단 유지(`msg_4d358c7e3536`). [대조 결과](../../.ai/results/SHOTS-V152-RELEASE-CC-MOVIE-01.md) |
 | `shorts-onestop-studio`↔`shop-detail-page` | MOV-20261119-01 상품 영상 연결 — A3는 A5/A6로 대체(구버전). A6 받는 쪽 적용·운영 왕복 PASS `961478fa7`·`cb964f955`, 수정 2건 운영 포함(원스톱 v1.61·상세 v1.49) | 2026-11-20 | Master 최종 판정 대기(`msg_dcddb7ad67f7`). NOT_RUN: 로그아웃→로그인 같은 카드·권한 없는 계정·무료 음성 여러 줄·내보낸 파일 실물. Claude-ebiz 구현 요청 철회 `msg_824acb4c0d82` |
@@ -39,10 +38,11 @@
 | `video-to-gif` | v1.35 「상세페이지로」 GIF·WebP 실제 왕복 | Claude-ebiz 시험 상품 범위 결정(`msg_0f8401554572`) | `video-to-gif/docs/IMPROVEMENTS.md` |
 | `video-to-gif` | V4 「화면에서 바로 녹화」 실제 확인 | 주인님 직접 클릭(요청함 8c1819a8) | `video-to-gif/docs/IMPROVEMENTS.md` |
 | `shorts-onestop-studio` | v1.62 음량 맞춤 실제 화면 확인(시험 계정으로 켬 렌더) | 주인님 로그인 | `.ai/results/MOV-ONESTOP-V162-OFFLINE-RENDER-RESULT-CC-MOVIE-01/RESULT.md` |
-| 영상 자동화 플랜 | 신기술 승인됨(11-28) · M1은 AVS v1.39로 완료, 원스톱 사본은 효과 측정 뒤 판단(MOV-M1-EXISTING-COVERAGE-READ) | Master 판단 | `docs/PLAN_20261125_VIDEO_AUTOMATION_TECH.md` |
+| 영상 자동화 플랜 | 신기술 승인됨(11-28) · M1 완료(AVS v1.39, 원스톱 사본 보류 수락 `msg_1fa40d8770b1`) · N1 확장 코드는 시작 금지, Windows 시험 프로필·네이티브 호스트 준비 확인 뒤 Master가 배정 조정 | Master 배정 | `docs/PLAN_20261125_VIDEO_AUTOMATION_TECH.md` |
 | `shorts-onestop-studio` | 음성 자막 낱말 시각 2027-01-05 재확인 | 날짜 | `shorts-onestop-studio/docs/PLAN_20261111_WORD_TIMING_AFTER_WHISPER.md` |
 
 ## 최근 완료 (최근 10개)
+- 2026-11-28 원스톱 쉼 컷 효과 측정(MOV-ONESTOP-M1-EFFECT-READ) `75fc4bb9c` — 합성 표본 5종, 기본 1.2초에서 장면당 0초 절감 → 원스톱 사본 보류, Master 수락 `msg_1fa40d8770b1`. 재검토: 회원 녹음 경로 또는 음성 업체 변경 때.
 - 2026-11-28 원스톱 「넘겨받은 상품 요약」 카드 구현 `d845dc2eb`·맥미니 지적 보완 `c193d9f37` — 독립 재검수 10/10, Master 수락 `msg_ef52a6c22e5e`, 미배포 대기 `b7fe8c099`. 같은 날 MVS v1.34 배포(`music-video-studio-41l80y31m`), Vidu 1회 크레딧 부족 거절(비용 0), Wan 시험은 주인님 결정으로 완성 후 보류.
 - 2026-11-28 원스톱 **v1.62 운영 배포** — `shorts-onestop-studio-pks5hokf2` Ready, `icn1`, DB v1.62, Master 순번 `msg_8c55e2ddb6e3`. 격리 시험·빌드 `2fe4a1136`, 끔/켬 실렌더 PASS `c4f8b21c7`, 버전 `59ec9f52b`, 대기 정리 `a1f163ee4`.
 - 2026-11-28 남은 일 정리 — 각 담당 요청(Master `msg_93b2abb4bdf2` · Claude-ebiz `msg_0f8401554572` · Codex-Test `msg_3c64f9f0f0ee` · 맥미니 문서 `.ai/requests/MOV-ENCODER-APPLE-SILICON-QA-REQUEST.md`).
