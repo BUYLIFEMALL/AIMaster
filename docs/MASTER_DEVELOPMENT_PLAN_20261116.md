@@ -5390,3 +5390,5 @@ Admin이 백업 11개와 세 출처의 기존 응답을 확인했다(msg_1039b46
 
 - 19:30 예약 종료 0. 기존 Master가 접수했습니다. 다음 20:00 KST.
 - 근거. msg_9a7d57b2d0da·msg_e16d22c13d94·msg_2c51265e5d7b·msg_1a001a688c5c·msg_855a9779dc68·msg_15c0b360b3b4·msg_53b767a7a594·msg_1504bda22c05·msg_758aedb58e8d·msg_bcc84ae99e26.
+
+- IT12에서 운영 엔진 0.9.2의 JSON과 설치본 응답을 대조했습니다. 이전 버전의 Windows 화면 검수에 쓸 장비가 있는지 IT12의 설치 버전·프로세스·점유만 읽도록 배정했고 담당 수락을 확인했습니다. 실제 호환 검수는 4단계 뒤 Windows Codex-test에 따로 배정합니다. GT1 후보 검수 착수는 담당 직접 확인 대기입니다(msg_194ec85fc02a·msg_6276513e34d3·msg_55446a1aadd3).
