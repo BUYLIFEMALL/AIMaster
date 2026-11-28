@@ -7,7 +7,7 @@
 - 맡은 폴더: `ai-video-studio/` · 공용 `ai-video-*` 기준 코드 · 영상 합치기 공용화(`video-edit-composer` 예정) · `infinite-loop-video/` · 내 PC 렌더러 영상 쪽(`video-to-gif/local-renderer` 영상 명령) · 실제로 함께 맡아 온 폴더: `shorts-onestop-studio/`(v1.62) · `shots/`(v1.52) · `music-video-studio/`(v1.33, 음악 담당과 겹침) · `video-to-gif/`(v1.33) · `youtube-viral-studio/`(v1.30) — 버전은 2026-11-18 코드 `version.ts`·이 파일 배포 기록 기준
 - 카테고리: 유튜브·멀티미디어(영상)
 - 주력 업무: 영상 연동 레퍼런스·영상 합치기·무료 브라우저/내 PC 렌더
-- 마지막 갱신 2026-11-28 · Claude-video(남은 일 최신화·원스톱 v1.62·MVS v1.34 준비). 이전 갱신 2026-11-27 · Codex(Video). [임시 인수](../HANDOFF_20261126_VIDEO_TO_CODEX.md)
+- 마지막 갱신 2026-11-28 · Claude-video(신기술 플랜 승인 기록·버킷 300MB 확인). 이전 갱신 2026-11-27 · Codex(Video). [임시 인수](../HANDOFF_20261126_VIDEO_TO_CODEX.md)
 
 ## 2026-11-27 진행 및 검수
 
@@ -39,8 +39,7 @@
 | `video-to-gif` | v1.35 「상세페이지로」 GIF·WebP 실제 왕복 | Claude-ebiz 시험 상품 범위 결정(`msg_0f8401554572`) | `video-to-gif/docs/IMPROVEMENTS.md` |
 | `video-to-gif` | V4 「화면에서 바로 녹화」 실제 확인 | 주인님 직접 클릭(요청함 8c1819a8) | `video-to-gif/docs/IMPROVEMENTS.md` |
 | `shorts-onestop-studio` | v1.62 음량 맞춤 실제 화면 확인(시험 계정으로 켬 렌더) | 주인님 로그인 | `.ai/results/MOV-ONESTOP-V162-OFFLINE-RENDER-RESULT-CC-MOVIE-01/RESULT.md` |
-| 영상 자동화 플랜 | 신기술 적용 결정 4건(병합 순서·N1 위치·N1 확장·N2) · 다른 분야 활용 제안 전달 여부 | 주인님 결정(요청함 6a9b6314 · 84f27203) | 요청함 |
-| `music-video-studio` | 저장 버킷 300MB 변경 | 주인님 승인 | `music-video-studio/docs/IMPROVEMENTS.md` |
+| 영상 자동화 플랜 | 신기술 적용 승인됨(11-28) — M1 쉼 컷부터 착수 | Master 순번 | `docs/PLAN_20261125_VIDEO_AUTOMATION_TECH.md` |
 | `shorts-onestop-studio` | 음성 자막 낱말 시각 2027-01-05 재확인 | 날짜 | `shorts-onestop-studio/docs/PLAN_20261111_WORD_TIMING_AFTER_WHISPER.md` |
 
 ## 최근 완료 (최근 10개)
@@ -143,7 +142,7 @@
 | `shorts-onestop-studio` | v1.62 (11-28) | 음량 맞춤 선택(기본 꺼짐) — 격리 시험 161/161·끔/켬 실렌더 PASS, `shorts-onestop-studio-pks5hokf2` | 실화면 확인 · 낱말 시각 백로그 정리 · 유료 시험 2건 · 상품 영상 연결 |
 | `shots`(`auto-shorts-posting`) | v1.52 (11-24) | 로그인 정책·Next 16.4.6·배경음악 음량·IG/YT 연결 기록 | 0079/0077 순번 회신 |
 | `ai-video-studio` | v1.39 (11-27) | 트랙별 소리 크기 M2-2 | 큰 내레이션 감쇠 운영 실기 |
-| `music-video-studio` | v1.33 (11-27) → v1.34 준비 | 보관함 300MB | v1.34 배포 · 버킷 300MB 승인 |
+| `music-video-studio` | v1.34 (11-28) | 보관함 300MB · 버킷 300MB 적용 확인(314,572,800바이트) | 없음 |
 | `video-to-gif` | v1.35 (11-20) | 크기 변경 녹화 GIF 고정 캔버스 | 상세페이지 왕복 · V4 녹화 · Apple Silicon MP4 |
 | `youtube-viral-studio` | v1.31 (11-24) | 참고 사본 이모지 자르기 | — (2·3단계 별도 배정) |
 | `shorts-viral-studio` | v2.02 (11-24) | 좌측 메뉴 계정 위치 | — |
