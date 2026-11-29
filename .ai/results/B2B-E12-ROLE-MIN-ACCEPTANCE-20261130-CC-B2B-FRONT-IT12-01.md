@@ -24,15 +24,36 @@
 
 ## 3. A — 공개본 0개일 때(최소 7항목)
 
-| # | 역할 | 주소(운영 `<host>`) | 기대 |
+### 3-0. 운영 주소와 관문(보완, Master msg_ae4e1184b17c)
+
+근거는 후보 96513c49의 `src/proxy.ts`·`src/lib/host.ts`·`src/lib/platform.ts`, 그리고 기록의 운영 환경값 `MALL_ROOT_DOMAIN=buylife.xyz`다. 환경 파일은 읽지 않았다.
+
+| 주소 | 정체 | 이 문서에서 쓰는 곳 |
+|---|---|---|
+| 샘플몰 `https://aimaster-b2b.buylife.xyz` | 운영 공개 샘플몰 `aimaster-b2b`의 하위 도메인. `/s/`·`/api/`·`/auth/`·`/invite/`·`/login`·`/logout`을 뺀 모든 경로가 안에서 `/s/aimaster-b2b/…`로 바뀐다(주소창은 그대로) | A1~A5 |
+| 플랫폼 `https://mall-builder.buylife.xyz` | 관리 사이트 주소. `mall-builder`는 예약 slug라 몰로 읽히지 않는다 | A6·A7(·B1) |
+
+- **`/hq/templates`는 샘플몰 주소에서 열지 않는다.** 그러면 `/s/aimaster-b2b/hq/templates`로 바뀌어 역할과 상관없이 404가 된다. 그 결과 A6은 거짓 통과가 되고, A7은 거짓 실패가 된다.
+- **이용 권한 관문이 먼저 작동한다.** 운영은 `PLATFORM_AIMASTER`다. `/s/<slug>/admin/…`과 `/hq/templates`는 열린 경로가 아니라서, 페이지보다 먼저 「메인 회원 + 이용 권한」 관문(`platformGate`)을 거친다. 그래서 R0·R1은 페이지의 NoPermission·404·로그인 이동보다 **관문 응답이 먼저** 나올 수 있다. 관문 응답은 메인 로그인으로 이동하거나 이용 권한 없음 안내를 보여 준다. 아래 기대 칸은 두 경우를 모두 통과로 적었다.
+- R2는 관문을 통과해야 A1~A4를 볼 수 있다. 따라서 R2 계정에는 mall-builder 이용 권한이 있어야 한다. 관문에서 막히면 결과는 「전제 불충족」이고, 실패로 판정하지 않는다.
+- 운영 HQ 공개·검토 판은 0/0이다(Master 확인, msg_ae4e1184b17c). A의 「공개본 0개」 조건은 충족됐다.
+
+| # | 역할 | 주소 | 기대 |
 |---|---|---|---|
-| A1 | R2 | `/s/<slug>/admin/design/templates` | 기존 갤러리, 2절 문구. 「🏢 본사 추천」 칸 **없음** |
-| A2 | R2 | `/s/<slug>/admin/design?template=hq-nothing` | 노란 안내 「본사 템플릿을 찾을 수 없습니다…」와 「템플릿 고르기로」. 기존 초안이 열림 |
-| A3 | R2 | `/s/<slug>/admin/design?template=<등록표 id>` | 기존 「템플릿 미리보기 중: <이름> · <색>」 |
-| A4 | R2 | `/s/<slug>/admin/design?template=hq-BAD!` | 안내 없이 기존 초안 |
-| A5 | R1 | A1·A2 주소 | NoPermission |
-| A6 | R1, R2 | `/hq/templates` | 404 |
-| A7 | R0 | `/hq/templates` | 로그인 화면으로 이동 |
+| A1 | R2 | 샘플몰 `/admin/design/templates`(= 플랫폼 `/s/aimaster-b2b/admin/design/templates`) | 기존 갤러리, 2절 문구. 「🏢 본사 추천」 칸 **없음** |
+| A2 | R2 | 샘플몰 `/admin/design?template=hq-nothing` | 노란 안내 「본사 템플릿을 찾을 수 없습니다…」와 「템플릿 고르기로」. 기존 초안이 열림 |
+| A3 | R2 | 샘플몰 `/admin/design?template=<등록표 id>` | 기존 「템플릿 미리보기 중: <이름> · <색>」 |
+| A4 | R2 | 샘플몰 `/admin/design?template=hq-BAD!` | 안내 없이 기존 초안 |
+| A5 | R1 | A1·A2 주소 | 관문 응답(이용 권한 없음·메인 로그인) **또는** NoPermission. 어느 쪽이든 갤러리·편집기 내용이 보이지 않으면 통과 |
+| A6 | R1, R2 | **플랫폼** `/hq/templates` | R1: 관문 응답 또는 404. R2: 404. 관리 화면 내용이 보이지 않으면 통과. 샘플몰 주소에서 얻은 404는 판정에 쓰지 않는다 |
+| A7 | R0 | **플랫폼** `/hq/templates` | 로그인 쪽(메인 로그인 또는 `/login`)으로 이동하면 통과. Master가 읽기로 확인(msg_ae4e1184b17c) |
+
+### 3-1. 결과
+
+| # | 결과 | 근거 |
+|---|---|---|
+| A7 | **통과** | Master가 운영 플랫폼 `https://mall-builder.buylife.xyz/hq/templates`에 브라우저형 Accept로 비로그인 GET을 보냈다. 응답은 307이고 `https://www.buylife.xyz/login`으로 이동했다. 이용 권한 관문이 메인 로그인으로 보낸 것으로, 3-0절 기대와 같다(Master msg_88335d30fd03) |
+| A1~A6 | 대기 | 주인님 사용 승인(msg_aa9ff109ba05 전달). 신규 계정·권한 변경 없이, 기존 승인 시험 세션이나 적격 여부만 Master가 확인한 뒤 맥미니가 실행한다 |
 
 ## 4. B — 공개본 있을 때(운영 쓰기 승인·배정 뒤만, 최소 5항목)
 
