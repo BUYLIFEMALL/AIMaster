@@ -3,6 +3,8 @@
 import { useActionState } from "react";
 import { noResetSubmit } from "@/lib/no-reset-submit";
 import { saveAutoProgressAction, type AutoProgressState } from "./auto-progress-actions";
+import { useSaveResult } from "@/lib/use-save-result";
+import { okByMessage } from "@/lib/unsavedForms";
 
 export type AutoProgressStatus = {
   deliverDays: number | null;
@@ -24,6 +26,7 @@ export default function AutoProgressForm({ slug, status }: { slug: string; statu
     confirm: status.confirmDays === null ? "" : String(status.confirmDays),
   };
   const [state, formAction, pending] = useActionState(saveAutoProgressAction.bind(null, slug), initial);
+  const formRef = useSaveResult(state, pending, okByMessage, true); // 「저장 안 한 변경」 감시에 저장 결과 알림(keepsInput=true)
   const on = status.deliverDays !== null || status.confirmDays !== null;
   const running = on && status.linked && status.hasCronKey;
   const label = !on ? "꺼짐" : !running ? "cron-job.org 키 필요" : status.paused ? "일시정지" : "켜짐";
@@ -39,7 +42,7 @@ export default function AutoProgressForm({ slug, status }: { slug: string; statu
         {running && status.lastRunAt && ` · 마지막 확인 ${new Date(status.lastRunAt).toLocaleString("ko-KR", { timeZone: "Asia/Seoul" })} (이번 ${status.lastProgressed}건)`}
         {running && ` · 지금까지 자동 처리 ${status.totalProgressed}건`}
       </p>
-      <form onSubmit={noResetSubmit(formAction)} className="mt-3 grid gap-3 sm:grid-cols-2">
+      <form ref={formRef} onSubmit={noResetSubmit(formAction)} className="mt-3 grid gap-3 sm:grid-cols-2">
         <label className="block">
           <span className="text-sm">발송 뒤 자동 배송 완료(일) — 비우면 끔</span>
           <input name="deliver_days" defaultValue={state.deliver} inputMode="numeric" maxLength={2} placeholder="예: 7" className="mt-1 w-full rounded border px-3 py-2" />

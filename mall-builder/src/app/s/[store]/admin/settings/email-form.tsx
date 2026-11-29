@@ -4,12 +4,15 @@ import { useActionState, useState, useTransition } from "react";
 import { noResetSubmit } from "@/lib/no-reset-submit";
 import { NOTIFY_KINDS } from "@/lib/notify";
 import { saveEmailAction, sendTestEmailAction, type EmailState } from "./email-actions";
+import { useSaveResult } from "@/lib/use-save-result";
+import { okByMessage } from "@/lib/unsavedForms";
 
 export type EmailStatus = { hasKey: boolean; hasCronKey: boolean; from: string; staff: string; kinds: string[]; linked: boolean; paused: boolean };
 
 export default function EmailForm({ slug, status }: { slug: string; status: EmailStatus }) {
   const initial: EmailState = { error: null, message: null, from: status.from, staff: status.staff, kinds: status.kinds };
   const [state, formAction, pending] = useActionState(saveEmailAction.bind(null, slug), initial);
+  const formRef = useSaveResult(state, pending, okByMessage, true); // 「저장 안 한 변경」 감시에 저장 결과 알림(keepsInput=true)
   const [extra, setExtra] = useState<{ error: string | null; message: string | null }>({ error: null, message: null });
   const [busy, startBusy] = useTransition();
 
@@ -29,7 +32,7 @@ export default function EmailForm({ slug, status }: { slug: string; status: Emai
       </p>
       <p className="mt-2 text-sm" data-email-status>상태 <b>{label}</b></p>
 
-      <form onSubmit={noResetSubmit(formAction)} className="mt-3 grid gap-3 sm:grid-cols-2">
+      <form ref={formRef} onSubmit={noResetSubmit(formAction)} className="mt-3 grid gap-3 sm:grid-cols-2">
         <label className="block sm:col-span-2">
           <span className="text-sm">Resend API 키 {status.hasKey && <span className="text-green-700">(등록됨 — 바꿀 때만 입력)</span>}</span>
           <input name="resend_key" type="password" autoComplete="off" maxLength={200} placeholder={status.hasKey ? "••••••••" : "re_로 시작하는 키"} className="mt-1 w-full rounded border px-3 py-2" />

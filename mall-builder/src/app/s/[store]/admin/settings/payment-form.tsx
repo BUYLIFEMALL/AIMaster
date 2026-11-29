@@ -4,12 +4,15 @@ import { useActionState } from "react";
 import { noResetSubmit } from "@/lib/no-reset-submit";
 import { keyMode, MODE_LABEL } from "@/lib/payment";
 import { savePaymentAction, type PaymentState } from "./payment-actions";
+import { useSaveResult } from "@/lib/use-save-result";
+import { okByMessage } from "@/lib/unsavedForms";
 
 export type PaymentStatus = { clientKey: string; enabled: boolean; hasSecret: boolean; secretMode: string };
 
 export default function PaymentForm({ slug, status, resale = false }: { slug: string; status: PaymentStatus; resale?: boolean }) {
   const initial: PaymentState = { error: null, message: null, clientKey: status.clientKey, enabled: status.enabled };
   const [state, formAction, pending] = useActionState(savePaymentAction.bind(null, slug), initial);
+  const formRef = useSaveResult(state, pending, okByMessage, true); // 「저장 안 한 변경」 감시에 저장 결과 알림(keepsInput=true)
   const mode = keyMode(status.clientKey);
   const label = !status.enabled ? "꺼짐" : `켜짐 · ${mode ? MODE_LABEL[mode] : "키 확인 필요"}`;
 
@@ -34,7 +37,7 @@ export default function PaymentForm({ slug, status, resale = false }: { slug: st
       </p>
       <p className="mt-2 text-sm" data-card-status>상태 <b>{label}</b></p>
 
-      <form onSubmit={noResetSubmit(formAction)} className="mt-3 grid gap-3 sm:grid-cols-2">
+      <form ref={formRef} onSubmit={noResetSubmit(formAction)} className="mt-3 grid gap-3 sm:grid-cols-2">
         <label className="block">
           <span className="text-sm">클라이언트 키(test_gck_… / live_gck_…)</span>
           <input name="client_key" defaultValue={state.clientKey} autoComplete="off" maxLength={120} placeholder="test_gck_로 시작" className="mt-1 w-full rounded border px-3 py-2" />

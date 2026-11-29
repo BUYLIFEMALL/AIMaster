@@ -3,7 +3,9 @@
 import { useActionState } from "react";
 import { BUSINESS_FIELDS, type BusinessInfo } from "@/lib/businessInfo";
 import { saveStoreInfoAction, type SettingsState } from "./actions";
+import { useSaveResult } from "@/lib/use-save-result";
 
+const savedOk = (s: SettingsState) => s.saved === true;
 const initial: SettingsState = { saved: false, error: null, fieldErrors: {} };
 
 const GROUPS: { title: string; keys: (keyof BusinessInfo)[] }[] = [
@@ -14,11 +16,12 @@ const GROUPS: { title: string; keys: (keyof BusinessInfo)[] }[] = [
 
 export default function SettingsForm({ slug, name, info }: { slug: string; name: string; info: BusinessInfo }) {
   const [state, formAction, pending] = useActionState(saveStoreInfoAction.bind(null, slug), initial);
+  const formRef = useSaveResult(state, pending, savedOk, true); // 「저장 안 한 변경」 감시에 저장 결과 알림(keepsInput=true)
   const fields = new Map(BUSINESS_FIELDS.map((f) => [f.key, f]));
   const shown = state.values ?? { name, ...info };
 
   return (
-    <form action={formAction} className="space-y-6">
+    <form ref={formRef} action={formAction} className="space-y-6">
       <fieldset className="rounded-lg border p-4">
         <legend className="px-1 text-sm font-semibold">몰 기본 정보</legend>
         <label className="block">

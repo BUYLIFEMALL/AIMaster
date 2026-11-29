@@ -3,6 +3,8 @@
 import { useActionState, useState, useTransition } from "react";
 import { noResetSubmit } from "@/lib/no-reset-submit";
 import { pauseDepositAction, saveDepositAction, type DepositState } from "./deposit-actions";
+import { useSaveResult } from "@/lib/use-save-result";
+import { okByMessage } from "@/lib/unsavedForms";
 
 export type DepositStatus = {
   hours: number | null;
@@ -17,6 +19,7 @@ export type DepositStatus = {
 export default function DepositForm({ slug, status }: { slug: string; status: DepositStatus }) {
   const initial: DepositState = { error: null, message: null, hours: status.hours === null ? "" : String(status.hours) };
   const [state, formAction, pending] = useActionState(saveDepositAction.bind(null, slug), initial);
+  const formRef = useSaveResult(state, pending, okByMessage, true); // 「저장 안 한 변경」 감시에 저장 결과 알림(keepsInput=true)
   const [pauseError, setPauseError] = useState<string | null>(null);
   const [pausing, startPause] = useTransition();
 
@@ -43,7 +46,7 @@ export default function DepositForm({ slug, status }: { slug: string; status: De
         {running && ` · 지금까지 자동 취소 ${status.totalCancelled}건`}
       </p>
 
-      <form onSubmit={noResetSubmit(formAction)} className="mt-3 grid gap-3 sm:grid-cols-2">
+      <form ref={formRef} onSubmit={noResetSubmit(formAction)} className="mt-3 grid gap-3 sm:grid-cols-2">
         <label className="block">
           <span className="text-sm">입금 기한(시간) — 비우면 끔</span>
           <input name="hours" defaultValue={state.hours} inputMode="numeric" maxLength={3} placeholder="예: 24" className="mt-1 w-full rounded border px-3 py-2" />

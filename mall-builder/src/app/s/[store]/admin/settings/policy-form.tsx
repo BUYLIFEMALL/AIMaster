@@ -4,11 +4,14 @@
 import { useActionState, useState } from "react";
 import { POLICY_KINDS, POLICY_LABEL, POLICY_MAX, POLICY_PATH, type PolicyKind } from "@/lib/policies";
 import { savePolicyAction, type PolicyState } from "./policy-actions";
+import { useSaveResult } from "@/lib/use-save-result";
+import { okByMessage } from "@/lib/unsavedForms";
 
 const INITIAL: PolicyState = { error: null, message: null };
 
 function One({ slug, kind, body, template, viewHref }: { slug: string; kind: PolicyKind; body: string; template: string; viewHref: string }) {
   const [state, action, pending] = useActionState(savePolicyAction.bind(null, slug, kind), INITIAL);
+  const formRef = useSaveResult(state, pending, okByMessage, true); // 「저장 안 한 변경」 감시에 저장 결과 알림(keepsInput=true)
   const [text, setText] = useState(body);
   const [confirmReplace, setConfirmReplace] = useState(false);
   const putTemplate = () => {
@@ -18,7 +21,7 @@ function One({ slug, kind, body, template, viewHref }: { slug: string; kind: Pol
     setConfirmReplace(false);
   };
   return (
-    <form action={action} className="space-y-2" data-policy={kind}>
+    <form ref={formRef} action={action} className="space-y-2" data-policy={kind}>
       <div className="flex flex-wrap items-center gap-2">
         <h3 className="text-sm font-semibold">{POLICY_LABEL[kind]}</h3>
         <span className="text-xs text-gray-500">{text ? `${text.length.toLocaleString("ko-KR")}자` : "비어 있음(유저 화면에 안 보임)"}</span>

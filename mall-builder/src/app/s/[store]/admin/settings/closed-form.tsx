@@ -3,12 +3,15 @@
 import { useActionState } from "react";
 import { noResetSubmit } from "@/lib/no-reset-submit";
 import { saveClosedAction, type ClosedState } from "./closed-actions";
+import { useSaveResult } from "@/lib/use-save-result";
+import { okByMessage } from "@/lib/unsavedForms";
 
 export type ClosedStatus = { enabled: boolean; approval: boolean; code: boolean; notice: string; inviteCode: string; inviteUses: number; pending: number };
 
 // 폐쇄몰(D20) — 승인된 회원만 상품을 보고 주문. 운영사 승인·초대 코드(몰 공용 1개)를 각각 켜고 끈다
 export default function ClosedForm({ slug, status, customersHref }: { slug: string; status: ClosedStatus; customersHref: string }) {
   const [state, formAction, pending] = useActionState(saveClosedAction.bind(null, slug), { error: null, message: null } as ClosedState);
+  const formRef = useSaveResult(state, pending, okByMessage, true); // 「저장 안 한 변경」 감시에 저장 결과 알림(keepsInput=true)
 
   return (
     <fieldset className="rounded-lg border p-4" data-closed-settings>
@@ -25,7 +28,7 @@ export default function ClosedForm({ slug, status, customersHref }: { slug: stri
           <> · 초대 코드 <b className="font-mono tracking-wider" data-invite-code>{status.inviteCode}</b> (사용 {status.inviteUses}번)</>
         )}
       </p>
-      <form onSubmit={noResetSubmit(formAction)} className="mt-3 space-y-2 text-sm">
+      <form ref={formRef} onSubmit={noResetSubmit(formAction)} className="mt-3 space-y-2 text-sm">
         <label className="flex items-center gap-2 font-medium"><input type="checkbox" name="enabled" defaultChecked={status.enabled} /> 폐쇄몰 켜기</label>
         <div className="flex flex-wrap gap-4 pl-6">
           <label className="flex items-center gap-2"><input type="checkbox" name="approval" defaultChecked={status.approval || !status.enabled} /> 운영사 승인(가입 뒤 대기)</label>

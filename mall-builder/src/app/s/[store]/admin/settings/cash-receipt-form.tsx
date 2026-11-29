@@ -3,14 +3,17 @@
 // M2-10 현금영수증 받기(볼타) — 켜면 무통장 주문 유저가 주문 상세에서 신청하고, 입금 확인 때 자동 발급된다. 대표만 바꿀 수 있다(DB가 검사)
 import { useActionState } from "react";
 import { saveCashReceiptSettingAction, type CashReceiptSettingState } from "@/lib/cash-receipt-actions";
+import { useSaveResult } from "@/lib/use-save-result";
+import { okByMessage } from "@/lib/unsavedForms";
 const INITIAL: CashReceiptSettingState = { error: null, message: null };
 
 export default function CashReceiptForm({ slug, enabled, hasKey }: { slug: string; enabled: boolean; hasKey: boolean }) {
   const [state, action, pending] = useActionState(saveCashReceiptSettingAction.bind(null, slug), INITIAL);
+  const formRef = useSaveResult(state, pending, okByMessage, false); // 「저장 안 한 변경」 감시에 저장 결과 알림(keepsInput=false)
   return (
     <fieldset className="rounded-lg border p-4" data-cash-receipt-setting>
       <legend className="px-1 text-sm font-semibold">🧾 현금영수증(볼타)</legend>
-      <form action={action} className="flex flex-wrap items-center gap-3">
+      <form ref={formRef} action={action} className="flex flex-wrap items-center gap-3">
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" name="enabled" value="1" defaultChecked={enabled} /> 무통장 입금 주문에 현금영수증 신청 받기
         </label>

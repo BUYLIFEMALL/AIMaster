@@ -3,6 +3,8 @@
 import { useActionState } from "react";
 import { noResetSubmit } from "@/lib/no-reset-submit";
 import { saveTaxSettingsAction, testTaxKeyAction, type TaxState } from "./tax-actions";
+import { useSaveResult } from "@/lib/use-save-result";
+import { okByMessage } from "@/lib/unsavedForms";
 
 export type TaxStatus = { hasKey: boolean; mode: string; managerEmail: string; businessType: string; businessItem: string };
 
@@ -10,6 +12,7 @@ export type TaxStatus = { hasKey: boolean; mode: string; managerEmail: string; b
 export default function TaxForm({ slug, status }: { slug: string; status: TaxStatus }) {
   const initial: TaxState = { error: null, message: null, managerEmail: status.managerEmail, businessType: status.businessType, businessItem: status.businessItem };
   const [state, formAction, pending] = useActionState(saveTaxSettingsAction.bind(null, slug), initial);
+  const formRef = useSaveResult(state, pending, okByMessage, true); // 「저장 안 한 변경」 감시에 저장 결과 알림(keepsInput=true)
   const [testState, testAction, testing] = useActionState(testTaxKeyAction.bind(null, slug), initial);
   const label = !status.hasKey ? "키 없음(홈택스에서 직접 발행)" : status.mode === "live" ? "라이브 키 — 실제 국세청 발행" : "테스트 키 — 국세청 전송·요금 없음";
 
@@ -21,7 +24,7 @@ export default function TaxForm({ slug, status }: { slug: string; status: TaxSta
       </p>
       <p className="mt-2 text-sm" data-tax-status>상태 <b>{label}</b></p>
 
-      <form onSubmit={noResetSubmit(formAction)} className="mt-3 grid gap-3 sm:grid-cols-2">
+      <form ref={formRef} onSubmit={noResetSubmit(formAction)} className="mt-3 grid gap-3 sm:grid-cols-2">
         <label className="block sm:col-span-2">
           <span className="text-sm">볼타 API 키(test_… / live_…) {status.hasKey && <span className="text-green-700">(등록됨 — 바꿀 때만 입력)</span>}</span>
           <input name="api_key" type="password" autoComplete="off" maxLength={210} placeholder={status.hasKey ? "••••••••" : "test_로 시작"} className="mt-1 w-full rounded border px-3 py-2" />
@@ -52,7 +55,7 @@ export default function TaxForm({ slug, status }: { slug: string; status: TaxSta
       {state.error && <p className="mt-2 text-sm text-red-600">{state.error}</p>}
       {state.message && <p className="mt-2 text-sm text-green-700">{state.message}</p>}
       {status.hasKey && (
-        <form action={testAction} className="mt-3">
+        <form action={testAction} data-unsaved-skip className="mt-3">
           <button disabled={testing} className="rounded border px-4 py-1.5 text-sm" data-tax-test>{testing ? "확인 중…" : "연결 시험(요금 없음)"}</button>
           {testState.error && <span className="ml-2 text-sm text-red-600">{testState.error}</span>}
           {testState.message && <span className="ml-2 text-sm text-green-700">{testState.message}</span>}

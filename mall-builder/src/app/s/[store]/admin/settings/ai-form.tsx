@@ -4,6 +4,8 @@ import { useActionState, useState } from "react";
 import { noResetSubmit } from "@/lib/no-reset-submit";
 import { AI_PROVIDERS, defaultModelOf, modelsOf, type AiModelId, type AiProviderId } from "@/lib/aiQuote";
 import { saveAiSettingsAction, type AiSettingsState } from "./ai-actions";
+import { useSaveResult } from "@/lib/use-save-result";
+import { okByMessage } from "@/lib/unsavedForms";
 
 export type AiStatus = {
   hasKey: boolean; // 몰 안에 저장한 키(Lab·배포 키트)
@@ -21,6 +23,7 @@ const MAIN_KEYS_URL = "https://www.buylife.xyz/api-settings";
 export default function AiForm({ slug, status }: { slug: string; status: AiStatus }) {
   const initial: AiSettingsState = { error: null, message: null, provider: status.provider, model: status.model, minMargin: String(status.minMargin) };
   const [state, formAction, pending] = useActionState(saveAiSettingsAction.bind(null, slug), initial);
+  const formRef = useSaveResult(state, pending, okByMessage, true); // 「저장 안 한 변경」 감시에 저장 결과 알림(keepsInput=true)
   const [provider, setProvider] = useState<AiProviderId>(status.provider);
   const [model, setModel] = useState<string>(status.model);
   const info = AI_PROVIDERS.find((p) => p.id === provider)!;
@@ -45,7 +48,7 @@ export default function AiForm({ slug, status }: { slug: string; status: AiStatu
       </ul>
       <p className="mt-1 text-xs text-gray-500">최소 마진율은 「상품 › ⚠ 마진 점검」의 기준으로도 씁니다(이 점검은 AI를 부르지 않습니다).</p>
 
-      <form onSubmit={noResetSubmit(formAction)} className="mt-3 grid gap-3 sm:grid-cols-2">
+      <form ref={formRef} onSubmit={noResetSubmit(formAction)} className="mt-3 grid gap-3 sm:grid-cols-2">
         <div className="sm:col-span-2" role="radiogroup" aria-label="AI 제공자">
           <span className="text-sm">AI 제공자</span>
           <div className="mt-1 grid grid-cols-3 gap-2">

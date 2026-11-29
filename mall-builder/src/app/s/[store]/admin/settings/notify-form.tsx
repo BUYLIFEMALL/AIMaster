@@ -4,6 +4,8 @@ import { useActionState, useState, useTransition } from "react";
 import { noResetSubmit } from "@/lib/no-reset-submit";
 import { NOTIFY_KINDS } from "@/lib/notify";
 import { balanceAction, saveNotifyAction, sendTestSmsAction, type NotifyState } from "./notify-actions";
+import { useSaveResult } from "@/lib/use-save-result";
+import { okByMessage } from "@/lib/unsavedForms";
 
 export type NotifyStatus = {
   hasKey: boolean;
@@ -18,6 +20,7 @@ export type NotifyStatus = {
 export default function NotifyForm({ slug, status }: { slug: string; status: NotifyStatus }) {
   const initial: NotifyState = { error: null, message: null, sender: status.sender, staff: status.staff, kinds: status.kinds };
   const [state, formAction, pending] = useActionState(saveNotifyAction.bind(null, slug), initial);
+  const formRef = useSaveResult(state, pending, okByMessage, true); // 「저장 안 한 변경」 감시에 저장 결과 알림(keepsInput=true)
   const [extra, setExtra] = useState<{ error: string | null; message: string | null }>({ error: null, message: null });
   const [busy, startBusy] = useTransition();
   const [armed, setArmed] = useState(false); // 시험 문자는 유료라 두 번 눌러야 보낸다
@@ -51,7 +54,7 @@ export default function NotifyForm({ slug, status }: { slug: string; status: Not
       </p>
       <p className="mt-2 text-sm" data-notify-status>상태 <b>{label}</b></p>
 
-      <form onSubmit={noResetSubmit(formAction)} className="mt-3 grid gap-3 sm:grid-cols-2">
+      <form ref={formRef} onSubmit={noResetSubmit(formAction)} className="mt-3 grid gap-3 sm:grid-cols-2">
         <label className="block">
           <span className="text-sm">솔라피 API 키 {status.hasKey && <span className="text-green-700">(등록됨 — 바꿀 때만 입력)</span>}</span>
           <input name="api_key" type="password" autoComplete="off" maxLength={200} placeholder={status.hasKey ? "••••••••" : "솔라피 콘솔 → API Key 관리"} className="mt-1 w-full rounded border px-3 py-2" />
