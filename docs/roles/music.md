@@ -25,6 +25,7 @@ Claude-music(`CC-MUSIC-01`)은 음악 프로그램과 공용 엔진의 음악 �
 ## 지금 하는 일
 | 프로그램 | 작업 | 시작 | 상태 |
 |---|---|---|---|
+| `music` | v1.68 미배포 묶음: 하단 미니 플레이어 `a0ec79e1f` + 파형 넘김 수정 `9c28315fc` + 리믹스 카드 파형 `311572f57` + 안내서 `bd3934a1e`·`ff3c9e5e8`(보관 배지 `0da71889d` 포함 여부는 Master 결정) | 2026-11-29 | 공용 반영·시험 493+22 끝, 실화면 미검수. **다음: 주인님 빌드 1회 승인 + Master 순번 → 배포 뒤 ego 시험 계정 화면 확인.** 재생 실패 처리 격리 후보(`.ai/results/MUSIC-PLAYER-PLAYFAIL-CANDIDATE-CC-MUSIC-01/`) Master·Mac 검수 대기. Claude-music |
 | `free-music-studio` | 공용 엔진 0.9.2(그림 계열 확장·확인 창 이름) | 2026-11-28 | 주인님 「진행해」. 반영 `f642f448f`·시험 보완 `e6fe2c3f2`·버전 `31ad47e25`, 시험 1130/0, Mac 읽기 확인. 로컬 설치판 sha256 `5e03c7fd…d90b`(`desktop/release/0.9.2-31ad47e25/`). **다음: 윈도우 덮어 설치 검수(Master 배정 대기, msg_4d285a30564b) → 무료음악 배포 v1.77(Vercel 빌드 1, 주인님 승인)**. Animagine 실기는 Master 결정. Claude-music |
 | 2026-11-24 | 무료음악 앨범 표시·공용 엔진 표시명/탭·엔진 0.8.7 검수용 설치판 | 앨범 상태 안내 `008d64fec`·`8097f733b`, 공용 엔진 UI `ce3ca535a`·`f34355e20`, 0.8.7 후보 `6616e2a75`(sha256 77c732c5…) | 모두 미공개 — Admin 실물 검수 대기 |
 | 2026-11-24 | 오늘 배포 7개 | ego lite 실화면 확인 8화면: 새 버전·위젯·오류 없음, music 옛 GPT-4.1 선택지 0 | 비용 없음 |
@@ -106,7 +107,7 @@ Claude-music(`CC-MUSIC-01`)은 음악 프로그램과 공용 엔진의 음악 �
 더 앞의 이력은 각 프로그램 `AGENTS.md` 버전 기록에 있다(`free-music-studio/AGENTS.md` §4 등).
 
 ## 다음 첫 단계
-1. 미배포는 가사 영상 L5·U3(`8f1eae339`) 1건 — 따로 배포하지 않고 다음 가사 영상 기능 배포에 합류(실환경 미확인 유지). 가사 영상 v1.17은 11-19 배포·운영 취소 1회·MP4 1회 실물 확인 끝(작성자 쪽). 맥(Intel) 실물 MP4는 맥미니 요청서로 사람 클릭·저장 위치 선택 대기(MacQA002). Apple Silicon 확인은 장비 준비 뒤로 미룸(「나중에 할 일」, 주인님 11-18 결정)
+1. (2026-11-29 갱신) 가사 영상 L5·U3는 v1.18에 이미 실려 끝. 지금 음악 미배포는 `music` v1.68 묶음 하나(위 「지금 하는 일」 첫 줄) — 배포 승인·순번을 받으면 묶음 고정값(`.ai/results/MUSIC-V168-RELEASE-INPUT-CC-MUSIC-01/RESULT.md`)을 다시 대조한 뒤 배포.
 2. **음악 표 칸 이름을 바꿀 때 주의(2026-11-11)**: `free_music_tracks`·`ams_generations`·`music_track_variants`는 메인 「내 자료함」 트리거(`member_assets_sync_fms/ams/suno`, 마이그레이션 0059)가 읽는다 — 칸 이름·저장 경로를 바꾸면 트리거도 함께 고친다(트리거 오류 = 원본 저장 실패)
 3. 새 작업이 오면: `node scripts/dev-requests.mjs list --role music` → 백로그 확인 → 플랜 → 구현. 화면을 크게 바꾼 뒤에는 배포 전에 `next dev`로 「Maximum update depth」 경고를 확인한다(2026-11-09 교훈)
 
