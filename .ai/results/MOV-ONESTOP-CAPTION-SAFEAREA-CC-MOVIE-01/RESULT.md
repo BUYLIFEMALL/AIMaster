@@ -62,3 +62,12 @@ node -e 'const H=1920,px=58,h=Math.max(px*1.55/2,px*0.8,px*1.3*0.6);for(const y 
 - 실제 각 앱 화면에서 가림 정도(HyperFrames 표는 그 도구의 추정치, 앱 업데이트로 달라질 수 있음).
 - 단어형 자막이 폭 960으로 꽉 찰 때의 실제 렌더, 자막 크기 1배가 아닌 경우(0.7~1.6배).
 - `node --test`는 코드를 바꾸지 않아 실행하지 않음.
+
+## E안 구현 (2026-11-29, 주인님 채팅 「진행해」)
+
+- `src/lib/safeArea.ts`(새): 공통 안전 영역 `SAFE_AREA`(288~1248, 120~888)와 `captionBottom`·`minSafeCaptionY`·`captionInSafeArea`. 자막 반높이는 글자 크기×0.8로 넉넉히 잡음 → 크기 100%면 최소 y = 719.
+- `src/lib/render/scene.ts` `drawSafeArea`: 옛 값(위 160·아래 440·오른쪽 180) → 공통 기준(위 288·아래 672·오른쪽 192·왼쪽 120). 장면 편집 [세이프에어리어]도 같은 선을 씀. `opts.safe`는 미리보기 전용이라 MP4 결과는 그대로.
+- `src/components/views/RenderView.tsx`: 미리보기 위 [안전선] 버튼(기본 꺼짐), 자막 세로 위치 아래 안내를 계산 결과로 바꿈(가리면 빨간 경고 + 필요한 최소 y).
+- 기본값 `captions.y`·장면 배치·자막 그리기는 바꾸지 않음(C안은 별도).
+- 검증: `node --test tests/safeArea.test.ts` 3/3, `npm test` 171/171, `tsc --noEmit` 0. **화면 확인 못 함**(개발 서버 시작 금지 범위). `package.json` 시험 목록 등록은 다른 세션 미커밋 파일이라 보류 — 다음에 그 파일이 풀리면 `tests/safeArea.test.ts` 추가.
+- 배포: 미배포 대기(작은 수정, 다음 원스톱 배포 때 함께).

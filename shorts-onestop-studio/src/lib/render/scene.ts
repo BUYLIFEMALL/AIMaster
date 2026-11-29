@@ -1,6 +1,7 @@
 // 세로 쇼츠 장면 렌더러(1080×1920, 30fps 기준). 미리보기(P3)와 MP4 출력(P6)이 같은 함수를 쓴다.
 // 순수 캔버스 그리기 — 참고 원본의 영상 합성 라이브러리(Remotion)를 쓰지 않고 새로 만들었다.
 // 둥근 사각형 그리기는 yt-playlist-studio/src/lib/render/color-utils.ts의 drawRoundRect 패턴을 따랐다.
+import { SAFE_AREA } from "@/lib/safeArea";
 import { normalizeBackdrop, sceneVoices, type Bg, type ShortsScript } from "@/lib/script";
 import { WORD_STYLES, activeWord, captionChunks, normalizeAudio, timedCaptionChunks, tokensOf } from "@/lib/voice";
 import { adBand, aiBand } from "@/lib/disclosure";
@@ -389,10 +390,12 @@ export function drawDisclosure(ctx: CanvasRenderingContext2D, s: ShortsScript) {
 /** 쇼츠·릴스·틱톡 UI가 덮는 영역(오른쪽 버튼·아래 제목/설명·위쪽 바, v1.56 세 플랫폼을 합친 범위) — 미리보기에만 그린다 */
 export function drawSafeArea(ctx: CanvasRenderingContext2D) {
   ctx.save(); ctx.fillStyle = "rgba(239,68,68,0.22)"; ctx.strokeStyle = "rgba(239,68,68,0.9)"; ctx.lineWidth = 4; ctx.setLineDash([18, 12]);
-  const zones: [number, number, number, number][] = [[0, 0, W, 160], [0, H - 440, W, 440], [W - 180, 700, 180, 780]];
+  // 2026-11-29 쇼츠·릴스·틱톡 공통 안전 영역(lib/safeArea.ts) 밖을 칠함 — 위·아래 띠, 오른쪽 버튼 줄, 왼쪽 여백
+  const { top, bottom, left, right } = SAFE_AREA;
+  const zones: [number, number, number, number][] = [[0, 0, W, top], [0, bottom, W, H - bottom], [right, top, W - right, bottom - top], [0, top, left, bottom - top]];
   zones.forEach(([x, y, w, h]) => { ctx.fillRect(x, y, w, h); ctx.strokeRect(x, y, w, h); });
   ctx.setLineDash([]); ctx.fillStyle = "#fff"; ctx.font = `700 34px "Noto Sans KR", sans-serif`; ctx.textAlign = "left"; ctx.textBaseline = "top";
-  ctx.fillText("쇼츠·릴스·틱톡 버튼에 가리는 영역", 30, H - 420); ctx.restore();
+  ctx.fillText("쇼츠·릴스·틱톡 버튼에 가리는 영역", 30, bottom + 20); ctx.restore();
 }
 
 /** 웹 글꼴은 글자 묶음(unicode-range)별로 나뉘어 받아진다 — 그리기 전에 대본에 실제로 쓰인 글자로 미리 불러온다(미리보기·MP4 공통) */

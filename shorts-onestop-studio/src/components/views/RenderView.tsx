@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Copy, Download, Film, Search, Mic, Music, Pause, Play, RotateCcw, Save, Square, Trash2, Upload } from "lucide-react";
+import { Copy, Download, Film, Search, Mic, Music, Pause, Play, RotateCcw, Save, ScanLine, Square, Trash2, Upload } from "lucide-react";
 import { Hero } from "@/components/ui/Hero";
 import { Busy, Message } from "@/components/ui/Message";
 import { api, timeAgo, toMsg, type Item, type Msg } from "@/components/ui/api";
@@ -14,6 +14,7 @@ import { freeTtsAgreed, loadVoicePref, samePref, saveVoicePref, setFreeTtsAgreed
 import { sceneVoices, type ShortsScript, type Voice } from "@/lib/script";
 import { CAPTION_STYLES, DEFAULT_TTS, LOUDNESS_TARGET, TTS_MODELS, TTS_VOICES, normalizeAudio, speedRange, type AudioSettings } from "@/lib/voice";
 import type { LoudnessReport } from "@/lib/audio/loudness";
+import { captionInSafeArea, minSafeCaptionY } from "@/lib/safeArea";
 
 // 2026-11-25 M2-1-UI: 완성 카드 소리 크기 한 줄 — 인코딩 전 최종 혼합 기준(MP4 실측 아님), 실제 값만
 const UNMEASURABLE_TEXT: Record<string, string> = { silent: "소리가 없거나 너무 작음", short: "소리가 0.4초보다 짧음", rate: "지원하지 않는 표본률", channels: "지원하지 않는 채널 수", length: "채널 길이가 다름", nonfinite: "소리 값 오류" };
@@ -75,7 +76,7 @@ export function RenderView() {
   const [fmsBgm, setFmsBgm] = useState<FmsBgm | null>(null);
   const [fmsWaiting, setFmsWaiting] = useState(false);
   const [fmsNote, setFmsNote] = useState("");
-  const [playing, setPlaying] = useState(false), [t, setT] = useState(0.9);
+  const [playing, setPlaying] = useState(false), [t, setT] = useState(0.9), [safe, setSafe] = useState(false);
   const canvas = useRef<HTMLCanvasElement>(null); const tRef = useRef(0.9);
   const [exp, setExp] = useState<ExportProgress | null>(null), [file, setFile] = useState<{ url: string; name: string; mb: number; blob: Blob; loud: LoudnessReport | null } | null>(null);
   const abort = useRef<AbortController | null>(null);
@@ -120,8 +121,8 @@ export function RenderView() {
   // 미리보기 그리기 + 소리 맞추기
   const draw = useCallback((time: number) => {
     const ctx = canvas.current?.getContext("2d"); if (!ctx || !script) return;
-    renderFrame(ctx, script, normalizeDesign(script.design as never), time, { media: media.resolve });
-  }, [script, media.resolve]);
+    renderFrame(ctx, script, normalizeDesign(script.design as never), time, { safe, media: media.resolve });
+  }, [script, safe, media.resolve]);
   useEffect(() => { if (script) void loadFontsFor(script, normalizeDesign(script.design as never)).then(() => draw(tRef.current)); }, [script, draw, media.tick]);
   useEffect(() => {
     if (!playing || !tl) { audio.stopAll(); return; }
@@ -390,7 +391,9 @@ export function RenderView() {
                     <label>세로 위치(아래에서 {a.captions.y}px)<input type="range" min={160} max={1500} step={20} value={a.captions.y} onChange={(e) => setA({ captions: { ...a.captions, y: Number(e.target.value) } })} /></label>
                     <label>크기({Math.round(a.captions.size * 100)}%)<input type="range" min={0.7} max={1.6} step={0.05} value={a.captions.size} onChange={(e) => setA({ captions: { ...a.captions, size: Number(e.target.value) } })} /></label>
                   </div>
-                  <small className="muted">유튜브 화면 아래쪽 제목·버튼에 가리지 않게 340px 이상을 권장해요(장면 편집의 세이프에어리어로 확인).</small>
+                  {captionInSafeArea(a.captions.y, a.captions.size)
+                    ? <small className="muted">쇼츠·릴스·틱톡 아래쪽 글·버튼에 가리지 않는 위치예요. 오른쪽 미리보기의 [안전선]으로 장면 글자와 겹치는지도 확인하세요.</small>
+                    : <small style={{ color: "#dc2626" }}>⚠️ 이 위치는 쇼츠·릴스·틱톡 아래쪽 글·버튼에 가릴 수 있어요. 세 곳 모두 피하려면 {minSafeCaptionY(a.captions.size)}px 이상으로 올리세요(장면 카드 글자와 겹치는지 [안전선]으로 확인).</small>}
                 </>}
               </section>
               <section className="card stack">
@@ -471,6 +474,7 @@ ${script.seo!.hashtags.join(" ")}`, "설명란+해시태그")}><Copy size={13} /
               <YoutubeUploadCard key={item?.id} projectId={item?.id ?? null} script={script} blob={file?.blob ?? null} disabled={!!busy || !!exp} onUploaded={saveUpload} onChecks={(checked) => setDisc({ checked })} />
             </div>
             <aside className="card stack panel">
+              <button type="button" className={`chip ${safe ? "on" : ""}`} onClick={() => setSafe((v) => !v)} title="쇼츠·릴스·틱톡 공통으로 가리는 영역을 빨간색으로 표시(MP4에는 안 들어감)"><ScanLine size={13} />안전선</button>
               <div className="stage-frame"><canvas ref={canvas} width={W} height={H} aria-label="소리 포함 미리보기" /></div>
               <div className="player">
                 <button type="button" className="primary" onClick={() => setPlaying((p) => !p)}>{playing ? <Pause size={14} /> : <Play size={14} />}{playing ? "멈춤" : "소리와 재생"}</button>
