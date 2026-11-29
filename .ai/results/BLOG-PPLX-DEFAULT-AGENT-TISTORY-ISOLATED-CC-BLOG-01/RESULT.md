@@ -116,3 +116,19 @@
 | `naver-cafe-poster` 격리 후보 `ba8e25e` | `src/lib/ai/collector.ts:365-366` | failed·incomplete만, 같은 반례 |
 
   `blog-keyword`와 `naver-blog-seo-studio`가 운영에 반영됐는지는 이번에 확인하지 않았습니다.
+
+## 9. 같은 패턴 6곳 영향표 (2026-11-30, Master msg_cae9644b7564 — 표만 유지, 제품 변경·반영 없음)
+
+운영 입력은 저장소 기록(배포·운영 맞추기 커밋)으로만 판단했습니다. 운영 DB와 배포 산출물은 직접 열지 않았습니다.
+
+| 앱 | 운영 입력(판단 근거) | 후보 입력 | 상태 검사 위치 | 변경 영향 |
+|---|---|---|---|---|
+| `naver-blog-agent` | **운영 v2.33에 포함**(release `606c82981`, 공유 `2d56204b1`) | 없음 | `src/lib/collector.ts:245-246` | in_progress·알 수 없음·상태 없음 + 글이 있으면 정리·저장 가능(운영 중) |
+| `blog-keyword` | **운영 v1.14 기준으로 맞춘 코드**(`b8d282ea2` 「reconcile shared source with v1.14 production」) — 운영에 있을 가능성 높음, 직접 확인 안 함 | 없음 | `src/lib/collector/collector.ts:223` | failed만 막음. **incomplete(끊긴 답변)도 정리·저장 가능** |
+| `naver-blog-seo-studio` | **운영 v2.31 기준으로 맞춘 코드**(`105dd74eb` 「reconcile shared source with v2.31 production」) — 운영에 있을 가능성 높음, 직접 확인 안 함 | 없음 | `lib/collector/collector.ts:223` | failed만 막음. **incomplete도 정리·저장 가능** |
+| `ai-auto-blog` | 운영 v1.93에는 없음(Agent 전환 `488a40dda`는 미배포) | 공유 반영 `488a40dda` | `utils/ai/collector.ts:366-367` | 배포하면 같은 반례가 운영에 들어감 |
+| `wp-blogger-auto` | 운영은 옛 Sonar | 격리 `81c8dbd` | `src/lib/collector/collector.ts:244-245` | 반영 전 보완 필요 |
+| `naver-cafe-poster` | 운영은 옛 Sonar | 격리 `ba8e25e` | `src/lib/ai/collector.ts:365-366` | 반영 전 보완 필요 |
+
+- 위 세 곳(에이전트·키워드·SEO)은 실제 회원 수집에 영향이 있을 수 있습니다. 끊기거나 덜 만들어진 답변이 글감으로 저장될 수 있습니다.
+- 보완 방법은 티스토리 v2 `e4687f6`과 같은 1줄 검사(+ 키워드·SEO는 incomplete 검사 1줄)입니다. 착수는 Master 지시를 기다립니다.

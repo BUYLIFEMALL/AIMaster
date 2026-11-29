@@ -2,3 +2,4 @@
 75c5ce1fb3ec63b8abff37804f2b0b10f894ea059db4c33ceda6593f7725197b *candidate.patch
 1a97b8b156c6811715d1244f3a7c5b5bd0f73f9941c21e5a8de94fe24678ce54 *candidate-v2-incremental.patch
 bf5d10b1f94cabb10dbd20205161fe14b8db445be7abd35cb93423a990b1711c *candidate-v2-cumulative.patch
+# 2026-11-30 RESULT.md 9절(영향표) 추가 뒤 지문: cbe6c6b576d37157b8e396f0f364a3f009ee130c6014abeea83a2491b25fa3dd (위 RESULT.md 줄은 8절까지의 판)
