@@ -913,7 +913,18 @@ test("계약 대조: 모의 엔진이 흉내 낸 규칙이 엔진 소스(0.9.0 5
   has(gateway, '{ error: "접수 번호가 올바르지 않습니다." }', "접수 번호 거절");
   has(gateway, 'meta.kind !== "art"', "그림 작업만");
   has(gateway, "site: origin, scope, clientRequestId, digest", "작업에 범위·접수 번호 기록");
-  has(gateway, "JSON.stringify([variantId ?? null, prompt, width ?? null, height ?? null, seed ?? null])", "내용 요약 항목");
+  // 내용 요약 항목: 일반 요청은 5값을 이 순서 그대로. 0.9.2부터는 비교 생성(installedOnly)만 6번째 구분값을 붙여 따로 요약한다
+  // (같은 번호로 일반/비교를 섞으면 409가 되는 것이 의도). 어느 형태를 요구할지는 gateway 문법이 아니라 main.mjs의 판 번호와
+  // 기능 표시(image-installed-only)로 정한다 — package.json 버전은 엔진 판과 무관하므로 쓰지 않는다.
+  const DIGEST5 = "[variantId ?? null, prompt, width ?? null, height ?? null, seed ?? null";
+  const digestPlain = `update(JSON.stringify(${DIGEST5}]))`;
+  const digestSplit = `update(JSON.stringify(installedOnly ? ${DIGEST5}, "installedOnly"] : ${DIGEST5}]))`;
+  const engineVersion = /^const VERSION = "(\d+\.\d+\.\d+)";/m.exec(main)?.[1];
+  assert.ok(engineVersion, "엔진 계약이 바뀌었을 수 있다 — main.mjs에서 판 번호(const VERSION)를 찾지 못함");
+  const splitEngine = engineVersion === "0.9.2" || main.includes('"image-installed-only"');
+  if (splitEngine) has(gateway, digestSplit, `내용 요약 항목(${engineVersion}, 비교 생성 분리)`);
+  else if (engineVersion === "0.9.0" || engineVersion === "0.9.1") has(gateway, digestPlain, `내용 요약 항목(${engineVersion})`);
+  else assert.fail(`엔진 계약이 바뀌었을 수 있다 — 내용 요약 항목: 알 수 없는 엔진 판 ${engineVersion}(이 대조를 새 판에 맞춰 고쳐야 함)`);
   has(gateway, "seed >= 0 && seed <= 2147483647", "시드 범위");
   has(gateway, 'return reject(400, "그릴 수 없는 크기입니다(1024×1024 · 1280×720 · 720×1280).");', "크기 거절(넣기 전, queued:false)");
   // 범위 격리·오류 상태
