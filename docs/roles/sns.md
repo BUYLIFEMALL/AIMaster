@@ -14,6 +14,18 @@ Claude-sns(`CC-SNS-01`)가 제품 업무를 맡는다. 현재 회신 단말은 [
 
 ## 지금 하는 일 (2026-11-28, Claude-sns `term_76f22608`)
 
+**11-29 현황 (Claude-sns `term_76f22608`, 개발 문서 관리 운영 적용 — Master `msg_66455dd4e75a`)**
+
+| 순번 | 작업 | 상태 | 다음 |
+|---|---|---|---|
+| 1 | AIF v1.45 배포(주인님 빌드 1회 승인) | 좁은 후보 트리 `41f74b9c`(운영 `3d945e49` + 30경로: src 19·시험 8·시험 자료 3) Master 수용 `msg_c0f4c8ddbfbe`. 같은 입력 대조 실패 16 동일·후보 전용 0 | Master 빌드 순번(GIF 다음) → v1.45 버전·빌드·DB·캐릭터 생성 「출력 설정」 모델 칸 확인 |
+| 2 | 저장 안 된 사진 안내 | 격리 패치 `8ba3314e` Mac 48/48, Master 공유 반영(7경로, 커밋 전) | v1.45에 포함 |
+| 3 | 매일 예약 릴스(보관 AI 영상) | 격리 패치 `afc9f7e7` 집중 13/13·tsc 0, 검수 기준 원본 `.ai/results/SNS-AIF-DAILY-REELS-CC-SNS-01/` | Mac 검수 재개 |
+| 4 | 인스타 실제 게시 시험 | 성공 1회 `https://www.instagram.com/p/DgUijNojU1a/` | 주인님 앱에서 삭제(요청 `31cdc708`) |
+| 5 | 실제 생성 시험 | 이미지 1·영상 1 성공, 약 0.22달러 추정(청구 미확인), 같은 얼굴 미확정 | 없음(영상 모델 값 seedance로 바뀜, 이전 값 미확인) |
+| 6 | 틱톡 샌드박스 | 주인님 개발자 사이트 작업 대기 | 요청 `ebd036f0` |
+| 7 | 게시 전 자동 재저장 · 원본 「포스팅됨」 표시 · 공용 「포스팅됨」 운영 적용 | 주인님 진행 결정 | 앞 단계 인수 뒤(자동 재저장), Master 운영 순번(포스팅됨) |
+
 **11-28 저녁 현황 (Master `msg_94a16326f3bb` SNS-RELEASE-EVIDENCE-RECONCILIATION)**
 
 | 순번 | 작업 | 상태 | 다음 |
@@ -29,7 +41,7 @@ Claude-sns(`CC-SNS-01`)가 제품 업무를 맡는다. 현재 회신 단말은 [
 
 | 프로그램 | 작업 | 상태 | 근거 |
 |---|---|---|---|
-| AI Influencer | v1.44 최소 묶음(갤러리 개별 삭제 보호 + 이관 보완, 틱톡 제외) 후보 앱 트리 `f79b0926` | 기존 자료 호환 합성 시험 13/13·전체 1257/1257 제출, Codex-mactest 독립 검수 대기 → 빌드 1회(주인님 승인)·Master 순번 | `.ai/results/AIF-V144-SCOPED-RELEASE-READINESS-CC-SNS-01/`, `.ai/results/AIF-V144-LEGACY-COMPAT-MOCK-CC-SNS-01/` |
+| AI Influencer | v1.44 최소 묶음(갤러리 개별 삭제 보호 + 이관 보완, 틱톡 제외) 후보 앱 트리 `f79b0926` | **완료(기존 v1.44 배포로)** — Master `msg_25f25b7f78d2`: 배포 원본 `3d945e49`와 후보 `f79b0926` 차이는 version.ts 한 줄, 빌드·Mac 재검수 대기 해제(2026-11-29) | `.ai/results/AIF-V144-SCOPED-RELEASE-READINESS-CC-SNS-01/`, `.ai/results/AIF-V144-LEGACY-COMPAT-MOCK-CC-SNS-01/` |
 | AI Influencer | 캐릭터 자료 이관·임시 파일 회수 연결 → 저장 스위치 `AIF_PERSONA_STORE=v2` | v1.44 뒤. 실행 위치 Master 결정, 스위치는 운영 환경변수 변경 별도 승인 | `ai-influencer-studio/docs/HANDOFF_20261126_TO_CODEX_SNS.md` §2 |
 | AI Influencer | 영상 회원 점유 스위치 `AIF_VIDEO_MEMBER_LEASE` | 꺼짐 유지. 켜기 전 운영에 `aif_video_member_lease_holds` 함수 추가 필요 | 위 결과 문서 §3 |
 | Threads Content Ops | 미검수 3커밋 + 카테고리 창(375px 이름·초기 포커스·글감 수집 닫은 뒤 포커스 복귀) 격리 후보 | Codex-mactest 재검수 8/8 통과, 공유 반영 Master 승인 대기 | `.ai/results/THREADS-CONTENT-OPS-CATEGORY-MODAL-FOCUS-RETURN-CC-SNS-01/` |
