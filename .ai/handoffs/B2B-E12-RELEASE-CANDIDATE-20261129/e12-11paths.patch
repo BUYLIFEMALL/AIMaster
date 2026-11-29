@@ -1,0 +1,1735 @@
+diff --git a/src/app/hq/templates/actions.ts b/src/app/hq/templates/actions.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..50f87f7d1704de7331a5a4bf7224ba16df0cb217
+--- /dev/null
++++ b/src/app/hq/templates/actions.ts
+@@ -0,0 +1,140 @@
++"use server";
++
++// 디자인 빌더 E12 — 본사 템플릿 관리 서버 동작. 화면 검사를 믿지 않고 여기서 다시 검사하고, DB 함수(0083 가칭)가 한 번 더 막는다
++// 쓰기는 모두 로그인한 사람 권한의 보안 함수로만(관리자 키 0). 본사 관리자가 아니면 아무것도 하지 않는다
++// 검수 보완(Master msg_fbfeb212fa24): 원본 읽기 실패면 저장 0 · 기존 원본도 직원 권한 다시 확인 · 저장 직전 디자인 검증 ·
++//   공개는 점검한 내용 판(revision)에 묶음 · 타임세일 상대 일수 함께 저장
++import { revalidatePath } from "next/cache";
++import { createClient } from "@/lib/supabase/server";
++import { getMyStores, getCurrentUser } from "@/lib/store";
++import { readBusinessInfo } from "@/lib/businessInfo";
++import { toHqTemplate } from "@/lib/builder/hq-templates";
++import { getHqTemplate, isHqAdmin, readSourceSnapshot, type HqTemplateRow } from "@/lib/builder/hq-store";
++import { canUseSource, readChecklist, readHqMeta, readTemplateKey, readTimesaleDays, storeIdentifiers, verifyHqDesign, type HqMeta } from "@/lib/builder/hq-admin-rules";
++
++type Fail = { ok: false; error: string };
++const ID = /^[0-9a-f-]{36}$/i;
++const PATH = "/hq/templates";
++
++/** 로그인 + 본사 관리자. 통과하면 내가 직원인 몰 id 목록 */
++async function gate(): Promise<{ ok: true; userId: string } | Fail> {
++  const user = await getCurrentUser();
++  if (!user) return { ok: false, error: "로그인이 필요합니다." };
++  if (!(await isHqAdmin())) return { ok: false, error: "본사 관리자만 할 수 있습니다." };
++  return { ok: true, userId: user.id };
++}
++
++/** 저장 직전 공통 검사 — 디자인 허용 칸·구조·html·남은 몰 자료, 타임세일 일수, 원본 몰 직원 권한(기존 원본 포함) */
++async function checkBeforeSave(userId: string, design: unknown, timesale: unknown, sourceStoreId: string | null): Promise<{ ok: true; days: Record<string, number> } | Fail> {
++  const problems = verifyHqDesign(design);
++  if (problems.length) return { ok: false, error: `저장하지 않았습니다 — 디자인 검사: ${problems.slice(0, 3).join(", ")}${problems.length > 3 ? " …" : ""}` };
++  const days = readTimesaleDays(timesale, design);
++  if (!days.ok) return days;
++  if (sourceStoreId) {
++    const mine = (await getMyStores(userId)).map((s) => s.id);
++    if (!canUseSource(sourceStoreId, mine)) return { ok: false, error: "원본 몰의 운영사가 아니어서 이 템플릿을 고칠 수 없습니다." };
++  }
++  return { ok: true, days: days.value };
++}
++
++async function rpcSave(id: string | null, key: string, meta: HqMeta, design: unknown, source: string | null, days: Record<string, number>) {
++  const supabase = await createClient();
++  return supabase.rpc("mall_builder_hq_template_save", { p_id: id, p_template_key: key, p_meta: meta, p_design: design, p_source_store_id: source, p_timesale_days: days });
++}
++
++const metaOf = (row: HqTemplateRow) => readHqMeta({ name: row.name, description: row.description, industries: row.industries, moods: row.moods, default_color: row.default_color, color_picker: row.color_picker });
++
++/** 몰 게시본에서 새 템플릿(작성 판) — 내가 직원인 몰만. 사본 정리 메모(notes)를 같이 돌려준다 */
++export async function captureHqTemplateAction(storeId: string, key: unknown, meta: unknown): Promise<{ ok: true; id: string; notes: string[] } | Fail> {
++  const g = await gate();
++  if (!g.ok) return g;
++  const k = readTemplateKey(key);
++  if (!k.ok) return k;
++  const m = readHqMeta(meta);
++  if (!m.ok) return m;
++  const mine = await getMyStores(g.userId);
++  const store = mine.find((s) => s.id === storeId);
++  if (!store || !canUseSource(storeId, mine.map((s) => s.id))) return { ok: false, error: "내가 운영하는 몰만 원본으로 쓸 수 있습니다." };
++  const src = await readSourceSnapshot(storeId);
++  if (!src.ok) return src; // 읽기 실패·기록 없음·게시본과 다름 → 저장 0
++  const r = toHqTemplate({
++    snapshot: src.snapshot,
++    source: { storeId, storeName: store.name, storeSlug: store.slug, extraIdentifiers: storeIdentifiers(readBusinessInfo(store.business_info)) },
++    isHqAdmin: true,
++    allowedSourceIds: mine.map((s) => s.id),
++    keepOriginalColor: m.value.color_picker === false,
++    capturedAt: Date.now(),
++  });
++  if (!r.ok) return { ok: false, error: r.error };
++  const c = await checkBeforeSave(g.userId, r.value.design, r.value.timesaleDays, storeId);
++  if (!c.ok) return c;
++  const { data, error } = await rpcSave(null, k.value, m.value, r.value.design, storeId, c.days);
++  if (error) return { ok: false, error: error.message };
++  revalidatePath(PATH);
++  return { ok: true, id: data as string, notes: r.notes };
++}
++
++/** 작성 판의 정보만 고침(디자인·일수는 그대로, 다시 검사) — 저장하면 DB가 점검표를 지우고 revision + 1 */
++export async function saveHqMetaAction(id: string, meta: unknown): Promise<{ ok: true } | Fail> {
++  const g = await gate();
++  if (!g.ok) return g;
++  const m = readHqMeta(meta);
++  if (!m.ok) return m;
++  const row = await getHqTemplate(id);
++  if (!row || row.status !== "draft") return { ok: false, error: "작성 중인 판만 고칠 수 있습니다." };
++  const c = await checkBeforeSave(g.userId, row.design, row.timesale_days, row.source_store_id);
++  if (!c.ok) return c;
++  const { error } = await rpcSave(id, row.template_key, m.value, row.design, row.source_store_id, c.days);
++  if (error) return { ok: false, error: error.message };
++  revalidatePath(PATH);
++  return { ok: true };
++}
++
++/** 이 판을 바탕으로 다음 판(작성) 만들기 — 디자인·일수·원본을 그대로 옮기고 다시 검사 */
++export async function newHqVersionAction(id: string): Promise<{ ok: true; id: string } | Fail> {
++  const g = await gate();
++  if (!g.ok) return g;
++  const row = await getHqTemplate(id);
++  if (!row) return { ok: false, error: "템플릿을 찾지 못했습니다." };
++  const m = metaOf(row);
++  if (!m.ok) return m;
++  const c = await checkBeforeSave(g.userId, row.design, row.timesale_days, row.source_store_id);
++  if (!c.ok) return c;
++  const { data, error } = await rpcSave(null, row.template_key, m.value, row.design, row.source_store_id, c.days);
++  if (error) return { ok: false, error: error.message };
++  revalidatePath(PATH);
++  return { ok: true, id: data as string };
++}
++
++async function transition(fn: string, args: Record<string, unknown>): Promise<{ ok: true } | Fail> {
++  const g = await gate();
++  if (!g.ok) return g;
++  if (typeof args.p_id !== "string" || !ID.test(args.p_id)) return { ok: false, error: "템플릿을 찾지 못했습니다." };
++  const supabase = await createClient();
++  const { error } = await supabase.rpc(fn, args);
++  if (error) return { ok: false, error: error.message };
++  revalidatePath(PATH);
++  return { ok: true };
++}
++
++export async function submitHqTemplateAction(id: string) {
++  return transition("mall_builder_hq_template_submit", { p_id: id });
++}
++export async function rejectHqTemplateAction(id: string, reason: unknown) {
++  const r = typeof reason === "string" ? reason.trim() : "";
++  if (r.length < 1 || r.length > 200) return { ok: false, error: "반려 사유를 1~200자로 적어 주세요." } as Fail;
++  return transition("mall_builder_hq_template_reject", { p_id: id, p_reason: r });
++}
++/** 공개 — 점검표 5개 모두 + 점검한 내용 판(revision)이 지금과 같아야 한다(화면·여기·DB 세 번) */
++export async function publishHqTemplateAction(id: string, checklist: unknown, revision: unknown) {
++  const c = readChecklist(checklist);
++  if (!c.complete) return { ok: false, error: "공개 전 점검표를 모두 체크해 주세요." } as Fail;
++  if (typeof revision !== "number" || !Number.isSafeInteger(revision) || revision < 1) return { ok: false, error: "점검한 판 번호가 없습니다. 새로 고침해 주세요." } as Fail;
++  return transition("mall_builder_hq_template_publish", { p_id: id, p_checklist: c.value, p_revision: revision });
++}
++export async function withdrawHqTemplateAction(id: string) {
++  return transition("mall_builder_hq_template_withdraw", { p_id: id });
++}
++export async function republishHqTemplateAction(id: string) {
++  return transition("mall_builder_hq_template_republish", { p_id: id });
++}
+diff --git a/src/app/hq/templates/hq-templates-admin.tsx b/src/app/hq/templates/hq-templates-admin.tsx
+new file mode 100644
+index 0000000000000000000000000000000000000000..0c1a8f7cc42f1531b94a5e2260468b3ec238cc80
+--- /dev/null
++++ b/src/app/hq/templates/hq-templates-admin.tsx
+@@ -0,0 +1,257 @@
++"use client";
++
++// 디자인 빌더 E12 — 본사 템플릿 관리 화면(목록·새로 만들기·검토·공개·철회). 서버 동작과 DB가 다시 검사한다
++import { useMemo, useState, useTransition } from "react";
++import { useInlineConfirm } from "@/app/inline-confirm";
++import { HQ_CHECKLIST, HQ_STATUSES, HQ_STATUS_LABEL, actionsFor, freshChecks, readChecklist, readHqMeta, type CheckState, type HqStatus } from "@/lib/builder/hq-admin-rules";
++import {
++  captureHqTemplateAction,
++  newHqVersionAction,
++  publishHqTemplateAction,
++  rejectHqTemplateAction,
++  republishHqTemplateAction,
++  saveHqMetaAction,
++  submitHqTemplateAction,
++  withdrawHqTemplateAction,
++} from "./actions";
++
++type Item = {
++  id: string;
++  key: string;
++  version: number;
++  revision: number;
++  status: HqStatus;
++  name: string;
++  description: string;
++  industries: string[];
++  moods: string[];
++  defaultColor: string | null;
++  colorPicker: boolean;
++  rejectReason: string | null;
++  updatedAt: string;
++  publishedAt: string | null;
++  hasChecklist: boolean;
++  otherPublished: boolean;
++  problems: string[];
++};
++type Opt = { id: string; name: string };
++type Props = { items: Item[]; stores: (Opt & { slug: string })[]; colors: Opt[]; industries: { id: string; label: string }[] };
++type Meta = { name: string; description: string; industries: string[]; moods: string; default_color: string; color_picker: boolean };
++
++const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString("ko-KR", { dateStyle: "short", timeStyle: "short" }) : "—");
++const toPayload = (m: Meta) => ({ ...m, moods: m.moods.split(",").map((s) => s.trim()).filter(Boolean), default_color: m.default_color || null });
++
++function MetaFields({ value, onChange, colors, industries, idPrefix }: { value: Meta; onChange: (m: Meta) => void; colors: Opt[]; industries: Props["industries"]; idPrefix: string }) {
++  const toggle = (id: string) => onChange({ ...value, industries: value.industries.includes(id) ? value.industries.filter((i) => i !== id) : [...value.industries, id] });
++  return (
++    <div className="grid gap-2 text-sm sm:grid-cols-2">
++      <label className="grid gap-1" htmlFor={`${idPrefix}-name`}>
++        <span className="font-semibold">이름 (1~30자)</span>
++        <input id={`${idPrefix}-name`} maxLength={30} value={value.name} onChange={(e) => onChange({ ...value, name: e.target.value })} className="min-h-10 rounded border px-2" />
++      </label>
++      <label className="grid gap-1" htmlFor={`${idPrefix}-desc`}>
++        <span className="font-semibold">설명 (80자까지)</span>
++        <input id={`${idPrefix}-desc`} maxLength={80} value={value.description} onChange={(e) => onChange({ ...value, description: e.target.value })} className="min-h-10 rounded border px-2" />
++      </label>
++      <fieldset className="grid gap-1 sm:col-span-2">
++        <legend className="font-semibold">업종 (1~3개)</legend>
++        <div className="flex flex-wrap gap-2">
++          {industries.map((i) => (
++            <label key={i.id} className="flex min-h-10 items-center gap-1 rounded border bg-white px-2">
++              <input type="checkbox" checked={value.industries.includes(i.id)} onChange={() => toggle(i.id)} />
++              {i.label}
++            </label>
++          ))}
++        </div>
++      </fieldset>
++      <label className="grid gap-1" htmlFor={`${idPrefix}-moods`}>
++        <span className="font-semibold">분위기 (쉼표로 5개까지)</span>
++        <input id={`${idPrefix}-moods`} value={value.moods} onChange={(e) => onChange({ ...value, moods: e.target.value })} className="min-h-10 rounded border px-2" placeholder="깔끔, 고급" />
++      </label>
++      <label className="grid gap-1" htmlFor={`${idPrefix}-color`}>
++        <span className="font-semibold">기본 색</span>
++        <select id={`${idPrefix}-color`} value={value.default_color} onChange={(e) => onChange({ ...value, default_color: e.target.value })} className="min-h-10 rounded border px-2">
++          <option value="">(원본 색 그대로)</option>
++          {colors.map((c) => (
++            <option key={c.id} value={c.id}>{c.name}</option>
++          ))}
++        </select>
++      </label>
++      <label className="flex min-h-10 items-center gap-2 sm:col-span-2">
++        <input type="checkbox" checked={value.color_picker} onChange={(e) => onChange({ ...value, color_picker: e.target.checked })} />
++        몰 운영사가 12색 중에서 색을 바꿀 수 있게 하기 (끄면 원본 색 그대로)
++      </label>
++    </div>
++  );
++}
++
++export default function HqTemplatesAdmin({ items, stores, colors, industries }: Props) {
++  const [filter, setFilter] = useState<HqStatus | "">("");
++  const [msg, setMsg] = useState<{ kind: "ok" | "error"; text: string; notes?: string[] } | null>(null);
++  const [pending, start] = useTransition();
++  const confirm = useInlineConfirm();
++  const shown = useMemo(() => (filter ? items.filter((i) => i.status === filter) : items), [items, filter]);
++
++  // 새로 만들기
++  const [storeId, setStoreId] = useState(stores[0]?.id ?? "");
++  const [key, setKey] = useState("");
++  const [meta, setMeta] = useState<Meta>({ name: "", description: "", industries: [], moods: "", default_color: "", color_picker: true });
++
++  const run = (fn: () => Promise<{ ok: boolean; error?: string; notes?: string[] }>, okText: string) =>
++    start(async () => {
++      const r = await fn();
++      setMsg(r.ok ? { kind: "ok", text: okText, notes: r.notes } : { kind: "error", text: r.error ?? "처리하지 못했습니다." });
++    });
++
++  const createCheck = readHqMeta(toPayload(meta));
++  return (
++    <div className="mt-4 grid gap-4">
++      {msg && (
++        <div role={msg.kind === "error" ? "alert" : "status"} className={`rounded border px-3 py-2 text-sm ${msg.kind === "error" ? "border-rose-300 bg-rose-50 text-rose-900" : "border-emerald-300 bg-emerald-50 text-emerald-900"}`} data-hq-msg>
++          {msg.text}
++          {msg.notes && msg.notes.length > 0 && (
++            <ul className="mt-1 list-disc pl-5 text-xs">
++              {msg.notes.map((n) => <li key={n}>{n}</li>)}
++            </ul>
++          )}
++        </div>
++      )}
++
++      <section className="rounded-lg border bg-white p-4" aria-labelledby="hq-new" data-hq-new>
++        <h2 id="hq-new" className="text-base font-bold">몰에서 새 템플릿 만들기</h2>
++        <p className="mt-1 text-xs text-gray-600">내가 운영하는 몰의 <b>게시본</b>을 복사합니다. 그림·상품·카테고리·html·몰 이름과 연락처는 빠지고, 무엇을 뺐는지 아래에 보여 줍니다.</p>
++        {stores.length === 0 ? (
++          <p className="mt-3 rounded border border-dashed p-4 text-center text-sm text-gray-500">원본으로 쓸 수 있는 몰이 없습니다(내가 직원인 몰만 쓸 수 있습니다).</p>
++        ) : (
++          <div className="mt-3 grid gap-3">
++            <div className="grid gap-2 text-sm sm:grid-cols-2">
++              <label className="grid gap-1" htmlFor="hq-store">
++                <span className="font-semibold">원본 몰</span>
++                <select id="hq-store" value={storeId} onChange={(e) => setStoreId(e.target.value)} className="min-h-10 rounded border px-2">
++                  {stores.map((s) => <option key={s.id} value={s.id}>{s.name} ({s.slug})</option>)}
++                </select>
++              </label>
++              <label className="grid gap-1" htmlFor="hq-key">
++                <span className="font-semibold">템플릿 key (영문 소문자·숫자·-)</span>
++                <input id="hq-key" maxLength={40} value={key} onChange={(e) => setKey(e.target.value.toLowerCase())} className="min-h-10 rounded border px-2 font-mono" placeholder="spring-wholesale" />
++              </label>
++            </div>
++            <MetaFields value={meta} onChange={setMeta} colors={colors} industries={industries} idPrefix="hq-new" />
++            {!createCheck.ok && meta.name && <p className="text-xs text-rose-700">{createCheck.error}</p>}
++            <div>
++              <button type="button" disabled={pending || !createCheck.ok || !key} onClick={() => run(() => captureHqTemplateAction(storeId, key, toPayload(meta)), "작성 판을 만들었습니다. 아래 목록에서 검토를 요청하세요.")} className="min-h-10 rounded bg-gray-900 px-4 text-sm text-white disabled:opacity-50">
++                {pending ? "처리 중…" : "작성 판 만들기"}
++              </button>
++            </div>
++          </div>
++        )}
++      </section>
++
++      <section className="rounded-lg border bg-white p-4" aria-labelledby="hq-list">
++        <div className="flex flex-wrap items-center gap-2">
++          <h2 id="hq-list" className="text-base font-bold">템플릿 목록 ({shown.length})</h2>
++          <div role="group" aria-label="상태로 거르기" className="flex flex-wrap gap-1 text-xs">
++            {(["", ...HQ_STATUSES] as const).map((s) => (
++              <button key={s || "all"} type="button" aria-pressed={filter === s} onClick={() => setFilter(s)} className={`min-h-9 rounded border px-3 ${filter === s ? "bg-gray-900 text-white" : "bg-white"}`}>
++                {s ? HQ_STATUS_LABEL[s].label : "전체"}
++              </button>
++            ))}
++          </div>
++        </div>
++        {shown.length === 0 ? (
++          <p className="mt-3 rounded border border-dashed p-6 text-center text-sm text-gray-500" data-hq-empty>아직 템플릿이 없습니다.</p>
++        ) : (
++          <ul className="mt-3 grid gap-3">
++            {/* key에 revision을 넣어 내용 판이 바뀌면 행 상태(체크·반려 사유)를 새로 시작 — 예전 판 체크로 공개 0 */}
++            {shown.map((it) => <Row key={`${it.id}:${it.revision}`} it={it} pending={pending} run={run} confirm={confirm} colors={colors} industries={industries} />)}
++          </ul>
++        )}
++        {confirm.box}
++      </section>
++    </div>
++  );
++}
++
++function Row({ it, pending, run, confirm, colors, industries }: { it: Item; pending: boolean; run: (fn: () => Promise<{ ok: boolean; error?: string }>, ok: string) => void; confirm: ReturnType<typeof useInlineConfirm>; colors: Opt[]; industries: Props["industries"] }) {
++  const st = HQ_STATUS_LABEL[it.status];
++  const acts = actionsFor(it.status, { hasChecklist: it.hasChecklist, otherPublished: it.otherPublished });
++  // 체크는 「어느 판을 보고 했는지」와 함께 — 판이 다르면 freshChecks가 비운다(행이 다시 쓰여도 이중 안전)
++  const [checkState, setCheckState] = useState<CheckState | null>(null);
++  const checks = freshChecks(checkState, it.revision).values;
++  const setChecks = (values: Record<string, boolean>) => setCheckState({ revision: it.revision, values });
++  const [reason, setReason] = useState("");
++  const [edit, setEdit] = useState<Meta>({ name: it.name, description: it.description, industries: it.industries, moods: it.moods.join(", "), default_color: it.defaultColor ?? "", color_picker: it.colorPicker });
++  const list = readChecklist(checks);
++  const blocked = it.problems.length > 0;
++  return (
++    <li className="rounded border p-3" data-hq-row={it.id}>
++      <div className="flex flex-wrap items-center gap-2 text-sm">
++        <span className={`rounded border px-2 py-0.5 text-xs font-semibold ${st.className}`}>{st.label}</span>
++        <b>{it.name}</b>
++        <span className="font-mono text-xs text-gray-600">hq-{it.key} · {it.version}판 · 내용 {it.revision}회차</span>
++        <span className="text-xs text-gray-600">{it.industries.map((i) => industries.find((x) => x.id === i)?.label ?? i).join("·")}</span>
++        <span className="ml-auto text-xs text-gray-500">변경 {when(it.updatedAt)} · 공개 {when(it.publishedAt)}</span>
++      </div>
++      {it.rejectReason && it.status === "draft" && <p className="mt-1 text-xs text-rose-800">반려 사유: {it.rejectReason}</p>}
++      <p className={`mt-1 text-xs ${blocked ? "text-rose-800" : "text-emerald-800"}`} data-hq-autocheck>
++        자동 검사: {blocked ? `남은 몰 자료 ${it.problems.length}곳 — ${it.problems.slice(0, 3).join(", ")}${it.problems.length > 3 ? " …" : ""}` : "남은 몰 자료 없음"}
++      </p>
++
++      {acts.includes("save") && (
++        <details className="mt-2">
++          <summary className="cursor-pointer text-xs font-semibold">정보 고치기</summary>
++          <div className="mt-2 grid gap-2">
++            <MetaFields value={edit} onChange={setEdit} colors={colors} industries={industries} idPrefix={`hq-${it.id}`} />
++            <div>
++              <button type="button" disabled={pending} onClick={() => run(() => saveHqMetaAction(it.id, toPayload(edit)), "저장했습니다.")} className="min-h-10 rounded border bg-white px-3 text-sm">저장</button>
++            </div>
++          </div>
++        </details>
++      )}
++
++      {it.status === "review" && (
++        <fieldset className="mt-2 grid gap-1 rounded bg-gray-50 p-2 text-sm" data-hq-checklist>
++          <legend className="text-xs font-semibold">공개 전 점검표 (내용 {it.revision}회차 기준, 5개 모두 체크해야 공개됩니다)</legend>
++          {HQ_CHECKLIST.map((c) => (
++            <label key={c.key} className="flex min-h-9 items-center gap-2">
++              <input type="checkbox" checked={!!checks[c.key]} onChange={(e) => setChecks({ ...checks, [c.key]: e.target.checked })} />
++              {c.label}
++            </label>
++          ))}
++          <label className="mt-1 grid gap-1" htmlFor={`reason-${it.id}`}>
++            <span className="text-xs">반려 사유 (반려할 때 필수, 200자까지)</span>
++            <input id={`reason-${it.id}`} maxLength={200} value={reason} onChange={(e) => setReason(e.target.value)} className="min-h-10 rounded border px-2" />
++          </label>
++        </fieldset>
++      )}
++
++      <div className="mt-2 flex flex-wrap gap-2 text-sm">
++        {acts.includes("submit") && (
++          <button type="button" disabled={pending || blocked} onClick={() => run(() => submitHqTemplateAction(it.id), "검토를 요청했습니다.")} className="min-h-10 rounded border bg-white px-3 disabled:opacity-50">검토 요청</button>
++        )}
++        {acts.includes("reject") && (
++          <button type="button" disabled={pending || !reason.trim()} onClick={() => run(() => rejectHqTemplateAction(it.id, reason), "반려했습니다(작성 중으로 돌아감).")} className="min-h-10 rounded border bg-white px-3 disabled:opacity-50">반려</button>
++        )}
++        {acts.includes("publish") && (
++          <button
++            type="button"
++            disabled={pending || !list.complete || blocked}
++            onClick={() => confirm.ask(`「${it.name}」 ${it.version}판을 공개할까요? 모든 몰의 템플릿 갤러리에 보입니다.${it.otherPublished ? " 같은 템플릿의 이전 공개 판은 철회됩니다." : ""}`, () => run(() => publishHqTemplateAction(it.id, list.value, it.revision), "공개했습니다."))}
++            className="min-h-10 rounded bg-emerald-700 px-3 text-white disabled:opacity-50"
++          >
++            공개
++          </button>
++        )}
++        {acts.includes("withdraw") && (
++          <button type="button" disabled={pending} onClick={() => confirm.ask(`「${it.name}」을(를) 철회할까요? 갤러리에서 바로 사라집니다(이미 적용한 몰은 그대로).`, () => run(() => withdrawHqTemplateAction(it.id), "철회했습니다."))} className="min-h-10 rounded border border-rose-300 bg-white px-3 text-rose-800">철회</button>
++        )}
++        {acts.includes("republish") && (
++          <button type="button" disabled={pending} onClick={() => confirm.ask(`「${it.name}」 ${it.version}판을 다시 공개할까요?`, () => run(() => republishHqTemplateAction(it.id), "다시 공개했습니다."))} className="min-h-10 rounded border bg-white px-3">다시 공개</button>
++        )}
++        {acts.includes("newVersion") && (
++          <button type="button" disabled={pending} onClick={() => run(() => newHqVersionAction(it.id), "다음 판(작성 중)을 만들었습니다.")} className="min-h-10 rounded border bg-white px-3">새 판 만들기</button>
++        )}
++      </div>
++    </li>
++  );
++}
+diff --git a/src/app/hq/templates/page.tsx b/src/app/hq/templates/page.tsx
+new file mode 100644
+index 0000000000000000000000000000000000000000..e6f36554a3861b34c725eba95b5c3b1b79252933
+--- /dev/null
++++ b/src/app/hq/templates/page.tsx
+@@ -0,0 +1,53 @@
++import { notFound } from "next/navigation";
++import { getMyStores, requireUser } from "@/lib/store";
++import { COLOR_PRESETS, INDUSTRIES, INDUSTRY_LABEL } from "@/lib/builder/templates";
++import { isHqAdmin, listHqTemplates } from "@/lib/builder/hq-store";
++import { checklistMatches, verifyHqDesign } from "@/lib/builder/hq-admin-rules";
++import HqTemplatesAdmin from "./hq-templates-admin";
++
++export const dynamic = "force-dynamic";
++export const fetchCache = "force-no-store";
++
++// 디자인 빌더 E12 — 본사 템플릿 관리(본사 관리자만). 관리자가 아니면 404(화면이 있다는 것도 숨김)
++// 플랜 docs/PLAN_20261128_E12_HQ_TEMPLATE_PUBLISH.md §5-1. DB 0083(가칭) 적용 전에는 관리자 판정이 false라 404
++export default async function HqTemplatesPage() {
++  const user = await requireUser("/hq/templates");
++  if (!(await isHqAdmin())) notFound();
++  const [rows, stores] = await Promise.all([listHqTemplates(), getMyStores(user.id)]);
++  const publishedKeys = new Set(rows.filter((r) => r.status === "published").map((r) => r.template_key));
++  const items = rows.map((r) => ({
++    id: r.id,
++    key: r.template_key,
++    version: r.version,
++    revision: r.revision,
++    status: r.status,
++    name: r.name,
++    description: r.description,
++    industries: r.industries,
++    moods: r.moods,
++    defaultColor: r.default_color,
++    colorPicker: r.color_picker,
++    rejectReason: r.reject_reason,
++    updatedAt: r.updated_at,
++    publishedAt: r.published_at,
++    hasChecklist: checklistMatches(r.checklist, r.revision), // 지금 내용 판을 점검한 표만(다시 공개 조건)
++    otherPublished: r.status !== "published" && publishedKeys.has(r.template_key),
++    problems: verifyHqDesign(r.design), // 자동 검사(허용 칸·구조·html·남은 몰 자료) — 서버 저장 검사와 같은 함수
++  }));
++  return (
++    <div className="min-h-screen bg-gray-100 px-4 py-4" data-hq-templates-page>
++      <div className="mx-auto max-w-6xl">
++        <h1 className="text-xl font-black tracking-tight text-gray-900">🏢 본사 템플릿 관리</h1>
++        <p className="mt-1 text-sm text-gray-600">
++          몰 게시본에서 그림·상품·몰 정보를 뺀 사본을 만들고, 점검표 5개를 모두 확인한 뒤 공개합니다. 공개하면 모든 몰의 템플릿 갤러리에 「본사 추천」으로 보입니다. 철회하면 바로 사라지고, 이미 적용한 몰은 영향이 없습니다.
++        </p>
++        <HqTemplatesAdmin
++          items={items}
++          stores={stores.map((s) => ({ id: s.id, name: s.name, slug: s.slug }))}
++          colors={COLOR_PRESETS.map((c) => ({ id: c.id, name: c.name }))}
++          industries={INDUSTRIES.map((i) => ({ id: i, label: INDUSTRY_LABEL[i] }))}
++        />
++      </div>
++    </div>
++  );
++}
+diff --git a/src/app/s/[store]/admin/design/page.tsx b/src/app/s/[store]/admin/design/page.tsx
+index 7cae19718cee1d2a070c8b16ec318b0a48b6a0a3..a67166b5766f6be5ed50ff91fd05902b2de4836c 100644
+--- a/src/app/s/[store]/admin/design/page.tsx
++++ b/src/app/s/[store]/admin/design/page.tsx
+@@ -5,7 +5,10 @@ import { buildCategoryTree, flattenTree } from "@/lib/categories";
+ import { readTheme } from "@/lib/theme";
+ import { readFooter, readHeader, readPopup } from "@/lib/builder/frame";
+ import { readDetail, readList } from "@/lib/builder/pages";
+-import { applyTemplate, findColor, findLayout } from "@/lib/builder/templates";
++import { LAYOUTS, applyTemplate, findColor, findLayout } from "@/lib/builder/templates";
++import { parseTemplateParam } from "@/lib/builder/hq-gallery";
++import { HQ_OPEN_MESSAGE, openHqTemplate, type HqOpenResult } from "@/lib/builder/hq-open";
++import { createClient } from "@/lib/supabase/server";
+ import { designPolicy } from "@/lib/builder/policy";
+ import { latestStamp } from "@/lib/builder/history";
+ import { readBusinessInfo } from "@/lib/businessInfo";
+@@ -26,12 +29,26 @@ export default async function AdminDesignPage({ params, searchParams }: { params
+   // 테마: 초안이 있으면 초안, 없으면 게시본, 둘 다 없으면 기본(지금 106 스타일)
+   const theme = design.theme;
+   const initialTheme = readTheme(theme?.draft ?? theme?.published ?? null);
+-  // D5 템플릿 미리보기: 주소에 템플릿이 있으면 그 템플릿으로 「저장 없이」 연다(초안 저장·게시해야 반영)
+-  const tpl = template ? applyTemplate(template, color, { now: Date.now(), storeName: store.name }) : null;
+-  const tplName = tpl ? `${findLayout(template!)!.name} · ${(color && findColor(color)?.name) || "기본 색"}` : "";
+   const policy = designPolicy(store);
+   const pick = (k: "header" | "footer" | "popup" | "list" | "detail") => design[k]?.draft ?? design[k]?.published ?? null;
+   const initialFrame = { header: readHeader(pick("header")), footer: readFooter(pick("footer")), popup: readPopup(pick("popup")), list: readList(pick("list")), detail: readDetail(pick("detail")) };
++  // E12 본사 템플릿(?template=hq-<key>): 직원 확인 뒤 공개 목록을 한 번만 읽어 그 key의 공개판을 「저장 없이」 연다.
++  // 못 읽거나(0083 없음·오류) 없거나(철회·공개 전) 틀리면 안내 한 줄만 띄우고 지금 디자인을 그대로 연다. 계좌 표시는 이 몰의 현재 바닥글 값
++  const hqParam = parseTemplateParam(template);
++  let hq: HqOpenResult | null = null;
++  if (hqParam?.kind === "hq") {
++    let raw: unknown = null;
++    try {
++      const { data, error } = await (await createClient()).rpc("mall_builder_hq_templates_published");
++      raw = error ? null : data;
++    } catch {
++      raw = null;
++    }
++    hq = openHqTemplate(raw, hqParam.key, color, { now: Date.now(), storeName: store.name, storeSlug: store.slug, showBank: initialFrame.footer.show_bank }, LAYOUTS.map((l) => l.id));
++  }
++  // D5 템플릿 미리보기: 주소에 템플릿이 있으면 그 템플릿으로 「저장 없이」 연다(초안 저장·게시해야 반영). hq- 주소는 위 본사 분기만
++  const tpl = hq ? (hq.ok ? hq.design : null) : template ? applyTemplate(template, color, { now: Date.now(), storeName: store.name }) : null;
++  const tplName = hq?.ok ? `${hq.name} · 본사 추천 · ${hq.colorName || "기본 색"}` : tpl ? `${findLayout(template!)!.name} · ${(color && findColor(color)?.name) || "기본 색"}` : "";
+   const anyPublished = home.published || theme?.published || design.header?.published || design.footer?.published || design.popup?.published || design.list?.published || design.detail?.published;
+   const publishedState = anyPublished
+     ? JSON.stringify({ blocks: home.published?.blocks ?? [], theme: readTheme(theme?.published ?? null), header: readHeader(design.header?.published ?? null), footer: readFooter(design.footer?.published ?? null), popup: readPopup(design.popup?.published ?? null), list: readList(design.list?.published ?? null), detail: readDetail(design.detail?.published ?? null) })
+@@ -59,6 +76,12 @@ export default async function AdminDesignPage({ params, searchParams }: { params
+           예전 게시 판을 <b>초안</b>으로 되돌렸습니다. 유저 화면은 아직 그대로입니다 — 확인하고 <b>유저 화면에 게시</b>를 눌러야 바뀝니다.
+         </p>
+       )}
++      {hq && !hq.ok && (
++        <p className="mb-2 rounded bg-amber-50 px-3 py-2 text-xs text-amber-800" data-hq-open-failed={hq.reason}>
++          {HQ_OPEN_MESSAGE[hq.reason]}{" "}
++          <Link href={`/s/${store.slug}/admin/design/templates`} className="underline">템플릿 고르기로</Link>
++        </p>
++      )}
+       {tpl && (
+         <p className="mb-2 rounded bg-violet-50 px-3 py-2 text-xs text-violet-800" data-template-preview>
+           템플릿 미리보기 중: <b>{tplName}</b> — 아직 저장되지 않았습니다. 마음에 들면 <b>초안 저장</b>(나만 보임) 또는 <b>유저 화면에 게시</b>를 누르세요. 그대로 나가면 지금 디자인이 유지됩니다.{" "}
+diff --git a/src/app/s/[store]/admin/design/templates/hq-recommended.tsx b/src/app/s/[store]/admin/design/templates/hq-recommended.tsx
+new file mode 100644
+index 0000000000000000000000000000000000000000..602d7541680177309a26190cbf8262becc5f57fe
+--- /dev/null
++++ b/src/app/s/[store]/admin/design/templates/hq-recommended.tsx
+@@ -0,0 +1,59 @@
++"use client";
++
++// 디자인 빌더 E12 — 템플릿 갤러리 「본사 추천」 칸(격리 후보). 아직 templates/page.tsx에 연결하지 않는다
++// 연결은 E8·5차(template-gallery.tsx) 담당과 접합 순서 합의 뒤(Master msg_8e37fd81851c). 그때 page.tsx에서
++//   const hq = mergeGalleryCards([], await getPublishedHqRows())  →  <HqRecommended slug=… cards={hq} industries=… />
++// 본사 카드가 없으면 아무것도 그리지 않는다(기존 갤러리 화면 그대로). 고르면 편집기가 저장 없이 연다(?template=hq-<key>)
++import { useMemo, useState } from "react";
++import { filterByIndustry, type GalleryCard } from "@/lib/builder/hq-gallery";
++
++type Props = { slug: string; cards: GalleryCard[]; industries: { id: string; label: string }[]; colors: { id: string; name: string }[] };
++
++export function hqTemplateHref(slug: string, card: Pick<GalleryCard, "id" | "colorPicker" | "defaultColor">, colorId?: string) {
++  const color = card.colorPicker ? colorId || card.defaultColor : "";
++  return `/s/${slug}/admin/design?template=${encodeURIComponent(card.id)}${color ? `&color=${encodeURIComponent(color)}` : ""}`;
++}
++
++export default function HqRecommended({ slug, cards, industries, colors }: Props) {
++  const [industry, setIndustry] = useState("");
++  const shown = useMemo(() => filterByIndustry(cards.filter((c) => c.hq), industry), [cards, industry]);
++  if (!cards.some((c) => c.hq)) return null;
++  return (
++    <section className="mt-6" aria-labelledby="hq-recommended" data-hq-recommended>
++      <div className="flex flex-wrap items-center gap-2">
++        <h2 id="hq-recommended" className="text-base font-bold text-gray-900">🏢 본사 추천 템플릿</h2>
++        <div role="group" aria-label="업종으로 거르기" className="flex flex-wrap gap-1 text-xs">
++          {[{ id: "", label: "전체" }, ...industries].map((i) => (
++            <button key={i.id || "all"} type="button" aria-pressed={industry === i.id} onClick={() => setIndustry(i.id)} className={`min-h-9 rounded border px-3 ${industry === i.id ? "bg-gray-900 text-white" : "bg-white"}`}>
++              {i.label}
++            </button>
++          ))}
++        </div>
++      </div>
++      <p className="mt-1 text-xs text-gray-600">본사가 만든 템플릿입니다. 그림·상품은 비어 있으니 열고 나서 내 몰 그림과 상품으로 채워 주세요. <b>저장하기 전에는 유저 화면이 바뀌지 않습니다.</b></p>
++      {shown.length === 0 ? (
++        <p className="mt-3 rounded border border-dashed p-6 text-center text-sm text-gray-500">이 업종의 본사 추천 템플릿이 없습니다.</p>
++      ) : (
++        <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
++          {shown.map((c) => (
++            <li key={c.id} className="rounded-lg border bg-white p-3" data-hq-card={c.id}>
++              <div className="flex items-center gap-2">
++                <span className="rounded border border-violet-300 bg-violet-50 px-2 py-0.5 text-xs font-semibold text-violet-900">본사 추천</span>
++                <b className="text-sm">{c.name}</b>
++              </div>
++              {c.description && <p className="mt-1 text-xs text-gray-600">{c.description}</p>}
++              <p className="mt-1 text-xs text-gray-500">
++                모양: 모서리 {c.shape.radius} · 단추 {c.shape.button} · 사진 {c.shape.image_ratio}{c.shape.mode === "dark" ? " · 어두운 테마" : ""}
++                {!c.colorPicker && " · 원본 색 그대로"}
++                {c.colorPicker && c.defaultColor && ` · 기본 색 ${colors.find((x) => x.id === c.defaultColor)?.name ?? c.defaultColor}`}
++              </p>
++              <a href={hqTemplateHref(slug, c)} className="mt-2 inline-flex min-h-10 items-center rounded bg-gray-900 px-3 text-sm text-white">
++                내 상품으로 미리보기
++              </a>
++            </li>
++          ))}
++        </ul>
++      )}
++    </section>
++  );
++}
+diff --git a/src/app/s/[store]/admin/design/templates/page.tsx b/src/app/s/[store]/admin/design/templates/page.tsx
+index bbd79017416b6bac06db881afba0e00519636725..8384eb7aa3b391f41be2caf2aa19532e5ec732a1 100644
+--- a/src/app/s/[store]/admin/design/templates/page.tsx
++++ b/src/app/s/[store]/admin/design/templates/page.tsx
+@@ -3,6 +3,9 @@ import { getStaffStore } from "@/lib/store";
+ import { NoPermission } from "../../admin-shell";
+ import { COLOR_PRESETS, INDUSTRIES, INDUSTRY_LABEL, LAYOUTS } from "@/lib/builder/templates";
+ import TemplateGallery from "./template-gallery";
++import HqRecommended from "./hq-recommended";
++import { galleryHqCards } from "@/lib/builder/hq-open";
++import { createClient } from "@/lib/supabase/server";
+ 
+ export const dynamic = "force-dynamic";
+ export const fetchCache = "force-no-store";
+@@ -14,6 +17,16 @@ export default async function DesignTemplatesPage({ params }: { params: Promise<
+   if (!staff) return <NoPermission />;
+   // 클라이언트로는 그리기에 필요한 값만(빌드 함수는 넘기지 않음)
+   const layouts = LAYOUTS.map((l) => ({ id: l.id, name: l.name, description: l.description, industries: l.industries, moods: l.moods, defaultColor: l.defaultColor, shape: l.shape }));
++  // E12 본사 추천 — 직원 확인 뒤 공개 목록 RPC를 한 번만 읽고, 편집기와 같은 원본 응답 검사(validHqRows)를 거친 판만 카드로.
++  // (hq-store getPublishedHqRows는 기간 칸을 버리므로 쓰지 않는다) 오류·0083 없음·유효 판 없음이면 카드 0 → 칸을 그리지 않음(기존 화면 그대로)
++  let hqRaw: unknown = null;
++  try {
++    const { data, error } = await (await createClient()).rpc("mall_builder_hq_templates_published");
++    hqRaw = error ? null : data;
++  } catch {
++    hqRaw = null;
++  }
++  const hqCards = galleryHqCards(hqRaw, layouts);
+   return (
+     <div className="min-h-screen bg-gray-100 px-4 py-4" data-template-page>
+       <div className="mx-auto max-w-6xl">
+@@ -33,6 +46,12 @@ export default async function DesignTemplatesPage({ params }: { params: Promise<
+           colors={COLOR_PRESETS}
+           industries={INDUSTRIES.map((i) => ({ id: i, label: INDUSTRY_LABEL[i] }))}
+         />
++        <HqRecommended
++          slug={store.slug}
++          cards={hqCards}
++          industries={INDUSTRIES.map((i) => ({ id: i, label: INDUSTRY_LABEL[i] }))}
++          colors={COLOR_PRESETS.map((c) => ({ id: c.id, name: c.name }))}
++        />
+       </div>
+     </div>
+   );
+diff --git a/src/lib/builder/hq-admin-rules.ts b/src/lib/builder/hq-admin-rules.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..1e1116b2f827d800173b1ea57002c292aa5e4d0e
+--- /dev/null
++++ b/src/lib/builder/hq-admin-rules.ts
+@@ -0,0 +1,409 @@
++// 디자인 빌더 E12 — 본사 템플릿 관리 화면의 순수 규칙(입력 검사·점검표·상태별 단추·원본 몰 사본 모양)
++// 서버 동작(src/app/hq/templates/actions.ts)과 화면이 같이 쓰고, DB 0083(가칭)의 표 제약과 같은 범위로 막는다.
++// 플랜: docs/PLAN_20261128_E12_HQ_TEMPLATE_PUBLISH.md §5-1 · §5-3 · §6 · §8-2(같은 사람 검토 허용, 점검표 5개 필수)
++// 확장자(.ts)까지 적는다 — `node --test`가 이 파일을 바로 읽기 때문
++
++import { INDUSTRIES, findColor, type Industry } from "./templates.ts";
++import { BUSINESS_FIELDS, type BusinessInfo } from "../businessInfo.ts";
++import { readDoc } from "../blocks.ts";
++import { readTheme } from "../theme.ts";
++import { readFooter, readHeader, readPopup } from "./frame.ts";
++import { readDetail, readList } from "./pages.ts";
++import { DESIGN_KEYS, DROPPED_BLOCK_TYPES, MAX_PART_BYTES, findStoreData } from "./hq-templates.ts";
++
++export type HqStatus = "draft" | "review" | "published" | "withdrawn";
++export const HQ_STATUSES: readonly HqStatus[] = ["draft", "review", "published", "withdrawn"];
++/** 상태 글자와 색(색만으로 구분하지 않게 글자를 같이 쓴다) */
++export const HQ_STATUS_LABEL: Record<HqStatus, { label: string; className: string }> = {
++  draft: { label: "작성 중", className: "bg-gray-100 text-gray-800 border-gray-300" },
++  review: { label: "검토 중", className: "bg-amber-50 text-amber-900 border-amber-300" },
++  published: { label: "공개 중", className: "bg-emerald-50 text-emerald-900 border-emerald-300" },
++  withdrawn: { label: "철회됨", className: "bg-rose-50 text-rose-900 border-rose-300" },
++};
++
++/** §5-3 공개 전 점검표 — 키는 DB publish 함수와 같다 */
++export const HQ_CHECKLIST = [
++  { key: "m375", label: "375px(휴대폰)에서 넘침·잘림이 없다" },
++  { key: "d1280", label: "1280px(PC)에서 블록 순서가 의도대로다" },
++  { key: "identity", label: "원본 몰 이름·로고·전화·계좌·사업자 정보가 보이지 않는다" },
++  { key: "claims", label: "금지 문구가 없다(자동 검사 결과 확인)" },
++  { key: "contrast", label: "다크 테마라면 글자 대비가 4.5 이상이다" },
++] as const;
++export type ChecklistKey = (typeof HQ_CHECKLIST)[number]["key"];
++export type Checklist = Record<ChecklistKey, boolean>;
++
++/** 점검표 읽기 — 5개 모두 실제 true일 때만 complete. 모르는 키는 버린다 */
++export function readChecklist(raw: unknown): { value: Checklist; complete: boolean } {
++  const o = raw && typeof raw === "object" && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
++  const value = Object.fromEntries(HQ_CHECKLIST.map((c) => [c.key, o[c.key] === true])) as Checklist;
++  return { value, complete: HQ_CHECKLIST.every((c) => value[c.key]) };
++}
++
++/**
++ * 저장된 점검표가 「지금 판 내용(revision)」을 검토한 것인가(검수 보완 4 — 검토 뒤 내용이 바뀌면 무효).
++ * DB는 공개할 때 checklist에 revision을 같이 남기고, 다시 공개는 그 revision이 지금과 같을 때만 허용한다.
++ */
++export function checklistMatches(raw: unknown, revision: number): boolean {
++  const o = raw && typeof raw === "object" && !Array.isArray(raw) ? (raw as Record<string, unknown>) : null;
++  return !!o && readChecklist(o).complete && typeof o.revision === "number" && Number.isSafeInteger(revision) && o.revision === revision;
++}
++
++/** 화면의 점검 체크 상태 — 어느 내용 판(revision)을 보고 체크했는지 같이 들고 있는다 */
++export type CheckState = { revision: number; values: Record<string, boolean> };
++/**
++ * 지금 판에 맞는 체크만 돌려준다(재검수 보완 — 같은 템플릿 id라도 revision이 바뀌면 예전 체크를 버리고 새로 점검).
++ * 새로 고침 뒤 같은 행이 그대로 남아도, 다른 판을 보고 한 체크로는 공개 단추가 켜지지 않는다
++ */
++export function freshChecks(state: CheckState | null | undefined, revision: number): CheckState {
++  return state && state.revision === revision ? state : { revision, values: {} };
++}
++
++// ── 저장 경계 계약(재검수 보완) — DB 0083 mall_builder_private.hq_template_check와 같은 규칙. 시험이 SQL 글과 대조한다 ──
++/** 첫 화면 블록에 허용하는 칸(DB: bk not in (...)) */
++export const HQ_BLOCK_KEYS = ["id", "type", "visible", "settings", "style"] as const;
++/** 디자인 전체 글에서 막는 흔적(DB: v_txt ~ / ~* 세 줄과 같은 정규식) */
++export const HQ_TEXT_GUARDS: readonly { re: RegExp; message: string }[] = [
++  { re: /(supabase\.co\/storage|data:image|\/storage\/v1\/object)/i, message: "몰 그림 주소가 남아 있습니다." },
++  { re: /"(product_ids|category_id)"\s*:\s*("[^"]|\[\s*")/, message: "몰 상품·카테고리 선택이 남아 있습니다." },
++  { re: /"type"\s*:\s*"html"/, message: "html 블록은 템플릿에 담을 수 없습니다." },
++];
++/**
++ * Postgres jsonb::text 모양(키 뒤 ": ", 항목 사이 ", ")으로 쓴 글. DB는 조각 크기를 이 글의 바이트로 재므로
++ * 앱도 같은 방식으로 재야 「앱은 통과, DB는 거절」이 없다(JSON.stringify는 공백이 없어 더 작게 나온다)
++ */
++export function jsonbText(v: unknown): string {
++  if (Array.isArray(v)) return `[${v.map(jsonbText).join(", ")}]`;
++  if (v && typeof v === "object") {
++    const o = v as Record<string, unknown>;
++    return `{${Object.keys(o).filter((k) => o[k] !== undefined).map((k) => `${JSON.stringify(k)}: ${jsonbText(o[k])}`).join(", ")}}`;
++  }
++  return JSON.stringify(v ?? null);
++}
++const utf8Bytes = (s: string) => new TextEncoder().encode(s).length;
++
++/** DB hq_template_check의 블록 규칙을 그대로 — 객체, id·type 글, settings 객체, 허용 칸만, 뺄 블록 0, 타임세일 마감 빈칸 */
++export function blockContractProblems(blocks: unknown): string[] {
++  if (!Array.isArray(blocks)) return ["첫 화면 블록 모양이 올바르지 않습니다."];
++  const out: string[] = [];
++  for (const raw of blocks) {
++    const b = raw && typeof raw === "object" && !Array.isArray(raw) ? (raw as Record<string, unknown>) : null;
++    const settings = b?.settings;
++    if (!b || typeof b.id !== "string" || typeof b.type !== "string" || !settings || typeof settings !== "object" || Array.isArray(settings)) {
++      out.push("첫 화면 블록 모양이 올바르지 않습니다.");
++      continue;
++    }
++    if (Object.keys(b).some((k) => !(HQ_BLOCK_KEYS as readonly string[]).includes(k))) out.push("첫 화면 블록에 허용되지 않은 칸이 있습니다.");
++    if ((DROPPED_BLOCK_TYPES as readonly string[]).includes(b.type)) out.push(`템플릿에 담을 수 없는 블록입니다: ${b.type}`);
++    if (b.type === "timesale" && (settings as Record<string, unknown>).ends_at !== "") out.push("타임세일 마감 날짜는 템플릿에 담을 수 없습니다(일수로).");
++  }
++  return out;
++}
++
++// ── 승인된 중첩 구조(3차 보완, Master msg_5bc16d58de05) ──
++// 본사 템플릿에 들어갈 수 있는 모양 = 앱 타입(theme.ts·frame.ts·pages.ts·blocks.ts) ∩ 몰 자료 빼기(hq-templates.ts) 결과.
++// 일반 몰 디자인보다 좁다: 로고·팝업 그림·상세 그림·카테고리별 설정·목록 배너·화면별 배너 없음, 바닥글 안내 빈칸, 상품 출처는 신상품만.
++// DB 0083 mall_builder_private.hq_template_shape()가 같은 JSON을 돌려준다(시험이 글자 그대로 대조).
++// 형식 이름은 jsonb_typeof와 같다: string · number · boolean · array · object. req = 반드시 있음, opt = 있어도 됨, 그 밖의 칸은 거절
++type ShapeSpec = { req?: Record<string, string>; opt?: Record<string, string> };
++const LINK: ShapeSpec = { req: { label: "string", link: "string" } };
++const SRC = { source: "string", category_id: "string", product_ids: "array" };
++export const HQ_SHAPE = {
++  theme: { req: { primary: "string", bg: "string", radius: "string", button: "string", image_ratio: "string", mode: "string" } },
++  header: { req: { band: "object", logo: "string", logo_footer: "string", logo_page: "string", menu: "array", show_categories: "boolean", search: "string" } },
++  band: { req: { text: "string", link: "string", bg: "string" } },
++  menu_item: { req: { label: "string", link: "string", children: "array" } },
++  link: LINK,
++  footer: { req: { columns: "array", note: "string" } },
++  footer_column: { req: { title: "string", links: "array" } },
++  popup: { req: { items: "array", hide_days: "number" } },
++  list: { req: { columns: "number", sort: "string", hide_soldout: "boolean", overrides: "array" }, opt: { card: "object" } },
++  card: { opt: { hide_discount: "boolean", hide_list_price: "boolean", hide_business: "boolean", style: "string" } },
++  detail: { req: { show_coupons: "boolean", show_boards: "boolean", top_images: "array", bottom_images: "array" } },
++  home: { req: { schema_version: "number", blocks: "array" } },
++  block: { req: { id: "string", type: "string", visible: "boolean", settings: "object" }, opt: { style: "object" } },
++  style: { opt: { pad_top: "number", pad_bottom: "number", width: "string", bg_color: "string", title_align: "string", title_color: "string", title_size: "string", title_font: "string", text_align: "string", hide_pc: "boolean", hide_mobile: "boolean" } },
++  topbar_item: { req: { text: "string", link: "string", bg: "string" } },
++  tab: { req: { label: "string", ...SRC } },
++  settings_topbar: { req: { items: "array", rotate_sec: "number" } },
++  settings_showcase: { req: { title: "string", ...SRC, columns: "number", limit: "number" }, opt: { card: "object", layout: "string", skin: "string" } },
++  settings_notice: { req: { title: "string", count: "number" }, opt: { skin: "string" } },
++  settings_tabs: { req: { title: "string", tabs: "array", columns: "number", limit: "number" }, opt: { card: "object", skin: "string" } },
++  settings_timesale: { req: { title: "string", subtitle: "string", ends_at: "string", ...SRC, columns: "number", limit: "number" }, opt: { card: "object", skin: "string" } },
++  settings_reviews: { req: { title: "string", count: "number", min_rating: "number" }, opt: { skin: "string" } },
++  settings_hero: { req: { eyebrow: "string", title: "string", accent: "string", text: "string", button: "object", button2: "object", feature: "boolean", ...SRC } },
++} as const satisfies Record<string, ShapeSpec>;
++/** 값 허용 목록 — 앱 상수와 같다(시험이 theme.ts·pages.ts·blocks.ts 상수와 SQL 글을 대조) */
++export const HQ_VALUES = {
++  radius: ["none", "sm", "md", "lg", "xl"],
++  button: ["3d", "flat"],
++  image_ratio: ["1:1", "4:5", "3:4", "4:3"],
++  mode: ["light", "dark"],
++  search: ["box", "icon", "none"],
++  sort: ["default", "price_asc", "price_desc", "name"],
++  hide_days: { min: 1, max: 30 }, // frame.ts readPopup: 정수 1~30만(그 밖은 1로 바꿈) — 템플릿 저장 경계는 바꾸지 않고 거절
++  block_types: ["topbar", "showcase", "notice", "tabs", "timesale", "reviews", "hero"], // 13종 − 뺄 블록 6종
++  schema_version: 1, // blocks.ts SCHEMA_VERSION — 올라가면 새 마이그레이션으로 허용 범위를 넓힌다(추가만)
++} as const;
++const HEX6 = /^#[0-9a-f]{6}$/;
++
++/** 한 객체가 구조 표 한 줄에 맞는가(DB hq_shape와 같은 판정) */
++function shapeProblem(v: unknown, spec: ShapeSpec, path: string): string | null {
++  if (!v || typeof v !== "object" || Array.isArray(v)) return `구조 ${path}: 객체가 아님`;
++  const o = v as Record<string, unknown>;
++  const all = { ...(spec.req ?? {}), ...(spec.opt ?? {}) };
++  for (const k of Object.keys(o)) if (!(k in all)) return `구조 ${path}: 허용되지 않은 칸 ${k}`;
++  for (const k of Object.keys(spec.req ?? {})) if (!(k in o)) return `구조 ${path}: 빠진 칸 ${k}`;
++  for (const [k, t] of Object.entries(all)) {
++    if (!(k in o)) continue;
++    const x = o[k];
++    const got = x === null ? "null" : Array.isArray(x) ? "array" : typeof x === "object" ? "object" : typeof x;
++    if (got !== t) return `구조 ${path}.${k}: ${t}가 아님`;
++  }
++  return null;
++}
++
++/**
++ * 승인된 중첩 구조 + 값 규칙 — DB hq_template_check의 「중첩 구조」 부분과 같은 규칙.
++ * 7조각·크기·블록 칸·글 흔적은 blockContractProblems·HQ_TEXT_GUARDS가 따로 본다
++ */
++export function hqShapeProblems(design: unknown): string[] {
++  const d = design && typeof design === "object" && !Array.isArray(design) ? (design as Record<string, unknown>) : null;
++  if (!d) return ["디자인 모양이 올바르지 않습니다."];
++  const out: string[] = [];
++  const push = (p: string | null) => { if (p) out.push(p); };
++  const S = HQ_SHAPE as unknown as Record<string, ShapeSpec>;
++  const arr = (v: unknown) => (Array.isArray(v) ? v : []);
++  const obj = (v: unknown) => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
++  const inList = (v: unknown, list: readonly unknown[], path: string) => { if (!list.includes(v)) out.push(`값 ${path}`); };
++  const newSource = (s: Record<string, unknown>, path: string) => {
++    if (s.source !== "new" || s.category_id !== "" || arr(s.product_ids).length !== 0) out.push(`값 ${path}: 상품 출처는 신상품만`);
++  };
++
++  push(shapeProblem(d.theme, S.theme, "theme"));
++  const th = obj(d.theme);
++  if (!HEX6.test(String(th.primary)) || !HEX6.test(String(th.bg))) out.push("값 theme 색");
++  inList(th.radius, HQ_VALUES.radius, "theme.radius");
++  inList(th.button, HQ_VALUES.button, "theme.button");
++  inList(th.image_ratio, HQ_VALUES.image_ratio, "theme.image_ratio");
++  inList(th.mode, HQ_VALUES.mode, "theme.mode");
++
++  push(shapeProblem(d.header, S.header, "header"));
++  const h = obj(d.header);
++  push(shapeProblem(h.band, S.band, "header.band"));
++  if (h.logo !== "" || h.logo_footer !== "" || h.logo_page !== "") out.push("값 header 로고는 빈칸");
++  inList(h.search, HQ_VALUES.search, "header.search");
++  arr(h.menu).forEach((m, i) => {
++    push(shapeProblem(m, S.menu_item, `header.menu[${i}]`));
++    arr(obj(m).children).forEach((c, j) => push(shapeProblem(c, S.link, `header.menu[${i}].children[${j}]`)));
++  });
++
++  push(shapeProblem(d.footer, S.footer, "footer"));
++  const f = obj(d.footer);
++  if (f.note !== "") out.push("값 footer.note는 빈칸");
++  arr(f.columns).forEach((c, i) => {
++    push(shapeProblem(c, S.footer_column, `footer.columns[${i}]`));
++    arr(obj(c).links).forEach((l, j) => push(shapeProblem(l, S.link, `footer.columns[${i}].links[${j}]`)));
++  });
++
++  push(shapeProblem(d.popup, S.popup, "popup"));
++  if (arr(obj(d.popup).items).length) out.push("값 popup.items는 빈 배열");
++  const hd = obj(d.popup).hide_days;
++  if (typeof hd === "number" && !(Number.isInteger(hd) && hd >= HQ_VALUES.hide_days.min && hd <= HQ_VALUES.hide_days.max)) out.push("값 popup.hide_days(1~30 정수)");
++
++  push(shapeProblem(d.list, S.list, "list"));
++  const l = obj(d.list);
++  inList(l.sort, HQ_VALUES.sort, "list.sort");
++  if (arr(l.overrides).length) out.push("값 list.overrides는 빈 배열");
++  if ("card" in l) push(shapeProblem(l.card, S.card, "list.card"));
++
++  push(shapeProblem(d.detail, S.detail, "detail"));
++  const dt = obj(d.detail);
++  if (arr(dt.top_images).length || arr(dt.bottom_images).length) out.push("값 detail 그림은 빈 배열");
++
++  push(shapeProblem(d.home, S.home, "home"));
++  const home = obj(d.home);
++  if (home.schema_version !== HQ_VALUES.schema_version) out.push("값 home.schema_version");
++  arr(home.blocks).forEach((b, i) => {
++    const p = `home.blocks[${i}]`;
++    const bad = shapeProblem(b, S.block, p);
++    if (bad) { out.push(bad); return; }
++    const blk = b as Record<string, unknown>;
++    const type = String(blk.type);
++    if (!(HQ_VALUES.block_types as readonly string[]).includes(type)) { out.push(`값 ${p}.type`); return; }
++    if ("style" in blk) push(shapeProblem(blk.style, S.style, `${p}.style`));
++    const s = obj(blk.settings);
++    push(shapeProblem(s, S[`settings_${type}`], `${p}.settings`));
++    if ("card" in s) push(shapeProblem(s.card, S.card, `${p}.settings.card`));
++    if (type === "topbar") arr(s.items).forEach((it, j) => push(shapeProblem(it, S.topbar_item, `${p}.settings.items[${j}]`)));
++    if (type === "tabs") arr(s.tabs).forEach((t, j) => { push(shapeProblem(t, S.tab, `${p}.settings.tabs[${j}]`)); newSource(obj(t), `${p}.settings.tabs[${j}]`); });
++    if (type === "showcase" || type === "timesale" || type === "hero") newSource(s, `${p}.settings`);
++    if (type === "hero") { push(shapeProblem(s.button, S.link, `${p}.settings.button`)); push(shapeProblem(s.button2, S.link, `${p}.settings.button2`)); }
++  });
++  return [...new Set(out)];
++}
++
++/** 키 순서와 상관없이 같은 값이면 같은 글(PostgREST jsonb 키 순서에 기대지 않는 비교용) */
++export function canonicalJson(v: unknown): string {
++  if (Array.isArray(v)) return `[${v.map(canonicalJson).join(",")}]`;
++  if (v && typeof v === "object") {
++    const o = v as Record<string, unknown>;
++    return `{${Object.keys(o).filter((k) => o[k] !== undefined).sort().map((k) => `${JSON.stringify(k)}:${canonicalJson(o[k])}`).join(",")}}`;
++  }
++  return JSON.stringify(v ?? null);
++}
++
++/**
++ * 원본 몰 사본 정합성(검수 보완 2) — 최신 게시 기록(DB 0081, 한 번에 찍은 묶음)이 지금 게시본과 같을 때만 그 기록을 쓴다.
++ * 기록이 없거나, 읽기에 실패했거나, 기록 뒤에 다시 게시해서 서로 다르면 저장하지 않고 멈춘다(빈 사본으로 저장 0).
++ */
++export function consistentSnapshot(
++  history: { ok: boolean; snapshot: unknown } ,
++  current: { ok: boolean; snapshot: Record<string, unknown> },
++): { ok: true; snapshot: Record<string, unknown> } | { ok: false; error: string } {
++  if (!history.ok || !current.ok) return { ok: false, error: "원본 몰 게시본을 읽지 못했습니다. 잠시 뒤 다시 시도해 주세요(저장하지 않았습니다)." };
++  const h = history.snapshot && typeof history.snapshot === "object" && !Array.isArray(history.snapshot) ? (history.snapshot as Record<string, unknown>) : null;
++  if (!h) return { ok: false, error: "원본 몰의 게시 기록이 없습니다. 원본 몰에서 한 번 게시한 뒤 다시 시도해 주세요." };
++  const fromHistory = buildSourceSnapshot(Object.entries(h).map(([kind, published]) => ({ kind, published })), h.home);
++  if (!Object.keys(fromHistory).length) return { ok: false, error: "원본 몰에 게시된 디자인이 없습니다." };
++  if (canonicalJson(fromHistory) !== canonicalJson(current.snapshot)) {
++    return { ok: false, error: "원본 몰의 게시 기록과 지금 게시본이 다릅니다. 원본 몰에서 다시 게시한 뒤 시도해 주세요(저장하지 않았습니다)." };
++  }
++  return { ok: true, snapshot: fromHistory };
++}
++
++/** 타임세일 상대 일수(검수 보완 5) — home의 타임세일 블록 id만, 1~30 정수만. 틀리면 이유 */
++export function readTimesaleDays(raw: unknown, design: unknown): R<Record<string, number>> {
++  const o = raw && typeof raw === "object" && !Array.isArray(raw) ? (raw as Record<string, unknown>) : raw == null ? {} : null;
++  if (!o) return { ok: false, error: "타임세일 일수 모양이 올바르지 않습니다." };
++  const home = (design as { home?: { blocks?: unknown } } | null)?.home;
++  const blocks = Array.isArray(home?.blocks) ? (home!.blocks as { id?: unknown; type?: unknown }[]) : [];
++  const ids = new Set(blocks.filter((b) => b && b.type === "timesale" && typeof b.id === "string").map((b) => b.id as string));
++  const out: Record<string, number> = {};
++  for (const [k, v] of Object.entries(o)) {
++    if (!ids.has(k)) return { ok: false, error: "없는 타임세일 블록의 일수가 있습니다." };
++    if (typeof v !== "number" || !Number.isInteger(v) || v < 1 || v > 30) return { ok: false, error: "타임세일 일수는 1~30일입니다." };
++    out[k] = v;
++  }
++  return { ok: true, value: out };
++}
++
++/**
++ * 서버 디자인 검증(검수 보완 3) — 저장 직전에 다시 본다. 문제 목록이 비어야 저장한다.
++ * - 7조각 정확히, 조각마다 크기 한도
++ * - 허용 칸·블록 구조: 앱의 읽기 함수를 한 번 지난 값과 똑같아야 한다(모르는 칸·틀린 설정은 달라져서 걸림)
++ * - html 등 뺄 블록 0, 남은 몰 자료(findStoreData) 0
++ */
++export function verifyHqDesign(design: unknown): string[] {
++  const d = design && typeof design === "object" && !Array.isArray(design) ? (design as Record<string, unknown>) : null;
++  if (!d) return ["디자인 모양이 올바르지 않습니다."];
++  const problems: string[] = [];
++  const keys = Object.keys(d).sort();
++  if (canonicalJson(keys) !== canonicalJson([...DESIGN_KEYS].sort())) problems.push("디자인 조각이 7개가 아닙니다.");
++  for (const k of DESIGN_KEYS) {
++    if (!d[k] || typeof d[k] !== "object" || Array.isArray(d[k])) { problems.push(`조각 모양 ${k}`); continue; }
++    if (utf8Bytes(jsonbText(d[k])) > MAX_PART_BYTES) problems.push(`조각 크기 ${k}`); // DB octet_length(jsonb::text)와 같은 잣대
++  }
++  if (problems.length) return problems;
++  const footer = d.footer as Record<string, unknown>;
++  if ("show_bank" in footer) problems.push("footer.show_bank");
++  // 템플릿의 타임세일 마감은 비워 두고(적용할 때 상대 일수로 채움) — 실제 날짜가 남으면 거절.
++  // readDoc은 마감이 빈 타임세일을 틀린 것으로 보므로, 검사할 때만 임시 시각을 넣고 비교는 다시 빈칸으로
++  const homeRaw = d.home as { blocks?: unknown };
++  const rawBlocks = Array.isArray(homeRaw.blocks) ? (homeRaw.blocks as { type?: unknown; settings?: Record<string, unknown> }[]) : [];
++  if (rawBlocks.some((b) => b?.type === "timesale" && b.settings?.ends_at !== "")) problems.push("타임세일 마감 날짜가 남아 있습니다.");
++  const PLACEHOLDER = "2000-01-01T00:00:00.000Z";
++  const withEnds = { ...homeRaw, blocks: rawBlocks.map((b) => (b?.type === "timesale" && b.settings ? { ...b, settings: { ...b.settings, ends_at: PLACEHOLDER } } : b)) };
++  const blankEnds = (doc: unknown) => {
++    const o = doc as { blocks?: unknown };
++    return { ...o, blocks: Array.isArray(o?.blocks) ? (o.blocks as { type?: unknown; settings?: Record<string, unknown> }[]).map((b) => (b?.type === "timesale" && b.settings ? { ...b, settings: { ...b.settings, ends_at: "" } } : b)) : o?.blocks };
++  };
++  const { show_bank: _bank, ...footerRead } = readFooter(footer);
++  void _bank;
++  const same: [string, unknown, unknown][] = [
++    ["theme", d.theme, readTheme(d.theme)],
++    ["header", d.header, readHeader(d.header)],
++    ["footer", footer, footerRead],
++    ["popup", d.popup, readPopup(d.popup)],
++    ["list", d.list, readList(d.list)],
++    ["detail", d.detail, readDetail(d.detail)],
++    ["home", blankEnds(d.home), blankEnds(readDoc(withEnds))],
++  ];
++  for (const [k, raw, read] of same) if (canonicalJson(raw) !== canonicalJson(read)) problems.push(`허용되지 않은 칸·구조 ${k}`);
++  // DB와 같은 규칙(블록 계약·글 흔적)을 그대로 한 번 더 — 앱이 통과시킨 것을 DB가 거절하는 일이 없게
++  problems.push(...blockContractProblems((d.home as { blocks?: unknown }).blocks));
++  const text = jsonbText(d);
++  for (const g of HQ_TEXT_GUARDS) if (g.re.test(text)) problems.push(g.message);
++  problems.push(...hqShapeProblems(d)); // 승인된 중첩 구조·값(DB hq_template_check와 같은 표)
++  problems.push(...findStoreData(d));
++  return [...new Set(problems)];
++}
++
++export type HqAction = "save" | "submit" | "reject" | "publish" | "withdraw" | "republish" | "newVersion";
++/** 상태마다 누를 수 있는 단추(DB 함수의 「지금 상태」 조건과 같다) */
++export function actionsFor(status: HqStatus, opts: { hasChecklist?: boolean; otherPublished?: boolean } = {}): HqAction[] {
++  switch (status) {
++    case "draft":
++      return ["save", "submit"];
++    case "review":
++      return ["reject", "publish"];
++    case "published":
++      return ["withdraw", "newVersion"];
++    case "withdrawn":
++      return [...(opts.hasChecklist && !opts.otherPublished ? (["republish"] as const) : []), "newVersion"];
++  }
++}
++
++export type HqMeta = { name: string; description: string; industries: Industry[]; moods: string[]; default_color: string | null; color_picker: boolean };
++type R<T> = { ok: true; value: T } | { ok: false; error: string };
++const KEY = /^[a-z0-9-]{1,40}$/;
++
++export function readTemplateKey(raw: unknown): R<string> {
++  const k = typeof raw === "string" ? raw.trim() : "";
++  return KEY.test(k) ? { ok: true, value: k } : { ok: false, error: "템플릿 key는 영문 소문자·숫자·-로 1~40자입니다." };
++}
++
++/** 템플릿 정보 검사 — DB 0083 표 제약과 같은 범위. 고쳐서 받지 않고 틀리면 이유를 돌려준다 */
++export function readHqMeta(raw: unknown): R<HqMeta> {
++  const o = raw && typeof raw === "object" && !Array.isArray(raw) ? (raw as Record<string, unknown>) : null;
++  if (!o) return { ok: false, error: "템플릿 정보가 올바르지 않습니다." };
++  const name = typeof o.name === "string" ? o.name.trim() : "";
++  if (name.length < 1 || name.length > 30) return { ok: false, error: "이름은 1~30자로 적어 주세요." };
++  const description = typeof o.description === "string" ? o.description.trim() : o.description == null ? "" : null;
++  if (description === null || description.length > 80) return { ok: false, error: "설명은 80자까지입니다." };
++  if (!Array.isArray(o.industries)) return { ok: false, error: "업종을 1~3개 골라 주세요." };
++  const industries = [...new Set(o.industries)];
++  if (industries.length < 1 || industries.length > 3 || !industries.every((i) => (INDUSTRIES as readonly unknown[]).includes(i))) {
++    return { ok: false, error: "업종을 1~3개 골라 주세요." };
++  }
++  const moodsRaw = o.moods == null ? [] : o.moods;
++  if (!Array.isArray(moodsRaw)) return { ok: false, error: "분위기 값이 올바르지 않습니다." };
++  const moods = [...new Set(moodsRaw.map((m) => (typeof m === "string" ? m.trim() : "")))];
++  if (moods.length > 5 || moods.some((m) => m.length < 1 || m.length > 20)) return { ok: false, error: "분위기는 1~20자로 5개까지입니다." };
++  const color = o.default_color == null || o.default_color === "" ? null : o.default_color;
++  if (color !== null && (typeof color !== "string" || !findColor(color))) return { ok: false, error: "기본 색을 목록에서 골라 주세요." };
++  if (o.color_picker !== undefined && typeof o.color_picker !== "boolean") return { ok: false, error: "색 고르기 값이 올바르지 않습니다." };
++  return { ok: true, value: { name, description, industries: industries as Industry[], moods, default_color: color, color_picker: o.color_picker ?? true } };
++}
++
++type PartRow = { kind: string; published: unknown };
++/**
++ * 원본 몰 **게시본**만으로 사본 모양을 만든다(초안은 아직 손님에게 안 보인 것이라 쓰지 않음).
++ * 결과는 toHqTemplate의 snapshot 입력이다. 게시본이 없는 조각은 빼서 기본값으로 채워지게 한다.
++ */
++export function buildSourceSnapshot(parts: readonly PartRow[], homePublished: unknown): Record<string, unknown> {
++  const out: Record<string, unknown> = {};
++  for (const p of parts) {
++    if (["theme", "header", "footer", "popup", "list", "detail"].includes(p.kind) && p.published && typeof p.published === "object") out[p.kind] = p.published;
++  }
++  if (homePublished && typeof homePublished === "object") out.home = homePublished;
++  return out;
++}
++
++/** 원본 몰 식별 글(상호·대표·전화·계좌 등) — toHqTemplate extraIdentifiers로 넘겨 자유 글에서 지운다 */
++export function storeIdentifiers(info: BusinessInfo): string[] {
++  const keys = BUSINESS_FIELDS.map((f) => f.key).filter((k) => k !== "cs_hours" && k !== "address");
++  return [...new Set(keys.map((k) => info[k].trim()).filter((v) => v.length >= 2))];
++}
++
++/** 원본으로 쓸 수 있는 몰인가 — 내가 직원인 몰만(§8 결정 4 추천안, DB도 같은 경계) */
++export const canUseSource = (storeId: string, myStoreIds: readonly string[]) => myStoreIds.includes(storeId);
+diff --git a/src/lib/builder/hq-gallery.ts b/src/lib/builder/hq-gallery.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..7c855edc31382fc0b7eec1c6cd681cb7d93b2f47
+--- /dev/null
++++ b/src/lib/builder/hq-gallery.ts
+@@ -0,0 +1,157 @@
++// 디자인 빌더 E12 — 갤러리 합치기: 등록표 템플릿 + 본사 공개 템플릿을 한 목록으로(2026-11-28)
++// 플랜: docs/PLAN_20261128_E12_HQ_TEMPLATE_PUBLISH.md §5-2 · 겹침 대조 .ai/results/B2B-IT12-E12-ADMIN-UI-OVERLAP-READ-CC-B2B-FRONT-IT12-01.md
++// Master B2B-IT12-E12-GALLERY-MERGE(msg_7aa13b93091e): 합성 입력 전용 순수 함수. API·화면·DB 연결 없음.
++// 공개 상태·정확한 소유 확인은 이후 서버 계약이 다시 보장한다 — 여기서는 받은 값의 모양만 믿지 않고 거른다.
++// 등록표 목록(LAYOUTS)은 인자로 받는다 — 이 파일은 등록표 개수·순서에 기대지 않는다(맥미니 5차 작업과 무관).
++// 확장자(.ts)까지 적는다 — `node --test`가 이 파일을 바로 읽기 때문
++
++import { readTheme } from "../theme.ts";
++import { findStoreData, DESIGN_KEYS, type HqTemplateDesign } from "./hq-templates.ts";
++import { INDUSTRIES, findColor, type Industry, type LayoutTemplate } from "./templates.ts";
++
++/** 갤러리에 붙이는 본사 카드 상한(합성 시험용 값 — 실제 값은 서버 계약에서 다시 정함) */
++export const HQ_GALLERY_LIMIT = 60;
++export const HQ_ID_PREFIX = "hq-";
++const KEY = /^[a-z0-9-]{1,40}$/;
++
++export type CardShape = { radius: string; button: string; image_ratio: string; mode?: string };
++/** 갤러리 카드(template-gallery.tsx의 LayoutCard와 같은 칸 + 본사 표시) */
++export type GalleryCard = {
++  id: string;
++  name: string;
++  description: string;
++  industries: string[];
++  moods: string[];
++  defaultColor: string;
++  shape: CardShape;
++  hq?: true;
++  colorPicker: boolean;
++};
++export type HqGalleryRow = {
++  key: string;
++  version: number;
++  name: string;
++  description: string;
++  industries: Industry[];
++  moods: string[];
++  defaultColor: string | null;
++  colorPicker: boolean;
++  design: HqTemplateDesign;
++  publishedAt: number;
++};
++type CodeLayout = Pick<LayoutTemplate, "id" | "name" | "description" | "industries" | "moods" | "defaultColor" | "shape">;
++
++const obj = (v: unknown): Record<string, unknown> | null => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : null);
++const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
++
++/**
++ * 공개 목록 결과(모양 미정) → 본사 행. 허용 목록 칸만 읽고, 틀린 행은 조용히 버린다.
++ * 배열이 아니면(오류·빈 응답) 빈 배열 → 갤러리는 등록표만 보여 준다.
++ * 칸 규칙(Master 교정 msg_50a85b2deab1):
++ * - version: number 타입의 1 이상 안전 정수만. 문자열("1")·소수·안전 범위 밖은 그 행을 버림
++ * - colorPicker: 실제 boolean만. **칸이 없으면 기본값 true**(색 고르기 보임 — 등록표와 같음).
++ *   문자열·숫자·배열·객체 같은 다른 값(참 값 포함)은 잘못된 행으로 버림
++ */
++export function readHqGalleryRows(raw: unknown): HqGalleryRow[] {
++  if (!Array.isArray(raw)) return [];
++  const out: HqGalleryRow[] = [];
++  for (const item of raw) {
++    const o = obj(item);
++    if (!o) continue;
++    if (o.status !== undefined && o.status !== "published") continue;
++    const key = str(o.key);
++    const version = o.version;
++    const name = str(o.name);
++    const design = obj(o.design);
++    const publishedAt = typeof o.published_at === "number" ? o.published_at : Date.parse(str(o.published_at));
++    if (!KEY.test(key) || typeof version !== "number" || !Number.isSafeInteger(version) || version < 1) continue;
++    if (o.colorPicker !== undefined && typeof o.colorPicker !== "boolean") continue;
++    if (!name || name.length > 30 || !design || !Number.isFinite(publishedAt)) continue;
++    if (!DESIGN_KEYS.every((k) => obj(design[k]))) continue;
++    const industries = (Array.isArray(o.industries) ? o.industries : []).filter((i): i is Industry => (INDUSTRIES as readonly unknown[]).includes(i));
++    const uniqIndustries = [...new Set(industries)].slice(0, 3);
++    if (!uniqIndustries.length) continue;
++    const moods = (Array.isArray(o.moods) ? o.moods : []).map(str).filter((m) => m && m.length <= 20).slice(0, 5);
++    const colorId = str(o.default_color);
++    out.push({
++      key,
++      version,
++      name,
++      description: str(o.description).slice(0, 80),
++      industries: uniqIndustries,
++      moods,
++      defaultColor: colorId && findColor(colorId) ? colorId : null,
++      colorPicker: o.colorPicker === undefined ? true : o.colorPicker, // 없으면 기본 true
++      design: design as unknown as HqTemplateDesign,
++      publishedAt,
++    });
++  }
++  return out;
++}
++
++/** 본사 템플릿 썸네일 모양 — design.theme에서(갤러리 고정 도식 표를 고치지 않아도 됨). 모르는 값은 기본 테마 */
++export function hqCardShape(design: unknown): CardShape {
++  const t = readTheme(obj(design)?.theme ?? null);
++  return { radius: t.radius, button: t.button, image_ratio: t.image_ratio, mode: t.mode };
++}
++
++/**
++ * 등록표 카드(받은 순서 그대로) 뒤에 본사 카드를 붙인다.
++ * 본사: key마다 판이 가장 큰 것 하나(같은 판이면 나중 공개분), 등록표 id와 겹치면 버림, 몰 자료가 남은 design은 버림,
++ * 최신 공개 순(같은 시각이면 **최종 선택된 판의 원래 입력 위치** 순서), 최대 HQ_GALLERY_LIMIT개.
++ * 판이 바뀌면 위치도 그 판의 입력 위치로 바뀐다 — 처음 나온 판의 위치에 묶이지 않는다(교정 msg_50a85b2deab1).
++ */
++export function mergeGalleryCards(codeLayouts: readonly CodeLayout[], hqRows: readonly HqGalleryRow[]): GalleryCard[] {
++  const code: GalleryCard[] = codeLayouts.map((l) => ({
++    id: l.id,
++    name: l.name,
++    description: l.description,
++    industries: [...l.industries],
++    moods: [...l.moods],
++    defaultColor: l.defaultColor,
++    shape: { ...l.shape },
++    colorPicker: true,
++  }));
++  const codeIds = new Set(code.map((c) => c.id));
++
++  const best = new Map<string, { row: HqGalleryRow; order: number }>();
++  hqRows.forEach((row, order) => {
++    if (codeIds.has(`${HQ_ID_PREFIX}${row.key}`)) return;
++    if (findStoreData(row.design).length) return;
++    const prev = best.get(row.key);
++    if (!prev || row.version > prev.row.version || (row.version === prev.row.version && row.publishedAt >= prev.row.publishedAt)) {
++      best.set(row.key, { row, order }); // 위치 = 선택된 판의 원래 입력 순서
++    }
++  });
++  const hq = [...best.values()]
++    .sort((a, b) => b.row.publishedAt - a.row.publishedAt || a.order - b.order)
++    .slice(0, HQ_GALLERY_LIMIT)
++    .map(({ row }): GalleryCard => ({
++      id: `${HQ_ID_PREFIX}${row.key}`,
++      name: row.name,
++      description: row.description,
++      industries: [...row.industries],
++      moods: [...row.moods],
++      defaultColor: row.defaultColor ?? "",
++      shape: hqCardShape(row.design),
++      hq: true,
++      colorPicker: row.colorPicker,
++    }));
++  return [...code, ...hq];
++}
++
++/** 업종 거르기 — 등록표 layoutsFor와 같은 규칙(비우면 전부) */
++export function filterByIndustry(cards: readonly GalleryCard[], industry: string | null | undefined): GalleryCard[] {
++  return industry ? cards.filter((c) => c.industries.includes(industry)) : [...cards];
++}
++
++/** 편집기 ?template= 값 나누기 — 본사 id는 key 모양만 통과, 나머지 이상한 값은 null(지금처럼 「템플릿 없음」) */
++export function parseTemplateParam(param: unknown): { kind: "code"; id: string } | { kind: "hq"; key: string } | null {
++  const p = str(param);
++  if (!p || p.length > 60) return null;
++  if (p.startsWith(HQ_ID_PREFIX)) {
++    const key = p.slice(HQ_ID_PREFIX.length);
++    return KEY.test(key) ? { kind: "hq", key } : null;
++  }
++  return /^[a-z0-9-]{1,60}$/.test(p) ? { kind: "code", id: p } : null;
++}
+diff --git a/src/lib/builder/hq-open.ts b/src/lib/builder/hq-open.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..78435834fe8205186fc264ef1d6d5468455ce388
+--- /dev/null
++++ b/src/lib/builder/hq-open.ts
+@@ -0,0 +1,94 @@
++// 디자인 빌더 E12 — 본사 공개 템플릿을 몰 화면에 잇는 순수 로직(Next·DB 의존 0, node --test로 바로 시험)
++// 화면(admin/design/templates/page.tsx · admin/design/page.tsx)은 직원 확인 뒤 공개 목록 RPC를 페이지당 한 번만 부르고 「원본 응답」을 여기에 넘긴다.
++// 두 화면은 같은 검사(validHqRows)를 거친 판 중에서 같은 규칙(pickLatest)으로 고른다 — 목록에 보인 카드 = 눌러서 열리는 판(교정 msg_b0fa42706767)
++// 실패·오류·0083 없음·권한 없음은 모두 「본사 템플릿 없음」 쪽 — 기존 등록표 39종 갤러리·편집기 흐름은 그대로(Master msg_4492da284651·msg_2ac44f5a3e63)
++// 확장자(.ts)까지 적는다 — `node --test`가 이 파일을 바로 읽기 때문
++import { HQ_ID_PREFIX, mergeGalleryCards, readHqGalleryRows, type GalleryCard, type HqGalleryRow } from "./hq-gallery.ts";
++import { readTimesaleDays, verifyHqDesign } from "./hq-admin-rules.ts";
++import { materializeHqTemplate, type HqApplyContext } from "./hq-templates.ts";
++import { findColor, type DesignSet, type LayoutTemplate } from "./templates.ts";
++
++type CodeLayout = Pick<LayoutTemplate, "id" | "name" | "description" | "industries" | "moods" | "defaultColor" | "shape">;
++const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
++const obj = (v: unknown): Record<string, unknown> | null => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : null);
++
++/** 검사를 모두 통과한 공개 판 하나 — 기간은 이 행(id·판)의 값만 */
++export type HqValidRow = { id: string; row: HqGalleryRow; timesaleDays: Record<string, number> };
++
++/**
++ * 공개 목록 원본 응답 → 검사를 통과한 공개 판들(입력 순서 그대로). 행마다 한 번에 본다:
++ * 공개 상태(칸이 있으면 published만) · 갤러리 칸 규칙(readHqGalleryRows: key·판·이름·업종·색 메타데이터·colorPicker boolean)
++ * · id UUID · 등록표 id와 겹침 없음 · 저장 경계와 같은 verifyHqDesign(다른 몰 흔적·모르는 칸·계좌 칸 등) · 같은 행 timesaleDays(readTimesaleDays)
++ * 배열이 아니면(RPC 오류·0083 없음·null) null — 「불러올 수 없음」과 「공개분 없음」을 나눈다
++ */
++export function validHqRows(raw: unknown, codeLayoutIds: readonly string[]): HqValidRow[] | null {
++  if (!Array.isArray(raw)) return null;
++  const out: HqValidRow[] = [];
++  for (const it of raw) {
++    const item = obj(it);
++    if (!item) continue;
++    const [row] = readHqGalleryRows([item]); // 한 행씩 — 원래 행(id·timesaleDays)과 묶인다. 공개 상태가 아니면 여기서 빠진다
++    if (!row) continue;
++    const id = typeof item.id === "string" ? item.id : "";
++    if (!UUID.test(id)) continue;
++    if (codeLayoutIds.includes(`${HQ_ID_PREFIX}${row.key}`)) continue;
++    if (verifyHqDesign(row.design).length) continue;
++    const days = readTimesaleDays(item.timesaleDays, row.design);
++    if (!days.ok) continue;
++    out.push({ id, row, timesaleDays: days.value });
++  }
++  return out;
++}
++
++/** key 하나의 최종 판 — mergeGalleryCards와 같은 규칙(판이 가장 큰 것, 같은 판이면 나중 공개분, 그것도 같으면 나중 입력) */
++export function pickLatest(rows: readonly HqValidRow[], key: string): HqValidRow | null {
++  let best: HqValidRow | null = null;
++  for (const v of rows) {
++    if (v.row.key !== key) continue;
++    if (!best || v.row.version > best.row.version || (v.row.version === best.row.version && v.row.publishedAt >= best.row.publishedAt)) best = v;
++  }
++  return best;
++}
++
++/** 갤러리 「본사 추천」 카드 — 검사를 통과한 판만 넣어 고른다(유효 판이 없는 key는 카드 없음). 등록표 카드는 빼고 본사 카드만 */
++export function galleryHqCards(raw: unknown, codeLayouts: readonly CodeLayout[]): GalleryCard[] {
++  const valid = validHqRows(raw, codeLayouts.map((l) => l.id)) ?? [];
++  return mergeGalleryCards(codeLayouts, valid.map((v) => v.row)).filter((c) => c.hq);
++}
++
++export type HqOpenFail = "unavailable" | "none" | "invalid";
++export type HqOpenResult =
++  | { ok: true; design: DesignSet; id: string; version: number; name: string; colorName: string }
++  | { ok: false; reason: HqOpenFail };
++
++/** 실패 사유 → 편집기 안내 한 줄(오류 내용·내부 값은 보이지 않음) */
++export const HQ_OPEN_MESSAGE: Record<HqOpenFail, string> = {
++  unavailable: "본사 템플릿을 지금 불러올 수 없습니다. 지금 디자인을 그대로 열었습니다.",
++  none: "본사 템플릿을 찾을 수 없습니다(철회됐거나 아직 공개 전). 지금 디자인을 그대로 열었습니다.",
++  invalid: "본사 템플릿 내용이 올바르지 않아 열지 않았습니다. 지금 디자인을 그대로 열었습니다.",
++};
++
++/**
++ * 편집기 ?template=hq-<key> — 갤러리와 같은 검사·같은 고르기로 그 key의 판을 저장 없이 열 DesignSet으로.
++ * - 원본이 배열이 아니면 unavailable
++ * - 유효 판이 있으면 pickLatest(최신 행이 틀려도 유효한 공개 구판을 연다 — 갤러리 카드와 같은 판)
++ * - 유효 판이 없으면: 그 key의 공개 행이 있었으면 invalid, 아예 없거나 공개 상태가 아니면 none(철회·공개 전)
++ * - 색: 색 고르기 켬 → 주소 색(아는 색만) > 판 기본 색. 끔 → 주소 색 무시(원본 색). 계좌 표시는 ctx.showBank(대상 몰 값)
++ */
++export function openHqTemplate(raw: unknown, key: string, colorId: string | null | undefined, ctx: HqApplyContext, codeLayoutIds: readonly string[]): HqOpenResult {
++  const valid = validHqRows(raw, codeLayoutIds);
++  if (!valid) return { ok: false, reason: "unavailable" };
++  const best = pickLatest(valid, key);
++  if (!best) {
++    const published = (raw as unknown[]).some((it) => {
++      const o = obj(it);
++      return !!o && o.key === key && (o.status === undefined || o.status === "published");
++    });
++    return { ok: false, reason: published && !codeLayoutIds.includes(`${HQ_ID_PREFIX}${key}`) ? "invalid" : "none" };
++  }
++  const { row } = best;
++  const pick = row.colorPicker ? (colorId && findColor(colorId) ? colorId : row.defaultColor) : null;
++  const design = materializeHqTemplate({ design: row.design, timesaleDays: best.timesaleDays, colorPicker: row.colorPicker }, pick, ctx);
++  const colorName = pick ? findColor(pick)?.name ?? "" : row.colorPicker ? "" : "원본 색";
++  return { ok: true, design, id: best.id, version: row.version, name: row.name, colorName };
++}
+diff --git a/src/lib/builder/hq-store.ts b/src/lib/builder/hq-store.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..2f7d4253cddbb6060f1db8f1085ab81e87a99924
+--- /dev/null
++++ b/src/lib/builder/hq-store.ts
+@@ -0,0 +1,79 @@
++import { createClient } from "@/lib/supabase/server";
++import { readHqGalleryRows, type HqGalleryRow } from "@/lib/builder/hq-gallery";
++import { buildSourceSnapshot, consistentSnapshot, type HqStatus } from "@/lib/builder/hq-admin-rules";
++
++// 디자인 빌더 E12 — 본사 템플릿 서버 읽기(DB 0083 가칭). 로그인한 사람의 권한으로만 읽는다(관리자 키 0)
++// 실패하면 모두 「없음」 쪽으로: 관리자 판정 false(fail-closed), 목록 [] → 갤러리는 등록표만, 관리 화면은 404
++// 플랜: docs/PLAN_20261128_E12_HQ_TEMPLATE_PUBLISH.md §5 · §6. canCreateStore(platform-admin.ts)는 Lab에서 누구나 true라 쓰지 않는다
++
++/** 본사 관리자인가 — DB mall_builder_is_hq_admin(). 함수가 없거나(0083 전) 오류면 false */
++export async function isHqAdmin(): Promise<boolean> {
++  const supabase = await createClient();
++  const { data, error } = await supabase.rpc("mall_builder_is_hq_admin");
++  return !error && data === true;
++}
++
++/** 갤러리용 공개 판 — 실패하면 [](등록표만 보여 줌, 오류는 화면에 띄우지 않음) */
++export async function getPublishedHqRows(): Promise<HqGalleryRow[]> {
++  const supabase = await createClient();
++  const { data, error } = await supabase.rpc("mall_builder_hq_templates_published");
++  if (error) return [];
++  return readHqGalleryRows(data);
++}
++
++export type HqTemplateRow = {
++  id: string;
++  template_key: string;
++  version: number;
++  status: HqStatus;
++  name: string;
++  description: string;
++  industries: string[];
++  moods: string[];
++  default_color: string | null;
++  color_picker: boolean;
++  design: Record<string, unknown>;
++  timesale_days: Record<string, unknown>;
++  revision: number;
++  source_store_id: string | null;
++  checklist: Record<string, unknown> | null;
++  reject_reason: string | null;
++  updated_at: string;
++  published_at: string | null;
++};
++// 본사 관리자 화면 전용(RLS가 관리자만 표를 읽게 함). 몰 운영사 갤러리는 getPublishedHqRows(공개 칸 RPC)만 쓴다
++const COLUMNS = "id, template_key, version, status, name, description, industries, moods, default_color, color_picker, design, timesale_days, revision, source_store_id, checklist, reject_reason, updated_at, published_at";
++
++/** 관리 화면 목록(본사 관리자만 RLS로 전부 보임). 최근 변경부터 200개 */
++export async function listHqTemplates(): Promise<HqTemplateRow[]> {
++  const supabase = await createClient();
++  const { data, error } = await supabase.from("mall_builder_hq_templates").select(COLUMNS).order("updated_at", { ascending: false }).limit(200);
++  if (error || !data) return [];
++  return data as HqTemplateRow[];
++}
++
++export async function getHqTemplate(id: string): Promise<HqTemplateRow | null> {
++  if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
++  const supabase = await createClient();
++  const { data } = await supabase.from("mall_builder_hq_templates").select(COLUMNS).eq("id", id).maybeSingle();
++  return (data as HqTemplateRow | null) ?? null;
++}
++
++/**
++ * 원본 몰 사본(검수 보완 2) — 최신 게시 기록(DB 0081, 첫 화면 + 6조각을 한 번에 찍은 묶음)을 쓰고,
++ * 그 기록이 지금 게시본과 같은지 대조한다. 읽기 실패·기록 없음·서로 다름이면 저장 없이 멈추도록 ok:false.
++ * 표 읽기는 RLS상 그 몰 운영사만 된다(기록·게시본 모두)
++ */
++export async function readSourceSnapshot(storeId: string): Promise<{ ok: true; snapshot: Record<string, unknown> } | { ok: false; error: string }> {
++  const supabase = await createClient();
++  const [h, a, b] = await Promise.all([
++    supabase.from("mall_builder_design_history").select("snapshot").eq("store_id", storeId).order("created_at", { ascending: false }).limit(1).maybeSingle(),
++    supabase.from("mall_builder_pages").select("published_blocks").eq("store_id", storeId).eq("kind", "home").maybeSingle(),
++    supabase.from("mall_builder_design").select("kind, published").eq("store_id", storeId),
++  ]);
++  const home = (a.data as { published_blocks?: unknown } | null)?.published_blocks ?? null;
++  return consistentSnapshot(
++    { ok: !h.error, snapshot: (h.data as { snapshot?: unknown } | null)?.snapshot ?? null },
++    { ok: !a.error && !b.error, snapshot: buildSourceSnapshot((b.data ?? []) as { kind: string; published: unknown }[], home) },
++  );
++}
+diff --git a/src/lib/builder/hq-templates.ts b/src/lib/builder/hq-templates.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..d528dab6918fc605582df83801b9b8237f2e5a2a
+--- /dev/null
++++ b/src/lib/builder/hq-templates.ts
+@@ -0,0 +1,330 @@
++// 디자인 빌더 E12 — 본사 템플릿: 몰 하나의 게시된 7조각을 「다른 몰이 써도 되는 템플릿」으로 바꾸는 순수 변환(2026-11-28)
++// 플랜: docs/PLAN_20261128_E12_HQ_TEMPLATE_PUBLISH.md §4·§12 (Master B2B-IT12-E12-LOCAL-SANITIZER)
++// 이 파일은 DB·네트워크를 쓰지 않는다. 기존 read* 함수로 7조각을 읽고(모르는 칸은 버림), 허용 목록에 있는 칸만 남긴다.
++// 원칙(등록표 templates.ts와 같음): 템플릿에는 그림과 몰마다 다른 사실(사업자 정보·연락처·상품·카테고리·몰 주소)을 넣지 않는다.
++// 바닥글 계좌 표시(show_bank)는 템플릿에 싣지 않는다(Master msg_f68bfec0e7e5). 적용할 때 대상 몰의 기존 값(또는 명시한 정책)을 쓰고,
++// 값이 없으면 프로그램 기본 DEFAULT_FOOTER.show_bank(readFooter와 같은 기본값)를 쓴다. 분양몰 잠금은 저장·게시 때 0081이 강제한다.
++// 확장자(.ts)까지 적는다 — `node --test`가 이 파일을 바로 읽기 때문
++
++import { readDoc, type Block, type BlocksDoc } from "../blocks.ts";
++import { readTheme } from "../theme.ts";
++import { DEFAULT_FOOTER, readFooter, readHeader, readPopup, type FooterDesign, type HeaderDesign, type MenuLink } from "./frame.ts";
++import { readDetail, readList } from "./pages.ts";
++import { findColor, type DesignSet } from "./templates.ts";
++
++export const STORE_NAME_TOKEN = "{{storeName}}";
++export const STORE_SLUG_TOKEN = "{{storeSlug}}";
++export const MAX_PART_BYTES = 20000; // 0080 조각 한도와 같음
++export const DESIGN_KEYS = ["theme", "header", "footer", "popup", "list", "detail", "home"] as const;
++
++/** 그림·임의 글·외부 자료가 핵심이라 통째로 빼는 블록 */
++export const DROPPED_BLOCK_TYPES = ["slider", "banner", "gallery", "html", "video", "category_icons"] as const;
++
++/** 몰마다 다른 사실(등록표 시험 templates-extra-5의 목록과 같은 뜻). 들어 있으면 그 글을 뺀다 */
++export const CLAIMS = /인증|보증|정품|증정|쿠폰|무료\s*배송|당일|오늘\s*(출발|출고|발송)|최저가|1위|식약처|특허|100\s*%|유기농|무농약|국내산|산지\s*직송|효과|효능|친환경|무첨가|신선도|A\/?S|에이에스/;
++
++/** 개인·사업자 식별 정보와 외부 주소. 들어 있으면 그 글을 뺀다 */
++const PII: { what: string; re: RegExp }[] = [
++  { what: "전화번호", re: /(?:\+?82[-\s.]?)?0\d{1,2}[-\s.)]?\d{3,4}[-\s.]?\d{4}|1[5-9]\d{2}[-\s.]?\d{4}/ },
++  { what: "이메일", re: /[\w.+-]+@[\w-]+\.[\w.-]+/ },
++  { what: "사업자번호", re: /\d{3}[-\s]?\d{2}[-\s]?\d{5}/ },
++  { what: "계좌번호", re: /\d{2,6}-\d{2,6}-\d{2,8}/ },
++  { what: "주소", re: /[가-힣]+(?:시|도)\s*[가-힣]+(?:시|군|구)\s*[가-힣0-9]+(?:로|길|동|읍|면)\s*\d/ },
++  { what: "외부 주소", re: /https?:\/\/|www\.|[a-z0-9-]+\.(?:com|net|kr|co\.kr|io|xyz|shop)\b/i },
++  { what: "저장소 서명 주소", re: /\/storage\/v1\/object\/sign\/|[?&](?:token|X-Amz-Signature|sig)=/i },
++];
++
++/** 템플릿에 남겨도 되는 몰 안 공통 화면(상품·카테고리 번호가 없는 화면만) */
++const GENERIC_PATHS = new Set(["", "notices", "faq", "search", "cart", "my", "quick-order", "quotes", "inquiries", "orders", "products"]);
++
++export type HqSource = {
++  storeId: string;
++  storeName: string;
++  storeSlug: string;
++  /** 이 원본에서 보이는 사업자 정보 등 추가로 지울 글(선택) — 상호·대표자 이름 등 */
++  extraIdentifiers?: string[];
++};
++export type HqSanitizeInput = {
++  snapshot: unknown; // { theme, header, footer, popup, list, detail, home } — 원본 몰 「게시본」
++  source: HqSource;
++  /** 본사 관리자 판정 결과. true가 아니면(빠짐 포함) 변환하지 않는다 */
++  isHqAdmin?: boolean;
++  /** 관리자에게 이미 허용된 원본 몰(직원인 몰)과 샘플몰 번호 */
++  allowedSourceIds: readonly string[];
++  /** 「원본 색 그대로」 — 적용하는 몰에서 색 고르기를 숨긴다 */
++  keepOriginalColor?: boolean;
++  /** 원본을 떠 온 시각(타임세일 남은 날 계산 기준) */
++  capturedAt: number;
++};
++/** 템플릿 바닥글 — 계좌 표시 칸 없음(대상 몰 정책) */
++export type HqTemplateFooter = Omit<FooterDesign, "show_bank">;
++export type HqTemplateDesign = Omit<DesignSet, "home" | "footer"> & { footer: HqTemplateFooter; home: BlocksDoc };
++/** 적용할 몰 쪽 입력. showBank: 대상 몰의 기존 바닥글 값 또는 명시한 정책. 없으면 프로그램 기본값 */
++export type HqApplyContext = { now: number; storeName: string; storeSlug: string; showBank?: boolean };
++export type HqTemplate = {
++  design: HqTemplateDesign;
++  /** 타임세일 블록 id → 적용 시각부터 끝날 때까지 날 수 */
++  timesaleDays: Record<string, number>;
++  colorPicker: boolean;
++};
++export type HqSanitizeResult = { ok: true; value: HqTemplate; notes: string[] } | { ok: false; error: string };
++
++const DAY = 86_400_000;
++const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
++const bytes = (v: unknown) => new TextEncoder().encode(JSON.stringify(v)).length;
++const escRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
++
++type Ctx = { source: HqSource; count: Map<string, number> };
++const bump = (ctx: Ctx, key: string, n = 1) => ctx.count.set(key, (ctx.count.get(key) ?? 0) + n);
++
++/** 글 하나 정리: 원본 몰 이름 → 자리표, 식별 정보·몰 고유 약속이 있으면 null(그 글을 뺌) */
++export function scrubText(raw: string, source: HqSource, onDrop?: (what: string) => void): string | null {
++  let s = raw;
++  const names = [source.storeName, ...(source.extraIdentifiers ?? [])].map((n) => n.trim()).filter((n) => n.length >= 2);
++  for (const extra of source.extraIdentifiers ?? []) {
++    if (extra.trim().length >= 2 && new RegExp(escRe(extra.trim()), "i").test(s)) { onDrop?.("사업자 정보"); return null; }
++  }
++  if (names[0]) s = s.replace(new RegExp(escRe(names[0]), "gi"), STORE_NAME_TOKEN);
++  if (source.storeSlug.length >= 3) {
++    if (new RegExp(`(^|[^a-z0-9-])${escRe(source.storeSlug)}([^a-z0-9-]|$)`, "i").test(s)) { onDrop?.("몰 주소"); return null; }
++  }
++  for (const p of PII) if (p.re.test(s)) { onDrop?.(p.what); return null; }
++  if (CLAIMS.test(s)) { onDrop?.("몰 고유 약속 문구"); return null; }
++  return s;
++}
++
++/** 링크 정리: 같은 몰 안 공통 화면과 같은 화면 안 이동(#)만 남긴다. 몰 주소는 자리표로. 그 밖은 null */
++export function templateLink(raw: string, source: HqSource): string | null {
++  const l = raw.trim();
++  if (!l) return "";
++  if (/^#[A-Za-z0-9_-]{1,60}$/.test(l)) return l;
++  const m = /^\/s\/([a-z0-9-]+)(?:\/([a-z-]*))?\/?$/i.exec(l);
++  if (m && m[1].toLowerCase() === source.storeSlug.toLowerCase() && GENERIC_PATHS.has((m[2] ?? "").toLowerCase())) {
++    return `/s/${STORE_SLUG_TOKEN}${m[2] ? `/${m[2].toLowerCase()}` : ""}`;
++  }
++  return null; // 외부 주소, 다른 몰, 상품·카테고리 상세, 물음표 붙은 주소, 플랫폼 화면
++}
++
++function cleanLinks(list: MenuLink[], ctx: Ctx, where: string): MenuLink[] {
++  const out: MenuLink[] = [];
++  for (const it of list) {
++    const link = templateLink(it.link, ctx.source);
++    const label = scrubText(it.label, ctx.source, (w) => bump(ctx, `${where} 이름(${w})`));
++    if (link === null) { bump(ctx, `${where} 링크(외부·상품·다른 몰)`); continue; }
++    if (label === null || !label.trim()) continue;
++    out.push({ label, link });
++  }
++  return out;
++}
++
++function cleanHeader(h: HeaderDesign, ctx: Ctx): HeaderDesign {
++  const logos = [h.logo, h.logo_footer, h.logo_page].filter(Boolean).length;
++  if (logos) bump(ctx, "로고 그림", logos);
++  let band = { ...h.band };
++  if (band.text) {
++    const text = scrubText(band.text, ctx.source, (w) => bump(ctx, `맨 위 띠 글(${w})`));
++    const link = templateLink(band.link, ctx.source);
++    if (link === null) bump(ctx, "맨 위 띠 링크(외부·상품·다른 몰)");
++    band = text === null ? { text: "", link: "", bg: band.bg } : { text, link: link ?? "", bg: band.bg };
++  } else band = { text: "", link: "", bg: band.bg };
++  const menu = h.menu
++    .map((m) => {
++      const [top] = cleanLinks([{ label: m.label, link: m.link }], ctx, "머리글 메뉴");
++      return top ? { ...top, children: cleanLinks(m.children, ctx, "머리글 아래 메뉴") } : null;
++    })
++    .filter((m): m is NonNullable<typeof m> => m !== null);
++  return { band, logo: "", logo_footer: "", logo_page: "", menu, show_categories: h.show_categories, search: h.search };
++}
++
++function cleanFooter(f: FooterDesign, ctx: Ctx): HqTemplateFooter {
++  if (f.note) bump(ctx, "바닥글 안내 문구(사업자 정보)");
++  const columns = f.columns
++    .map((c) => ({ title: scrubText(c.title, ctx.source, (w) => bump(ctx, `바닥글 묶음 이름(${w})`)) ?? "", links: cleanLinks(c.links, ctx, "바닥글") }))
++    .filter((c) => c.links.length > 0);
++  return { columns, note: "" }; // show_bank는 싣지 않는다 — 적용 때 대상 몰 정책
++}
++
++const NEW_SOURCE = { source: "new" as const, category_id: "", product_ids: [] as string[] };
++function resetSource<T extends { source: string; category_id: string; product_ids: string[] }>(s: T, ctx: Ctx): T {
++  if (s.source === "new" && !s.category_id && !s.product_ids.length) return s;
++  bump(ctx, "상품·카테고리 고른 칸 → 신상품");
++  return { ...s, ...NEW_SOURCE };
++}
++
++/** 블록 하나 정리. null이면 뺀다 */
++function cleanBlock(b: Block, ctx: Ctx, capturedAt: number, timesaleDays: Record<string, number>): Block | null {
++  if ((DROPPED_BLOCK_TYPES as readonly string[]).includes(b.type)) { bump(ctx, `블록 빼기(${b.type})`); return null; }
++  const { show_from, show_until, ...rest } = b;
++  if (show_from || show_until) bump(ctx, "블록 노출 기간");
++  const blk = clone(rest) as Block;
++  const t = (v: string, what: string, fallback = "") => scrubText(v, ctx.source, (w) => bump(ctx, `${what}(${w})`)) ?? fallback;
++  const s = blk.settings as unknown as Record<string, unknown>;
++  switch (blk.type) {
++    case "topbar": {
++      const items = (s.items as { text: string; link: string; bg: string }[])
++        .map((it) => {
++          const text = scrubText(it.text, ctx.source, (w) => bump(ctx, `띠 배너 글(${w})`));
++          const link = templateLink(it.link, ctx.source);
++          if (link === null) bump(ctx, "띠 배너 링크(외부·상품·다른 몰)");
++          return text ? { text, link: link ?? "", bg: it.bg } : null;
++        })
++        .filter((x): x is NonNullable<typeof x> => x !== null);
++      if (!items.length) { bump(ctx, "블록 빼기(topbar — 남은 글 없음)"); return null; }
++      s.items = items;
++      break;
++    }
++    case "showcase":
++      s.title = t(s.title as string, "블록 제목");
++      Object.assign(s, resetSource(s as never, ctx));
++      break;
++    case "tabs":
++      s.title = t(s.title as string, "블록 제목");
++      s.tabs = (s.tabs as { label: string; source: string; category_id: string; product_ids: string[] }[]).map((tab, i) => ({
++        ...resetSource(tab, ctx),
++        label: t(tab.label, "탭 이름", `추천 ${i + 1}`) || `추천 ${i + 1}`,
++      }));
++      break;
++    case "timesale": {
++      s.title = t(s.title as string, "블록 제목");
++      s.subtitle = t(s.subtitle as string, "블록 부제");
++      Object.assign(s, resetSource(s as never, ctx));
++      const end = Date.parse(s.ends_at as string);
++      const days = Number.isFinite(end) ? Math.ceil((end - capturedAt) / DAY) : 7;
++      timesaleDays[blk.id] = Math.min(30, Math.max(1, days));
++      s.ends_at = ""; // 적용할 때 채움(materializeHqTemplate)
++      bump(ctx, "타임세일 끝 시각 → 적용 시각 기준");
++      break;
++    }
++    case "hero": {
++      for (const k of ["eyebrow", "accent", "text"] as const) s[k] = t(s[k] as string, "큰 제목 영역 글");
++      s.title = t(s.title as string, "큰 제목", STORE_NAME_TOKEN) || STORE_NAME_TOKEN;
++      for (const k of ["button", "button2"] as const) {
++        const btn = s[k] as { label: string; link: string };
++        const link = templateLink(btn.link, ctx.source);
++        const label = scrubText(btn.label, ctx.source, (w) => bump(ctx, `단추 이름(${w})`));
++        if (link === null) bump(ctx, "단추 링크(외부·상품·다른 몰)");
++        s[k] = link === null || label === null ? { label: "", link: "" } : { label, link };
++      }
++      Object.assign(s, resetSource(s as never, ctx));
++      break;
++    }
++    case "notice":
++    case "reviews":
++      s.title = t(s.title as string, "블록 제목");
++      break;
++  }
++  return blk;
++}
++
++/**
++ * 원본 몰 게시본 7조각 → 본사 템플릿. 실패하면 이유 한 줄, 성공하면 무엇을 바꿨는지 notes.
++ * 입력은 바꾸지 않는다(순수 함수).
++ */
++export function toHqTemplate(input: HqSanitizeInput): HqSanitizeResult {
++  if (input.isHqAdmin !== true) return { ok: false, error: "본사 관리자 확인이 없어 템플릿을 만들 수 없습니다." };
++  const src = input.source;
++  if (!src || !src.storeId || !input.allowedSourceIds.includes(src.storeId)) {
++    return { ok: false, error: "이 몰은 템플릿 원본으로 쓸 수 없습니다(직원인 몰·샘플몰만)." };
++  }
++  const snap = (input.snapshot && typeof input.snapshot === "object" ? input.snapshot : {}) as Record<string, unknown>;
++  const ctx: Ctx = { source: src, count: new Map() };
++
++  const theme = readTheme(snap.theme);
++  const header = cleanHeader(readHeader(snap.header), ctx);
++  const footer = cleanFooter(readFooter(snap.footer), ctx);
++  const popupIn = readPopup(snap.popup);
++  if (popupIn.items.length) bump(ctx, "팝업 그림", popupIn.items.length);
++  const popup = { items: [], hide_days: popupIn.hide_days };
++  const listIn = readList(snap.list);
++  if (listIn.banner) bump(ctx, "목록 배너 그림");
++  if (listIn.overrides.length) bump(ctx, "카테고리별 목록 설정", listIn.overrides.length);
++  if (listIn.page_banners && Object.keys(listIn.page_banners).length) bump(ctx, "화면별 배너 그림", Object.keys(listIn.page_banners).length);
++  const list = { columns: listIn.columns, sort: listIn.sort, hide_soldout: listIn.hide_soldout, ...(listIn.card ? { card: listIn.card } : {}), overrides: [] };
++  const detailIn = readDetail(snap.detail);
++  const detailImgs = detailIn.top_images.length + detailIn.bottom_images.length;
++  if (detailImgs) bump(ctx, "상품 상세 공통 그림", detailImgs);
++  const detail = { show_coupons: detailIn.show_coupons, show_boards: detailIn.show_boards, top_images: [], bottom_images: [] };
++
++  const homeIn = readDoc(snap.home);
++  const timesaleDays: Record<string, number> = {};
++  const blocks = homeIn.blocks.map((b) => cleanBlock(b, ctx, input.capturedAt, timesaleDays)).filter((b): b is Block => b !== null);
++  const home: BlocksDoc = { schema_version: homeIn.schema_version, blocks };
++
++  const design: HqTemplateDesign = { theme, header, footer, popup, list, detail, home };
++  for (const k of DESIGN_KEYS) {
++    if (bytes(design[k]) > MAX_PART_BYTES) return { ok: false, error: `${k} 조각이 너무 큽니다(${MAX_PART_BYTES.toLocaleString()}바이트까지).` };
++  }
++  const leftover = findStoreData(design, src);
++  if (leftover.length) return { ok: false, error: `몰 자료가 남아 템플릿으로 만들 수 없습니다: ${leftover[0]}` };
++
++  const notes = [...ctx.count.entries()].map(([k, n]) => `${k} ${n}곳`);
++  return { ok: true, value: { design, timesaleDays, colorPicker: !input.keepOriginalColor }, notes };
++}
++
++/**
++ * 몰 자료가 남았는지 다시 확인(서버 이중 확인과 같은 규칙 — DB 함수 계약 제안 §6).
++ * 비어 있으면 깨끗하다. source를 주면 원본 몰 이름·주소도 찾는다.
++ */
++export function findStoreData(design: unknown, source?: HqSource): string[] {
++  const found: string[] = [];
++  const d = (design && typeof design === "object" ? design : {}) as Record<string, unknown>;
++  for (const k of Object.keys(d)) if (!(DESIGN_KEYS as readonly string[]).includes(k)) found.push(`모르는 조각 ${k}`);
++  const foot = d.footer && typeof d.footer === "object" ? (d.footer as Record<string, unknown>) : {};
++  if ("show_bank" in foot) found.push("바닥글 계좌 표시 footer.show_bank(템플릿에 싣지 않음 — 대상 몰 정책)");
++  const IMAGE_KEYS = new Set(["image", "mobile_image", "logo", "logo_footer", "logo_page", "url"]);
++  // 사람이 적는 글 칸만 글 검사(정렬·모양 같은 고정 값은 보지 않음)
++  const TEXT_KEYS = new Set(["text", "label", "title", "subtitle", "eyebrow", "accent", "headline", "sub", "button_label"]);
++  const walk = (v: unknown, path: string) => {
++    if (typeof v === "string") {
++      const key = path.split(".").pop() ?? "";
++      if (IMAGE_KEYS.has(key) && v) found.push(`그림·영상 주소 ${path}`);
++      else if (key === "category_id" && v) found.push(`카테고리 번호 ${path}`);
++      else if (key === "html" && v) found.push(`글(html) ${path}`);
++      else if (key === "note" && path.startsWith("footer") && v) found.push(`바닥글 안내 문구 ${path}`);
++      else if (v && key === "link") {
++        if (source ? templateLink(v.replace(STORE_SLUG_TOKEN, source.storeSlug), source) === null : !/^(#|\/s\/\{\{storeSlug\}\})/.test(v)) found.push(`링크 ${path}`);
++      } else if (v && TEXT_KEYS.has(key) && source) {
++        if (scrubText(v, source) === null) found.push(`몰 자료 ${path}`);
++        else if (source.storeName.trim().length >= 2 && v.toLowerCase().includes(source.storeName.trim().toLowerCase())) found.push(`몰 이름 ${path}`);
++      }
++      return;
++    }
++    if (Array.isArray(v)) {
++      if (path.endsWith("product_ids") && v.length) found.push(`상품 번호 ${path}`);
++      v.forEach((x, i) => walk(x, `${path}.${i}`));
++      return;
++    }
++    if (v && typeof v === "object") {
++      const o = v as Record<string, unknown>;
++      if (typeof o.type === "string" && (DROPPED_BLOCK_TYPES as readonly string[]).includes(o.type)) found.push(`뺄 블록 ${o.type} ${path}`);
++      for (const [k, x] of Object.entries(o)) walk(x, path ? `${path}.${k}` : k);
++    }
++  };
++  walk(d, "");
++  return found;
++}
++
++/**
++ * 템플릿 → 적용할 몰의 DesignSet(저장 없이 편집기에 여는 값). 자리표와 타임세일 끝 시각을 채운다.
++ * 계좌 표시는 ctx.showBank(대상 몰의 기존 바닥글 값 또는 명시 정책)만 쓴다. 템플릿에 값이 끼어 있어도 무시한다.
++ * ctx.showBank가 없으면 프로그램 기본값 DEFAULT_FOOTER.show_bank — 바닥글을 처음 만드는 몰과 같은 값이다.
++ */
++export function materializeHqTemplate(tpl: HqTemplate, colorId: string | null | undefined, ctx: HqApplyContext): DesignSet {
++  const name = ctx.storeName.trim().slice(0, 40);
++  const json = JSON.stringify(tpl.design)
++    .split(STORE_NAME_TOKEN).join(JSON.stringify(name).slice(1, -1))
++    .split(STORE_SLUG_TOKEN).join(ctx.storeSlug);
++  const parsed = JSON.parse(json) as HqTemplateDesign & { footer: Record<string, unknown> };
++  const { show_bank: _ignored, ...footerRest } = parsed.footer;
++  const showBank = typeof ctx.showBank === "boolean" ? ctx.showBank : DEFAULT_FOOTER.show_bank;
++  const out = { ...parsed, footer: { ...(footerRest as HqTemplateFooter), show_bank: showBank } } as DesignSet;
++  for (const b of out.home.blocks) {
++    if (b.type === "timesale") {
++      const days = tpl.timesaleDays[b.id] ?? 7;
++      (b.settings as { ends_at: string }).ends_at = new Date(ctx.now + days * DAY).toISOString();
++    }
++  }
++  const color = tpl.colorPicker && colorId ? findColor(colorId) : null;
++  if (color) out.theme = { ...out.theme, primary: color.primary, ...(out.theme.mode === "dark" ? {} : { bg: color.bg }) };
++  return out;
++}
