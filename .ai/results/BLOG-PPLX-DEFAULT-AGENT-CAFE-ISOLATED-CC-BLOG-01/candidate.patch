@@ -1,0 +1,234 @@
+From ba8e25e6e975fe7b5964a3f3e52428d8b79ec756 Mon Sep 17 00:00:00 2001
+From: Claude Code <noreply@anthropic.com>
+Date: Sun, 29 Nov 2026 16:34:45 +0900
+Subject: [PATCH] feat(naver-cafe-poster): manual Perplexity default collect on
+ official Agent API, scheduled collect stays Sonar (isolated candidate)
+
+---
+ naver-cafe-poster/src/lib/ai/collector.ts     | 88 ++++++++++++++++++-
+ .../tests/perplexity-manual.test.cjs          | 75 +++++++++++++++-
+ 2 files changed, 158 insertions(+), 5 deletions(-)
+
+diff --git a/naver-cafe-poster/src/lib/ai/collector.ts b/naver-cafe-poster/src/lib/ai/collector.ts
+index 8d527cc..5dfb902 100644
+--- a/naver-cafe-poster/src/lib/ai/collector.ts
++++ b/naver-cafe-poster/src/lib/ai/collector.ts
+@@ -327,6 +327,84 @@ function emptyManualResponse(message: string, context: PerplexityErrorContext) {
+   return error;
+ }
+ 
++/** Agent API 실행 전체 출력 상한(회원 본인 키 비용 상한, naver-blog-agent·ai-auto-blog와 같은 값). */
++export const PERPLEXITY_AGENT_OUTPUT_CAP = 2000;
++/** 상한 등으로 끝까지 만들어지지 않은 답변(status "incomplete")은 정리·저장하지 않고 이 문구로 멈춘다(자동 재호출 없음). */
++export const PERPLEXITY_TRUNCATED_MESSAGE =
++  "Perplexity 답변이 길이 제한에 걸려 끝까지 만들어지지 않았습니다. 끊긴 답변은 글감으로 정리·저장하지 않았습니다. 주제를 더 좁혀 다시 시도해 주세요.";
++
++type AgentOutputItem = {
++  type?: unknown;
++  content?: { type?: unknown; text?: unknown; annotations?: { url?: unknown }[] }[];
++  results?: { id?: unknown; url?: unknown }[];
++};
++type AgentResponse = { status?: unknown; output?: AgentOutputItem[] };
++/** 출처로 쓸 수 있는 주소만: URL 파서가 읽고, http/https이며, 호스트가 있어야 한다. */
++const toWebUrl = (value: unknown): string | null => {
++  if (typeof value !== "string") return null;
++  const raw = value.trim();
++  if (!/^https?:\/\//i.test(raw)) return null;
++  try {
++    const u = new URL(raw);
++    return (u.protocol === "http:" || u.protocol === "https:") && u.hostname ? raw : null;
++  } catch {
++    return null;
++  }
++};
++/** 제공자가 붙인 출처 번호(양의 정수)만 인정한다. 그 밖의 값은 번호 없음으로 본다. */
++const toCitationId = (value: unknown): number | null => {
++  const n = typeof value === "number" ? value : typeof value === "string" && /^\d+$/.test(value.trim()) ? Number(value.trim()) : NaN;
++  return Number.isSafeInteger(n) && n > 0 ? n : null;
++};
++
++/**
++ * 회원 화면 수동 수집의 Agent API 응답 → 정리용 원문(답변 글 + 「출처:」 주소 최대 10개, ai-auto-blog 488a40dda와 같은 규칙).
++ * 실패·끊김·빈 답변은 화면이 문구를 그대로 보여 주는 PerplexityRequestError로 멈춘다(정리·저장 전, 자동 재호출 없음).
++ */
++export function readManualAgentReport(data: AgentResponse | null | undefined): string {
++  if (data?.status === "failed") throw emptyManualResponse("Perplexity가 답변을 만들지 못했습니다. 잠시 뒤 다시 시도해 주세요.", "sonar");
++  if (data?.status === "incomplete") throw emptyManualResponse(PERPLEXITY_TRUNCATED_MESSAGE, "sonar");
++  const items = Array.isArray(data?.output) ? data!.output! : [];
++  const texts: string[] = [];
++  const annotationUrls: string[] = [];
++  const results: { id: number | null; url: string }[] = [];
++  for (const item of items) {
++    if (item?.type === "message" && Array.isArray(item.content)) {
++      for (const part of item.content) {
++        if (part?.type === "output_text" && typeof part.text === "string") texts.push(part.text);
++        for (const a of Array.isArray(part?.annotations) ? part.annotations : []) {
++          const url = toWebUrl(a?.url);
++          if (url) annotationUrls.push(url);
++        }
++      }
++    } else if (item?.type === "search_results" && Array.isArray(item.results)) {
++      for (const r of item.results) {
++        const url = toWebUrl(r?.url);
++        if (url) results.push({ id: toCitationId(r?.id), url });
++      }
++    }
++  }
++  const content = texts.join("\n").trim();
++  if (!content) throw emptyManualResponse("Perplexity가 빈 응답을 반환했습니다. 다른 주제로 다시 시도해 주세요.", "sonar");
++  const seen = new Set<string>();
++  const kept = (results.length ? results : annotationUrls.map((url) => ({ id: null as number | null, url })))
++    .filter((s) => (seen.has(s.url) ? false : (seen.add(s.url), true)))
++    .slice(0, 10);
++  const used = new Set<number>();
++  const explicit = kept.map((s) => (s.id !== null && !used.has(s.id) ? (used.add(s.id), s.id) : null));
++  let next = 1;
++  const sources = kept.map((s, i) => {
++    let label = explicit[i];
++    if (label === null) {
++      while (used.has(next)) next++;
++      label = next;
++      used.add(label);
++    }
++    return { label, url: s.url };
++  });
++  return sources.length ? `${content}\n\n출처:\n${sources.map((s) => `[${s.label}] ${s.url}`).join("\n")}` : content;
++}
++
+ async function manualResponse<T>(responsePromise: Promise<Response>, context: PerplexityErrorContext): Promise<T> {
+   try {
+     const response = await responsePromise;
+@@ -376,7 +454,15 @@ export async function searchPerplexityManually(topic: string, apiKey: string, se
+       temperature: 0.3,
+     });
+   } else {
+-    response = requestSonar(topic, apiKey);
++    // 저장 설정이 없거나 현재 방식(설정값 "sonar")이면 공식 Agent API 1회(회원 본인 키, 자동 재호출 없음).
++    // 예약 수집(searchPerplexityTrending)은 주인님 결정(2026-11-29 「수동만 먼저」)으로 기존 Sonar 요청을 그대로 쓴다.
++    const agent = await manualResponse<AgentResponse>(requestPerplexity("/v1/agent", apiKey, {
++      effort: "fast",
++      instructions: PERPLEXITY_SYSTEM_PROMPT,
++      input: `주제: ${topic}`,
++      max_output_tokens: PERPLEXITY_AGENT_OUTPUT_CAP,
++    }), "sonar");
++    return readManualAgentReport(agent);
+   }
+   const data = await manualResponse<Completion>(response, context);
+   const content = data?.choices?.[0]?.message?.content;
+diff --git a/naver-cafe-poster/tests/perplexity-manual.test.cjs b/naver-cafe-poster/tests/perplexity-manual.test.cjs
+index 22dfd7d..f7c49f3 100644
+--- a/naver-cafe-poster/tests/perplexity-manual.test.cjs
++++ b/naver-cafe-poster/tests/perplexity-manual.test.cjs
+@@ -25,8 +25,14 @@ const expectedBody = {
+   temperature: 0.3,
+ };
+ const completion = () => Response.json({ choices: [{ message: { content: " 원문 " } }] });
++// 2026-11-29 (CC-BLOG-01): 수동 기본 방식은 공식 Agent API. 예약 수집은 Sonar(completion) 그대로.
++const agentReply = (text = " 원문 ", results) => ({
++  status: "completed",
++  output: [...(results ? [{ type: "search_results", results }] : []), { type: "message", content: [{ type: "output_text", text }] }],
++});
++const byRoute = (route) => (route === "/v1/agent" ? Response.json(agentReply()) : completion());
+ 
+-function setup(respond = completion) {
++function setup(respond = byRoute) {
+   const effects = { keys: [], fetch: [], structure: [], inserts: [], updates: [], revalidated: [] };
+   const db = {
+     from(table) {
+@@ -112,6 +118,20 @@ function assertOriginalSonarRequest(effects) {
+   });
+ }
+ 
++// 수동 기본 방식: /v1/agent 1회, effort fast·출력 상한 2000·회원 키, model·temperature·messages 없음
++function assertManualAgentRequest(effects) {
++  assert.equal(effects.fetch.length, 1);
++  assert.equal(effects.fetch[0].url, "https://api.perplexity.ai/v1/agent");
++  assert.equal(effects.fetch[0].init.method, "POST");
++  assert.deepEqual(effects.fetch[0].init.headers, { "Content-Type": "application/json", Authorization: "Bearer test-perplexity" });
++  assert.deepEqual(JSON.parse(effects.fetch[0].init.body), {
++    effort: "fast",
++    instructions: expectedBody.messages[0].content,
++    input: "주제: " + topic,
++    max_output_tokens: 2000,
++  });
++}
++
+ test("manual actions refuse a missing/mixed member or invalid setting before any effect", async () => {
+   const { collect, effects } = setup();
+   assert.equal((await collect(undefined)).code, "member_mismatch");
+@@ -121,10 +141,10 @@ test("manual actions refuse a missing/mixed member or invalid setting before any
+   assert.ok(Object.values(effects).every((calls) => calls.length === 0));
+ });
+ 
+-test("no manual setting keeps the original Sonar request and candidate success/category", async () => {
++test("no manual setting uses one official Agent request and keeps candidate success/category", async () => {
+   const { collect, effects } = setup();
+   assert.deepEqual(await collect("member-b"), { success: true, count: 1 });
+-  assertOriginalSonarRequest(effects);
++  assertManualAgentRequest(effects);
+   assert.deepEqual(effects.keys, [["member-b", "perplexity"], ["member-b", "openai"]]);
+   assert.deepEqual(effects.structure, [{ rawText: "원문", maxItems: 5, apiKey: "test-openai" }]);
+   const [table, [row]] = effects.inserts[0];
+@@ -151,11 +171,58 @@ test("manual refuses a provider error without exposing its body, retrying or sav
+   const error = await collect("member-b");
+   assert.equal(error.code, "forbidden");
+   assert.doesNotMatch(error.error, /fixture raw|test-perplexity/);
+-  assertOriginalSonarRequest(effects);
++  assertManualAgentRequest(effects);
+   assert.equal(effects.structure.length, 0);
+   assert.equal(effects.inserts.length, 0);
+ });
+ 
++test("manual Agent answer keeps up to 10 parser-valid, de-duplicated sources with collision-free numbers", async () => {
++  const results = [
++    { id: 3, url: "https://c.example.invalid" }, { id: 1, url: "https://a.example.invalid" }, { id: 1, url: "https://dup-id.example.invalid" },
++    { url: "https://noid.example.invalid" }, { id: 9, url: "https://a.example.invalid" },
++    ...["https://?", "https://", "http://", "https://#frag", "http://:80", "https://exa mple.com", "https://[::1", " HTTPS:// ", "ftp://x.example.invalid", 42, null].map((url) => ({ id: 50, url })),
++  ];
++  const { collect, effects } = setup(() => Response.json(agentReply(" 원문 ", results)));
++  assert.deepEqual(await collect("member-b"), { success: true, count: 1 });
++  assert.equal(effects.structure[0].rawText,
++    "원문\n\n출처:\n[3] https://c.example.invalid\n[1] https://a.example.invalid\n[2] https://dup-id.example.invalid\n[4] https://noid.example.invalid");
++  const many = Array.from({ length: 15 }, (_, i) => ({ id: i + 1, url: `https://s${i + 1}.example.invalid` }));
++  const capped = setup(() => Response.json(agentReply("본문", many)));
++  await capped.collect("member-b");
++  assert.equal((capped.effects.structure[0].rawText.match(/^\[\d+\] /gm) || []).length, 10);
++  const notes = setup(() => Response.json({ status: "completed", output: [{ type: "message", content: [{ type: "output_text", text: "본문", annotations: [{ url: "https://n1.example.invalid" }, { url: "https://n1.example.invalid" }, { url: "bad" }] }] }] }));
++  await notes.collect("member-b");
++  assert.equal(notes.effects.structure[0].rawText, "본문\n\n출처:\n[1] https://n1.example.invalid");
++});
++
++test("manual Agent truncated, failed or empty answers stop with a visible message before structuring or saving", async () => {
++  const cases = [
++    [{ status: "incomplete", output: agentReply("반쯤").output }, /길이 제한에 걸려 끝까지 만들어지지 않았습니다/],
++    [{ status: "failed" }, /답변을 만들지 못했습니다/],
++    [agentReply("   "), /빈 응답/],
++    [{ status: "completed", output: [] }, /빈 응답/],
++  ];
++  for (const [body, message] of cases) {
++    const { collect, effects } = setup(() => Response.json(body));
++    const result = await collect("member-b");
++    assert.match(result.error, message);
++    assert.equal(result.code, "upstream");
++    assert.equal(effects.fetch.length, 1, "자동 재호출 없음");
++    assert.equal(effects.structure.length, 0);
++    assert.equal(effects.inserts.length, 0);
++    assert.deepEqual(effects.revalidated, []);
++  }
++});
++
++test("manual Agent 401 maps to the member key message without exposing the body", async () => {
++  const { collect, effects } = setup(() => new Response("raw 401 detail", { status: 401 }));
++  const error = await collect("member-b");
++  assert.equal(error.code, "auth");
++  assert.doesNotMatch(error.error, /raw 401 detail|test-perplexity/);
++  assertManualAgentRequest(effects);
++  assert.equal(effects.inserts.length, 0);
++});
++
+ test("empty manual Search stops before calling the selected model or candidate generation", async () => {
+   const { collect, effects } = setup(() => Response.json({ results: [] }));
+   const result = await collect("member-b", JSON.stringify({ mode: "search_model", model }));
+-- 
+2.54.0.windows.1
+
