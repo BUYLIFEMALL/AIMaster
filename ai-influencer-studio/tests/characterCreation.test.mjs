@@ -790,7 +790,7 @@ test("저장값: 의상·직접 입력·사용 모델을 저장하고, 불러올
   assert.equal(legacy.expression, "quiet smile", "예전 글 값은 그대로");
 });
 
-test("생성 화면: 의상·직접 입력 칸, 왼쪽 플랫폼·서브 모델 선택, 저장 카드에 사용 모델 표시", async (t) => {
+test("생성 화면: 의상·직접 입력 칸, 플랫폼·상세 모델 선택, 저장 카드에 사용 모델 표시", async (t) => {
   const { IMAGE_MODELS, PROVIDER_NAME } = await import("../src/lib/imageModels.ts");
   const { OUTFIT_CATEGORIES } = await import("../src/data/influencer-options.ts");
   const w = ui(t, { imageModel: "openai-26-sunburst" });
@@ -798,8 +798,8 @@ test("생성 화면: 의상·직접 입력 칸, 왼쪽 플랫폼·서브 모델 
   const byLabel = (label) => w.find((n) => n.props["aria-label"] === label);
   const optionValues = (select) => [select.children].flat(Infinity).filter((c) => c && c.type === "option").map((c) => c.props.value);
   const platform = byLabel("이미지 생성 플랫폼");
-  const model = byLabel("이미지 서브 모델");
-  assert.ok(platform && model, "플랫폼·서브 모델 칸");
+  const model = byLabel("이미지 상세 모델");
+  assert.ok(platform && model, "플랫폼·상세 모델 칸");
   assert.deepEqual(optionValues(platform), [...new Set(IMAGE_MODELS.map((m) => m.provider))]);
   assert.equal(platform.value, "openai", "작업 화면 모델의 플랫폼이 기본");
   assert.deepEqual(optionValues(model), IMAGE_MODELS.filter((m) => m.provider === "openai").map((m) => m.tier));
@@ -807,7 +807,7 @@ test("생성 화면: 의상·직접 입력 칸, 왼쪽 플랫폼·서브 모델 
 
   byLabel("이미지 생성 플랫폼").onChange({ target: { value: "fal" } });
   const firstFal = IMAGE_MODELS.find((m) => m.provider === "fal");
-  assert.equal(byLabel("이미지 서브 모델").value, firstFal.tier, "플랫폼을 바꾸면 그 플랫폼의 첫 모델");
+  assert.equal(byLabel("이미지 상세 모델").value, firstFal.tier, "플랫폼을 바꾸면 그 플랫폼의 첫 모델");
   byLabel("의상").onChange({ target: { value: OUTFIT_CATEGORIES[0].options[0].id } });
   byLabel("의상 직접 입력").onChange({ target: { value: "베이지 트렌치코트" } });
   byLabel("표정 직접 입력").onChange({ target: { value: "수줍은 미소" } });
@@ -825,4 +825,32 @@ test("생성 화면: 의상·직접 입력 칸, 왼쪽 플랫폼·서브 모델 
   const badge = w.attr("data-character-model");
   assert.ok(badge, "카드 이름 오른쪽 표시");
   assert.equal([badge.children].flat(Infinity).join(""), `${PROVIDER_NAME.fal} · ${firstFal.label.replace(/^fal · /, "")}`);
+});
+
+// 2026-11-29 주인님: 「출력 설정」 자리에서 이미지 생성 플랫폼과 상세 모델을 골라 생성하게.
+test("생성 화면: 플랫폼·상세 모델은 「출력 설정」 안에 있고, 화질은 고른 모델이 받는 값만 보인다", async (t) => {
+  const { imageSizesOf } = await import("../src/lib/imageModels.ts");
+  const w = ui(t, { imageModel: "top" });
+  w.attr("data-character-start").onClick();
+  function* nodes(node) {
+    if (Array.isArray(node)) { for (const child of node) yield* nodes(child); return; }
+    if (!node || typeof node !== "object") return;
+    yield node;
+    yield* nodes(node.props.children);
+  }
+  const output = [...nodes(w.tree())].find((n) => "data-character-output" in n.props);
+  assert.ok(output, "출력 설정 칸");
+  const labels = [...nodes(output)].map((n) => n.props["aria-label"]).filter(Boolean);
+  assert.deepEqual(labels, ["이미지 생성 플랫폼", "이미지 상세 모델", "출력 비율", "출력 화질"], "플랫폼 → 상세 모델 → 비율 → 화질 순서");
+  assert.equal(w.attr("data-character-model-picker"), undefined, "왼쪽 미리보기 아래에는 두지 않는다");
+
+  const byLabel = (label) => w.find((n) => n.props["aria-label"] === label);
+  const optionValues = (select) => [select.children].flat(Infinity).filter((c) => c && c.type === "option").map((c) => c.props.value);
+  assert.deepEqual(optionValues(byLabel("출력 화질")), [...imageSizesOf("top")]);
+  byLabel("출력 화질").onChange({ target: { value: "2K" } });
+  byLabel("이미지 생성 플랫폼").onChange({ target: { value: "openai" } });
+  assert.deepEqual(optionValues(byLabel("출력 화질")), ["1K"], "OpenAI는 1K만");
+  assert.equal(byLabel("출력 화질").value, "1K", "받지 않는 화질은 받는 값으로 바뀐다");
+  const text = [...nodes(w.tree())].map((n) => n.props.children).flat(Infinity).filter((c) => typeof c === "string").join("");
+  assert.doesNotMatch(text, /왼쪽에서 플랫폼/);
 });

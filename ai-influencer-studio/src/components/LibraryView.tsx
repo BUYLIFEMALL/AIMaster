@@ -347,27 +347,6 @@ export function LibraryView({ history, activeId, imageModel = DEFAULT_IMAGE_TIER
                     ? <img src={draft.preview} alt={mode ? "생성한 캐릭터 미리보기" : "기준 사진"} className={`h-full w-full ${mode ? "object-contain" : "object-cover"}`} />
                     : <p className="px-3 text-center text-[11px] text-if-muted">{mode ? "생성한 캐릭터가 여기에 표시됩니다." : draft.kind === "persona" ? "얼굴이 잘 보이는 기준 사진" : "배경(공간) 사진"}</p>}
                 </div>
-                {mode && <fieldset data-character-model-picker className="space-y-1.5" disabled={!!busy}>
-                  <legend className="mb-1 text-[11px] font-bold text-if-text">이미지 생성 모델</legend>
-                  <label className="block space-y-1 text-[11px] text-if-muted">
-                    플랫폼
-                    <select value={previewModel?.provider ?? ""} aria-label="이미지 생성 플랫폼"
-                      onChange={(e) => { const first = IMAGE_MODELS.find((m) => m.provider === e.target.value); if (first) selectModel(first.tier); }} className={FIELD}>
-                      {!previewModel && <option value="">선택해 주세요</option>}
-                      {PLATFORMS.map((p) => <option key={p} value={p}>{PROVIDER_NAME[p]}</option>)}
-                    </select>
-                  </label>
-                  <label className="block space-y-1 text-[11px] text-if-muted">
-                    서브 모델
-                    <select value={previewModel?.tier ?? ""} aria-label="이미지 서브 모델" onChange={(e) => selectModel(e.target.value)} className={FIELD}>
-                      {!previewModel && <option value="">선택해 주세요</option>}
-                      {IMAGE_MODELS.filter((m) => m.provider === previewModel?.provider).map((m) => (
-                        <option key={m.tier} value={m.tier}>{m.label.replace(`${PROVIDER_NAME[m.provider]} · `, "")}</option>
-                      ))}
-                    </select>
-                  </label>
-                  {previewModel && <p className="text-[11px] text-if-muted">{previewModel.note}</p>}
-                </fieldset>}
                 {!mode && <label className={`${BUTTON} w-full`}>
                   <Upload className="h-4 w-4" /> 사진 올리기
                   <input type="file" accept="image/*" className="hidden" disabled={!!busy}
@@ -471,6 +450,25 @@ export function LibraryView({ history, activeId, imageModel = DEFAULT_IMAGE_TIER
               )}
               {mode && <fieldset data-character-output className="grid gap-2 sm:grid-cols-2" disabled={!!busy}>
                 <legend className="mb-1 text-[11px] font-bold text-if-text">출력 설정</legend>
+                {/* 이미지 생성 플랫폼·상세 모델(2026-11-29 주인님 「출력 설정 자리에서 골라 생성」) — 기본은 작업 화면의 모델 */}
+                <label className="space-y-1 text-[11px] text-if-muted">
+                  이미지 생성 플랫폼
+                  <select value={previewModel?.provider ?? ""} aria-label="이미지 생성 플랫폼"
+                    onChange={(e) => { const first = IMAGE_MODELS.find((m) => m.provider === e.target.value); if (first) selectModel(first.tier); }} className={FIELD}>
+                    {!previewModel && <option value="">선택해 주세요</option>}
+                    {PLATFORMS.map((p) => <option key={p} value={p}>{PROVIDER_NAME[p]}</option>)}
+                  </select>
+                </label>
+                <label className="space-y-1 text-[11px] text-if-muted">
+                  상세 모델
+                  <select value={previewModel?.tier ?? ""} aria-label="이미지 상세 모델" onChange={(e) => selectModel(e.target.value)} className={FIELD}>
+                    {!previewModel && <option value="">선택해 주세요</option>}
+                    {IMAGE_MODELS.filter((m) => m.provider === previewModel?.provider).map((m) => (
+                      <option key={m.tier} value={m.tier}>{m.label.replace(`${PROVIDER_NAME[m.provider]} · `, "")}</option>
+                    ))}
+                  </select>
+                </label>
+                {previewModel && <p className="text-[11px] text-if-muted sm:col-span-2">{previewModel.note}</p>}
                 <label className="space-y-1 text-[11px] text-if-muted">
                   비율
                   <select value={aspectRatio} aria-label="출력 비율" onChange={(e) => { setAspectRatio(e.target.value); clearPreview(); }} className={FIELD}>
@@ -480,7 +478,7 @@ export function LibraryView({ history, activeId, imageModel = DEFAULT_IMAGE_TIER
                 <label className="space-y-1 text-[11px] text-if-muted">
                   화질
                   <select value={quality} aria-label="출력 화질" onChange={(e) => { setQuality(e.target.value); clearPreview(); }} className={FIELD}>
-                    {QUALITY_OPTIONS.map((o) => <option key={o.id} value={o.id}>{o.labelKo}</option>)}
+                    {QUALITY_OPTIONS.filter((o) => (imageSizesOf(modelTier) as readonly string[]).includes(o.id)).map((o) => <option key={o.id} value={o.id}>{o.labelKo}</option>)}
                   </select>
                 </label>
               </fieldset>}
@@ -490,7 +488,7 @@ export function LibraryView({ history, activeId, imageModel = DEFAULT_IMAGE_TIER
                 </button>
                 <p className="text-[11px] text-if-muted">{previewModel
                   ? `${previewModel.label} · 생성할 때마다 내 ${PROVIDER_NAME[previewModel.provider]} API 사용량이 차감될 수 있습니다.`
-                  : "선택한 이미지 모델을 사용할 수 없습니다. 왼쪽에서 플랫폼과 서브 모델을 다시 골라 주세요."}</p>
+                  : "선택한 이미지 모델을 사용할 수 없습니다. 위 출력 설정에서 플랫폼과 상세 모델을 다시 골라 주세요."}</p>
                 {inlineAt === "preview" && errorBox}
                 {needsKey && previewModel && <button type="button" onClick={onOpenSettings} className={BUTTON}>{PROVIDER_NAME[previewModel.provider]} API 키 설정 열기</button>}
               </div>}
