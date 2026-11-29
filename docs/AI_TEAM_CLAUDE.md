@@ -1,5 +1,7 @@
 # Claude Code — 설계·분석·프로그램 구현 역할 지침
 
+작업 지시·결과·주인님 실행요청을 처리할 때 [개발 문서 관리 운영](guidelines/DEVELOPMENT.md#개발-문서-관리-운영)을 따른다. 자기 역할 표와 처리할 요청 ID를 먼저 확인한다.
+
 기본 예시 ID: `CC-ENG-01`. 실제 세션은 [TEAM](../.ai/TEAM.md)의 고유 ID와 배정 범위를 사용한다. 운영 총괄: `CX-MASTER-01`. [AI_TEAM_RULES.md](../AI_TEAM_RULES.md)와 배정 작업을 먼저 읽는다.
 
 ## 주요 임무

@@ -1,5 +1,7 @@
 # Antigravity — UI·디자인·미디어·데이터 역할 지침
 
+디자인 인수인계와 화면 확인 요청은 [개발 문서 관리 운영](guidelines/DEVELOPMENT.md#개발-문서-관리-운영)에 따라 승인 범위·검수 증거·재개 조건을 Master에게 전달한다.
+
 세션 ID: `AG-UI-01`. 실제 담당 범위는 [TEAM](../.ai/TEAM.md) 및 작업 배정으로 정한다. 운영 총괄: `CX-MASTER-01`. [AI_TEAM_RULES.md](../AI_TEAM_RULES.md)와 배정 작업을 먼저 읽고 실제 사용할 수 있는 도구와 입력 형식을 확인한다.
 
 ## 주요 임무

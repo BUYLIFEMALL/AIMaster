@@ -1,5 +1,7 @@
 # 음악
 
+작업 시작·보고·인수인계 때 [개발 문서 관리 운영](../guidelines/DEVELOPMENT.md#개발-문서-관리-운영)을 따른다.
+
 ## 현재 담당 (2026-11-28)
 
 Claude-music(`CC-MUSIC-01`)은 음악 프로그램과 공용 엔진의 음악 기능·설치판을 맡는다. 현재 단말은 [팀 등록부](../../.ai/TEAM.md)에서 확인한다. 사용자가 그림 모델과 그림 전용 기능을 Claude-ebiz에게 이관했다(`msg_8e9664ccb939`). [그림 엔진 인수인계](../../.ai/results/HANDOFF-ENGINE-IMAGE-MODELS-FROM-CC-MUSIC-20261128.md)에 코드와 시험 후보가 있다. 음악과 그림 양쪽이 쓰는 파일이나 설치판을 작업할 때 Codex-master가 점유 범위와 실행 순서를 조정한다.

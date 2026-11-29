@@ -1,5 +1,7 @@
 # 블로그
 
+작업 시작·보고·인수인계 때 [개발 문서 관리 운영](../guidelines/DEVELOPMENT.md#개발-문서-관리-운영)을 따른다.
+
 > **현재 담당 — Claude-subblog (2026-11-28)** · `CC-BLOG-01`, Sub PC `term_82715b33-90c5-4b74-bd20-24ab2e386000`. [이전 인수인계](../HANDOFF_20261128_CC_BLOG_01_TRANSFER.md)와 본인 수락 `msg_c29ed7ff12db` 확인. 블로그 비용 제한 후보는 맥미니 독립 검수 뒤 반영한다. 유료 실호출 0/4, 티스토리 v2.04 대기. Sub는 편집·검수·자기 경로 커밋, 운영 실행은 GT1에서 Codex-master가 조정한다.
 
 > **블로그 새 담당 지정 대기 (2026-11-27 저녁 주인님 지시)** — 단말 `term_24c8cab8`은 영상 담당(Claude-video)으로 돌아간다. 블로그 진행분·멈춘 일(미배포 대조표)·다음 첫 단계는 [`docs/handoff-20261127-claude-blog/HANDOFF.md`](../handoff-20261127-claude-blog/HANDOFF.md) 맨 끝 「다음 블로그 담당에게」. 새 담당은 Master가 지정한다.

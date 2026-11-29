@@ -1,5 +1,7 @@
 # 디자인
 
+작업 시작·보고·인수인계 때 [개발 문서 관리 운영](../guidelines/DEVELOPMENT.md#개발-문서-관리-운영)을 따른다.
+
 > **현재 호칭** agy-design(`AG-UI-01`, GT1_Mega `term_4507f606-2ebd-4a6f-88d1-9ceeb441246b`). 디자인·UI, 프로그램 검수·개선 제안을 배정받고 결과를 총괄에 반환한다.
 
 - 담당: **Antigravity(`AG-UI-01`)** — 윈도우 `GT1_Mega` · 세션 `agy-win-design` (이전 `agy-win-inf-v1`, `agy-win-ssr-v1`)

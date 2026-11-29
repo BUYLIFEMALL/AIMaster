@@ -1,5 +1,7 @@
 # 영상
 
+작업 시작·보고·인수인계 때 [개발 문서 관리 운영](../guidelines/DEVELOPMENT.md#개발-문서-관리-운영)을 따른다.
+
 > **현재 담당 Claude-video**. 사용자 지시 전달 msg_49eb5518460c로 term_24c8cab8이 영상에 복귀했고, 2026-11-28 현재 Orca 주소는 팀 등록부와 같은 `term_04e0c718`이다(Master 확인 msg_8302c436cf3c). 블로그 인계 33a7350eb, 후임 수락 msg_53d7694d423d. 원스톱 v1.62 배포(11-28), MVS v1.34 배포 순번 대기.
 
 - 담당: **Claude-video**(`CC-MOVIE-01`, `video`, `claude-win-video`). GT1_MEGA `term_04e0c718-197d-4bdc-9f03-5fb778e32edd`(2026-11-28 기준, 이전 `term_24c8cab8-06b6-4288-b3c7-661414b7ccd5`). Codex(Video)가 인수한 기존 범위는 Codex-master가 별도 인계 순서를 지정할 때까지 유지한다.

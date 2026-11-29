@@ -1,5 +1,7 @@
 # 문서 챗봇·AI Prompt
 
+작업 시작·보고·인수인계 때 [개발 문서 관리 운영](../guidelines/DEVELOPMENT.md#개발-문서-관리-운영)을 따른다.
+
 - 담당: Codex(윈도우, 엣지) `codex-win-20261025-docbot-release`(이전 `codex-win-20261025-docbot-g4`· `codex-win-20261025-docbot-g3`·`codex-win-20261024-docbot-g2`·`codex-win-20261024-docbot-g1`·`codex-win-20261024-docbot-prompt`)
 - 맡은 폴더: `ai-doc-chatbot/` G1~G4 v1.08 배포·실제 문서 검수 완료. `ai-prompt-studio/`는 공용 G1 부품 v1.10 동반 배포 완료, 추가 개발하지 않음. 주인님 후속 지시로 챗봇 완성도에 집중. 디자인은 agy 담당.
 - 카테고리: 업무자동화(`ai-doc-chatbot`) · AI 프롬프트(`ai-prompt-studio`), 2026-10-24 카테고리 지침 지도 기준

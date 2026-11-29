@@ -1,5 +1,7 @@
 # SNS (AI 인플루언서·Threads·Instagram)
 
+작업 시작·보고·인수인계 때 [개발 문서 관리 운영](../guidelines/DEVELOPMENT.md#개발-문서-관리-운영)을 따른다.
+
 ## 현재 담당 (2026-11-28)
 
 Claude-sns(`CC-SNS-01`)가 제품 업무를 맡는다. 현재 회신 단말은 [팀 등록부](../../.ai/TEAM.md)에서 확인한다. 사용자 범위 확정은 `msg_b945ebf2fe22`다.

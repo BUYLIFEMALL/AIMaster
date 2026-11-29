@@ -1,5 +1,7 @@
 # 사이트 정책 · 메인 사이트 전담
 
+작업 시작·보고·인수인계 때 [개발 문서 관리 운영](../guidelines/DEVELOPMENT.md#개발-문서-관리-운영)을 따른다.
+
 > **2026-11-16 사용자 지시 — 이 세션의 이름은 Claude(Support) `CC-SUPPORT-01`.** 다른 세션이 맡지 않는 자잘한 일 전반을 맡고 **모든 폴더·작업 권한**을 가진다(편집 직전 점유·git 확인, 남의 미커밋 비침범, Master 보고·완료 판정은 Master). 상세: [AI_TEAM_RULES.md](../../AI_TEAM_RULES.md) §3.6. 기존 사이트 정책·메인 사이트 담당은 그대로 유지.
 
 - 담당: Claude Code(윈도우) `claude-win-20261112-policy`

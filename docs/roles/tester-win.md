@@ -1,5 +1,7 @@
 # GT1 Codex-Test — Windows 전용 독립 검수
 
+작업 시작·보고·인수인계 때 [개발 문서 관리 운영](../guidelines/DEVELOPMENT.md#개발-문서-관리-운영)을 따른다.
+
 - 담당: GT1_Mega **Codex-Test**(이전 Claude-test) · Orca `term_13a58427-01af-4320-becb-0a1915e0be8b` · [인수인계](tester-win-HANDOFF-20261128-claude-test.md)
 - 팀 ID: CX-QA-WIN-01
 - 역할 ID: tester-win
