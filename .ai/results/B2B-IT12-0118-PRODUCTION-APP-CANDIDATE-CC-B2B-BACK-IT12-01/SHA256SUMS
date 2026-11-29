@@ -1,0 +1,6 @@
+c70462cec5c246c208c51b4ccb90229ec9d47f41143c1923cecc17b4d39e896c *RESULT.md
+9a9508ece9cdd8ed62c00301e13a2f1b9b0678c3d6f09995699ab01cfe350357 *patches/00-base-version-v1.17.patch
+b94e4d0bfeb4daa3a458b218eb7412e3522cb8eae89b88d7f68553b759ab7f8e *patches/01-benefit-actions.patch
+8bec7c7544e0fbf19de1874c95db7c38fc0efd43b7a08dcdbc15c122fe1f706d *patches/02-grade-actions.patch
+ca2760e74966f0ee92f40b20dd5697f324f3c72312fedf7613285fcd7d848016 *patches/03-grades-page.merged.tsx
+ffa39d4d33729753b4cb87dfbc3e71bdf0b6a3a1e125779346abfe1df5102aa6 *patches/03-grades-page.patch

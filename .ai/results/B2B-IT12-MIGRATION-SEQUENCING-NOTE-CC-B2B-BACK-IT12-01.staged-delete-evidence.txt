@@ -1,0 +1,17 @@
+# 0083·0118 삭제 스테이징 증거(읽기만, 인덱스 변경 없음) — CC-B2B-BACK-IT12-01
+# 기록 시각: 2026-11-29 17:39:56 +0900, Master msg_83ee91516ec8
+## git rev-parse HEAD
+ccfa561e6ce9d3e6056c1b1a559b6f8dc95f7f25
+## git status --porcelain -- mall-builder/supabase/migrations
+D  mall-builder/supabase/migrations/0083_mall_builder_hq_templates.sql
+D  mall-builder/supabase/migrations/0118_grade_point_rates_rpc.sql
+?? mall-builder/supabase/migrations/0083_mall_builder_hq_templates.sql
+?? mall-builder/supabase/migrations/0118_grade_point_rates_rpc.sql
+## git ls-files -s(인덱스에 있는지)
+(빈 줄이면 인덱스에 없음)
+## git ls-tree HEAD(커밋에 있는 지문)
+100644 blob 02edab45086aeb93fdc407785cf16391d0ae9481	mall-builder/supabase/migrations/0083_mall_builder_hq_templates.sql
+100644 blob 74bf0a91016d98ef3e17df02097b5fbad10eb46c	mall-builder/supabase/migrations/0118_grade_point_rates_rpc.sql
+## git hash-object(작업 폴더 파일 지문)
+02edab45086aeb93fdc407785cf16391d0ae9481 0083_mall_builder_hq_templates.sql
+74bf0a91016d98ef3e17df02097b5fbad10eb46c 0118_grade_point_rates_rpc.sql

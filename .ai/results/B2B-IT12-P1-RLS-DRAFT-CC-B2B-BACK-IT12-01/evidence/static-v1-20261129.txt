@@ -1,0 +1,12 @@
+통과 S1-revoke-only-drops-policy — 바꾸는 문장 1개: drop policy if exists "mall_builder_customer_grades_write" on public.mall_builder_customer_grades
+통과 S2-rollback-equals-0010 — create policy "mall_builder_customer_grades_write" on public.mall_builder_customer_grades …
+통과 S3-no-top-level-tx-revoke
+통과 S3-no-top-level-tx-rollback
+통과 S4-policies-only-0010 — 0010_business.sql
+통과 S5-no-direct-write-v118 — 후보 0곳·현재 src 0곳
+참고 v1.17 기준 src 직접 쓰기 1곳: lib\benefit-actions.ts:55 — 회수 뒤 v1.17 이하로 앱을 되돌리면 이 쓰기가 조용히 0행이 되므로 되돌리기 SQL을 먼저 적용
+통과 S6-migration-writes-in-definer — 쓰기 8곳
+통과 S7-guards-staff-can-customers — mall_builder_grade_save@0057c, mall_builder_grade_delete@0057_, mall_builder_customer_set_grade@0057_, mall_builder_grade_point_rates_save@0118_
+통과 S8-scenario-items — 36개
+DB 검사 건너뜀(NOT_RUN) — --db 를 붙이면 로컬 Docker 일회성 DB에서 실행(배정 있을 때만)
+전부 통과 9/9

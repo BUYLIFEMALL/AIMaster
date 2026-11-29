@@ -1,0 +1,23 @@
+통과 S1 회수 문장 4개, 모두 alter policy·staff_can customers
+통과 S2 복귀 조건 0037과 다름 0개
+통과 S3 최상위 begin/commit 없음
+통과 S4 정책 변경 파일 0037_coupon_point_tables.sql, force 0
+통과 S5 마이그레이션 쓰기 0곳 
+통과 S6(현재 저장소) 직접 쓰기 3곳, customers 검사 뒤 3곳
+통과 S6(v1.18 후보) 직접 쓰기 3곳, customers 검사 뒤 3곳
+통과 S7 마지막 정의 0043_staff_accounts.sql
+통과 S8 기준 블록 4/4곳, 같음 true, 위치 회수 true·복귀 true
+통과 S9 0037 읽기 정책 mall_builder_coupons_read,mall_builder_point_settings_read, 기준 일치 mall_builder_coupons_read=true mall_builder_point_settings_read=true
+통과 S10 q7 기준 문자열 쿠폰 true·적립 true, 정규화 식 2곳
+   맞음 F0 0037 기준 그대로(정상) → (통과)
+   맞음 F1 쿠폰 읽기 조건 변경(status='suspended') → [mall_builder_coupons_read] 조건 다름;
+   맞음 F2 쿠폰 읽기에서 공개 쿠폰 조건 삭제 → [mall_builder_coupons_read] 조건 다름;
+   맞음 F3 괄호만 다름 → [mall_builder_coupons_read] 조건의 괄호만 다름;
+   맞음 F4 적립 설정 읽기 역할이 authenticated → [mall_builder_point_settings_read] 역할;
+   맞음 F5 적립 설정 읽기 정책 없음 → [mall_builder_point_settings_read] 없음; SELECT 정책 1개;
+   맞음 F6 다른 SELECT 정책 추가 → SELECT 정책 3개;
+   맞음 F7 제한형 쓰기 정책 추가 → 제한형 1개;
+   맞음 F8 쿠폰 읽기가 제한형·with_check 있음 → [mall_builder_coupons_read] 종류; [mall_builder_coupons_read] with_check; 제한형 1개;
+통과 S11 모의 자료 9/9 기대대로(정상 1 통과, 어긋남 8 멈춤). SQL 자체 실행은 아님
+정적 12/12 통과
+exit=0

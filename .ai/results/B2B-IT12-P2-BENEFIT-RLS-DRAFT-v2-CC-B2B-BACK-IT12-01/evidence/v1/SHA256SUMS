@@ -1,0 +1,7 @@
+1d9f2a1e2e95d07ce8ee4baf7fd0bee947b0d9abd4db0d5c99f6817c879a4b95 *./check-p2-static.mjs
+5921ab4c24f2fae1c8dcd5e697a4a7b3a6f28ce28f97e82ebb8111a10233dce1 *./evidence/negative-20261129.md
+02a6290341a9e5067d5099b56ff4bdc01c0589973607564ab21f45cb1eb1be4f *./evidence/static-20261129.txt
+032d3b8b412d043e0a6742c203d816944fd77e14754067ce4887c40e575e5e9d *./README.md
+e9975155a6ec75b84cabb79c5ab4e9ee342d12b04d99d1f2b1e59adeee40607d *./sql/precheck-readonly.sql
+ba14d5e9cd36bd0d72ea2a9a6e47c9d788aca0ff330f4ab92827acb0c111d583 *./sql/rollback-benefit-write-policies.sql
+d2c7351b34ba50232b098116d82f7e0f83898fc15f033aec4ad66aa47de48fc2 *./sql/tighten-benefit-write-policies.sql

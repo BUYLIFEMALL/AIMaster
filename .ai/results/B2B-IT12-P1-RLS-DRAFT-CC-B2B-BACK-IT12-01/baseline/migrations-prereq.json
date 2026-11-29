@@ -1,0 +1,482 @@
+{
+ "name": "B2B-IT12-P1-RLS-DRAFT 시험 DB 전제 목록",
+ "fixedAt": "2026-11-29",
+ "source": "공유 저장소 mall-builder/supabase/migrations (읽기만, 이 지문과 다르면 실행기가 멈춤)",
+ "rule": "include만 이 순서대로 적용한다. 저장소에 0118 이하 파일이 include·exclude 어디에도 없으면 멈춘다(조용한 추가 금지).",
+ "prodBasis": "운영 v1.18(dpl_54qyBQfPaG5ZQAs8ShBhPPhXJ6kw) DB는 0118 적용(Master 기록). include 각 파일의 운영 적용 여부는 이 폴더에서 운영 조회로 확인하지 않았다(운영 조회 금지). 운영 실제 판단은 적용 순번에서 precheck p1~p8로 한다.",
+ "include": [
+  {
+   "file": "0001_init.sql",
+   "sha256": "227eb557783d72fcfe9f6b9b590283f25a3271d7aa31d80f407c74ce2038f65c"
+  },
+  {
+   "file": "0002_categories.sql",
+   "sha256": "54e4b7ab66b3def926ff573bb0ad59e8a1b2c247062fc7746b41a198cfb9e00a"
+  },
+  {
+   "file": "0003_products.sql",
+   "sha256": "b702804da00758599e2cc2a888da476d7b446b9dc6f2a4c51385a8f633a87c2e"
+  },
+  {
+   "file": "0004_options.sql",
+   "sha256": "b96e3cf236a0d480128ca07f751ffacc6976cfc223a251988053da4f3e7774a3"
+  },
+  {
+   "file": "0005_shipping.sql",
+   "sha256": "5481cbbc196f856b77d494586820b00bd54a4fd8bf9464366fd26384265e9478"
+  },
+  {
+   "file": "0006_customers.sql",
+   "sha256": "a52ee5a6d7db416ec306c88cc25317331005657b9cc255887e05add34f66685f"
+  },
+  {
+   "file": "0007_cart.sql",
+   "sha256": "12bf4afa5465f7caa99ff81ad71140b117d514a2cd66cbdce390e5b3af7827b8"
+  },
+  {
+   "file": "0008_orders.sql",
+   "sha256": "f31724ef44b170a2d93baec895b496feb3d4384dc6d1b542bf545610f41a7935"
+  },
+  {
+   "file": "0009_order_flow.sql",
+   "sha256": "9ba3eefc2061fefb5972e9f2517f2896a72f28c3af3dd35d60a4d9a8adff85e0"
+  },
+  {
+   "file": "0010_business.sql",
+   "sha256": "f26707329d87386d672224d40e2c9669dede0ba982ca8bd95217775e50062c4b"
+  },
+  {
+   "file": "0011_grade_prices.sql",
+   "sha256": "4521798c31409d22f7da1a9a5714500fef9c652ba3fea1f31bb91b77375117db"
+  },
+  {
+   "file": "0012_quantity_rules.sql",
+   "sha256": "259bce92610966b11ab5d1811f43d5f8bd30e9d26629e31cb718db4574d3217f"
+  },
+  {
+   "file": "0013_quotes.sql",
+   "sha256": "f5af8b6b854a7e418b3f350852814139a19fc94e1f3f13df2c150371baa12593"
+  },
+  {
+   "file": "0014_credit.sql",
+   "sha256": "00fd10feab5e775992f531b107c18a16146aa83c72aabc88b680aa766aa0598d"
+  },
+  {
+   "file": "0015_tax_invoice.sql",
+   "sha256": "75da69b5f3426deac55a60723eb8c1ddc3c16d684b057a22003b22b66a4e2334"
+  },
+  {
+   "file": "0016_pages.sql",
+   "sha256": "d85bd469b9de8866cf3a675f73b1081811e49c054df00483536eb68776443938"
+  },
+  {
+   "file": "0017_notices.sql",
+   "sha256": "020831f1a451271897c3c86a249a2af378d9d18fbc4d57138f6a0f3d7309a02b"
+  },
+  {
+   "file": "0018_product_read_guard.sql",
+   "sha256": "48f628d5739fb9e1ce129290036d7e12943e0b5fef31ce6c057ceb9a95141c96"
+  },
+  {
+   "file": "0019_quote_credit.sql",
+   "sha256": "02a7d650b750fc2721e62da0fb33cead99183a9567cf3f7bce14fcf101929de9"
+  },
+  {
+   "file": "0020_send_quote.sql",
+   "sha256": "7c478e7da8f344365d124bf6f5347739a8d95dbb25b9761c06a35b3468fe8e12"
+  },
+  {
+   "file": "0021_partial_cancel.sql",
+   "sha256": "8042de6d977e1ea981513e3c519265cd6dc9b084dbc09bae0fc2df498195c727"
+  },
+  {
+   "file": "0022_store_files.sql",
+   "sha256": "0eae0e3eb2a39f5be3c700b1e640ab8ae74126abd3f160d4808387be880580a4"
+  },
+  {
+   "file": "0023_public_bucket_staff_select.sql",
+   "sha256": "1b6b7ed5edbfd3d89aaa44c2f05e4558b1070980e79e591614689aaaeec6a79f"
+  },
+  {
+   "file": "0024_deposit_auto_cancel.sql",
+   "sha256": "95e93da6c668a19a24cfad21438c65c444ac2b8e79c32854292680e4f42236b2"
+  },
+  {
+   "file": "0025_order_notify.sql",
+   "sha256": "323868ae4fadf53ff82fde4726090fbfbefe82a9480409d11fedc0fed6161314"
+  },
+  {
+   "file": "0026_order_notify_email.sql",
+   "sha256": "1926c3b9a1a533c1d5d32c769a2c5888918211672dc8966fba93c90e2a1bdb84"
+  },
+  {
+   "file": "0027_credit_clears_deadline.sql",
+   "sha256": "38097e667094a7a666b80f52b0a35e1b51f8de834aecbd383c7b1834f96ec32a"
+  },
+  {
+   "file": "0028_card_payment.sql",
+   "sha256": "4870c4f4f12e559ef047ff865e0ddeff8eb3a153df353dafdd4d4fb891640b64"
+  },
+  {
+   "file": "0029_card_payment_hardening.sql",
+   "sha256": "97d0752a7ac820ffd2ea93718c28ec584dac77667fabec1ba04effa40e9536f1"
+  },
+  {
+   "file": "0030_card_confirm_message.sql",
+   "sha256": "d20ec4cb623f6548adc466594f9a9502fbbf782df02211ed9cc02e45cef1510b"
+  },
+  {
+   "file": "0031_card_refund_message.sql",
+   "sha256": "7fda24618bb956a4093b489dea5419051f81422b6dd6a0bf84a74bad314f7df4"
+  },
+  {
+   "file": "0032_auto_deliver_confirm.sql",
+   "sha256": "717624f5aa94375db97024f28abfeae31e1ea9fff9348eb43e819897ccbf0d5c"
+  },
+  {
+   "file": "0033_reviews_inquiries_faq.sql",
+   "sha256": "be98089f495900c3ffe6dae40781f0a0726579c61e0e7be2c72762722856239e"
+  },
+  {
+   "file": "0034_stats.sql",
+   "sha256": "b4d92208b45f58db412cc31cf93b829d257e88c2f0b1387fb354f2c513f4e651"
+  },
+  {
+   "file": "0035_guest_order.sql",
+   "sha256": "02b37e8261f9047098a67a4c4551d73f921eb6ff31e41a13c52242aa0faacb62"
+  },
+  {
+   "file": "0036_restock_notify.sql",
+   "sha256": "a48b596592f39c5867e6bce16209bcc4c4e147d4105c08ecca08f940a442d8b7"
+  },
+  {
+   "file": "0037_coupon_point_tables.sql",
+   "sha256": "1e1a301db44b3e36425a5af64dd638851b94f711bcd69e6800bfd946caa63ab3"
+  },
+  {
+   "file": "0038_coupon_point_functions.sql",
+   "sha256": "603d56926b74be1768bb09d4c3c60a09191a3e450bad40055ad2a0ee4636a569"
+  },
+  {
+   "file": "0039_tax_invoice_bolta.sql",
+   "sha256": "35c5861d7ebcfa67dca5eed38f6905b67fb776ef03f2e184dc96b2ddb441a96b"
+  },
+  {
+   "file": "0040_closed_mall.sql",
+   "sha256": "01a5243348d79b14b03ef2fb5ee3c61be04aee673f304decc5ac9d25d78158c0"
+  },
+  {
+   "file": "0041_group_buy.sql",
+   "sha256": "37aa5186279c8883a3850489b44428ecc141323c6494daa44070ec0363d0e478"
+  },
+  {
+   "file": "0042_group_buy_judge_phone.sql",
+   "sha256": "2a904bfabc40d08c6f518904b6ab47f32e8db6ba805c2d211f6d87d92efb5eea"
+  },
+  {
+   "file": "0043_staff_accounts.sql",
+   "sha256": "25d3e89a2d59bed3dbf841a47a9c3bdaf2b63866c28d609e3d62f6a9cf976070"
+  },
+  {
+   "file": "0044_product_code.sql",
+   "sha256": "9b7dba41c54c2e8e880e30352d72bdd51a063913f5c284973358373c8145cc46"
+  },
+  {
+   "file": "0045_customer_prices.sql",
+   "sha256": "195680f50909da8cc043c4bce1317470a2e2587bc25d03f7f79ca8fd08dfb885"
+  },
+  {
+   "file": "0045b_customer_prices_order.sql",
+   "sha256": "a5ed0910b1d28defb9cb6e28d9b8ca53bb7dddde993ac0874ba22cd28a0d7f9e"
+  },
+  {
+   "file": "0046_quick_order_lookup.sql",
+   "sha256": "700acffd0014a3c16e9561a55d1b0fba8579959db80ac27c62f1302de7c38c1d"
+  },
+  {
+   "file": "0047_ai_quote_assist.sql",
+   "sha256": "d6a0c49bef0358b63d65032f600e5f6057b16128a2599001ac1e732c490a03d7"
+  },
+  {
+   "file": "0048_store_recent_reviews.sql",
+   "sha256": "9fbd5ccef3efc226a4209c1262cd3e40542b851604ed69102bd9352d855f6f39"
+  },
+  {
+   "file": "0049_ai_key_enc_perms.sql",
+   "sha256": "f9415762cd3f339dd04ca90b069314407d2694b00a2795a76e469257bfb178c3"
+  },
+  {
+   "file": "0050_recurring_orders.sql",
+   "sha256": "cde0c2e0d83231701fe071a4a2686881c3ef10a9e2150b24a66858c39eb22877"
+  },
+  {
+   "file": "0051_multi_store.sql",
+   "sha256": "99d77b04b1cda939f5658d9a72824b33ac51707907f2eb3274f59add992cb67a"
+  },
+  {
+   "file": "0052_resellers.sql",
+   "sha256": "e653d37b71e8dce8b4547f3458cc279e630572d096f5f128f305a27998915c08"
+  },
+  {
+   "file": "0052b_reseller_signup_lookup.sql",
+   "sha256": "9a4f29f135f221a02fa48a278a9d13c3cf94a0d4d86926fab410826e985d36c4"
+  },
+  {
+   "file": "0053_suppliers.sql",
+   "sha256": "c1af491e6cea605d1483bd7f702e83dfec204e228b126bceedc297daa046e304"
+  },
+  {
+   "file": "0053b_supplier_accept_idempotent.sql",
+   "sha256": "633edb51c4071c6902512936440fcd2d540ec9c120128e50d257163089c84ef2"
+  },
+  {
+   "file": "0054_supplier_products.sql",
+   "sha256": "9728a3762c2602ee2e8cb9f0c566011869a604b2999ac7bd45ac2efbf52e2fdf"
+  },
+  {
+   "file": "0054b_supplier_supply_table.sql",
+   "sha256": "9b0bb4f3da6fda12341cbf17f4c796185e9214d7a5c2104b66225dfe9fe94ca9"
+  },
+  {
+   "file": "0054c_supplier_storage_select.sql",
+   "sha256": "a73c1dc2fa221811a3ecf590d32922dca3a2bad108c6c2f8eb96c7523554420f"
+  },
+  {
+   "file": "0054d_supplier_storage_name_fix.sql",
+   "sha256": "ac6e38aadaca31f893ccf716eddbe4593bfb6d13fc97b8817bb4450c63c0cfc8"
+  },
+  {
+   "file": "0055_supplier_orders.sql",
+   "sha256": "37f9bf53147dc6c9d15c4b1ababc2ae19c79340b886cc523f1e30a2e8ee49b64"
+  },
+  {
+   "file": "0056_supplier_settlement.sql",
+   "sha256": "8cabea8822ff84dd91a15c084b47ad5cbfe6b3cafbfe5606be81df11845af740"
+  },
+  {
+   "file": "0056b_drop_products_supply_price.sql",
+   "sha256": "c23d9ac9a322a0676924c5da3e25ff89066c2582857e3c42fc2ee25830291a81"
+  },
+  {
+   "file": "0057_grade_discounts.sql",
+   "sha256": "96ead3296809cffa88a1ec4df8a6192dfb1c748350cf183aa9400a02762fca7a"
+  },
+  {
+   "file": "0057c_grade_name_unique.sql",
+   "sha256": "42f74767cfffffc2897ec69a999994e23fb26a834b80a1b322803e25ea382565"
+  },
+  {
+   "file": "0058_admin_only_create_store.sql",
+   "sha256": "1754874537c96054f068926390a07cfd9f36d9df3b94d8da36ca56e0c5bedc5c"
+  },
+  {
+   "file": "0059_ai_multi_provider.sql",
+   "sha256": "6b64c57ef708b4725963e8594ede3706a20229b947736a103f1f3c4b0f690180"
+  },
+  {
+   "file": "0060_supplier_options_shipping.sql",
+   "sha256": "1ce4f13cb5d07c67fc9958f3da326b537cf4b4359a7805af88ebe0b2d102fe29"
+  },
+  {
+   "file": "0061_resale_apply.sql",
+   "sha256": "ecfb81445aeb7b9818e1c69b94302e63977f0b56932d875f2b46e9a2e1b8c31f"
+  },
+  {
+   "file": "0062_resale_products.sql",
+   "sha256": "d587fcaf82ca35d7a727854df763241c1637d087a58ed48ffd927aa1c7e34de7"
+  },
+  {
+   "file": "0063_resale_orders.sql",
+   "sha256": "e507ee1f429bd4ee192c1b05b3a8e594a9e8a347cd5c75e3e273ad445a6bf24a"
+  },
+  {
+   "file": "0064_product_detail_images.sql",
+   "sha256": "76d8ed2e6e4599c3b1a62a0a913d918d85c59b3f94846170c50968ff29c29523"
+  },
+  {
+   "file": "0065_shipping_policy_types.sql",
+   "sha256": "0fabd0bb0b40d762e493f69da0f1f6954cccdb94b37ad4f0b4622ea47a53b582"
+  },
+  {
+   "file": "0066_expired_photos.sql",
+   "sha256": "02e111b8343c75fe24b85245d15c123336036aea0f7342f71e28e2976ecb0e40"
+  },
+  {
+   "file": "0067_resale_commission.sql",
+   "sha256": "d938a1fff8f05d89400c03f8da882d94b13bc72e4a283619fd346319e6142c91"
+  },
+  {
+   "file": "0068_supply_rate_mode.sql",
+   "sha256": "c47a3f3f91e813819a7cfca5198a948847423db432ffc39df7813ff7995ca94f"
+  },
+  {
+   "file": "0069_floor_reseller.sql",
+   "sha256": "caaab895ae44cbbe908735b99ca34e20bfa5812713d243aa221be025a3f2b1f4"
+  },
+  {
+   "file": "0070_supplier_apply.sql",
+   "sha256": "376bb27ba9f5183baf535f3a5d3d3c6e2f9d7beba0cae6a5304c9b2653b7c27b"
+  },
+  {
+   "file": "0071_reseller_apply.sql",
+   "sha256": "712b280a8ff642e7114b00e9f9cf628e6babe0734caa1ed0e759d93eed5bfc39"
+  },
+  {
+   "file": "0072_order_ref.sql",
+   "sha256": "c6ce786e9ea7b8f13d6d30bad02a06cb2cf9cdc77d33b80998745bf01a8a8684"
+  },
+  {
+   "file": "0073_design_photo_refs.sql",
+   "sha256": "c53956cac9e6c7c5bf74c41eb97740a0efe17387f16a38dc6cf2d1cdbfc46533"
+  },
+  {
+   "file": "0074_reseller_rewards.sql",
+   "sha256": "3d3e3a5fad7bd9a38617d071347d743ce5c91a88366215a7f6b13d38e602b461"
+  },
+  {
+   "file": "0075_reseller_payout.sql",
+   "sha256": "0706ee8416928756041a8be3d67cc3379e98908f9efbb470ef96a9a7b6eee2cf"
+  },
+  {
+   "file": "0076_reward_products.sql",
+   "sha256": "78e1811bb42e8cd093c3e765fac5d76d527f0062db8d701c72fbe8808f368d87"
+  },
+  {
+   "file": "0077_reseller_product_rates.sql",
+   "sha256": "c7eb25b614bad3ddd57bf8cbeafe75087895bf9236fc4d5f2083e09b9eebb577"
+  },
+  {
+   "file": "0078_reseller_sales_picks_links.sql",
+   "sha256": "575bac0a280dfd5e516553241ac6d9f7908077e1db1bbe07de1d7a4f118ca17e"
+  },
+  {
+   "file": "0079_terms_user_operator.sql",
+   "sha256": "9b996681333771fdf4fd6d6ccf1bd85d7a808fb609e30fd5e0b79a5156ab3014"
+  },
+  {
+   "file": "0080_design_parts.sql",
+   "sha256": "938a455f4b38a9ec3c090cf1775dcaac17d618e42c3c471a3f261ffa463ad951"
+  },
+  {
+   "file": "0081_design_history_lock.sql",
+   "sha256": "cc8cd6f75570625f9ffa23c7be72136c253cafc5768f391858cfd7eacaa8f5c7"
+  },
+  {
+   "file": "0090_supplier_sales_breakdown.sql",
+   "sha256": "3dc41558444bfe8d02e0104237b6deb97f331a7dd7fd6f73440c77584cb39936"
+  },
+  {
+   "file": "0091_rate_option_extra_sale.sql",
+   "sha256": "5924d31914e5860dcd3190140c5b9f3ec15ea4b19c326247093f55a69e096799"
+  },
+  {
+   "file": "0092_reserved_slug_programs.sql",
+   "sha256": "09f93e70a10cbbc9e79994085af69754c655de1bad8612efda4cbff42147fffb"
+  },
+  {
+   "file": "0093_store_custom_domain.sql",
+   "sha256": "39d8983d8f6ab86efd483d726fc34328f01b704de9087d95f49f96b034cd2320"
+  },
+  {
+   "file": "0094_resale_card_hq_toss.sql",
+   "sha256": "e8f2e50bc43e73578cc6c15b0e3676d2f7693e1bbd681dcea4c27115626be967"
+  },
+  {
+   "file": "0095_mall_builder_sections.sql",
+   "sha256": "085fd70b0251699de7e31f789fc8d4d75ff2491b075784857b71825a63d23f5b"
+  },
+  {
+   "file": "0096_product_info_notice_kc.sql",
+   "sha256": "677d7ec96cbad35ba443a27eb85cbd26c7463cadff9afb4693b3b2aa6eeef8ee"
+  },
+  {
+   "file": "0097_store_policies.sql",
+   "sha256": "1dd7da833fb5b516578b3e1405cade9b36b53df7e7091f6075df103846fb8d76"
+  },
+  {
+   "file": "0098_keep_money_records_on_leave.sql",
+   "sha256": "3d685948cd2bde42357498967f34644ebad9e8cc5711490b0475c96033359555"
+  },
+  {
+   "file": "0099_returns_refunds.sql",
+   "sha256": "731d013cf39a5ab39b729b7d489f3813cc30d85111d8b8d57c21b7c8f1d7b9bc"
+  },
+  {
+   "file": "0100_cash_receipts.sql",
+   "sha256": "060bc99af8de5b6807bc9bb9125f3f8b2838cc0098e8a8872912d7e9c01b5798"
+  },
+  {
+   "file": "0101_messaging.sql",
+   "sha256": "546bd8dd192ae33bcfa30eb01457c47f69e972910b4f6b7ec24abe407d7edd76"
+  },
+  {
+   "file": "0102_exchanges.sql",
+   "sha256": "14780f43e6c5daf5bf9ce14736e1c757596828c2c0a522fc9b39355adb8a33e1"
+  },
+  {
+   "file": "0103_exchange_confirmed_window.sql",
+   "sha256": "05fd87eeed148ecd9d238430862d8595366e43a6575a46d78b80bf00b3b48de6"
+  },
+  {
+   "file": "0104_exchange_fee_payments.sql",
+   "sha256": "739b35e9f20b45ba7c83309918da0cc099ca6a0b5715bf5514e755cb108662e6"
+  },
+  {
+   "file": "0105_cash_receipt_checkout.sql",
+   "sha256": "500edf076ef81b0449c40e86a51e9041d24b142edf63165db69b504efdd8e1ce"
+  },
+  {
+   "file": "0106_photo_proposals.sql",
+   "sha256": "4cc2fed97321935d3a86fc44e7b80a8d625a28552c190499da1e2a9dc7923a5f"
+  },
+  {
+   "file": "0107_photo_apply.sql",
+   "sha256": "dcc0219da042f53f41c43018523fb552a50944990c984de60aa6960830c6b2cf"
+  },
+  {
+   "file": "0108_photo_proposal_reject.sql",
+   "sha256": "200cbd769caa8f20109ec7ec72403ec02ce16c5566ab848dc85fa119bc7af3cb"
+  },
+  {
+   "file": "0109_auto_progress_real_transition.sql",
+   "sha256": "96df023b083a0cf0197c035e2a04159664973dc96d496ec85181c952af85e87b"
+  },
+  {
+   "file": "0111_supplier_settlement_lock.sql",
+   "sha256": "04eb3c74484b2591371572c967d1c98e422302d290789c6e8b25bcb832fc29ba"
+  },
+  {
+   "file": "0112_order_partial_cancel_snapshot.sql",
+   "sha256": "2d0268d3286ea557c836cf00b0c91d9879fea247630bb247468eff00185a5049"
+  },
+  {
+   "file": "0115_reseller_sale_approval.sql",
+   "sha256": "a109f408cf6f62b3bfc9a8b9037e8f8e60d282e434697e4fa1196702f7a7e2c0"
+  },
+  {
+   "file": "0116_supplier_reseller_view.sql",
+   "sha256": "a3a6cf9bd8ecda9454e5df41b35f453751ccd4eda4e946af05421b621e417d66"
+  },
+  {
+   "file": "0118_grade_point_rates_rpc.sql",
+   "sha256": "f3aadd3587d7bd30019e2fd43e6e3cc9c8a6578c9b3e314112a3b042b0277d17"
+  }
+ ],
+ "exclude": [
+  {
+   "file": "0083_mall_builder_hq_templates.sql",
+   "sha256": "2cf46661f30aa6624636e543dfc337466c322d6072757327432b1954fdc2945f",
+   "reason": "운영 미적용(Master 기록: 0083 runbook 5/5, 운영 적용 승인 대기). 본사 템플릿 표 2개·정책 2개(그 표 전용)·함수만 만들고 등급 표·직원 함수·검사 대상 함수·일괄 권한은 건드리지 않음"
+  },
+  {
+   "file": "0113_order_partial_cancel_idempotency.sql",
+   "sha256": "824ac4e1ac542eafc014ae7795f8c994a6b003d0feaf93b6c23f595405730c46",
+   "reason": "운영 제외(Master 기록: 새 운영 앱은 0113/0114 제외, 운영 앱 v1.18도 0113/0114 호출 0곳). 부분 취소 요청 표(private)·v1 함수만 만듦. staff_can·store_staff는 함수 안에서 읽기만"
+  },
+  {
+   "file": "0114_order_partial_cancel_transition.sql",
+   "sha256": "de9dce5fbe413c51f39019da5f647c2e60c439b21bc54358832a3e2f7337d2e0",
+   "reason": "운영 제외(0113과 함께). mall_builder_cancel_order_items 재정의와 legacy 계산 함수만. 등급 표·권한 무관"
+  }
+ ]
+}
