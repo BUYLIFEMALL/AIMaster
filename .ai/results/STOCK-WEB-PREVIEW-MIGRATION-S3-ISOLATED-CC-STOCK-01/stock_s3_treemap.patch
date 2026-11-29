@@ -1,0 +1,228 @@
+diff --git a/stock-market-dashboard/src/app/(workspace)/treemap/page.tsx b/stock-market-dashboard/src/app/(workspace)/treemap/page.tsx
+new file mode 100644
+index 0000000..3a7f9ec
+--- /dev/null
++++ b/stock-market-dashboard/src/app/(workspace)/treemap/page.tsx
+@@ -0,0 +1,8 @@
++import { TreemapView } from "@/components/stock/TreemapView";
++export const dynamic = "force-dynamic";
++export const fetchCache = "force-no-store";
++
++// S3 업종 트리맵(합성). 권한 확인은 (workspace)/layout.tsx의 requireProgramAccess()가 한다.
++export default function TreemapPage() {
++  return <TreemapView />;
++}
+diff --git a/stock-market-dashboard/src/components/layout/Sidebar.tsx b/stock-market-dashboard/src/components/layout/Sidebar.tsx
+index 8601372..0afbd8e 100644
+--- a/stock-market-dashboard/src/components/layout/Sidebar.tsx
++++ b/stock-market-dashboard/src/components/layout/Sidebar.tsx
+@@ -30,6 +30,7 @@ export function Sidebar({ userEmail, currentPath }: { userEmail?: string; curren
+       </div>
+       <nav className="sidebar-nav" aria-label="프로그램 메뉴">
+         <a className="nav-item" aria-current={currentPath === "/dashboard" ? "page" : undefined} href="/dashboard"><LayoutDashboard size={17} />대시보드</a>
++        <a className="nav-item" aria-current={currentPath === "/treemap" ? "page" : undefined} href="/treemap"><LineChart size={17} />업종 트리맵</a>
+       </nav>
+       <div className="sidebar-account">
+         <p title={userEmail}>{userEmail || "로그인 계정"}</p>
+diff --git a/stock-market-dashboard/src/components/stock/TreemapView.tsx b/stock-market-dashboard/src/components/stock/TreemapView.tsx
+new file mode 100644
+index 0000000..a18baca
+--- /dev/null
++++ b/stock-market-dashboard/src/components/stock/TreemapView.tsx
+@@ -0,0 +1,146 @@
++"use client";
++// S3 업종 트리맵 — 합성 미리보기 public/index.html·app.mjs를 그대로 옮긴 화면.
++// 계산은 공용 src/lib/dashboard.mjs(buildTreemapView)·src/data/synthetic.mjs를 그대로 쓰고, 여기는 그리기만 한다.
++import { useEffect, useRef, useState } from "react";
++import { buildTreemapView } from "@/lib/dashboard.mjs";
++import { syntheticMarket } from "@/data/synthetic.mjs";
++import "./treemap.css";
++
++// 합성 자료: 11월 전체 + 12월 초. 11-20은 「수집 실패」처럼 비워 빈 상태를 확인할 수 있게 한다(원본과 같은 인수).
++const DATA = syntheticMarket({ from: "2026-11-01", to: "2026-12-04", missing: ["2026-11-20"] });
++
++type Market = "KR" | "US";
++type View = ReturnType<typeof buildTreemapView>;
++type Tip = { text: string; left: number; top: number } | null;
++
++/** 원본과 같은 크기 공식: 폭 = max(300, 패널 폭 − 16), 높이 = max(300, min(640, 폭 × 0.58)) */
++export function treemapSize(panelClientWidth: number) {
++  const width = Math.max(300, Math.round(panelClientWidth - 16));
++  const height = Math.round(Math.max(300, Math.min(640, width * 0.58)));
++  return { width, height };
++}
++
++export function buildView(market: Market, date: string, panelClientWidth: number) {
++  const { width, height } = treemapSize(panelClientWidth);
++  return { view: buildTreemapView({ market, requestedDate: date, days: DATA[market], width, height }), width, height };
++}
++
++/** 상태 줄(기준일 안내 + 상승·하락·보합 개수) */
++export function StatusLine({ view }: { view: View }) {
++  return (
++    <div className="status" aria-live="polite">
++      <span className="msg" data-status={view.base.status}>{view.base.message}</span>
++      <span className="counts">
++        {view.isEmpty ? null : (
++          <>상승 <span className="u">{view.summary.up}</span> · 하락 <span className="d">{view.summary.down}</span> · 보합 {view.summary.flat} / {view.summary.total}개 {view.title}</>
++        )}
++      </span>
++    </div>
++  );
++}
++
++/** 패널 안쪽: 빈 상태 · 표 · 트리맵(SVG) 중 하나 */
++export function PanelContent({ view, width, height, table, panelClientWidth, tip, setTip }: {
++  view: View; width: number; height: number; table: boolean; panelClientWidth: number; tip: Tip; setTip: (t: Tip) => void;
++}) {
++  if (view.isEmpty) {
++    return (
++      <div className="empty">
++        <p>{view.base.message}</p>
++        <p>다른 날짜를 골라 보세요. 자료가 없는 날에 다른 날 자료를 대신 보여 주지 않습니다.</p>
++      </div>
++    );
++  }
++  if (table) {
++    return (
++      <table>
++        <caption className="sr">{`${view.title} 등락 표 (${view.base.message})`}</caption>
++        <thead><tr><th scope="col">업종</th><th scope="col" className="num">등락률</th><th scope="col" className="num">비중</th></tr></thead>
++        <tbody>
++          {view.rows.map((r) => (
++            <tr key={r.name}><td>{r.name}</td><td className={`num ${r.direction}`}>{r.changeText}</td><td className="num">{`${r.sharePct.toFixed(1)}%`}</td></tr>
++          ))}
++        </tbody>
++      </table>
++    );
++  }
++  const k = panelClientWidth / width;
++  return (
++    <>
++      <svg viewBox={`0 0 ${width} ${height}`} role="list" aria-label={`${view.title} 트리맵, ${view.base.message}`}>
++        {view.tiles.map((t) => {
++          const size = Math.max(12, Math.min(22, Math.min(t.w / 7, t.h / 3.2)));
++          const cx = t.x + t.w / 2;
++          const cy = t.y + t.h / 2;
++          const show = () => setTip({ text: `${t.name}  ${t.changeText}  · 비중 ${t.sharePct.toFixed(1)}%`, left: 8 + cx * k, top: 8 + t.y * k });
++          const hide = () => setTip(null);
++          return (
++            <g key={t.name} className="tile" role="listitem" tabIndex={0} aria-label={t.ariaLabel} onMouseEnter={show} onFocus={show} onMouseLeave={hide} onBlur={hide}>
++              <rect x={t.x} y={t.y} width={Math.max(0, t.w)} height={Math.max(0, t.h)} fill={t.fill} rx={4} />
++              {t.showLabel ? (
++                <>
++                  <text x={cx} y={cy - size * 0.2} textAnchor="middle" fill={t.textColor} fontSize={size}>{t.name}</text>
++                  <text x={cx} y={cy + size * 1.05} textAnchor="middle" fill={t.textColor} fontSize={size * 0.85}>{t.changeText}</text>
++                </>
++              ) : null}
++            </g>
++          );
++        })}
++      </svg>
++      <div className="tip" hidden={!tip} style={tip ? { left: `${tip.left}px`, top: `${tip.top}px` } : undefined}>{tip?.text}</div>
++    </>
++  );
++}
++
++export function TreemapView() {
++  const [market, setMarket] = useState<Market>("KR");
++  const [date, setDate] = useState("2026-11-27");
++  const [table, setTable] = useState(false);
++  const [panelWidth, setPanelWidth] = useState(0); // 0 = 아직 재지 않음(서버 렌더와 첫 화면을 맞추려고 그 전에는 패널을 비워 둔다)
++  const [tip, setTip] = useState<Tip>(null);
++  const panelRef = useRef<HTMLDivElement>(null);
++
++  useEffect(() => {
++    const measure = () => setPanelWidth(panelRef.current?.clientWidth ?? 0);
++    measure();
++    let timer: ReturnType<typeof setTimeout> | undefined;
++    const onResize = () => { clearTimeout(timer); timer = setTimeout(measure, 120); };
++    addEventListener("resize", onResize);
++    return () => { clearTimeout(timer); removeEventListener("resize", onResize); };
++  }, []);
++
++  const measured = panelWidth > 0;
++  const built = measured ? buildView(market, date, panelWidth) : null;
++
++  return (
++    <div className="treemap-screen">
++      <header>
++        <h1>주식 시황 트리맵 <small className="sub">S3 미리보기</small></h1>
++        <div className="controls">
++          <div className="tabs" role="tablist" aria-label="시장 고르기">
++            {(["KR", "US"] as const).map((m) => (
++              <button key={m} type="button" role="tab" id={`tab-${m}`} aria-selected={market === m} onClick={() => { setMarket(m); setTip(null); }}>
++                {m === "KR" ? "국내 업종" : "미국 섹터"}
++              </button>
++            ))}
++          </div>
++          <label>기준일 <input type="date" min="2026-10-01" max="2026-12-31" value={date} onChange={(e) => { if (e.target.value) { setDate(e.target.value); setTip(null); } }} /></label>
++          <button type="button" className="ghost" aria-pressed={table} onClick={() => { setTable((v) => !v); setTip(null); }}>{table ? "트리맵으로 보기" : "표로 보기"}</button>
++        </div>
++      </header>
++
++      <p className="banner" role="note">⚠ 합성 데이터입니다. 실제 시세가 아니며 투자 판단 정보가 아닙니다.</p>
++
++      {built ? <StatusLine view={built.view} /> : <div className="status" aria-live="polite" />}
++
++      <div className="panel" ref={panelRef} role="tabpanel" aria-labelledby={`tab-${market}`}>
++        {built ? <PanelContent view={built.view} width={built.width} height={built.height} table={table} panelClientWidth={panelWidth} tip={tip} setTip={setTip} /> : null}
++      </div>
++
++      <footer>
++        색은 등락률(빨강 상승 · 파랑 하락 · 회색 보합, ±3% 이상이 가장 진함), 칸 크기는 시가총액 비중입니다. 기호 ▲▼—와 부호로도 구분합니다.
++        칸은 Tab 키로 차례로 이동하며 이름·등락·비중을 읽습니다. 장 마감 뒤 하루 한 번 갱신하는 구조(예정)이며 실시간이 아닙니다.
++      </footer>
++    </div>
++  );
++}
+diff --git a/stock-market-dashboard/src/components/stock/treemap.css b/stock-market-dashboard/src/components/stock/treemap.css
+new file mode 100644
+index 0000000..58023f9
+--- /dev/null
++++ b/stock-market-dashboard/src/components/stock/treemap.css
+@@ -0,0 +1,44 @@
++/* S3 업종 트리맵 — 합성 미리보기 public/index.html <style> + base.css의 화면 전용 규칙을 옮김.
++   앱 전체에 번지지 않도록 모두 .treemap-screen 아래에 둔다. 공통 색(--bg·--panel·--ink·--muted·--line·--accent)은 src/app/globals.css. */
++.treemap-screen { --up: #c81e2d; --down: #1b54c4; --focus: #111; --warn-ink: #6b4a00; --tip-bg: #111; --tip-ink: #fff; }
++@media (prefers-color-scheme: dark) {
++  .treemap-screen { --up: #ff6b78; --down: #79a6ff; --focus: #fff; --warn-ink: #f3d58a; }
++}
++.treemap-screen header { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; justify-content: space-between; margin-bottom: 12px; }
++.treemap-screen h1 { font-size: 20px; margin: 0; }
++.treemap-screen h1 .sub { font-weight: 400; color: var(--muted); font-size: 14px; }
++.treemap-screen .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
++.treemap-screen .tabs { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
++.treemap-screen .tabs button { border: 0; background: var(--panel); color: var(--ink); padding: 8px 14px; font: inherit; cursor: pointer; min-height: 40px; }
++.treemap-screen .tabs button[aria-selected="true"] { background: var(--accent); color: var(--accent-ink); }
++.treemap-screen input[type=date], .treemap-screen .ghost { font: inherit; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--ink); min-height: 40px; }
++.treemap-screen .ghost { cursor: pointer; }
++.treemap-screen .banner { margin: 0 0 10px; }
++.treemap-screen .status { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin: 0 0 10px; min-height: 24px; }
++.treemap-screen .status .msg { font-weight: 600; }
++.treemap-screen .status .msg[data-status="weekend"], .treemap-screen .status .msg[data-status="holiday"] { color: var(--warn-ink); }
++.treemap-screen .counts { color: var(--muted); font-size: 14px; }
++.treemap-screen .counts .u { color: var(--up); font-weight: 700; }
++.treemap-screen .counts .d { color: var(--down); font-weight: 700; }
++.treemap-screen .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 8px; position: relative; min-height: 120px; }
++.treemap-screen svg { display: block; width: 100%; height: auto; }
++.treemap-screen .tile rect { stroke: var(--panel); stroke-width: 2; }
++.treemap-screen .tile:focus { outline: none; }
++.treemap-screen .tile:focus rect, .treemap-screen .tile:hover rect { stroke: var(--focus); stroke-width: 3; }
++.treemap-screen .tile text { pointer-events: none; font-weight: 700; }
++.treemap-screen .empty { min-height: 280px; display: grid; place-items: center; text-align: center; color: var(--muted); padding: 24px; }
++.treemap-screen .tip { position: absolute; pointer-events: none; background: var(--tip-bg); color: var(--tip-ink); padding: 6px 10px; border-radius: 6px; font-size: 13px; white-space: nowrap; transform: translate(-50%, calc(-100% - 8px)); }
++.treemap-screen .tip[hidden] { display: none; }
++.treemap-screen table { width: 100%; border-collapse: collapse; font-size: 14px; }
++.treemap-screen th, .treemap-screen td { text-align: left; padding: 8px; border-bottom: 1px solid var(--line); }
++.treemap-screen td.num, .treemap-screen th.num { text-align: right; font-variant-numeric: tabular-nums; }
++.treemap-screen td.up { color: var(--up); }
++.treemap-screen td.down { color: var(--down); }
++.treemap-screen footer { margin-top: 12px; color: var(--muted); font-size: 13px; }
++.treemap-screen .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
++@media (max-width: 767px) {
++  .treemap-screen h1 { font-size: 18px; }
++  .treemap-screen .tabs button { padding: 8px 10px; }
++  .treemap-screen .controls { width: 100%; }
++  .treemap-screen .tip { white-space: normal; max-width: 220px; }
++}
