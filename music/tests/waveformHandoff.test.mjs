@@ -109,3 +109,41 @@ test("컴포넌트 연결: 진행·막대 이동·재생 사건이 소유자 함
   assert.match(src, /if \(playerPlaying\) setOwner\(nextWaveOwner\("player-play"\)\);/, "하단 재생 = player");
   assert.match(src, /<audio ref=\{audioRef\} id=\{id\} controls src=\{src\}/, "기본 재생기 유지");
 });
+
+// 2026-11-29 리믹스 카드 파형·이어 듣기(Master msg_c80b46166a08) — 리믹스 카드도 같은 WaveformAudio를 써서 위 소유자 규칙을 그대로 따른다.
+const remixCard = readFileSync(new URL("../components/remix/RemixCard.tsx", import.meta.url), "utf8");
+
+test("리믹스 카드 연결: 최근 묶음 변주마다 같은 파형 재생기, 음원이 있을 때만 미니 플레이어 등록", () => {
+  assert.match(remixCard, /import \{ WaveformAudio \} from "@\/components\/WaveformAudio";/);
+  assert.match(remixCard, /const visibleVariants = latestBatch\(remix\.music_track_remix_variants\);/, "보이는 묶음만");
+  assert.match(remixCard, /\{visibleVariants\.map\(\(variant, index\) => \(/);
+  assert.match(remixCard, /<WaveformAudio\s+src=\{variant\.audio_url\}\s+peaksKey=\{variant\.id\}\s+track=\{variant\.audio_url \? \{/, "음원 있을 때만 track");
+  assert.match(remixCard, /subtitle: `\$\{modeOption\?\.label \?\? "리믹스"\} #\$\{index \+ 1\}`/);
+  assert.doesNotMatch(remixCard, /<audio controls src=\{variant\.audio_url\}/, "기본 재생기는 WaveformAudio 안의 것 하나만");
+  // 배지·바로가기·임시 보관·새로고침 분기 보존
+  assert.match(remixCard, /\{display\.showRetention && !retentionExempt && <RetentionBadge/);
+  assert.match(remixCard, /href=\{`https:\/\/lyric-video-studio\.buylife\.xyz\/source\?remix=\$\{variant\.id\}`\}/);
+  assert.match(remixCard, /const href = playlistRemixUrl\(remix\.status, variant\.id\);/);
+  assert.match(remixCard, /<TemporaryStorageNotice kind="remix_variant" id=\{variant\.id\} urls=\{\[variant\.audio_url, variant\.image_url\]\} \/>/);
+});
+
+test("리믹스 변주 합성: 카드 ↔ 미니 플레이어 같은 곡 넘김·일시정지·막대 이동", async () => {
+  const h = await load();
+  const c = makeCard(h, "remix-variant-1");
+  c.listenInPlayer(30, 120); // 이어 듣기
+  assert.equal(c.progress(), 0.25);
+  assert.equal(c.follow(), true, "막대 이동은 하단 플레이어");
+  c.pausePlayer();
+  assert.equal(c.progress(), 0.25, "일시정지는 위치 유지");
+  c.playPage(0.25); // 카드 재생기로 넘김
+  c.tick(0.6, null);
+  assert.equal(c.progress(), 0.6, "카드 진행을 따름");
+  assert.equal(c.follow(), false, "막대 이동은 카드 재생기");
+  c.resumePlayer(); // 다시 하단으로
+  c.tick(null, 90);
+  assert.equal(c.progress(), 0.75);
+  c.playOther("track-variant-9", 10, 100); // 다른 곡(곡 카드)으로 바뀌면 리믹스 카드는 자기 재생기만
+  c.tick(0.4, null);
+  assert.equal(c.follow(), false);
+  assert.equal(c.progress(), 0.4);
+});

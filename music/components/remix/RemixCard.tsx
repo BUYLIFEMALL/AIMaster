@@ -10,6 +10,7 @@ import { REMIX_MODE_OPTIONS } from "@/components/remix/RemixForm";
 import { TemporaryStorageNotice } from "@/components/StorageNotice";
 import { playlistRemixUrl } from "@/lib/remixShortcuts";
 import { remixDisplayState } from "@/lib/remixDisplayState";
+import { WaveformAudio } from "@/components/WaveformAudio";
 
 export interface RemixVariant {
   id: string;
@@ -201,7 +202,12 @@ export function RemixCard({ remix, retentionExempt = false }: { remix: RemixCard
                     onClick={() => setLightboxUrl(variant.image_url)}
                   />
                 )}
-                <audio controls src={variant.audio_url} className="w-full opacity-90 hover:opacity-100" />
+                {/* 2026-11-29 파형 재생 바 + 「이어 듣기」(곡 카드와 같은 WaveformAudio·미니 플레이어). 최근 묶음(visibleVariants)에서 음원이 있는 변주만 미니 플레이어 목록에 올린다. */}
+                <WaveformAudio
+                  src={variant.audio_url}
+                  peaksKey={variant.id}
+                  track={variant.audio_url ? { title: remix.source_title ?? "리믹스", subtitle: `${modeOption?.label ?? "리믹스"} #${index + 1}` } : undefined}
+                />
                 {/* 리믹스 → 가사 영상(받는 쪽 lyric-video-studio v1.12 `?remix=`, 가사 없는 종류는 받는 쪽이 처리) */}
                 <a
                   href={`https://lyric-video-studio.buylife.xyz/source?remix=${variant.id}`}
