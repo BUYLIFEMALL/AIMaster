@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { REMIX_MODEL_OPTIONS, REMIX_DEFAULT_MODEL, remixModelSelectable } from "@/lib/remixModel";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createRemixAction, startRemixUploadAction, cancelRemixUploadAction } from "@/lib/actions/remix";
@@ -49,6 +50,7 @@ export function RemixForm({
   const [vocalGender, setVocalGender] = useState<VocalGender | "">("");
   const [lang, setLang] = useState("한국어");
   const [count, setCount] = useState(1);
+  const [sunoModel, setSunoModel] = useState<string>(REMIX_DEFAULT_MODEL);
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [styleWeight, setStyleWeight] = useState(0.7);
   const [weirdnessConstraint, setWeirdnessConstraint] = useState(0.3);
@@ -339,6 +341,31 @@ export function RemixForm({
               </div>
             </div>
           </div>
+        )}
+
+        {/* 2026-11-29 Suno 엔진 선택 — 매시업은 공식 문서에서 모델 값을 확인하지 못해 V6 고정(lib/remixModel.ts) */}
+        {remixModelSelectable(mode) ? (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#272738] bg-[#1a1926] p-3 px-4">
+            <div className="min-w-0">
+              <label htmlFor="remix-suno-model" className="block text-xs font-bold text-zinc-300">Suno 엔진</label>
+              <p className="text-[11px] text-zinc-400">V6가 기본입니다. Wild는 더 실험적, Mini는 가볍고 빠릅니다.</p>
+            </div>
+            <select
+              id="remix-suno-model"
+              name="sunoModel"
+              value={sunoModel}
+              onChange={(e) => setSunoModel(e.target.value)}
+              className="input text-xs shrink-0 font-bold"
+            >
+              {REMIX_MODEL_OPTIONS.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.label}
+                </option>
+              ))}
+            </select>
+          </div>
+        ) : (
+          <p className="text-[11px] text-zinc-400 px-1">매시업은 Suno V6 엔진으로 만듭니다.</p>
         )}
 
         <div className="flex items-center justify-between rounded-xl border border-[#272738] bg-[#1a1926] p-3 px-4">

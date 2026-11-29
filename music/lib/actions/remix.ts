@@ -11,9 +11,9 @@ import {
   requestSunoRemix,
   requestSunoRemixMode,
   toSunoVocalGender,
-  DEFAULT_SUNO_MODEL,
 } from "@/lib/ai/suno";
 import { markRemixFailed } from "@/lib/remixSync";
+import { pickRemixModel } from "@/lib/remixModel";
 import { runRemixCallback } from "@/lib/remixCallbackWiring";
 import { REMIX_CALLBACK_SELECT, remixManualEntry } from "@/lib/remixEntry";
 import type { RemixMode, RemixStatus, VocalGender } from "@/types/database.types";
@@ -113,6 +113,8 @@ export async function createRemixAction(formData: FormData): Promise<CreateRemix
   const mode: RemixMode = (REMIX_MODES as readonly string[]).includes(modeRaw) ? (modeRaw as RemixMode) : "cover";
   // 반주 추가는 결과가 원곡 목소리 + 새 반주라 「연주곡」 선택이 의미 없다. 보컬 추가·매시업은 노래로 만든다.
   const instrumental = mode === "cover" && formData.get("instrumental") === "on";
+  // 2026-11-29 리믹스 모델 선택(V6·V6 Wild·V6 Mini) — 모르는 값·매시업은 V6(lib/remixModel.ts). 자동 연장은 저장된 suno_model을 그대로 쓴다.
+  const sunoModel = pickRemixModel(String(formData.get("sunoModel") ?? ""), mode);
   const sourceIdInput = String(formData.get("sourceId") ?? "").trim() || null;
   const sourceVariantId = String(formData.get("sourceVariantId") ?? "").trim() || null;
   const sourceMrId = String(formData.get("sourceMrId") ?? "").trim() || null;
@@ -368,7 +370,7 @@ export async function createRemixAction(formData: FormData): Promise<CreateRemix
         weirdness_constraint: weirdnessConstraint,
         audio_weight: audioWeight,
         vocal_gender: instrumental || mode === "add_instrumental" ? null : vocalGender,
-        suno_model: DEFAULT_SUNO_MODEL,
+        suno_model: sunoModel,
         status: "generating" as const,
         // 자동 연장(lib/remixSaveFlow.ts)은 스타일 커버에서만 — 다른 방식은 목표 길이를 비워 연장하지 않는다.
         target_duration_seconds: mode === "cover" ? durationSeconds : null,
@@ -401,6 +403,7 @@ export async function createRemixAction(formData: FormData): Promise<CreateRemix
               audioWeight: audioWeight ?? undefined,
               vocalGender: instrumental ? undefined : toSunoVocalGender(vocalGender),
               durationSeconds,
+              model: sunoModel,
             },
             sunoKey,
           );
@@ -418,6 +421,7 @@ export async function createRemixAction(formData: FormData): Promise<CreateRemix
             audioWeight: audioWeight ?? undefined,
             vocalGender: mode === "add_instrumental" ? undefined : toSunoVocalGender(vocalGender),
             durationSeconds: mode === "mashup" ? durationSeconds : undefined,
+            model: sunoModel,
           },
           sunoKey,
         );
