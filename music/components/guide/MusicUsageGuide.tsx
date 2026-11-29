@@ -176,7 +176,7 @@ export function MusicUsageGuide() {
                   <span>엔진·다양성 고르기</span>
                 </p>
                 <p className="text-zinc-400 leading-relaxed">
-                  Suno 엔진을 V6(기본·권장)·V6 Wild(더 대담하고 실험적)·V6 Mini(가볍고 빠름) 중에서 고르고, 「결과 다양성」으로 두 곡이 얼마나 다르게 나올지 정합니다.
+                  Suno 엔진을 V6(기본·권장)·V6 Wild(더 대담하고 실험적)·V6 Mini(가볍고 빠름) 중에서 고르고, 「결과 다양성」으로 결과를 기획에 충실하게 만들지, 더 과감하게 바꿔 만들지 정합니다(끄면 기획에 가장 충실).
                 </p>
               </div>
               <div className="p-3.5 rounded-xl bg-[#181822] border border-[#272736]">
