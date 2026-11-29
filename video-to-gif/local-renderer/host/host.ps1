@@ -83,14 +83,17 @@ function Invoke-Encode($m) {
   $W = [int]$m.width
   $scale = "scale=${W}:-1:flags=lanczos"
   $reinit = @()
+  # MOV-GIF-V4-PALETTE-CORRECTION: stats_mode=diff lost later-segment colors on size-changing input (blue painted red, QA CX-QA-WIN-01); canvas path uses full, other paths keep diff. ASCII only: PowerShell 5.1 reads this BOM-less file in the ANSI code page.
+  $stats = 'diff'
   if ($null -ne $m.canvasHeight) {
     $reinit = @('-reinit_filter', '0')
+    $stats = 'full'
     $H = [int]$m.canvasHeight
     $fitH = "round($W*ih/iw)"
     $byW = "lte($fitH\,$H)"
     $scale = "scale=w='if($byW\,$W\,round($H*iw/ih))':h='if($byW\,$fitH\,$H)':flags=lanczos:eval=frame,format=bgra,pad=${W}:${H}:(ow-iw)/2:(oh-ih)/2:eval=frame"
   }
-  $filter = "fps=$([int]$m.fps),$scale,split[a][b];[a]palettegen=max_colors=$([int]$m.colors):stats_mode=diff[p];[b][p]paletteuse=dither=sierra2_4a:diff_mode=rectangle"
+  $filter = "fps=$([int]$m.fps),$scale,split[a][b];[a]palettegen=max_colors=$([int]$m.colors):stats_mode=${stats}[p];[b][p]paletteuse=dither=sierra2_4a:diff_mode=rectangle"
   $ffArgs += $reinit + @('-i', $jobs[$job].path, '-lavfi', $filter, $out)
 
   $psi = New-Object System.Diagnostics.ProcessStartInfo

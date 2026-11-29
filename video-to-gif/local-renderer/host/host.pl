@@ -100,8 +100,11 @@ sub do_encode {
     my $W = int($m->{width});
     my $scale = "scale=$W:-1:flags=lanczos";
     my @reinit;
+    # 색상표 통계: 크기가 바뀌는 영상에서 stats_mode=diff는 뒤 구간 색(예: 파랑)을 잃어 다른 색(빨강)으로 칠했다(MOV-GIF-V4-PALETTE-CORRECTION, 윈도우 검수 CX-QA-WIN-01) → 캔버스 경로만 full, 그 밖은 예전 diff 그대로
+    my $stats = "diff";
     if (defined $m->{canvasHeight}) {
         @reinit = ("-reinit_filter", "0");
+        $stats  = "full";
         my $H    = int($m->{canvasHeight});
         my $fitH = "round($W*ih/iw)";
         my $byW  = "lte($fitH\\,$H)";
@@ -109,7 +112,7 @@ sub do_encode {
           . "format=bgra,pad=$W:$H:(ow-iw)/2:(oh-ih)/2:eval=frame";
     }
     my $filter = "fps=$m->{fps},$scale,split[a][b];"
-      . "[a]palettegen=max_colors=$m->{colors}:stats_mode=diff[p];"
+      . "[a]palettegen=max_colors=$m->{colors}:stats_mode=${stats}[p];"
       . "[b][p]paletteuse=dither=sierra2_4a:diff_mode=rectangle";
     my @cmd = ($ffmpeg, "-hide_banner", "-nostdin", "-loglevel", "error", "-nostats", "-progress", "pipe:1", "-y",
                @trim, @reinit, "-i", $jobs{$job}{path}, "-lavfi", $filter, $out);
