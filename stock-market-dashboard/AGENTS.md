@@ -72,7 +72,16 @@ S3·S1 파일은 그대로 두고 새 파일만 추가했다. 인계 명세: [`d
 | `public/drafts.html`·`drafts.mjs` | 미리보기: 카드 장 미리보기·캡션·블로그 Markdown·사실 묶음, 복사 버튼(보내기 없음) |
 | `tests/draftGuard.test.mjs`·`drafts.test.mjs` | 표현 검사, 제한, 기준일·합성 표시, **새 숫자 없음(날짜 5개)**, 빈 자료, 권유 표현 섞이면 ok=false |
 
+## 웹 뼈대 1단계 (v1.01 후보, Master `STOCK-WEB-SCAFFOLD-LOCAL-CANDIDATE`)
+
+이 폴더를 독립 Next 앱 루트로 쓴다(이름 「AI 주식분석 자동화」, slug `ai-stock-analysis`, D9). 설계·재사용·환경변수·배포는 [`README.md`](README.md).
+- 화면: `/dashboard` 합성 안내 1개 + `/login`·`/setup`. 작업 영역 레이아웃이 `requireProgramAccess()`(캐시 금지 두 줄 포함).
+- 합성 미리보기 `public/*.html`·`npm run preview`는 그대로(앱으로 옮기기는 별도 단계). 계산 `src/lib/*.mjs`·`src/data/*.mjs`·시험은 바꾸지 않았다.
+- 고지: `NOTICE`, `public/ai.txt`, `public/robots.txt`(루트 0번 규칙).
+- 설치·키·DB·Vercel·배포 없음. 의존성 설치(`npm install`)는 승인 뒤.
+
 ## 변경 기록
+- (후보, 2026-11-29) 웹 뼈대 1단계 v1.01: Next 앱 틀·권한 경계(`markdown-studio`)·로그인/셸/사이드바(`four-cut-comics`)·합성 안내 `/dashboard`·고지 파일. 기존 미리보기·계산·시험 그대로.
 - 2026-11-29 S1 외국인·기관 순매수 조건(`krx_flow`) 제외 — 공식 출처 없음. 조건 6개 → 5개, 점수 분모 4는 그대로(v0.4.0 유지).
 - v0.4.0 (2026-11-28) 카드뉴스 초안 파일 내보내기(주인님 D7 「파일로 저장 후 가져오기」, Master STOCK-S4-EXPORT-FILE): `buildCardNewsExport`(ok=false면 파일 없음, 내보내기 직전 재검사, 문구·숫자·장 수 그대로, 파일 이름에 회원 식별자 없음, 서버 전송 0), 구조 문서 `docs/STOCK_CARDNEWS_FILE_SCHEMA.md`·합성 견본 `docs/samples/`, 미리보기 「카드뉴스 초안 파일 저장(.json)」 버튼(「원문 붙여넣기용 글 복사」 버튼은 D7로 제거), 캡션 한도·`validateCardDraft`(c446f2ca3). 거래대금 명시 결측 수정(666c343b2), D6 합성 동작 규칙 `dataConnectionContract.mjs`(66ee9ce8b), 휴장일 7/17(3a3b44a9b).
 - v0.3.0 (2026-11-28) S4 합성 시황 초안: 사실 묶음·카드뉴스/블로그 초안·표현 검사·미리보기·인계 명세·시험 2개(시험 실행은 맥미니).
