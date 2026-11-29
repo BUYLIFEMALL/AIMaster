@@ -352,13 +352,17 @@ export default function ConverterWorkspace() {
       const { index } = await runLadder(
         async (i) => {
           const c = CANDIDATES[i];
+          const outWidth = Math.max(16, Math.floor(width * c.scale));
+          // 2026-11-29 MOV-GIF-V4-RENDERER-FIX: 녹화 중 크기가 바뀌는 영상도 끝까지 — 브라우저 경로와 같은 첫 장면 기준 캔버스를 렌더러에 넘긴다
+          const canvas = gifCanvas(outWidth, job.dims);
           const out = await pool.encode(
             {
-              width: Math.max(16, Math.floor(width * c.scale)),
+              width: outWidth,
               fps: Math.min(fps, c.fps ?? fps),
               colors: c.colors,
               ...(startSec > 0 ? { start: startSec } : {}),
               ...(seconds !== undefined && seconds > 0 ? { duration: seconds } : {}),
+              ...(canvas && canvas.height <= 8192 ? { canvasHeight: canvas.height } : {}),
             },
             (ratio) => {
               if (i === chain.index) setProgress(Math.min(85, 10 + chain.attempt * 25) + ratio * 24);

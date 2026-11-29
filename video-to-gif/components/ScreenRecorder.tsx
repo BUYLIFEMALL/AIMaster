@@ -79,7 +79,7 @@ export default function ScreenRecorder({ onRecorded, disabled }: Props) {
         return;
       }
       onRecorded(new File([blob], recordingFileName(new Date()), { type: "video/webm" }), seconds);
-      setNote(`${seconds}초 녹화본을 대기열에 넣었습니다. 아래에서 구간을 고른 뒤 변환하세요.`);
+      setNote(`${seconds}초 녹화본을 대기열에 넣었습니다. 아래 대기열에서 구간을 고른 뒤, 오른쪽(창이 좁으면 아래쪽) 설정 칸 맨 아래 「초고속 렌더 시작」을 누르면 변환됩니다.`);
     };
     // 브라우저의 「공유 중지」 막대를 눌러도 녹화를 끝낸다
     stream.getVideoTracks()[0]?.addEventListener("ended", stop);

@@ -190,7 +190,12 @@ function fromBase64(data: string): Uint8Array {
   return out;
 }
 
-export type EncodeParams = { width: number; fps: number; colors: number; start?: number; duration?: number };
+/**
+ * canvasHeight(선택, 2026-11-29 MOV-GIF-V4-RENDERER-FIX): 출력 캔버스 높이. 가로는 width.
+ * 녹화 중 화면 크기가 바뀌는 영상도 끝까지 담도록, 렌더러가 장면마다 비율을 지켜 줄이고 이 캔버스 가운데에 여백으로 맞춘다
+ * (브라우저 경로 gifScaleFilter와 같은 식). 없으면 예전처럼 scale=width:-1. 옛 렌더러는 모르는 값을 무시한다.
+ */
+export type EncodeParams = { width: number; fps: number; colors: number; start?: number; duration?: number; canvasHeight?: number };
 
 /** 영상을 한 번 올려 둔 렌더러 하나. encode는 한 번에 하나씩(렌더러가 순서대로 처리). */
 class RendererWorker {

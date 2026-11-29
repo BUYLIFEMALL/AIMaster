@@ -67,7 +67,8 @@ function Invoke-Encode($m) {
   $ids = [ordered]@{ job = $job; req = $req }
   if (-not (Test-Job $job) -or -not $jobs.ContainsKey($job) -or $jobs[$job].fs) { Send-Fail 'job unknown' $ids; return }
   $ok = (Test-Num $m.width 16 4096 $true) -and (Test-Num $m.fps 1 60 $true) -and (Test-Num $m.colors 2 256 $true) `
-    -and (($null -eq $m.start) -or (Test-Num $m.start 0 36000 $false)) -and (($null -eq $m.duration) -or (Test-Num $m.duration 0.05 36000 $false))
+    -and (($null -eq $m.start) -or (Test-Num $m.start 0 36000 $false)) -and (($null -eq $m.duration) -or (Test-Num $m.duration 0.05 36000 $false)) `
+    -and (($null -eq $m.canvasHeight) -or (Test-Num $m.canvasHeight 1 8192 $true))
   if (-not $ok) { Send-Fail 'bad params' $ids; return }
   $ffmpeg = Find-Ffmpeg
   if (-not $ffmpeg) { $ids['code'] = 'NO_FFMPEG'; Send-Fail 'ffmpeg not found' $ids; return }
@@ -76,8 +77,21 @@ function Invoke-Encode($m) {
   $ffArgs = @('-hide_banner', '-nostdin', '-loglevel', 'error', '-nostats', '-progress', 'pipe:1', '-y')
   if ($null -ne $m.start -and [double]$m.start -gt 0) { $ffArgs += @('-ss', (Fmt $m.start)) }
   if ($null -ne $m.duration) { $ffArgs += @('-t', (Fmt $m.duration)) }
-  $filter = "fps=$([int]$m.fps),scale=$([int]$m.width):-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=$([int]$m.colors):stats_mode=diff[p];[b][p]paletteuse=dither=sierra2_4a:diff_mode=rectangle"
-  $ffArgs += @('-i', $jobs[$job].path, '-lavfi', $filter, $out)
+  # 2026-11-29 MOV-GIF-V4-RENDERER-FIX: 녹화 중 화면 크기가 바뀌면 필터를 다시 만들며 앞 구간이 사라져 마지막 크기 구간만 남았다
+  #   → canvasHeight가 오면 -reinit_filter 0(필터 유지) + 장면마다 비율 유지 축소 + 가운데 여백(브라우저 gifScaleFilter와 같은 식)
+  #   canvasHeight가 없으면(옛 화면·첫 장면 크기 모름) 예전 명령 그대로: 캔버스 없이 reinit만 넣으면 크기가 바뀔 때 색상표 단계가 「Invalid argument」로 멈춤(합성 시험 확인)
+  $W = [int]$m.width
+  $scale = "scale=${W}:-1:flags=lanczos"
+  $reinit = @()
+  if ($null -ne $m.canvasHeight) {
+    $reinit = @('-reinit_filter', '0')
+    $H = [int]$m.canvasHeight
+    $fitH = "round($W*ih/iw)"
+    $byW = "lte($fitH\,$H)"
+    $scale = "scale=w='if($byW\,$W\,round($H*iw/ih))':h='if($byW\,$fitH\,$H)':flags=lanczos:eval=frame,format=bgra,pad=${W}:${H}:(ow-iw)/2:(oh-ih)/2:eval=frame"
+  }
+  $filter = "fps=$([int]$m.fps),$scale,split[a][b];[a]palettegen=max_colors=$([int]$m.colors):stats_mode=diff[p];[b][p]paletteuse=dither=sierra2_4a:diff_mode=rectangle"
+  $ffArgs += $reinit + @('-i', $jobs[$job].path, '-lavfi', $filter, $out)
 
   $psi = New-Object System.Diagnostics.ProcessStartInfo
   $psi.FileName = $ffmpeg

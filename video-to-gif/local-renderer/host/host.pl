@@ -85,7 +85,8 @@ sub do_encode {
       && num_in($m->{fps}, 1, 60) && $m->{fps} == int($m->{fps})
       && num_in($m->{colors}, 2, 256) && $m->{colors} == int($m->{colors})
       && (!defined $m->{start} || num_in($m->{start}, 0, 36000))
-      && (!defined $m->{duration} || num_in($m->{duration}, 0.05, 36000));
+      && (!defined $m->{duration} || num_in($m->{duration}, 0.05, 36000))
+      && (!defined $m->{canvasHeight} || (num_in($m->{canvasHeight}, 1, 8192) && $m->{canvasHeight} == int($m->{canvasHeight})));
 
     my $ffmpeg = find_ffmpeg() or return fail("ffmpeg not found", %ids, code => "NO_FFMPEG");
     my $out    = "$workdir/$job-$req.gif";
@@ -93,11 +94,25 @@ sub do_encode {
     my @trim;
     push @trim, "-ss", "$m->{start}"    if defined $m->{start} && $m->{start} > 0;
     push @trim, "-t",  "$m->{duration}" if defined $m->{duration};
-    my $filter = "fps=$m->{fps},scale=$m->{width}:-1:flags=lanczos,split[a][b];"
+    # 2026-11-29 MOV-GIF-V4-RENDERER-FIX: 녹화 중 화면 크기가 바뀌면 필터를 다시 만들며 앞 구간이 사라져 마지막 크기 구간만 남았다
+    #   → canvasHeight가 오면 -reinit_filter 0(필터 유지) + 장면마다 비율 유지 축소 + 가운데 여백(브라우저 gifScaleFilter와 같은 식)
+    #   canvasHeight가 없으면(옛 화면·첫 장면 크기 모름) 예전 명령 그대로: 캔버스 없이 reinit만 넣으면 크기가 바뀔 때 색상표 단계가 「Invalid argument」로 멈춤(합성 시험 확인)
+    my $W = int($m->{width});
+    my $scale = "scale=$W:-1:flags=lanczos";
+    my @reinit;
+    if (defined $m->{canvasHeight}) {
+        @reinit = ("-reinit_filter", "0");
+        my $H    = int($m->{canvasHeight});
+        my $fitH = "round($W*ih/iw)";
+        my $byW  = "lte($fitH\\,$H)";
+        $scale = "scale=w='if($byW\\,$W\\,round($H*iw/ih))':h='if($byW\\,$fitH\\,$H)':flags=lanczos:eval=frame,"
+          . "format=bgra,pad=$W:$H:(ow-iw)/2:(oh-ih)/2:eval=frame";
+    }
+    my $filter = "fps=$m->{fps},$scale,split[a][b];"
       . "[a]palettegen=max_colors=$m->{colors}:stats_mode=diff[p];"
       . "[b][p]paletteuse=dither=sierra2_4a:diff_mode=rectangle";
     my @cmd = ($ffmpeg, "-hide_banner", "-nostdin", "-loglevel", "error", "-nostats", "-progress", "pipe:1", "-y",
-               @trim, "-i", $jobs{$job}{path}, "-lavfi", $filter, $out);
+               @trim, @reinit, "-i", $jobs{$job}{path}, "-lavfi", $filter, $out);
 
     pipe(my $r, my $w) or return fail("pipe failed", %ids);
     my $pid = fork();
