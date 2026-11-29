@@ -25,7 +25,7 @@ Claude-music(`CC-MUSIC-01`)은 음악 프로그램과 공용 엔진의 음악 �
 ## 지금 하는 일
 | 프로그램 | 작업 | 시작 | 상태 |
 |---|---|---|---|
-| `music` | v1.68 미배포 묶음: 하단 미니 플레이어 `a0ec79e1f` + 파형 넘김 수정 `9c28315fc` + 리믹스 카드 파형 `311572f57` + 안내서 `bd3934a1e`·`ff3c9e5e8`(보관 배지 `0da71889d` 포함 여부는 Master 결정) | 2026-11-29 | 공용 반영·시험 493+22 끝, 실화면 미검수. **다음: 주인님 빌드 1회 승인 + Master 순번 → 배포 뒤 ego 시험 계정 화면 확인.** 재생 실패 처리 격리 후보(`.ai/results/MUSIC-PLAYER-PLAYFAIL-CANDIDATE-CC-MUSIC-01/`) Master·Mac 검수 대기. Claude-music |
+| `music` | v1.68 배포(주인님 빌드 1회 승인 2026-11-29): 하단 미니 플레이어 `a0ec79e1f` + 파형 넘김 수정 `9c28315fc` + 안내서 `bd3934a1e`·`ff3c9e5e8`, 버전 `8c173a959`. **제외(다음 후보)**: 보관 배지 `0da71889d`·리믹스 카드 파형 `311572f57`(Master `msg_fc9d8c2670e8`) | 2026-11-29 | 고정 사본 `D:/PDS/_tmp/music-v168`(4경로 `9c28315fc` 판) 시험 490+22·tsc·build 0. **Master 순번 대기(`msg_7c3f7be9accd`) — 순번 전 빌드·promote·DB·푸시 금지.** 기록 `.ai/results/MUSIC-V168-DEPLOY-PREP-CC-MUSIC-01/`. 재생 실패 후보는 Mac `task_0fc2011bb9ad` 대기. 요청함 열린 실행요청 0(음악). Claude-music |
 | `free-music-studio` | 공용 엔진 0.9.2(그림 계열 확장·확인 창 이름) | 2026-11-28 | 주인님 「진행해」. 반영 `f642f448f`·시험 보완 `e6fe2c3f2`·버전 `31ad47e25`, 시험 1130/0, Mac 읽기 확인. 로컬 설치판 sha256 `5e03c7fd…d90b`(`desktop/release/0.9.2-31ad47e25/`). **다음: 윈도우 덮어 설치 검수(Master 배정 대기, msg_4d285a30564b) → 무료음악 배포 v1.77(Vercel 빌드 1, 주인님 승인)**. Animagine 실기는 Master 결정. Claude-music |
 | 2026-11-24 | 무료음악 앨범 표시·공용 엔진 표시명/탭·엔진 0.8.7 검수용 설치판 | 앨범 상태 안내 `008d64fec`·`8097f733b`, 공용 엔진 UI `ce3ca535a`·`f34355e20`, 0.8.7 후보 `6616e2a75`(sha256 77c732c5…) | 모두 미공개 — Admin 실물 검수 대기 |
 | 2026-11-24 | 오늘 배포 7개 | ego lite 실화면 확인 8화면: 새 버전·위젯·오류 없음, music 옛 GPT-4.1 선택지 0 | 비용 없음 |
