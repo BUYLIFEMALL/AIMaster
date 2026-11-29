@@ -3,6 +3,7 @@
 - 담당: [역할: video] Claude Code(윈도우) `claude-win-video`
 - 상태: **플랜 — 주인님 결정 대기(§4)**. 코드 변경 없음.
 - **재점검(2026-11-15, 주인님 「진행」으로 2027-01-05 예정분을 앞당김)**: OpenAI 공식 문서 기준 낱말 시각(`timestamp_granularities[]`)은 여전히 `whisper-1`만, 종료일 2027-02-26 그대로, 대체 모델 발표 없음(`gpt-transcribe`는 시각 없음). → §3 둘째 단계(B: Gemini 낱말 시각 시험 1회, 시험 계정 Gemini 키 약 1원)를 주인님 승인 뒤 진행. 그 사이 v1.57 단어 강조 자막은 시각이 없으면 글자 수 비율로 동작(무료 음성 포함). 2027-01-05 재확인은 그대로 둔다(그때 새 모델이 나왔을 수 있음).
+- **재점검(2026-11-29, 주인님 「진행시켜」로 2027-01-05 예정분을 다시 앞당김, Claud-video)**: OpenAI 공식 문서(https://developers.openai.com/api/docs/guides/speech-to-text) 기준 낱말 시각(`timestamp_granularities[]`)은 여전히 `whisper-1`만 지원, 권장 새 모델 `gpt-transcribe`·`gpt-4o-transcribe`는 낱말 시각 없음, `whisper-1` 종료일 2027-02-26 그대로. → 변경 없음(지금 방식 A 유지). 종료일 전 대체가 필요하므로 **2027-01-05 재점검은 유지**하고, 그때도 새 모델이 없으면 Gemini 낱말 시각(B, 11-25 시험 PASS)으로 옮기는 플랜을 그날 올린다.
 - **B안 코드 작성(2026-11-15, 미배포 대기)**: `tts.ts` `geminiWordStarts` + `transcribeModels.ts` 순수 함수 + `tts/route.ts` 연결(Whisper 없거나 실패 → Gemini). 배포 뒤 시험 계정으로 `wordsVia:"gemini"` 1회 시험해 자막 시각을 눈으로 확인하고 결과를 여기에 적는다.
 - **B안 운영 시험 PASS(2026-11-19, 영상 담당 `claude-win-video`)**: 시험 계정(`buylifemall@naver.com`)으로 운영 v1.59에서 Gemini Flash-Lite 음성 두 문장을 만들고 `wordsVia:"gemini"`로 Whisper를 건너뜀 → 낱말 12/12(대본 12) 받음, 시각은 차례대로 늘고 모두 음성 길이 7.52초 안. 파형 쉼 구간과 대조(비용 없음): 두 문장 사이 쉼 끝 4.88초 ↔ 둘째 문장 첫 낱말 4.83초, 나머지 쉼 구간도 0.3초 안. 판정: whisper-1이 2027-02-26 종료돼도 낱말 시각은 Gemini로 대신 가능. 요청함 32673863 승인완료로 닫음. 비용 약 1원(시험 계정 본인 Gemini 키).
 
