@@ -545,3 +545,12 @@ POST 콜백을 보낸다. 이 라우트는:
 - 운영 확인(ego lite 시험 계정): /login·robots·ai.txt 200, 위젯 있음. 「새 리믹스」 v1.67·엔진 칸(V6·Wild·Mini, 기본 V6), 매시업 누르면 칸 사라지고 「매시업은 Suno V6 엔진으로 만듭니다」, 보컬 추가로 돌아오면 칸 다시 표시. 곡 기획 화면: 변주 2개에 장식 막대 64개 → 막대 가운데 클릭 → 84초/162초로 이동·재생 → 실제 파형(높이 38가지)·재생분 주황, `audio-<변주 id>`로 같은 위치 읽힘(구간 다시 만들기 유지), 4분의 1 지점 클릭 41초. 390px 폭 문서 폭 390(가로 넘침 없음). 화면 캡처는 ego 캡처가 계속 시간 초과돼 남기지 못함(요소 값으로 판정).
 - 미확인: Wild·Mini 리믹스 실제 Suno 호출(유료), 리믹스 카드 파형(배지 후보 검수 뒤).
 - 되돌리기: `vercel promote music-b5upg8xkc-buylife.vercel.app --scope buylife` + DB v1.66.
+
+## 2026-11-29 미배포 대기 추가 — 미니 플레이어 결함 수정·보관 배지·리믹스 카드 파형·안내서 (Claude-music, Master 순서 배정)
+- **BUG-MP-01 수정 `9c28315fc`**(Mac 18/18): 같은 곡을 하단 플레이어 ↔ 카드 재생기로 넘길 때 파형 진행·막대 이동이 실제로 재생한 쪽을 따름(`components/WaveformAudio.tsx` `#wave-owner` 구간, 시험 `tests/waveformHandoff.test.mjs`). 근거 `.ai/results/MUSIC-MINI-PLAYER-WAVEFORM-HANDOFF-CORRECTION-CC-MUSIC-01/`.
+- **보관 예외 배지 `0da71889d`**(Mac 18/18): 30일 삭제 열외 회원(`profiles.retention_exempt === true`)에게만 리믹스 카드 「🗓️ 자동 삭제 D-n」을 숨김(원곡 화면이 본인 값을 읽어 `RemixCard`에 `retentionExempt`로 넘김). 운영 DB 권한·회원 화면 미검수. **v1.68에 넣을지는 Master 결정.**
+- **리믹스 카드 파형·이어 듣기 `311572f57`**(Mac 63/63): 변주 재생기 한 곳을 곡 카드와 같은 `WaveformAudio`로 — 보이는 최근 묶음·음원 있는 변주만 미니 플레이어에 등록, 부제 「방식 #n」. 남은 경계(1시간 서명 주소 만료·순서) 대조 `.ai/results/MUSIC-REMIXCARD-WAVEFORM-BOUNDARY-CC-MUSIC-01/`.
+- **사용 안내서 `bd3934a1e`·`ff3c9e5e8`**: v1.36 뒤 기능 11가지, 「결과 다양성」 = 기획에 충실할지/과감하게 바꿀지.
+- 검수(공용 반영 뒤): `npm test` 493+22, tsc·eslint 0. **실제 화면·소리·390px 미검수** — 배포 뒤 시험 계정으로 이어 듣기 → 다음 곡 자동(곡·리믹스 화면) → 메뉴 이동 중 재생 → 카드로 넘긴 뒤 파형 → `/guide` → 390px.
+- **격리 후보(미반영)**: 하단 플레이어 재생 실패 처리 `.ai/results/MUSIC-PLAYER-PLAYFAIL-CANDIDATE-CC-MUSIC-01/`(패치 `a9542b20…`) — 재개 거절 미처리·`error`에도 재생 중 표시·앞 곡 늦은 거절이 새 곡 표시를 끄는 3건을 가짜 Audio로 재현·교정. Master 검토·Mac 검수 대기.
+- 배포: v1.68(빌드 1회) — 주인님 승인 + Master 순번. 버전은 그때 한 번만 올림.
