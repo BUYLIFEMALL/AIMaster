@@ -16,6 +16,29 @@ type Fail = { ok: false; error: string };
 const ID = /^[0-9a-f-]{36}$/i;
 const PATH = "/hq/templates";
 
+// M12(Master msg_d4bdd83f6970): DB·PostgREST 오류 원문(SQL·제약·함수 이름·행 값·id)은 화면에도 기록에도 싣지 않는다.
+// 화면에는 아래 고정 안내만 보이고, 서버 기록에는 동작 이름과 허용 목록에 든 오류 코드만 남긴다.
+type DbAction = "capture" | "saveMeta" | "newVersion" | "submit" | "reject" | "publish" | "withdraw" | "republish";
+const DB_FAIL = {
+  denied: "권한이 없어 처리하지 않았습니다. 본사 관리자 계정인지 확인해 주세요.",
+  state: "지금 상태에서는 처리할 수 없습니다. 새로 고침한 뒤 상태와 점검표를 다시 확인해 주세요.",
+  conflict: "다른 판과 겹치거나 저장 조건에 맞지 않아 처리하지 않았습니다. 새로 고침한 뒤 다시 확인해 주세요.",
+  other: "처리하지 못했습니다. 잠시 뒤 다시 시도하고, 계속되면 본사 관리자에게 알려 주세요.",
+} as const;
+/** 오류 코드만 꺼낸다 — SQLSTATE 5자(대문자·숫자) 또는 PostgREST PGRST+숫자 3자. 그 밖은 unknown(원문을 기록하지 않기 위해) */
+function safeCode(error: unknown): string {
+  const c = error && typeof error === "object" ? (error as { code?: unknown }).code : undefined;
+  return typeof c === "string" && /^(?:[0-9A-Z]{5}|PGRST\d{3})$/.test(c) ? c : "unknown";
+}
+function dbFail(action: DbAction, error: unknown): Fail {
+  const code = safeCode(error);
+  console.error(`[hq-templates] action=${action} code=${code}`);
+  if (code === "42501") return { ok: false, error: DB_FAIL.denied };
+  if (code === "P0001") return { ok: false, error: DB_FAIL.state };
+  if (code.startsWith("23")) return { ok: false, error: DB_FAIL.conflict };
+  return { ok: false, error: DB_FAIL.other };
+}
+
 /** 로그인 + 본사 관리자. 통과하면 내가 직원인 몰 id 목록 */
 async function gate(): Promise<{ ok: true; userId: string } | Fail> {
   const user = await getCurrentUser();
@@ -69,7 +92,7 @@ export async function captureHqTemplateAction(storeId: string, key: unknown, met
   const c = await checkBeforeSave(g.userId, r.value.design, r.value.timesaleDays, storeId);
   if (!c.ok) return c;
   const { data, error } = await rpcSave(null, k.value, m.value, r.value.design, storeId, c.days);
-  if (error) return { ok: false, error: error.message };
+  if (error) return dbFail("capture", error);
   revalidatePath(PATH);
   return { ok: true, id: data as string, notes: r.notes };
 }
@@ -85,7 +108,7 @@ export async function saveHqMetaAction(id: string, meta: unknown): Promise<{ ok:
   const c = await checkBeforeSave(g.userId, row.design, row.timesale_days, row.source_store_id);
   if (!c.ok) return c;
   const { error } = await rpcSave(id, row.template_key, m.value, row.design, row.source_store_id, c.days);
-  if (error) return { ok: false, error: error.message };
+  if (error) return dbFail("saveMeta", error);
   revalidatePath(PATH);
   return { ok: true };
 }
@@ -101,40 +124,41 @@ export async function newHqVersionAction(id: string): Promise<{ ok: true; id: st
   const c = await checkBeforeSave(g.userId, row.design, row.timesale_days, row.source_store_id);
   if (!c.ok) return c;
   const { data, error } = await rpcSave(null, row.template_key, m.value, row.design, row.source_store_id, c.days);
-  if (error) return { ok: false, error: error.message };
+  if (error) return dbFail("newVersion", error);
   revalidatePath(PATH);
   return { ok: true, id: data as string };
 }
 
-async function transition(fn: string, args: Record<string, unknown>): Promise<{ ok: true } | Fail> {
+type Transition = Extract<DbAction, "submit" | "reject" | "publish" | "withdraw" | "republish">;
+async function transition(action: Transition, args: Record<string, unknown>): Promise<{ ok: true } | Fail> {
   const g = await gate();
   if (!g.ok) return g;
   if (typeof args.p_id !== "string" || !ID.test(args.p_id)) return { ok: false, error: "템플릿을 찾지 못했습니다." };
   const supabase = await createClient();
-  const { error } = await supabase.rpc(fn, args);
-  if (error) return { ok: false, error: error.message };
+  const { error } = await supabase.rpc(`mall_builder_hq_template_${action}`, args);
+  if (error) return dbFail(action, error);
   revalidatePath(PATH);
   return { ok: true };
 }
 
 export async function submitHqTemplateAction(id: string) {
-  return transition("mall_builder_hq_template_submit", { p_id: id });
+  return transition("submit", { p_id: id });
 }
 export async function rejectHqTemplateAction(id: string, reason: unknown) {
   const r = typeof reason === "string" ? reason.trim() : "";
   if (r.length < 1 || r.length > 200) return { ok: false, error: "반려 사유를 1~200자로 적어 주세요." } as Fail;
-  return transition("mall_builder_hq_template_reject", { p_id: id, p_reason: r });
+  return transition("reject", { p_id: id, p_reason: r });
 }
 /** 공개 — 점검표 5개 모두 + 점검한 내용 판(revision)이 지금과 같아야 한다(화면·여기·DB 세 번) */
 export async function publishHqTemplateAction(id: string, checklist: unknown, revision: unknown) {
   const c = readChecklist(checklist);
   if (!c.complete) return { ok: false, error: "공개 전 점검표를 모두 체크해 주세요." } as Fail;
   if (typeof revision !== "number" || !Number.isSafeInteger(revision) || revision < 1) return { ok: false, error: "점검한 판 번호가 없습니다. 새로 고침해 주세요." } as Fail;
-  return transition("mall_builder_hq_template_publish", { p_id: id, p_checklist: c.value, p_revision: revision });
+  return transition("publish", { p_id: id, p_checklist: c.value, p_revision: revision });
 }
 export async function withdrawHqTemplateAction(id: string) {
-  return transition("mall_builder_hq_template_withdraw", { p_id: id });
+  return transition("withdraw", { p_id: id });
 }
 export async function republishHqTemplateAction(id: string) {
-  return transition("mall_builder_hq_template_republish", { p_id: id });
+  return transition("republish", { p_id: id });
 }

@@ -1,0 +1,147 @@
+{
+  "task": "B2B-E12-RELEASE-CANDIDATE (Master msg_7defd3d96877)",
+  "owner": "CC-B2B-FRONT-IT12-01",
+  "created": "2026-11-29",
+  "base": {
+    "tree": "d35ad4b1696902d22902cd4d8f59b6a2afc42fa1",
+    "meaning": "운영 v1.18 재구성(dpl_54qyBQfPaG5ZQAs8ShBhPPhXJ6kw). a4a40acf + version.ts v1.18 한 줄",
+    "files": 741
+  },
+  "candidate": {
+    "tree": "1feb64ee62b782bd4660321197646c0771a365b5",
+    "files": 750,
+    "version_ts": "v1.18 그대로(버전 올리기 안 함)"
+  },
+  "diff": "11 files, +1624/-4",
+  "patch": {
+    "file": "e12-11paths.patch",
+    "sha256": "05ea510e7ea7473e07651db44b5fcc0cf6b777fbe9cb8ab27c9c042263d4d011"
+  },
+  "source_commits": [
+    "98418bf86",
+    "0274a08cc",
+    "1dc2faf28",
+    "62ca122b6",
+    "01edc0636",
+    "76a89ffaa"
+  ],
+  "files": [
+    {
+      "path": "src/app/hq/templates/actions.ts",
+      "change": "added",
+      "base_blob": null,
+      "candidate_blob": "50f87f7d1704de7331a5a4bf7224ba16df0cb217",
+      "candidate_sha256_lf": "a083456001ba2dac44c003e232d9fe3be771ddf14b2f353e9d6a732317c11656",
+      "lines": 140,
+      "crlf": false
+    },
+    {
+      "path": "src/app/hq/templates/hq-templates-admin.tsx",
+      "change": "added",
+      "base_blob": null,
+      "candidate_blob": "0c1a8f7cc42f1531b94a5e2260468b3ec238cc80",
+      "candidate_sha256_lf": "9cb219a0ba9dc2b16733118b64e9cfea6f919d35804381688d63a51a2d0c8b9a",
+      "lines": 257,
+      "crlf": false
+    },
+    {
+      "path": "src/app/hq/templates/page.tsx",
+      "change": "added",
+      "base_blob": null,
+      "candidate_blob": "e6f36554a3861b34c725eba95b5c3b1b79252933",
+      "candidate_sha256_lf": "7008800ac1d8da0105ab24f38e540e8b5903f0620c345669073ef1a0d094aede",
+      "lines": 53,
+      "crlf": false
+    },
+    {
+      "path": "src/app/s/[store]/admin/design/templates/hq-recommended.tsx",
+      "change": "added",
+      "base_blob": null,
+      "candidate_blob": "602d7541680177309a26190cbf8262becc5f57fe",
+      "candidate_sha256_lf": "83eed6a0056b9520180bea88585930bc69e3933968e5a68d26c1504e8461c40a",
+      "lines": 59,
+      "crlf": false
+    },
+    {
+      "path": "src/lib/builder/hq-admin-rules.ts",
+      "change": "added",
+      "base_blob": null,
+      "candidate_blob": "1e1116b2f827d800173b1ea57002c292aa5e4d0e",
+      "candidate_sha256_lf": "054e669be3749666ecf6cc260abd981f35163a2e908c92113bfd28198b3a1ed4",
+      "lines": 409,
+      "crlf": false
+    },
+    {
+      "path": "src/lib/builder/hq-store.ts",
+      "change": "added",
+      "base_blob": null,
+      "candidate_blob": "2f7d4253cddbb6060f1db8f1085ab81e87a99924",
+      "candidate_sha256_lf": "40ced383d10c55b462888cf7de87da55f3877f211f11a2c0c95d208d06d662dc",
+      "lines": 79,
+      "crlf": false
+    },
+    {
+      "path": "src/lib/builder/hq-open.ts",
+      "change": "added",
+      "base_blob": null,
+      "candidate_blob": "78435834fe8205186fc264ef1d6d5468455ce388",
+      "candidate_sha256_lf": "7dd6f188d1a1ca7b3f7ac135bc570cf24929ed6ac6ad13b1e8e1344499bd1fdf",
+      "lines": 94,
+      "crlf": false
+    },
+    {
+      "path": "src/lib/builder/hq-templates.ts",
+      "change": "added",
+      "base_blob": null,
+      "candidate_blob": "d528dab6918fc605582df83801b9b8237f2e5a2a",
+      "candidate_sha256_lf": "a9ec82948a92c61180fb9c6a85b4b2502ba1c84465e376aa7e9407a32fb0b1f7",
+      "lines": 330,
+      "crlf": false
+    },
+    {
+      "path": "src/lib/builder/hq-gallery.ts",
+      "change": "added",
+      "base_blob": null,
+      "candidate_blob": "7c855edc31382fc0b7eec1c6cd681cb7d93b2f47",
+      "candidate_sha256_lf": "3479473ac6534f2fc38f0a02d6dd2a1d221ec8e547d259e1ee0965c48d5588c6",
+      "lines": 157,
+      "crlf": false
+    },
+    {
+      "path": "src/app/s/[store]/admin/design/page.tsx",
+      "change": "modified",
+      "base_blob": "7cae19718cee1d2a070c8b16ec318b0a48b6a0a3",
+      "candidate_blob": "a67166b5766f6be5ed50ff91fd05902b2de4836c",
+      "candidate_sha256_lf": "79de3a23a45a3777c5bc86ad00f9fae832d2c0696edfb1c37dd50f2c3f0d3e24",
+      "lines": 116,
+      "crlf": false
+    },
+    {
+      "path": "src/app/s/[store]/admin/design/templates/page.tsx",
+      "change": "modified",
+      "base_blob": "bbd79017416b6bac06db881afba0e00519636725",
+      "candidate_blob": "8384eb7aa3b391f41be2caf2aa19532e5ec732a1",
+      "candidate_sha256_lf": "c1390fb83be4431b187161737f8f3831948b6be5f0c27e4f34cbd335e30f497c",
+      "lines": 58,
+      "crlf": false
+    }
+  ],
+  "references_not_release_input": [
+    "mall-builder/supabase/migrations/0083_mall_builder_hq_templates.sql (blob 02edab45086aeb93fdc407785cf16391d0ae9481, 운영 적용 20261129065806)",
+    "mall-builder/tests/hq-templates.test.mjs",
+    "mall-builder/tests/hq-gallery.test.mjs",
+    "mall-builder/tests/hq-admin-rules.test.mjs",
+    "mall-builder/tests/hq-templates-sql.test.mjs",
+    "mall-builder/tests/hq-open.test.mjs"
+  ],
+  "not_done": [
+    "version bump",
+    "install",
+    "tsc",
+    "build",
+    "test run",
+    "push",
+    "deploy",
+    "Vercel upload byte check"
+  ]
+}
