@@ -74,3 +74,45 @@
 1. 맥 독립 검수: 이 패치를 공유 HEAD의 격리 사본에 적용한 뒤 `test:perplexity`, 전체 시험, tsc를 돌립니다.
 2. Master가 공유 반영을 지시하면 정확히 5개 경로만 반영하고, 공용 대기표와 개선 기록에 미배포로 등록합니다.
 3. 다음 앱은 `wp-blogger-auto`와 `naver-cafe-poster`입니다. 기본 분기 구조를 먼저 비교하겠습니다.
+
+## 8. 보완판 v2 (2026-11-30, 맥 독립 반례 msg_b586eb57a562, Master msg_65ee86a48e1a)
+
+- 반례: 맥 독립 검수에서 Agent 응답이 다음 세 경우일 때도 `output_text`가 있으면 그대로 본문으로 넘겼습니다(부분 답변이 정리·저장될 수 있음).
+  - `status: "in_progress"`
+  - 알 수 없는 상태 값
+  - 상태 없음
+- 보완: `readAgentReportText`가 명시적 `status: "completed"`만 통과시킵니다.
+  - 순서: `failed`는 실패 안내, `incomplete`는 끊김 안내(기존 그대로) → 빈 답변은 「빈 응답」(기존 그대로) → 글이 있어도 `completed`가 아니면 새 문구 `PERPLEXITY_NOT_COMPLETED_MESSAGE`(「Perplexity 답변이 완료 상태로 오지 않아 글감으로 정리·저장하지 않았습니다…」)로 멈춥니다.
+  - 기존 시험의 빈 응답·잘못된 응답 기대값은 바꾸지 않았습니다.
+- 유지한 것: 회원 본인 키, 1회 호출, `effort: "fast"`, `max_output_tokens` 2000, 재시도 0, 「검색만」·「검색 + 모델」 분기.
+- 기존 후보 `3298038`은 그대로 두고, 격리 갈래 `v2-completed-only`에 커밋 `e4687f6`을 올렸습니다. 앱 트리는 `605eae03`입니다.
+- 제품·시험 파일과 전후 blob:
+
+| 파일 | 이전 후보 `3298038` | v2 `e4687f6` | 변경 |
+|---|---|---|---|
+| `utils/ai/collector.ts` | `9c352bc0` | `6c505483` | +5(새 문구 상수, completed 검사 1줄) |
+| `tests/perplexity-agent-default.test.cjs` | `957ace88` | `3a71b66b` | +38(반례 3종: 응답 읽기, 수집 1회·재시도 0·키 비노출, 라우트 정리 0·저장 0) |
+
+- 패치:
+  - `candidate-v2-incremental.patch`(3298038→e4687f6): sha256 `1a97b8b156c6811715d1244f3a7c5b5bd0f73f9941c21e5a8de94fe24678ce54`
+  - `candidate-v2-cumulative.patch`(기준 14003ed→e4687f6, 5경로 +379/−32): sha256 `bf5d10b1f94cabb10dbd20205161fe14b8db445be7abd35cb93423a990b1711c`
+  - 누적 패치는 공유 HEAD `21abf67dd`(티스토리 앱 트리는 같은 `86d50849`)에서 `git apply --check`가 통과했습니다.
+- 시험(API 0):
+  - 이전 후보 코드: `perplexity-agent-default` 16개 중 새 반례 3개만 실패(13 통과)
+  - v2: `test:perplexity` 묶음 65/65, 앱 시험 35개 파일 344+3 = 347/347, 건너뜀 0
+- 검수용 최소 의존(새로 설치한 것 없음):
+  - `NODE_PATH`를 공유 `tistory-auto-blog/node_modules`로 지정(`typescript`·`react` 등 CommonJS 시험용)
+  - `AIMASTER_JSDOM_PATH`를 `ai-work-workspace/node_modules/jsdom`으로 지정(`collect-draft` 화면 시험)
+  - 전체 35개 파일을 돌릴 때만 필요한 것: 공유 HEAD의 `naver-blog-seo-studio/`와 `scripts/`를 격리 사본 옆에 둘 것(읽기 전용, 후보에 포함 안 됨), ESM 시험 `home-topics`용 `typescript` 패키지 복사본
+- 같은 패턴이 있는 다른 앱(수정하지 않음, 파일·줄만):
+
+| 앱 | 위치 | 상태 |
+|---|---|---|
+| `ai-auto-blog`(공유 반영 `488a40dda`, 미배포) | `utils/ai/collector.ts:366-367` | failed·incomplete만 막고 completed 확인 없음 — 같은 반례 |
+| `naver-blog-agent`(공유 HEAD, 운영 v2.33) | `src/lib/collector.ts:245-246` | 같음(failed·incomplete만) |
+| `blog-keyword`(공유 HEAD) | `src/lib/collector/collector.ts:223` | **failed만 막음 — incomplete(끊긴 답변)도 통과** |
+| `naver-blog-seo-studio`(공유 HEAD) | `lib/collector/collector.ts:223` | **failed만 막음 — incomplete도 통과** |
+| `wp-blogger-auto` 격리 후보 `81c8dbd` | `src/lib/collector/collector.ts:244-245` | failed·incomplete만, 같은 반례 |
+| `naver-cafe-poster` 격리 후보 `ba8e25e` | `src/lib/ai/collector.ts:365-366` | failed·incomplete만, 같은 반례 |
+
+  `blog-keyword`와 `naver-blog-seo-studio`가 운영에 반영됐는지는 이번에 확인하지 않았습니다.
