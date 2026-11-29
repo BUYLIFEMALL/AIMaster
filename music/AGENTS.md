@@ -532,3 +532,10 @@ POST 콜백을 보낸다. 이 라우트는:
 - 검수: 임시 트리 시험 466+22·tsc 0, 대기열 0 확인, `--skip-domain` 운영 후보 `music-b5upg8xkc`(`dpl_CXSzt86nhLej4Y1R1NvUedev9DCg`) Ready → `vercel promote`(빌드 없음), DB v1.66. 공식 주소 /login·robots·ai.txt 200, 위젯 있음, ego 시험 계정 /remix/new v1.66·「최대 50MB」 표시. **실제 회원 업로드·Suno 실호출은 안 함**(별도 유료 승인).
 - 되돌리기: `vercel promote music-4lo8qtc7t-buylife.vercel.app --scope buylife` + DB v1.65.
 - **운영 실시험(2026-11-28, 주인님 「진행해」, 유료 1회)**: 시험 계정 ego lite로 합성음 3.45MB 커버·새 작사 제출 → 413 없이 원곡 행·claimed 파일, 73초 뒤 변주 2개(180초)·새 한국어 가사 731자. 응답 유실 흉내 뒤 같은 파일 재제출 → 3초 「이미 접수된 제출」, 행·과금 늘지 않음. 창 닫기(고아 파일)는 Master 지시로 함수 시험 대체. 증거 `docs/evidence/remix-upload-live-20261128.json`. 비용: Suno 1회(약 12크레딧)+OpenAI 1회.
+
+## 2026-11-29 v1.67 — 리믹스 Suno 엔진 선택 + 곡 카드 파형 재생 바 (Claude-music, 주인님 「진행해」 빌드 1회 · 「정식 주소로 옮기고 화면 확인까지 진행해」, Master 순번 task_63e889d25778)
+- 내용: 새 리믹스 Suno 엔진 선택(V6·V6 Wild·V6 Mini, 매시업은 V6 고정 — `lib/remixModel.ts`) `e4750d624` · 곡 카드 변주 파형 재생 바(`components/WaveformAudio.tsx`, 계산은 `ai-music-studio/lib/peaks.ts` 사본 `lib/peaks.ts`) `24f66f112` · 버전 `b92998416`. 플랜 `docs/PLAN_20261129_REMIX_MODEL_SELECT.md`·`docs/PLAN_20261129_WAVEFORM_PLAYER.md`.
+- 배포 방식: `git -c core.autocrlf=false archive b92998416 music` 격리 사본 `D:/PDS/_tmp/music-v167b`(blob 317/317 바이트 동일, `.vercel/project.json`만 추가) → `vercel deploy --prod --skip-domain` 1회 → `dpl_APZxpoyfFJiu1FM4MigBm9HDpiiN`(`music-469t7qk3l`) Ready → `vercel promote`(빌드 없음), DB `programs.version` v1.67. ※ 이 PC는 `core.autocrlf=true`라 그냥 `git archive`는 CRLF로 꺼냄(내용 같음) — 바이트 동일이 필요하면 `-c core.autocrlf=false`.
+- 운영 확인(ego lite 시험 계정): /login·robots·ai.txt 200, 위젯 있음. 「새 리믹스」 v1.67·엔진 칸(V6·Wild·Mini, 기본 V6), 매시업 누르면 칸 사라지고 「매시업은 Suno V6 엔진으로 만듭니다」, 보컬 추가로 돌아오면 칸 다시 표시. 곡 기획 화면: 변주 2개에 장식 막대 64개 → 막대 가운데 클릭 → 84초/162초로 이동·재생 → 실제 파형(높이 38가지)·재생분 주황, `audio-<변주 id>`로 같은 위치 읽힘(구간 다시 만들기 유지), 4분의 1 지점 클릭 41초. 390px 폭 문서 폭 390(가로 넘침 없음). 화면 캡처는 ego 캡처가 계속 시간 초과돼 남기지 못함(요소 값으로 판정).
+- 미확인: Wild·Mini 리믹스 실제 Suno 호출(유료), 리믹스 카드 파형(배지 후보 검수 뒤).
+- 되돌리기: `vercel promote music-b5upg8xkc-buylife.vercel.app --scope buylife` + DB v1.66.

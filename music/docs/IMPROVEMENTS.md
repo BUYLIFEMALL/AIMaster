@@ -53,7 +53,7 @@
 ## 3. 향후 제안 및 기능 개선사항 (다음 CLI 이관용 백로그)
 
 ### 🚨 [최우선] Suno v6 모델 선택 및 API 호출 연동 로직 구현
-> **✅ 구현됨(2026-11-29 코드 대조 정정, [역할: music])** — 아래는 10-16 기록이 남은 것. 지금 코드: `lib/ai/suno.ts` `SUNO_MODELS`(V6·V6 Wild·V6 Mini), `DEFAULT_SUNO_MODEL = "V6"`, 곡 생성 화면 `GenerateTracksPanel.tsx` 모델 선택 칸 → `generateTracksAction`에 전달(10-21 v1.19 `e6b9db5bd`). ~~남은 것: 리믹스 V6 고정~~ **⏳ 미배포 대기(2026-11-29)**: 「새 리믹스」에 Suno 엔진 선택(커버·보컬 추가·반주 추가, 매시업은 V6 고정) — [플랜](PLAN_20261129_REMIX_MODEL_SELECT.md). 다음 music 배포 때 함께, 버전 +0.01.
+> **✅ 구현됨(2026-11-29 코드 대조 정정, [역할: music])** — 아래는 10-16 기록이 남은 것. 지금 코드: `lib/ai/suno.ts` `SUNO_MODELS`(V6·V6 Wild·V6 Mini), `DEFAULT_SUNO_MODEL = "V6"`, 곡 생성 화면 `GenerateTracksPanel.tsx` 모델 선택 칸 → `generateTracksAction`에 전달(10-21 v1.19 `e6b9db5bd`). ~~남은 것: 리믹스 V6 고정~~ **✅ v1.67 배포(2026-11-29 `music-469t7qk3l`)**: 「새 리믹스」에 Suno 엔진 선택(커버·보컬 추가·반주 추가, 매시업은 V6 고정) — [플랜](PLAN_20261129_REMIX_MODEL_SELECT.md). 운영 화면 확인 끝(AGENTS.md v1.67).
 - **발견 배경**: 화면 배너/배지에는 "Suno v4 ~ v6 최신 엔진 탑재"로 표시되어 있으나, 실제 백엔드 API 연동 로직을 점검한 결과 **v6 모델 선택 및 호출 로직이 미구현** 상태임.
 - **현재 구현 분석**:
   1. `music/lib/ai/suno.ts`: `export const DEFAULT_SUNO_MODEL = "V5_5";` 로 하드코딩되어 있음.
@@ -74,7 +74,7 @@
 1. **오디오 웨이브폼 비주얼라이저 (파형 시각화)**:
    - 현재는 브라우저 기본 `<audio controls />` 태그를 사용 중임.
    - `wavesurfer.js` 등을 도입하여 Suno 본사이트처럼 세련된 오렌지 파형 재생 바로 업그레이드하면 시각적 몰입감이 배가됨.
-   - **⏳ 미배포 대기(2026-11-29, [역할: music])**: 곡 카드 변주에 파형 재생 바(`components/WaveformAudio.tsx`, 계산은 AI 음악 스튜디오 `lib/peaks.ts` 사본 — 새 의존성 없음). 리믹스 카드는 배지 후보 검수 뒤. [플랜](PLAN_20261129_WAVEFORM_PLAYER.md). 다음 music 배포 때 함께.
+   - **✅ v1.67 배포(2026-11-29 `music-469t7qk3l`, [역할: music])**: 곡 카드 변주에 파형 재생 바(`components/WaveformAudio.tsx`, 계산은 AI 음악 스튜디오 `lib/peaks.ts` 사본 — 새 의존성 없음). 리믹스 카드는 배지 후보 검수 뒤. [플랜](PLAN_20261129_WAVEFORM_PLAYER.md). 운영 화면 확인 끝.
 2. **플레이리스트 큐 & 하단 미니 플레이어**:
    - 페이지를 이동해도 백그라운드에서 끊김 없이 음악이 연속 재생되는 글로벌 하단 고정 오디오 플레이어 바 도입 추천.
 3. **보컬 및 악기 Stem 개별 분리 기능 (Phase 3 백로그)**:
