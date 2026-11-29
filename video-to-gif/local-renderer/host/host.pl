@@ -11,7 +11,7 @@ use File::Temp qw(tempdir);
 use File::Basename qw(dirname);
 use POSIX qw(:sys_wait_h);
 
-my $HOST_VERSION = "1.30";
+my $HOST_VERSION = "1.31";
 my $CHUNK_BYTES  = 600 * 1024;    # base64로 약 800KB — JSON 포함 1MB 아래
 my $json         = JSON::PP->new->utf8->canonical;
 my $workdir      = tempdir("buylife-gif-XXXXXX", TMPDIR => 1, CLEANUP => 1);

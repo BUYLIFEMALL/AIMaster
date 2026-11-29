@@ -3,7 +3,7 @@
 # Security: never accepts a command string. Only validated numbers (width/fps/colors/trim) are turned into ffmpeg arguments here.
 # Keep this file ASCII-only: Windows PowerShell 5.1 reads BOM-less scripts in the system ANSI code page.
 $ErrorActionPreference = 'Stop'
-$HostVersion = '1.30'
+$HostVersion = '1.31'
 $ChunkBytes = 600 * 1024
 $stdin = [Console]::OpenStandardInput()
 $stdout = [Console]::OpenStandardOutput()
