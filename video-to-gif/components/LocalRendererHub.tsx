@@ -23,6 +23,9 @@ import {
 import {
   detectLocalRenderer,
   checkRendererUpdate,
+  fetchLatestRendererVersions,
+  latestHostLabel,
+  type LatestVersions,
   type RendererStatus,
   type RendererUpdate,
   LOCAL_RENDERER_EXT_ID
@@ -32,6 +35,7 @@ import { APP_VERSION } from "@/lib/version";
 export default function LocalRendererHub({ className = "" }: { className?: string }) {
   const [status, setStatus] = useState<RendererStatus | null>(null);
   const [updateInfo, setUpdateInfo] = useState<RendererUpdate | null>(null);
+  const [latest, setLatest] = useState<LatestVersions | null | undefined>(undefined); // undefined 읽는 중 · null 읽기 실패
   const [checking, setChecking] = useState(false);
   const [copiedMac, setCopiedMac] = useState(false);
   const [activeTab, setActiveTab] = useState<"windows" | "mac" | "extension">("windows");
@@ -40,9 +44,11 @@ export default function LocalRendererHub({ className = "" }: { className?: strin
   const runCheck = useCallback(async () => {
     setChecking(true);
     try {
-      const res = await detectLocalRenderer();
+      // 최신 판은 렌더러 설치 여부와 상관없이 한 번 읽어, 갱신 판정과 「공식 최신 호스트」 표시가 같은 값을 쓴다.
+      const [res, l] = await Promise.all([detectLocalRenderer(), fetchLatestRendererVersions()]);
       setStatus(res);
-      const update = await checkRendererUpdate(res);
+      setLatest(l);
+      const update = await checkRendererUpdate(res, l);
       setUpdateInfo(update);
     } catch {
       setStatus({ kind: "none" });
@@ -64,6 +70,8 @@ export default function LocalRendererHub({ className = "" }: { className?: strin
 
   const isReady = status?.kind === "ready";
   const hasUpdate = updateInfo?.ext || updateInfo?.host;
+  const hostLabel = latestHostLabel(latest); // 공식 최신 호스트(version.json). 설치된 판은 위 진단 배지에 따로 보임
+  const hostKnown = hostLabel !== "미확인" && hostLabel !== "확인 중";
   const showBody = open || isReady || !!hasUpdate; // 설치한 회원·업데이트 있는 회원은 펼쳐서 보여 줌
 
   return (
@@ -81,7 +89,7 @@ export default function LocalRendererHub({ className = "" }: { className?: strin
               <span>내 PC 하드웨어 3~4배 초고속 가속</span>
             </span>
             <span className="inline-flex items-center gap-1 rounded-full border border-cyan-500/30 bg-cyan-500/10 px-2.5 py-1 text-[11px] font-bold text-cyan-300">
-              공식 최신 {APP_VERSION} (Host 1.30)
+              공식 최신 {APP_VERSION} (Host {hostLabel})
             </span>
             <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-bold text-emerald-300">
               선택 · 설치 안 해도 바로 사용 가능
@@ -202,7 +210,7 @@ export default function LocalRendererHub({ className = "" }: { className?: strin
               <span>Windows 렌더러 프로그램</span>
             </h3>
             <p className="mt-1 text-xs text-gray-400 leading-relaxed">
-              내 PC의 FFmpeg와 브라우저를 연동하는 네이티브 고속 렌더러 프로그램 (호스트 1.30 최신판)
+              내 PC의 FFmpeg와 브라우저를 연동하는 네이티브 고속 렌더러 프로그램 ({hostKnown ? `호스트 ${hostLabel} 최신판` : `최신 호스트 ${hostLabel}`})
             </p>
             <div className="mt-3 rounded-xl bg-black/30 p-2.5 text-[11px] text-gray-300 font-mono border border-white/5 space-y-1">
               <div className="flex items-center gap-1 text-emerald-400 font-semibold">

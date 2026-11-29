@@ -46,7 +46,25 @@ export type RendererUpdate = {
   host?: { installed: string; latest: string }; // 렌더러 새 판 있음
   blocked: boolean; // 최소 판보다 옛 판 → PC 변환 안 씀(브라우저로 변환)
 };
-type LatestVersions = { extension?: string; host?: string; minExtension?: string; minHost?: string };
+export type LatestVersions = { extension?: string; host?: string; minExtension?: string; minHost?: string };
+
+/** MOV-GIF-HOST-LABEL: 내려받기 최신 판(version.json)을 읽는다. 못 읽으면 null — 갱신 판정과 화면의 「공식 최신 호스트」 표시가 같은 값을 쓴다. */
+export async function fetchLatestRendererVersions(): Promise<LatestVersions | null> {
+  try {
+    const res = await fetch("/downloads/local-renderer/version.json", { cache: "no-store" });
+    if (!res.ok) return null;
+    return (await res.json()) as LatestVersions;
+  } catch {
+    return null;
+  }
+}
+
+/** MOV-GIF-HOST-LABEL: 「공식 최신 호스트」 표시 글자. undefined = 아직 읽는 중, null = 읽기 실패 → 「미확인」(옛 고정값 1.30을 보여 주지 않음). */
+export function latestHostLabel(latest: LatestVersions | null | undefined): string {
+  if (latest === undefined) return "확인 중";
+  const host = typeof latest?.host === "string" ? latest.host.trim() : "";
+  return host && parseVersion(host) ? host : "미확인";
+}
 
 /** v1.21: 설치된 판과 version.json(내려받기 최신 판)을 비교한다. 압축 해제 설치라 자동 업데이트가 없어 화면이 알려 준다. */
 export function rendererUpdateFrom(installed: { ext: string; host?: string }, latest: LatestVersions): RendererUpdate {
@@ -59,16 +77,12 @@ export function rendererUpdateFrom(installed: { ext: string; host?: string }, la
   return out;
 }
 
-export async function checkRendererUpdate(status: RendererStatus): Promise<RendererUpdate | null> {
+/** latest를 넘기면(이미 읽은 값, 실패면 null) 다시 읽지 않는다. 안 넘기면 예전처럼 직접 읽는다. */
+export async function checkRendererUpdate(status: RendererStatus, latest?: LatestVersions | null): Promise<RendererUpdate | null> {
   if (status.kind === "none") return null;
-  try {
-    const res = await fetch("/downloads/local-renderer/version.json", { cache: "no-store" });
-    if (!res.ok) return null;
-    const latest = (await res.json()) as LatestVersions;
-    return rendererUpdateFrom({ ext: status.extVersion, host: "hostVersion" in status ? status.hostVersion : undefined }, latest);
-  } catch {
-    return null;
-  }
+  const l = latest === undefined ? await fetchLatestRendererVersions() : latest;
+  if (!l) return null;
+  return rendererUpdateFrom({ ext: status.extVersion, host: "hostVersion" in status ? status.hostVersion : undefined }, l);
 }
 
 class RendererError extends Error {}
