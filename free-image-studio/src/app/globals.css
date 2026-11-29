@@ -12,6 +12,8 @@
   --accent-fg: #082f49;
   --ok: #a3e635;
   --warn: #fbbf24;
+  /* 브라우저가 그리는 펼친 선택 목록·스크롤 막대도 어두운 모양으로 */
+  color-scheme: dark;
 }
 
 html,
@@ -19,6 +21,14 @@ body {
   background: var(--bg);
   color: var(--ink);
   font-family: "Pretendard", "Malgun Gothic", system-ui, sans-serif;
+}
+
+/* 펼친 선택 목록이 흰 바탕에 밝은 글자로 그려져 항목이 안 보였다(2026-11-28 주인님 「모델명 안 보이는 부분 보이도록」).
+   화면마다 따로 정하지 않아도 모든 선택 목록 항목이 어두운 바탕·밝은 글자가 되게 한다. */
+select option,
+select optgroup {
+  background-color: var(--surface);
+  color: var(--ink);
 }
 
 body {
