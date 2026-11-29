@@ -26,6 +26,11 @@ export default async function RemixSourceDetailPage(props: PageProps) {
     .maybeSingle();
   if (!source) notFound();
 
+  // 30일 자동 삭제 열외 회원(profiles.retention_exempt, 정리 크론과 같은 기준)은 삭제 기한 배지를 숨긴다.
+  // lib/access.ts처럼 로그인 세션으로 본인 행만 읽고, 못 읽으면(오류·없음) 열외가 아닌 것으로 보아 지금처럼 배지를 보인다.
+  const { data: exemptRow } = await supabase.from("profiles").select("retention_exempt").eq("id", user.id).maybeSingle();
+  const retentionExempt = (exemptRow as { retention_exempt?: unknown } | null)?.retention_exempt === true;
+
   const { data: remixes } = await supabase
     .from("music_track_remixes")
     .select("*, music_track_remix_variants(*)")
@@ -102,7 +107,7 @@ export default async function RemixSourceDetailPage(props: PageProps) {
       ) : (
         <div className="space-y-4">
           {remixList.map((remix) => (
-            <RemixCard key={remix.id} remix={remix} />
+            <RemixCard key={remix.id} remix={remix} retentionExempt={retentionExempt} />
           ))}
         </div>
       )}

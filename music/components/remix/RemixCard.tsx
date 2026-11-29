@@ -59,7 +59,8 @@ const STATUS_LABEL: Record<RemixStatus, { label: string; className: string }> = 
   },
 };
 
-export function RemixCard({ remix }: { remix: RemixCardData }) {
+// retentionExempt: 30일 자동 삭제 열외 회원이면 true(상세 페이지가 본인 profiles.retention_exempt를 읽어 넘김). 기본 false = 지금 표시 그대로.
+export function RemixCard({ remix, retentionExempt = false }: { remix: RemixCardData; retentionExempt?: boolean }) {
   const router = useRouter();
   const [isSyncing, setIsSyncing] = useState(false);
   const [syncError, setSyncError] = useState<string | null>(null);
@@ -122,7 +123,7 @@ export function RemixCard({ remix }: { remix: RemixCardData }) {
             </span>
           </p>
           <span className="flex items-center gap-1.5 shrink-0">
-            {display.showRetention && <RetentionBadge createdAt={remix.created_at} />}
+            {display.showRetention && !retentionExempt && <RetentionBadge createdAt={remix.created_at} />}
             <span className={`px-2.5 py-1 rounded-full text-xs font-bold shrink-0 ${badge.className}`}>
               {badge.label}
             </span>
