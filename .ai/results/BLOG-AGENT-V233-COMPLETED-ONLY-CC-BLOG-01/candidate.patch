@@ -1,0 +1,84 @@
+From 924659726b89567f0f40b789609b087218593e0c Mon Sep 17 00:00:00 2001
+From: Claude Code <noreply@anthropic.com>
+Date: Mon, 30 Nov 2026 02:29:45 +0900
+Subject: [PATCH] fix(naver-blog-agent): Agent default collect accepts only
+ explicit completed status (isolated candidate on v2.33 2d56204b1)
+
+---
+ naver-blog-agent/src/lib/collector.ts         |  5 +++
+ .../tests/perplexity-manual.test.cjs          | 32 ++++++++++++++++++-
+ 2 files changed, 36 insertions(+), 1 deletion(-)
+
+diff --git a/naver-blog-agent/src/lib/collector.ts b/naver-blog-agent/src/lib/collector.ts
+index c93518f..00f2b6f 100644
+--- a/naver-blog-agent/src/lib/collector.ts
++++ b/naver-blog-agent/src/lib/collector.ts
+@@ -237,6 +237,9 @@ type AgentOutputItem = {
+   results?: { url?: unknown }[];
+ };
+ type AgentResponse = { status?: unknown; error?: { message?: unknown } | null; output?: AgentOutputItem[] };
++/** 2026-11-30 (Master msg_6a5d456a0d40, 티스토리 맥 반례 msg_b586eb57a562와 같은 보완): 명시적 status "completed"가 아닌 답변(in_progress·알 수 없는 값·상태 없음)은 글이 있어도 정리·저장하지 않고 이 문구로 멈춘다. */
++export const PERPLEXITY_NOT_COMPLETED_MESSAGE =
++  "Perplexity 답변이 완료 상태로 오지 않아 글감으로 정리·저장하지 않았습니다. 잠시 뒤 다시 시도해 주세요.";
+ 
+ const isWebUrl = (value: unknown): value is string => typeof value === "string" && /^https?:\/\//i.test(value.trim());
+ 
+@@ -260,6 +263,8 @@ export function readAgentReport(data: AgentResponse | null | undefined): Perplex
+   }
+   const content = texts.join("\n").trim();
+   if (!content) throw new Error("Perplexity가 빈 응답을 반환했습니다. 다른 주제로 다시 시도해 주세요.");
++  // 글이 있어도 완료가 명시된 답변만 통과(진행 중·알 수 없는 상태·상태 없음은 부분 답변일 수 있음, 자동 재호출 없음).
++  if (data?.status !== "completed") throw new Error(PERPLEXITY_NOT_COMPLETED_MESSAGE);
+   const citations = [...new Set(resultUrls.length ? resultUrls : annotationUrls)].slice(0, 10);
+   return { text: content, citations };
+ }
+diff --git a/naver-blog-agent/tests/perplexity-manual.test.cjs b/naver-blog-agent/tests/perplexity-manual.test.cjs
+index ff107b9..3878fec 100644
+--- a/naver-blog-agent/tests/perplexity-manual.test.cjs
++++ b/naver-blog-agent/tests/perplexity-manual.test.cjs
+@@ -224,7 +224,7 @@ test("downgrade saves tier only; the stale model is not kept and search_model st
+ 
+ test("Agent report reading: search_results urls first, annotations fallback, failed/empty keep existing errors", async () => {
+   const pick = (respond) => { const { collect, calls } = setup(respond); return { collect, calls }; };
+-  const viaAnnotations = pick(() => json({ output: [{ type: "message", content: [{ type: "output_text", text: "본문", annotations: [{ url }, { url }, { url: "javascript:x" }] }] }] }));
++  const viaAnnotations = pick(() => json({ status: "completed", output: [{ type: "message", content: [{ type: "output_text", text: "본문", annotations: [{ url }, { url }, { url: "javascript:x" }] }] }] }));
+   const ok = await viaAnnotations.collect(undefined, undefined);
+   assert.equal(ok.status, 200); assert.deepEqual((await ok.json()).candidates[0].source_urls, [url]);
+   for (const body of [{ status: "failed", output: [] }, { output: [{ type: "message", content: [{ type: "output_text", text: "  " }] }] }]) {
+@@ -277,3 +277,33 @@ test("truncated Perplexity answers stop with the fixed notice before structuring
+     assert.equal(calls.saved.length, 1);
+   }
+ });
++
++// 2026-11-30 Master msg_6a5d456a0d40 (티스토리 맥 반례 msg_b586eb57a562와 같은 보완): 명시적 completed만 통과.
++// 진행 중·상태 누락·지원하지 않는 상태는 output_text가 있어도 정리·저장·재호출 없이 고정 문구로 멈춘다.
++test("Agent answers that are not explicitly completed stop before structuring, saving or a second request", async () => {
++  const { PERPLEXITY_NOT_COMPLETED_MESSAGE } = setup().collector;
++  assert.match(PERPLEXITY_NOT_COMPLETED_MESSAGE, /완료 상태로 오지 않아/);
++  const answer = { type: "message", content: [{ type: "output_text", text: "덜 만들어졌을 수 있는 답변", annotations: [{ url }] }] };
++  const cases = [
++    ["in_progress", { status: "in_progress", output: [{ type: "search_results", results: [{ url }] }, answer] }],
++    ["missing status", { output: [answer] }],
++    ["unsupported status", { status: "queued_or_new_value", output: [answer] }],
++  ];
++  for (const [name, body] of cases) {
++    const { collect, calls } = setup(() => json(body));
++    const response = await collect("member-b", undefined);
++    assert.notEqual(response.status, 200, name);
++    const result = await response.json();
++    assert.equal(result.error, PERPLEXITY_NOT_COMPLETED_MESSAGE, name);
++    assert.ok(!JSON.stringify(result).includes("fixture-perplexity"), `${name}: no key in response`);
++    assert.equal(calls.provider.length, 1, `${name}: no automatic retry`);
++    assert.equal(calls.structure.length, 0, `${name}: no structuring`);
++    assert.equal(calls.saved.length, 0, `${name}: no saving`);
++  }
++  // 대조: 같은 글이라도 completed면 그대로 정리·저장
++  const { collect, calls } = setup(() => json({ status: "completed", output: [answer] }));
++  const okResponse = await collect("member-b", undefined);
++  assert.equal(okResponse.status, 200);
++  assert.equal(calls.structure.length, 1);
++  assert.equal(calls.saved.length, 1);
++});
+-- 
+2.54.0.windows.1
+

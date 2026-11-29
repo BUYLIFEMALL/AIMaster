@@ -1,0 +1,168 @@
+TAP version 13
+# Subtest: manual Perplexity settings navigation and candidate reads stay with the confirmed member
+    # Subtest: both settings links restore once for the same member and do not start a search
+    ok 1 - both settings links restore once for the same member and do not start a search
+      ---
+      duration_ms: 251.7028
+      type: 'test'
+      ...
+    # Subtest: switching members during settings shows no earlier draft
+    ok 2 - switching members during settings shows no earlier draft
+      ---
+      duration_ms: 59.9189
+      type: 'test'
+      ...
+    # Subtest: refresh 409 discards current and returned material; stale A cannot replace B
+    ok 3 - refresh 409 discards current and returned material; stale A cannot replace B
+      ---
+      duration_ms: 118.6404
+      type: 'test'
+      ...
+    # Subtest: settings checks models only on demand for the verified member and discards a late result
+    ok 4 - settings checks models only on demand for the verified member and discards a late result
+      ---
+      duration_ms: 12.6877
+      type: 'test'
+      ...
+    # Subtest: settings tier select lists models per tier and a downgrade clears the model
+    ok 5 - settings tier select lists models per tier and a downgrade clears the model
+      ---
+      duration_ms: 12.8161
+      type: 'test'
+      ...
+    1..5
+ok 1 - manual Perplexity settings navigation and candidate reads stay with the confirmed member
+  ---
+  duration_ms: 1232.3979
+  type: 'test'
+  ...
+# Collector API error: Error: Perplexity가 답변을 만들지 못했습니다. 잠시 뒤 다시 시도해 주세요.
+#     at readAgentReport (eval at load (\\\\GT1_MEGA\\d\\PDS\\_tmp\\BLOG-AGENT-V233-COMPLETED-ONLY\\naver-blog-agent\\tests\\perplexity-manual.test.cjs:51:5), <anonymous>:267:15)
+#     at searchPerplexityTrending (eval at load (\\\\GT1_MEGA\\d\\PDS\\_tmp\\BLOG-AGENT-V233-COMPLETED-ONLY\\naver-blog-agent\\tests\\perplexity-manual.test.cjs:51:5), <anonymous>:373:12)
+#     at async POST (eval at load (\\\\GT1_MEGA\\d\\PDS\\_tmp\\BLOG-AGENT-V233-COMPLETED-ONLY\\naver-blog-agent\\tests\\perplexity-manual.test.cjs:51:5), <anonymous>:216:33)
+#     at async TestContext.<anonymous> (\\\\GT1_MEGA\\d\\PDS\\_tmp\\BLOG-AGENT-V233-COMPLETED-ONLY\\naver-blog-agent\\tests\\perplexity-manual.test.cjs:232:15)
+#     at async Test.run (node:internal/test_runner/test:1409:7)
+#     at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+# Collector API error: Error: Perplexity가 빈 응답을 반환했습니다. 다른 주제로 다시 시도해 주세요.
+#     at readAgentReport (eval at load (\\\\GT1_MEGA\\d\\PDS\\_tmp\\BLOG-AGENT-V233-COMPLETED-ONLY\\naver-blog-agent\\tests\\perplexity-manual.test.cjs:51:5), <anonymous>:292:15)
+#     at searchPerplexityTrending (eval at load (\\\\GT1_MEGA\\d\\PDS\\_tmp\\BLOG-AGENT-V233-COMPLETED-ONLY\\naver-blog-agent\\tests\\perplexity-manual.test.cjs:51:5), <anonymous>:373:12)
+#     at async POST (eval at load (\\\\GT1_MEGA\\d\\PDS\\_tmp\\BLOG-AGENT-V233-COMPLETED-ONLY\\naver-blog-agent\\tests\\perplexity-manual.test.cjs:51:5), <anonymous>:216:33)
+#     at async TestContext.<anonymous> (\\\\GT1_MEGA\\d\\PDS\\_tmp\\BLOG-AGENT-V233-COMPLETED-ONLY\\naver-blog-agent\\tests\\perplexity-manual.test.cjs:232:15)
+#     at async Test.run (node:internal/test_runner/test:1409:7)
+#     at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+# Collector API error: Error: Perplexity 답변이 길이 제한에 걸려 끝까지 만들어지지 않았습니다. 끊긴 답변은 글감으로 정리·저장하지 않았습니다. 주제를 더 좁혀 다시 시도해 주세요.
+#     at readAgentReport (eval at load (\\\\GT1_MEGA\\d\\PDS\\_tmp\\BLOG-AGENT-V233-COMPLETED-ONLY\\naver-blog-agent\\tests\\perplexity-manual.test.cjs:51:5), <anonymous>:269:15)
+#     at searchPerplexityTrending (eval at load (\\\\GT1_MEGA\\d\\PDS\\_tmp\\BLOG-AGENT-V233-COMPLETED-ONLY\\naver-blog-agent\\tests\\perplexity-manual.test.cjs:51:5), <anonymous>:373:12)
+#     at async POST (eval at load (\\\\GT1_MEGA\\d\\PDS\\_tmp\\BLOG-AGENT-V233-COMPLETED-ONLY\\naver-blog-agent\\tests\\perplexity-manual.test.cjs:51:5), <anonymous>:216:33)
+#     at async TestContext.<anonymous> (\\\\GT1_MEGA\\d\\PDS\\_tmp\\BLOG-AGENT-V233-COMPLETED-ONLY\\naver-blog-agent\\tests\\perplexity-manual.test.cjs:259:22)
+#     at async Test.run (node:internal/test_runner/test:1409:7)
+#     at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+# Collector API error: Error: Perplexity 답변이 길이 제한에 걸려 끝까지 만들어지지 않았습니다. 끊긴 답변은 글감으로 정리·저장하지 않았습니다. 주제를 더 좁혀 다시 시도해 주세요.
+#     at readAgentReport (eval at load (\\\\GT1_MEGA\\d\\PDS\\_tmp\\BLOG-AGENT-V233-COMPLETED-ONLY\\naver-blog-agent\\tests\\perplexity-manual.test.cjs:51:5), <anonymous>:269:15)
+#     at searchPerplexityTrending (eval at load (\\\\GT1_MEGA\\d\\PDS\\_tmp\\BLOG-AGENT-V233-COMPLETED-ONLY\\naver-blog-agent\\tests\\perplexity-manual.test.cjs:51:5), <anonymous>:373:12)
+#     at async POST (eval at load (\\\\GT1_MEGA\\d\\PDS\\_tmp\\BLOG-AGENT-V233-COMPLETED-ONLY\\naver-blog-agent\\tests\\perplexity-manual.test.cjs:51:5), <anonymous>:216:33)
+#     at async TestContext.<anonymous> (\\\\GT1_MEGA\\d\\PDS\\_tmp\\BLOG-AGENT-V233-COMPLETED-ONLY\\naver-blog-agent\\tests\\perplexity-manual.test.cjs:259:22)
+#     at async Test.run (node:internal/test_runner/test:1409:7)
+#     at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+# Collector API error: Error: Perplexity 답변이 길이 제한에 걸려 끝까지 만들어지지 않았습니다. 끊긴 답변은 글감으로 정리·저장하지 않았습니다. 주제를 더 좁혀 다시 시도해 주세요.
+#     at searchPerplexityTrending (eval at load (\\\\GT1_MEGA\\d\\PDS\\_tmp\\BLOG-AGENT-V233-COMPLETED-ONLY\\naver-blog-agent\\tests\\perplexity-manual.test.cjs:51:5), <anonymous>:360:19)
+#     at async POST (eval at load (\\\\GT1_MEGA\\d\\PDS\\_tmp\\BLOG-AGENT-V233-COMPLETED-ONLY\\naver-blog-agent\\tests\\perplexity-manual.test.cjs:51:5), <anonymous>:216:33)
+#     at async TestContext.<anonymous> (\\\\GT1_MEGA\\d\\PDS\\_tmp\\BLOG-AGENT-V233-COMPLETED-ONLY\\naver-blog-agent\\tests\\perplexity-manual.test.cjs:259:22)
+#     at async Test.run (node:internal/test_runner/test:1409:7)
+#     at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+# Collector API error: Error: Perplexity 답변이 완료 상태로 오지 않아 글감으로 정리·저장하지 않았습니다. 잠시 뒤 다시 시도해 주세요.
+#     at readAgentReport (eval at load (\\\\GT1_MEGA\\d\\PDS\\_tmp\\BLOG-AGENT-V233-COMPLETED-ONLY\\naver-blog-agent\\tests\\perplexity-manual.test.cjs:51:5), <anonymous>:295:15)
+#     at searchPerplexityTrending (eval at load (\\\\GT1_MEGA\\d\\PDS\\_tmp\\BLOG-AGENT-V233-COMPLETED-ONLY\\naver-blog-agent\\tests\\perplexity-manual.test.cjs:51:5), <anonymous>:373:12)
+#     at async POST (eval at load (\\\\GT1_MEGA\\d\\PDS\\_tmp\\BLOG-AGENT-V233-COMPLETED-ONLY\\naver-blog-agent\\tests\\perplexity-manual.test.cjs:51:5), <anonymous>:216:33)
+#     at async TestContext.<anonymous> (\\\\GT1_MEGA\\d\\PDS\\_tmp\\BLOG-AGENT-V233-COMPLETED-ONLY\\naver-blog-agent\\tests\\perplexity-manual.test.cjs:294:22)
+#     at async Test.run (node:internal/test_runner/test:1409:7)
+#     at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+# Collector API error: Error: Perplexity 답변이 완료 상태로 오지 않아 글감으로 정리·저장하지 않았습니다. 잠시 뒤 다시 시도해 주세요.
+#     at readAgentReport (eval at load (\\\\GT1_MEGA\\d\\PDS\\_tmp\\BLOG-AGENT-V233-COMPLETED-ONLY\\naver-blog-agent\\tests\\perplexity-manual.test.cjs:51:5), <anonymous>:295:15)
+#     at searchPerplexityTrending (eval at load (\\\\GT1_MEGA\\d\\PDS\\_tmp\\BLOG-AGENT-V233-COMPLETED-ONLY\\naver-blog-agent\\tests\\perplexity-manual.test.cjs:51:5), <anonymous>:373:12)
+#     at async POST (eval at load (\\\\GT1_MEGA\\d\\PDS\\_tmp\\BLOG-AGENT-V233-COMPLETED-ONLY\\naver-blog-agent\\tests\\perplexity-manual.test.cjs:51:5), <anonymous>:216:33)
+#     at async TestContext.<anonymous> (\\\\GT1_MEGA\\d\\PDS\\_tmp\\BLOG-AGENT-V233-COMPLETED-ONLY\\naver-blog-agent\\tests\\perplexity-manual.test.cjs:294:22)
+#     at async Test.run (node:internal/test_runner/test:1409:7)
+#     at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+# Collector API error: Error: Perplexity 답변이 완료 상태로 오지 않아 글감으로 정리·저장하지 않았습니다. 잠시 뒤 다시 시도해 주세요.
+#     at readAgentReport (eval at load (\\\\GT1_MEGA\\d\\PDS\\_tmp\\BLOG-AGENT-V233-COMPLETED-ONLY\\naver-blog-agent\\tests\\perplexity-manual.test.cjs:51:5), <anonymous>:295:15)
+#     at searchPerplexityTrending (eval at load (\\\\GT1_MEGA\\d\\PDS\\_tmp\\BLOG-AGENT-V233-COMPLETED-ONLY\\naver-blog-agent\\tests\\perplexity-manual.test.cjs:51:5), <anonymous>:373:12)
+#     at async POST (eval at load (\\\\GT1_MEGA\\d\\PDS\\_tmp\\BLOG-AGENT-V233-COMPLETED-ONLY\\naver-blog-agent\\tests\\perplexity-manual.test.cjs:51:5), <anonymous>:216:33)
+#     at async TestContext.<anonymous> (\\\\GT1_MEGA\\d\\PDS\\_tmp\\BLOG-AGENT-V233-COMPLETED-ONLY\\naver-blog-agent\\tests\\perplexity-manual.test.cjs:294:22)
+#     at async Test.run (node:internal/test_runner/test:1409:7)
+#     at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+# Subtest: collector checks the member and validates the model before looking up any key
+ok 2 - collector checks the member and validates the model before looking up any key
+  ---
+  duration_ms: 17578.2201
+  type: 'test'
+  ...
+# Subtest: default (sonar) collection uses the Agent API request, category, citations and saved response
+ok 3 - default (sonar) collection uses the Agent API request, category, citations and saved response
+  ---
+  duration_ms: 124.7084
+  type: 'test'
+  ...
+# Subtest: Search and Search+model keep source URLs and never fall back to Sonar
+ok 4 - Search and Search+model keep source URLs and never fall back to Sonar
+  ---
+  duration_ms: 209.3394
+  type: 'test'
+  ...
+# Subtest: structuring callers disable SDK retries and cap output for every provider
+ok 5 - structuring callers disable SDK retries and cap output for every provider
+  ---
+  duration_ms: 0.9243
+  type: 'test'
+  ...
+# Subtest: classified provider errors stop without a second request, structuring or saving
+ok 6 - classified provider errors stop without a second request, structuring or saving
+  ---
+  duration_ms: 101.9244
+  type: 'test'
+  ...
+# Subtest: model lookup requires matching member, list GET accepts legacy and rejects a mismatch before reading
+ok 7 - model lookup requires matching member, list GET accepts legacy and rejects a mismatch before reading
+  ---
+  duration_ms: 1932.3804
+  type: 'test'
+  ...
+# Subtest: tier lists only models callable at that tier; settings above the tier are refused before any provider call
+ok 8 - tier lists only models callable at that tier; settings above the tier are refused before any provider call
+  ---
+  duration_ms: 134.9614
+  type: 'test'
+  ...
+# Subtest: downgrade saves tier only; the stale model is not kept and search_model stops until reselect
+ok 9 - downgrade saves tier only; the stale model is not kept and search_model stops until reselect
+  ---
+  duration_ms: 15.2286
+  type: 'test'
+  ...
+# Subtest: Agent report reading: search_results urls first, annotations fallback, failed/empty keep existing errors
+ok 10 - Agent report reading: search_results urls first, annotations fallback, failed/empty keep existing errors
+  ---
+  duration_ms: 381.1238
+  type: 'test'
+  ...
+# Subtest: truncated Perplexity answers stop with the fixed notice before structuring, saving or a second request
+ok 11 - truncated Perplexity answers stop with the fixed notice before structuring, saving or a second request
+  ---
+  duration_ms: 628.0599
+  type: 'test'
+  ...
+# Subtest: Agent answers that are not explicitly completed stop before structuring, saving or a second request
+ok 12 - Agent answers that are not explicitly completed stop before structuring, saving or a second request
+  ---
+  duration_ms: 434.0909
+  type: 'test'
+  ...
+1..12
+# tests 17
+# suites 0
+# pass 17
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 22064.8092
