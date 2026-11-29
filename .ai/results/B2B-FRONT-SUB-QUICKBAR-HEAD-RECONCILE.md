@@ -41,6 +41,8 @@
 
 ## 4. D1 처리와 diff를 만들지 않은 이유
 
+> **정정(같은 날, 인수인계 확인 뒤):** 아래에서 「주인 불명 미커밋」이라 적은 두 파일은 주인이 있다. `mall-builder/docs/HANDOFF_20261128_B2B_FRONT_MACMINI.md`의 「공유 작업본에서 보존할 네 파일」에 적힌 모바일 머리글 후보 커밋 `59677aa21`(fix: close mobile submenu at desktop breakpoint)의 작업본이다. 작업 트리 blob `96d72ebc…`·`37801888…`는 `59677aa21`과 같다. 이 커밋은 HEAD 계보에 없다. 그러므로 D1은 **이미 고친 후보가 있으나 master에 반영되지 않은 상태**다. 커밋·반영 순서는 인계 문서대로 Master 확인 항목이다. 보존 네 파일은 `reset`·`checkout`·`restore`·`stash`·`clean`으로 정리하지 않는다.
+
 - 공용 작업 트리의 주인 불명 미커밋 변경(`mobile-shop-menu.tsx` +51/−1, `tests/quick-bar-narrow.test.mjs` +57/−2)이 바로 D1을 고친다. `matchMedia("(min-width: 48rem)")` 변화 때 `openIndex`를 닫고, 포커스를 보이는 상위 링크 → 첫 nav 링크 → 몰 로고 → nav 순으로 옮긴다. 시험 2건도 추가했다.
 - 같은 경로에 따로 diff를 만들면 그 작업과 정면으로 겹친다. 그래서 읽기만 했고 격리 사본도 만들지 않았다.
 - 그 미커밋 시험은 두 건 다 `quickBar: false`로 마운트한다. **빠른 메뉴가 함께 있을 때의 공존 회귀는 비어 있다.** 아래 입력을 추가하면 된다.
