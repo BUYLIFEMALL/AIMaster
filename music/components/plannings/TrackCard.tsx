@@ -390,7 +390,13 @@ export function TrackCard({
                     />
                   )}
                   {/* 2026-11-29 파형 재생 바 — 기본 재생기·id(구간 다시 만들기가 현재 위치를 읽음)는 그대로 */}
-                  <WaveformAudio id={`audio-${variant.id}`} src={variant.audio_url} peaksKey={variant.id} />
+                  {/* 2026-11-29 「이어 듣기」 → 화면 아래 미니 플레이어(docs/PLAN_20261129_MINI_PLAYER.md) */}
+                  <WaveformAudio
+                    id={`audio-${variant.id}`}
+                    src={variant.audio_url}
+                    peaksKey={variant.id}
+                    track={variant.audio_url ? { title: track.title, subtitle: `변주곡 #${index + 1}` } : undefined}
+                  />
                   <TemporaryStorageNotice kind="variant" id={variant.id} urls={[variant.audio_url, variant.image_url]} />
                   {/* v1.46 내 PC로 저장(MP3·FLAC + 스트리밍 기준 음량) — AIMaster 내 PC 고속 변환 */}
                   {variant.audio_url && <PcSaveButton url={variant.audio_url} title={`${track.title}${index > 0 ? ` (${index + 1})` : ""}`} />}

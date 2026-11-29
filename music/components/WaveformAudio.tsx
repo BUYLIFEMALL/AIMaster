@@ -3,9 +3,13 @@
 // 2026-11-29 파형 재생 바(주인님 지시, docs/PLAN_20261129_WAVEFORM_PLAYER.md).
 // 브라우저 기본 재생기는 그대로 두고(키보드·속도·다운로드·다른 컴포넌트가 id로 현재 위치를 읽음 — ReplaceSectionButton),
 // 그 위에 파형 막대를 붙인다. 처음에는 장식 막대, 한 번 재생하면 실제 소리 막대(AI 음악 스튜디오 v1.12 방식 그대로).
+// 2026-11-29: track을 주면 「이어 듣기」로 화면 아래 미니 플레이어에 넘김(docs/PLAN_20261129_MINI_PLAYER.md) —
+// 미니 플레이어가 이 곡을 재생 중이면 파형 진행·막대 이동도 미니 플레이어를 따른다. 공급자가 없으면 예전 그대로.
 // 막대를 누르면 그 위치로 이동. 파형 값은 이 탭 메모리 + sessionStorage에만(서버 저장 없음), 실패하면 장식 막대 유지.
 import { useEffect, useRef, useState } from "react";
+import { Headphones } from "lucide-react";
 import { peaksFromChannels, peakToHeight } from "@/lib/peaks";
+import { usePlayer } from "@/components/player/PlayerProvider";
 
 const MAX_BYTES = 30 * 1024 * 1024;
 const STORE_PREFIX = "music-peaks:";
@@ -96,17 +100,30 @@ export function WaveformAudio({
   peaksKey,
   bars = 64,
   className = "",
+  track,
 }: {
   id?: string;
   src: string;
   peaksKey: string;
   bars?: number;
   className?: string;
+  /** 주면 「이어 듣기」 버튼을 보이고 화면 순서대로 미니 플레이어 목록에 올린다. */
+  track?: { title: string; subtitle: string };
 }) {
   const audioRef = useRef<HTMLAudioElement>(null);
   const [played, setPlayed] = useState(false);
-  const [progress, setProgress] = useState(0);
-  const peaks = usePeaks(peaksKey, src, played, bars);
+  const [ownProgress, setProgress] = useState(0);
+  const player = usePlayer();
+  const register = player?.register;
+  const title = track?.title;
+  const subtitle = track?.subtitle;
+  useEffect(() => {
+    if (!register || title == null) return;
+    return register({ key: peaksKey, url: src, title, subtitle: subtitle ?? "" });
+  }, [register, peaksKey, src, title, subtitle]);
+  const inPlayer = Boolean(player && player.current?.key === peaksKey);
+  const progress = inPlayer && player && player.duration > 0 ? Math.min(1, player.time / player.duration) : ownProgress;
+  const peaks = usePeaks(peaksKey, src, played || inPlayer, bars);
   const heights = peaks && peaks.length ? peaks : decorativeBars(peaksKey, bars);
   const real = Boolean(peaks && peaks.length);
   const done = progress * heights.length;
@@ -132,10 +149,14 @@ export function WaveformAudio({
   }, []);
 
   function seekTo(e: React.MouseEvent<HTMLButtonElement>) {
-    const el = audioRef.current;
-    if (!el) return;
     const rect = e.currentTarget.getBoundingClientRect();
     const frac = rect.width > 0 ? Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width)) : 0;
+    if (inPlayer && player && player.duration > 0) {
+      player.seek(frac * player.duration);
+      return;
+    }
+    const el = audioRef.current;
+    if (!el) return;
     const d = el.duration;
     if (Number.isFinite(d) && d > 0) {
       el.currentTime = frac * d;
@@ -164,6 +185,18 @@ export function WaveformAudio({
         ))}
       </button>
       <audio ref={audioRef} id={id} controls src={src} className="w-full opacity-90 hover:opacity-100" />
+      {player && track && (
+        <button
+          type="button"
+          onClick={() => player.toggle({ key: peaksKey, url: src, title: track.title, subtitle: track.subtitle })}
+          aria-pressed={inPlayer && player.playing}
+          title="화면 아래 플레이어로 듣기 — 끝나면 화면의 다음 곡으로 넘어가고, 다른 메뉴로 옮겨도 계속 재생됩니다"
+          className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors ${inPlayer ? "border-orange-500/50 bg-orange-500/10 text-orange-300" : "border-[#272732] text-zinc-400 hover:border-orange-500/40 hover:text-orange-300"}`}
+        >
+          <Headphones className="h-3.5 w-3.5" aria-hidden="true" />
+          {inPlayer ? (player.playing ? "하단 플레이어에서 재생 중 · 일시정지" : "하단 플레이어에서 이어 재생") : "이어 듣기"}
+        </button>
+      )}
     </div>
   );
 }

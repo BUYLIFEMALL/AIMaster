@@ -37,7 +37,8 @@ test("막대 높이는 12~100%", () => {
 import { readFileSync } from "node:fs";
 test("곡 카드가 파형 재생 바를 쓰고 구간 다시 만들기용 id를 그대로 넘긴다", () => {
   const card = readFileSync(new URL("../components/plannings/TrackCard.tsx", import.meta.url), "utf8");
-  assert.match(card, /<WaveformAudio id=\{`audio-\$\{variant\.id\}`\} src=\{variant\.audio_url\} peaksKey=\{variant\.id\} \/>/);
+  // 2026-11-29 미니 플레이어 track 속성이 붙어 여러 줄로 바뀜 — id·주소·키는 그대로
+  assert.match(card, /<WaveformAudio\s+id=\{`audio-\$\{variant\.id\}`\}\s+src=\{variant\.audio_url\}\s+peaksKey=\{variant\.id\}/);
   assert.match(readFileSync(new URL("../components/plannings/ReplaceSectionButton.tsx", import.meta.url), "utf8"), /getElementById\(`audio-\$\{variantId\}`\)/);
   const comp = readFileSync(new URL("../components/WaveformAudio.tsx", import.meta.url), "utf8");
   assert.match(comp, /<audio ref=\{audioRef\} id=\{id\} controls src=\{src\}/, "기본 재생기 유지");

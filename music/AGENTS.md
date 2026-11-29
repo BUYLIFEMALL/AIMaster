@@ -533,6 +533,12 @@ POST 콜백을 보낸다. 이 라우트는:
 - 되돌리기: `vercel promote music-4lo8qtc7t-buylife.vercel.app --scope buylife` + DB v1.65.
 - **운영 실시험(2026-11-28, 주인님 「진행해」, 유료 1회)**: 시험 계정 ego lite로 합성음 3.45MB 커버·새 작사 제출 → 413 없이 원곡 행·claimed 파일, 73초 뒤 변주 2개(180초)·새 한국어 가사 731자. 응답 유실 흉내 뒤 같은 파일 재제출 → 3초 「이미 접수된 제출」, 행·과금 늘지 않음. 창 닫기(고아 파일)는 Master 지시로 함수 시험 대체. 증거 `docs/evidence/remix-upload-live-20261128.json`. 비용: Suno 1회(약 12크레딧)+OpenAI 1회.
 
+## 2026-11-29 미배포 대기 — 하단 미니 플레이어 (Claude-music, 주인님 「다음 음악 작업 진행해」)
+- 곡 카드 변주마다 「🎧 이어 듣기」 → 화면 아래 미니 플레이어(`components/player/PlayerProvider.tsx`·`MiniPlayer.tsx`, 순서 규칙 `lib/playerOrder.ts`). AI 음악 스튜디오 v1.12 사본, 음악 쪽 변경: 메뉴 폭 `md:left-72`·주황 강조·「변주곡 #N」 표시·본문 아래 여백·화면 기본 재생기와 서로 멈춤·`register` 고정 함수.
+- 대시보드 레이아웃(`app/(dashboard)/layout.tsx`)을 공급자로 감싸 메뉴를 옮겨도 계속 재생. 미니 플레이어가 그 곡을 재생 중이면 곡 카드 파형(`components/WaveformAudio.tsx` `track` 속성)도 진행·막대 이동이 미니 플레이어를 따름. 공급자가 없으면 예전 그대로(기본 재생기 `id="audio-<변주>"` 유지 — 구간 다시 만들기).
+- 검수: `npm test` 484+22 통과(새 시험 `tests/playerOrder.test.mjs` 11개: 원본 7 + 연결 4), tsc 0, eslint 0, `npm run build` 0. **화면 확인 안 함**(내 PC `.env.local`에 Supabase 값 없음) — 배포 뒤 ego 시험 계정으로: 이어 듣기 → 다음 곡 자동 → 다른 메뉴 이동 중 계속 → 기본 재생기와 겹치지 않음 → 390px.
+- 리믹스 카드는 손대지 않음(배지 후보 기준 파일). 비용 없음. 다음 music 배포 때 함께, 버전 +0.01. [플랜](docs/PLAN_20261129_MINI_PLAYER.md).
+
 ## 2026-11-29 v1.67 — 리믹스 Suno 엔진 선택 + 곡 카드 파형 재생 바 (Claude-music, 주인님 「진행해」 빌드 1회 · 「정식 주소로 옮기고 화면 확인까지 진행해」, Master 순번 task_63e889d25778)
 - 내용: 새 리믹스 Suno 엔진 선택(V6·V6 Wild·V6 Mini, 매시업은 V6 고정 — `lib/remixModel.ts`) `e4750d624` · 곡 카드 변주 파형 재생 바(`components/WaveformAudio.tsx`, 계산은 `ai-music-studio/lib/peaks.ts` 사본 `lib/peaks.ts`) `24f66f112` · 버전 `b92998416`. 플랜 `docs/PLAN_20261129_REMIX_MODEL_SELECT.md`·`docs/PLAN_20261129_WAVEFORM_PLAYER.md`.
 - 배포 방식: `git -c core.autocrlf=false archive b92998416 music` 격리 사본 `D:/PDS/_tmp/music-v167b`(blob 317/317 바이트 동일, `.vercel/project.json`만 추가) → `vercel deploy --prod --skip-domain` 1회 → `dpl_APZxpoyfFJiu1FM4MigBm9HDpiiN`(`music-469t7qk3l`) Ready → `vercel promote`(빌드 없음), DB `programs.version` v1.67. ※ 이 PC는 `core.autocrlf=true`라 그냥 `git archive`는 CRLF로 꺼냄(내용 같음) — 바이트 동일이 필요하면 `-c core.autocrlf=false`.

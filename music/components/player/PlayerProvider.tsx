@@ -1,0 +1,146 @@
+"use client";
+
+// 2026-11-29 하단 미니 플레이어(docs/PLAN_20261129_MINI_PLAYER.md).
+// 출처: ai-music-studio/components/player/PlayerProvider.tsx(AI 음악 스튜디오 v1.12, 같은 저장소 우리 코드) 구조 그대로.
+// 음악 쪽에서 바꾼 점: 곡 표시(subtitle), 기억 키 이름, 화면의 기본 재생기(<audio>)와 소리가 겹치지 않게 서로 멈춤.
+// 플레이어는 브라우저 안에서만 동작하고 서버에 아무것도 저장하지 않는다. 곡 주소는 기존 서명 주소 그대로.
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { nextRepeat, pickNext, pickPrev, type RepeatMode } from "@/lib/playerOrder";
+
+export interface Track { key: string; url: string; title: string; subtitle: string }
+
+interface PlayerValue {
+  current: Track | null;
+  playing: boolean;
+  time: number;
+  duration: number;
+  repeat: RepeatMode;
+  shuffle: boolean;
+  cycleRepeat: () => void;
+  toggleShuffle: () => void;
+  toggle: (t: Track) => void;
+  register: (t: Track) => () => void;
+  next: () => void;
+  prev: () => void;
+  seek: (s: number) => void;
+  close: () => void;
+}
+
+const MODE_KEY = "music-player-mode";
+
+const PlayerContext = createContext<PlayerValue | null>(null);
+/** 공급자 밖(예: 레이아웃 바깥 화면)에서는 null — 곡 카드는 그때 「이어 듣기」 버튼을 숨긴다. */
+export const usePlayer = () => useContext(PlayerContext);
+
+/** 화면에 있는 기본 재생기를 모두 멈춘다(하단 플레이어는 문서에 붙지 않은 Audio라 여기에 걸리지 않음). */
+function pausePageAudios() {
+  document.querySelectorAll("audio").forEach((el) => {
+    if (!el.paused) el.pause();
+  });
+}
+
+export function PlayerProvider({ children }: { children: React.ReactNode }) {
+  const audio = useRef<HTMLAudioElement | null>(null);
+  const tracks = useRef<Track[]>([]);
+  const [current, setCurrent] = useState<Track | null>(null);
+  const [playing, setPlaying] = useState(false);
+  const [time, setTime] = useState(0);
+  const [duration, setDuration] = useState(0);
+  const [repeat, setRepeat] = useState<RepeatMode>("off");
+  const [shuffle, setShuffle] = useState(false);
+  const history = useRef<string[]>([]);
+
+  useEffect(() => {
+    try {
+      const m = JSON.parse(localStorage.getItem(MODE_KEY) ?? "{}") as { repeat?: RepeatMode; shuffle?: boolean };
+      if (m.repeat === "off" || m.repeat === "all" || m.repeat === "one") setRepeat(m.repeat);
+      if (typeof m.shuffle === "boolean") setShuffle(m.shuffle);
+    } catch { /* 기억 못 해도 기본값으로 동작 */ }
+  }, []);
+  useEffect(() => {
+    try { localStorage.setItem(MODE_KEY, JSON.stringify({ repeat, shuffle })); } catch { /* 무시 */ }
+  }, [repeat, shuffle]);
+
+  // 화면의 기본 재생기를 누르면 하단 플레이어를 멈춘다(play 이벤트는 버블링하지 않으므로 캡처 단계에서 받음).
+  useEffect(() => {
+    const onPagePlay = (e: Event) => {
+      if (e.target instanceof HTMLMediaElement && e.target !== audio.current) audio.current?.pause();
+    };
+    document.addEventListener("play", onPagePlay, true);
+    return () => document.removeEventListener("play", onPagePlay, true);
+  }, []);
+
+  const start = useCallback((t: Track, from?: Track | null) => {
+    const a = audio.current ?? (audio.current = new Audio());
+    if (from && from.key !== t.key) history.current = [...history.current, from.key].slice(-50);
+    if (a.src !== t.url) { a.src = t.url; setTime(0); setDuration(0); }
+    else a.currentTime = 0; // 한 곡 반복·같은 곡 다시
+    setCurrent(t);
+    pausePageAudios();
+    void a.play().catch(() => setPlaying(false));
+  }, []);
+
+  const step = useCallback((dir: 1 | -1, ended = false) => {
+    const list = tracks.current;
+    const keys = list.map((t) => t.key);
+    const key = current?.key ?? null;
+    let n: number | null;
+    if (dir === 1) n = pickNext(keys, key, { repeat, shuffle, ended });
+    else {
+      n = pickPrev(keys, key, { repeat, shuffle, history: history.current });
+      // 무작위 이전 곡은 기록을 거슬러 올라간다(앞으로 다시 쌓이지 않게 지금 곡까지 잘라 냄)
+      if (n != null && shuffle) { const at = history.current.lastIndexOf(list[n].key); history.current = history.current.slice(0, Math.max(0, at)); }
+    }
+    if (n != null && list[n]) start(list[n], dir === 1 ? current : null);
+    else { audio.current?.pause(); setPlaying(false); }
+  }, [current, repeat, shuffle, start]);
+
+  useEffect(() => {
+    const a = audio.current ?? (audio.current = new Audio());
+    const onPlay = () => setPlaying(true);
+    const onPause = () => setPlaying(false);
+    const onTime = () => setTime(a.currentTime);
+    const onMeta = () => setDuration(Number.isFinite(a.duration) ? a.duration : 0);
+    a.addEventListener("play", onPlay); a.addEventListener("pause", onPause);
+    a.addEventListener("timeupdate", onTime); a.addEventListener("loadedmetadata", onMeta);
+    return () => { a.removeEventListener("play", onPlay); a.removeEventListener("pause", onPause); a.removeEventListener("timeupdate", onTime); a.removeEventListener("loadedmetadata", onMeta); };
+  }, []);
+
+  useEffect(() => {
+    const a = audio.current;
+    if (!a) return;
+    const onEnd = () => step(1, true);
+    a.addEventListener("ended", onEnd);
+    return () => a.removeEventListener("ended", onEnd);
+  }, [step]);
+
+  useEffect(() => () => { audio.current?.pause(); }, []);
+
+  // 고정 함수(음악 쪽 변경): 재생 시간이 바뀔 때마다 새 함수가 되면 곡 카드가 빠졌다 맨 뒤로 다시 들어가 화면 순서가 깨진다.
+  const register = useCallback((t: Track) => {
+    // 이미 있으면 그 자리에서 바꾼다(주소가 새로 서명돼도 화면 순서 유지)
+    tracks.current = tracks.current.some((x) => x.key === t.key) ? tracks.current.map((x) => (x.key === t.key ? t : x)) : [...tracks.current, t];
+    return () => { tracks.current = tracks.current.filter((x) => x.key !== t.key); };
+  }, []);
+
+  const value = useMemo<PlayerValue>(() => ({
+    current, playing, time, duration, repeat, shuffle,
+    cycleRepeat: () => setRepeat((m) => nextRepeat(m)),
+    toggleShuffle: () => setShuffle((v) => !v),
+    toggle: (t) => {
+      const a = audio.current;
+      if (current?.key === t.key && a) {
+        if (a.paused) { pausePageAudios(); void a.play(); } else a.pause();
+        return;
+      }
+      start(t, current);
+    },
+    register,
+    next: () => step(1),
+    prev: () => step(-1),
+    seek: (s) => { if (audio.current) audio.current.currentTime = s; },
+    close: () => { audio.current?.pause(); setCurrent(null); },
+  }), [current, playing, time, duration, repeat, shuffle, start, step, register]);
+
+  return <PlayerContext.Provider value={value}>{children}</PlayerContext.Provider>;
+}
