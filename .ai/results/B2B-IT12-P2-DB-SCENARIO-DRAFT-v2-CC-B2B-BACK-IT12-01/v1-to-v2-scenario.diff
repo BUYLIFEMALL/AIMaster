@@ -1,0 +1,100 @@
+diff -ru D:/PDS/_tmp/B2B-IT12-P2-DB-SCENARIO-DRAFT/scenario/scenario-p2-1-before.sql scenario/scenario-p2-1-before.sql
+--- D:/PDS/_tmp/B2B-IT12-P2-DB-SCENARIO-DRAFT/scenario/scenario-p2-1-before.sql	2026-11-30 00:42:39.786912700 +0900
++++ scenario/scenario-p2-1-before.sql	2026-11-30 01:10:24.667400500 +0900
+@@ -1,4 +1,5 @@
+--- B2B-IT12-P2 시나리오 1/2 — 적용 전(0118까지 적용한 빈 일회성 시험 DB). 작성 시점 NOT_RUN(Master msg_72a24f9ab38d: 문서 준비만, 실행은 P1 판정 뒤)
++-- B2B-IT12-P2 시나리오 1/3 — 적용 전(0118까지 적용한 빈 일회성 시험 DB). 작성 시점 NOT_RUN(Master msg_72a24f9ab38d: 문서 준비만, 실행은 P1 판정 뒤)
++-- v2(Master msg_e0ce5b27a253): 몰 U(대표 a2, 쿠폰·적립 설정 0행) 추가, grant 기록 G0·G0b, 두 표의 다른 몰 이동 방어 A4b~A4d
+ -- 몰 S(대표 a1)·T(대표 a2), 둘 다 active. S 직원: c1{customers}, b2{products}, f2{}, e1{customers, 내보냄}. S 구매 회원 c9. 비로그인 anon.
+ -- 「통과됨(문제)」「예상 밖 결과」「division by zero」가 하나라도 나오면 실패.
+ \set ON_ERROR_STOP 1
+@@ -9,10 +10,12 @@
+ insert into public.profiles (id, email) select ('00000000-0000-0000-0000-0000000000' || x)::uuid, x || '@x.test' from unnest(array['a1','a2','c1','b2','f2','e1','c9']) x;
+ insert into mall_builder_stores (id, name, owner_id, slug, status) values
+  (:'S','시험몰','00000000-0000-0000-0000-0000000000a1','scn','active'),
+- (:'T','다른몰','00000000-0000-0000-0000-0000000000a2','scn2','active');
++ (:'T','다른몰','00000000-0000-0000-0000-0000000000a2','scn2','active'),
++ ('00000000-0000-0000-0000-00000000005c','이동대상몰','00000000-0000-0000-0000-0000000000a2','scn3','active');  -- U: 쿠폰·적립 설정 0행(이동 시험의 빈 목적지)
+ insert into mall_builder_store_staff (store_id, user_id, role, perms, removed_at) values
+  (:'S','00000000-0000-0000-0000-0000000000a1','owner','{}',null),
+  (:'T','00000000-0000-0000-0000-0000000000a2','owner','{}',null),
++ ('00000000-0000-0000-0000-00000000005c','00000000-0000-0000-0000-0000000000a2','owner','{}',null),
+  (:'S','00000000-0000-0000-0000-0000000000c1','staff','{"customers":true}',null),
+  (:'S','00000000-0000-0000-0000-0000000000b2','staff','{"products":true}',null),
+  (:'S','00000000-0000-0000-0000-0000000000f2','staff','{}',null),
+@@ -88,6 +91,17 @@
+              (select coalesce(string_agg(p::text, '|' order by p.store_id), '') from public.mall_builder_point_settings p)) $f$;
+ grant execute on all functions in schema qa_p2 to anon, authenticated;
+ 
++-- G 기본 grant 기록(시험 DB는 Supabase 기본 권한 흉내). 적용 뒤·복귀 뒤 같아야 함(precheck q4를 역할 단위로 본 것)
++create function qa_p2.grants() returns text language sql as $f$
++  select string_agg(format('%s.%s:%s', r, t, concat_ws('', case when has_table_privilege(r, 'public.' || t, 'SELECT') then 's' end,
++           case when has_table_privilege(r, 'public.' || t, 'INSERT') then 'i' end, case when has_table_privilege(r, 'public.' || t, 'UPDATE') then 'u' end,
++           case when has_table_privilege(r, 'public.' || t, 'DELETE') then 'd' end)), ';' order by r, t)
++  from unnest(array['anon','authenticated']) r, unnest(array['mall_builder_coupons','mall_builder_point_settings']) t $f$;
++insert into qa_p2.snap values ('grants', qa_p2.grants());
++select 'G0' t, v from qa_p2.snap where k = 'grants';  -- 기록만(시험 DB 기대: 기본 권한 흉내라 모두 siud). 운영 값은 precheck q4로 따로 기록
++select 'G0b' t, 1 / ((select relrowsecurity and not relforcerowsecurity from pg_class where oid = 'public.mall_builder_coupons'::regclass)
++                     and (select relrowsecurity and not relforcerowsecurity from pg_class where oid = 'public.mall_builder_point_settings'::regclass))::int ok;
++
+ -- 적용 전 기준값
+ insert into qa_p2.snap values ('reads', qa_p2.reads()), ('fp', qa_p2.fp());
+ select 'A0' t, v from qa_p2.snap where k = 'reads';
+@@ -109,6 +123,12 @@
+ -- 다른 몰로 옮기기(with check): S 직원 c1이 S 쿠폰의 store_id를 T로 바꾸면 거부
+ select qa_p2.as_user('c1'); set role authenticated;
+ select 'A4' t, 1 / (qa_p2.try($q$update public.mall_builder_coupons set store_id = '00000000-0000-0000-0000-00000000005b' where id = '00000000-0000-0000-0000-0000000000f1'$q$, false) = '42501')::int ok;
++-- 두 표의 다른 몰 이동 방어(적용 전에도 막혀야 함, c1 = S의 customers 직원)
++--   A4b 적립 설정: S 행의 store_id를 빈 몰 U로 → with check 거부(42501). U에는 행이 없어 기본 키 충돌과 섞이지 않음
++select 'A4b' t, 1 / (qa_p2.try($q$update public.mall_builder_point_settings set store_id = '00000000-0000-0000-0000-00000000005c' where store_id = '00000000-0000-0000-0000-00000000005a'$q$, false) = '42501')::int ok;
++--   A4c·A4d 남의 몰(T) 행을 내 몰(S)로 끌어오기: using에서 걸러져 0행
++select 'A4c' t, 1 / (qa_p2.try($q$update public.mall_builder_coupons set store_id = '00000000-0000-0000-0000-00000000005a' where store_id = '00000000-0000-0000-0000-00000000005b'$q$, true) = '0')::int ok;
++select 'A4d' t, 1 / (qa_p2.try($q$update public.mall_builder_point_settings set store_id = '00000000-0000-0000-0000-00000000005a' where store_id = '00000000-0000-0000-0000-00000000005b'$q$, true) = '0')::int ok;
+ reset role; select qa_p2.as_user(null);
+ select 'A5' t, 1 / (qa_p2.fp() = (select v from qa_p2.snap where k = 'fp'))::int ok; -- 시도 뒤 두 표 내용 그대로
+ select '끝1' t, 'scenario-p2-1 모든 항목 통과' msg;
+diff -ru D:/PDS/_tmp/B2B-IT12-P2-DB-SCENARIO-DRAFT/scenario/scenario-p2-2-after.sql scenario/scenario-p2-2-after.sql
+--- D:/PDS/_tmp/B2B-IT12-P2-DB-SCENARIO-DRAFT/scenario/scenario-p2-2-after.sql	2026-11-30 00:42:40.274936500 +0900
++++ scenario/scenario-p2-2-after.sql	2026-11-30 01:11:34.633188200 +0900
+@@ -1,4 +1,5 @@
+--- B2B-IT12-P2 시나리오 2/2 — tighten-benefit-write-policies.sql 적용 뒤(같은 시험 DB, 시나리오 1 다음). 작성 시점 NOT_RUN
++-- B2B-IT12-P2 시나리오 2/3 — tighten-benefit-write-policies.sql 적용 뒤(같은 시험 DB, 시나리오 1 다음). 작성 시점 NOT_RUN
++-- v2: grant 그대로 G1, 두 표 이동 방어 X2~X5. 끝의 P 항목은 되감지 않는 정상 저장이라 이 DB는 실행 끝에 반드시 지운다(README 4절)
+ \set ON_ERROR_STOP 1
+ \set S '00000000-0000-0000-0000-00000000005a'
+ \set K '00000000-0000-0000-0000-0000000000f1'
+@@ -11,6 +12,9 @@
+ select 'B2' t, 1 / ((select count(*) from pg_policies where schemaname = 'public' and tablename in ('mall_builder_coupons','mall_builder_point_settings')) = 6
+                     and (select count(*) from pg_policies where schemaname = 'public' and tablename in ('mall_builder_coupons','mall_builder_point_settings') and permissive <> 'PERMISSIVE') = 0)::int ok;
+ 
++-- G1 grant 그대로(alter policy는 grant를 바꾸지 않음)
++select 'G1' t, 1 / (qa_p2.grants() = (select v from qa_p2.snap where k = 'grants'))::int ok;
++
+ -- R 읽기 그대로(역할 8개, 적용 전 기준값과 같음)
+ select 'R1' t, 1 / (qa_p2.reads() = (select v from qa_p2.snap where k = 'reads'))::int ok;
+ 
+@@ -28,7 +32,16 @@
+ -- X 다른 몰로 옮기기는 여전히 거부(with check)
+ select qa_p2.as_user('c1'); set role authenticated;
+ select 'X1' t, 1 / (qa_p2.try($q$update public.mall_builder_coupons set store_id = '00000000-0000-0000-0000-00000000005b' where id = '00000000-0000-0000-0000-0000000000f1'$q$, false) = '42501')::int ok;
++select 'X2' t, 1 / (qa_p2.try($q$update public.mall_builder_point_settings set store_id = '00000000-0000-0000-0000-00000000005c' where store_id = '00000000-0000-0000-0000-00000000005a'$q$, false) = '42501')::int ok;
++select 'X3' t, 1 / (qa_p2.try($q$update public.mall_builder_coupons set store_id = '00000000-0000-0000-0000-00000000005a' where store_id = '00000000-0000-0000-0000-00000000005b'$q$, true) = '0')::int ok;
++select 'X4' t, 1 / (qa_p2.try($q$update public.mall_builder_point_settings set store_id = '00000000-0000-0000-0000-00000000005a' where store_id = '00000000-0000-0000-0000-00000000005b'$q$, true) = '0')::int ok;
++reset role;
++-- X5 대표도 자기 몰 밖으로는 못 옮김: a1(S 대표, U 아님)이 S 쿠폰·설정을 U로 → 42501
++select qa_p2.as_user('a1'); set role authenticated;
++select 'X5' t, 1 / (qa_p2.try($q$update public.mall_builder_coupons set store_id = '00000000-0000-0000-0000-00000000005c' where id = '00000000-0000-0000-0000-0000000000f1'$q$, false) = '42501'
++                    and qa_p2.try($q$update public.mall_builder_point_settings set store_id = '00000000-0000-0000-0000-00000000005c' where store_id = '00000000-0000-0000-0000-00000000005a'$q$, false) = '42501')::int ok;
+ reset role; select qa_p2.as_user(null);
++select 'X6' t, 1 / (qa_p2.fp() = (select v from qa_p2.snap where k = 'fp'))::int ok; -- 이동 시도 뒤 두 표 그대로(P 정상 저장 전 마지막 확인)
+ 
+ -- P 앱 경로(benefit-actions.ts 104·143·154행과 같은 모양) — 대표·customers 직원은 실제로 저장됨(되돌림 없이), 그 뒤 값 확인
+ select qa_p2.as_user('c1'); set role authenticated;
+@@ -52,4 +65,6 @@
+ select 'P5' t, 1 / ((select earn_rate = 2.5 from mall_builder_point_settings where store_id = :'S'))::int ok; -- b2 시도 뒤 값 그대로
+ 
+ -- D 정의자 함수 경로(0038 쿠폰 발급 등)는 정책과 무관하게 그대로 — 실행기 R1(함수 지문 동일)로 확인. 이 파일에서는 부르지 않음(자료 의존이 커서)
++-- 되돌리기 전 마지막 기준(P 정상 저장이 남은 상태). 시나리오 3이 이 값과 비교
++insert into qa_p2.snap values ('reads_end2', qa_p2.reads()), ('fp_end2', qa_p2.fp());
+ select '끝2' t, 'scenario-p2-2 모든 항목 통과' msg;
+Only in scenario: scenario-p2-3-after-rollback.sql

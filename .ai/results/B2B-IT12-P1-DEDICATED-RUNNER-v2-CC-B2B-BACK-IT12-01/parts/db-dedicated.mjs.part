@@ -1,0 +1,142 @@
+if (process.argv.includes("--db")) {
+  // E2: 정적 실패·미검증이면 docker 호출 0으로 끝냄(v3와 같음)
+  const pre = results.filter(([, ok]) => !ok).map(([k]) => k);
+  if (pre.length || !s9ok) { console.error(`[멈춤] 정적 검사 실패·미검증(${pre.join(", ") || "S9"}) — Docker·DB를 건드리지 않고 끝냅니다(docker 호출 0)`); process.exit(2); }
+  // 고정값(Master msg_46b85e5beda3): GT1·로컬에 이미 있는 이미지만, digest 고정, pull 0
+  const IMAGE_TAG = "postgres:17-alpine";
+  const IMAGE_DIGEST = "sha256:b0f9560a2de083e2cc7382e75f808c7381a32852a7ec49117deedb300e552b24";
+  const IMAGE_REF = `postgres@${IMAGE_DIGEST}`;
+  const TASK = "B2B-IT12-P1";
+  const RUN_ID = randomUUID();
+  const NAME = "qa-ap-p1rev";   // E5'(v2): 고정 이름 — 두 실행이 동시에 run 해도 엔진이 이름 충돌로 하나만 받음(원자적)
+  const TAG = "check-p1-revoke-dedicated";
+  const D = "qa_ap_p1rev";
+  const argOf = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
+  const LOGDIR = argOf("--log-dir", process.cwd());
+  const LOCK = argOf("--lock-file", join(tmpdir(), `aimaster-${TASK}-dedicated.lock`)); // E13(v2): 단일 실행 잠금(같은 PC)
+  const rec = { task: TASK, runId: RUN_ID, name: NAME, lock: LOCK, image: { tag: IMAGE_TAG, digest: IMAGE_DIGEST }, startedAt: new Date().toISOString(), steps: [] };
+  // E3(v2): 원격으로 돌릴 수 있는 환경 변수가 하나라도 있으면 docker 호출 0으로 멈춤. 자식에게는 DOCKER_* 를 지운 환경만 넘김
+  const RISKY = ["DOCKER_HOST", "DOCKER_CONTEXT", "DOCKER_TLS_VERIFY", "DOCKER_CERT_PATH", "DOCKER_CONFIG", "DOCKER_API_VERSION"].filter((k) => process.env[k]);
+  if (RISKY.length) { console.error(`[멈춤] Docker 연결을 바꾸는 환경 변수가 있습니다(${RISKY.join(", ")}) — docker를 부르지 않고 끝냅니다`); process.exit(2); }
+  const CLEAN_ENV = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^DOCKER_/i.test(k)));
+  let PIN = [];                                          // 로컬 엔진 확인 뒤 ["--host", <확인한 주소>]로 고정
+  const dk = (a) => execFileSync("docker", [...PIN, ...a], { encoding: "utf8", env: CLEAN_ENV }).trim();
+  const dspawn = (a, o = {}) => spawnSync("docker", [...PIN, ...a], { ...o, env: CLEAN_ENV });
+  // E13(v2) 잠금: 'wx'(없을 때만 만들기)는 운영체제가 원자적으로 보장. 이미 있으면 남의 실행으로 보고 건드리지 않음
+  let lockHeld = false;
+  try { const fd = openSync(LOCK, "wx"); writeFileSync(fd, JSON.stringify({ task: TASK, runId: RUN_ID, pid: process.pid, startedAt: rec.startedAt }) + "\n"); closeSync(fd); lockHeld = true; }
+  catch (e) { console.error(e.code === "EEXIST" ? `[멈춤] 단일 실행 잠금이 이미 있습니다(${LOCK}) — 다른 실행 중이거나 지난 실행이 정리되지 않았습니다. docker를 부르지 않고, 잠금도 지우지 않습니다`
+    : `[멈춤] 잠금 파일을 만들지 못했습니다(${e.message})`); process.exit(2); }
+  const releaseLock = () => { if (!lockHeld) return; try { if (JSON.parse(readFileSync(LOCK, "utf8")).runId === RUN_ID) { unlinkSync(LOCK); lockHeld = false; } } catch (e) { console.error(`[주의] 잠금을 풀지 못했습니다(${e.message})`); } };
+  let CID = "";                                          // 이 실행이 만든 컨테이너 ID(이것만 지움)
+  // E4: 다른 모든 컨테이너의 상태 줄(이 실행 컨테이너 제외). 공용 컨테이너 이름은 코드에 쓰지 않고 전부를 전후 비교
+  const others = () => {
+    const ids = dk(["ps", "-a", "-q", "--no-trunc"]).split(/\s+/).filter(Boolean).filter((x) => x !== CID).sort();
+    if (!ids.length) return "";
+    return dk(["inspect", "-f", "{{.Id}}|{{.Name}}|{{.State.Status}}|{{.State.StartedAt}}|{{.RestartCount}}|{{.Image}}", ...ids]).split("\n").sort().join("\n");
+  };
+  const writeRec = () => { try { writeFileSync(join(LOGDIR, `p1-dedicated-${RUN_ID.slice(0, 8)}.json`), JSON.stringify(rec, null, 2) + "\n"); } catch (e) { console.error(`[주의] 기록 파일을 쓰지 못했습니다: ${e.message}`); } };
+  // E10: ID와 두 label이 모두 맞을 때만 지움
+  const removeOwn = () => {
+    if (!CID) return true;
+    let row = "";
+    try { row = dk(["inspect", "-f", '{{.Id}}|{{index .Config.Labels "aimaster.task"}}|{{index .Config.Labels "aimaster.run"}}', CID]); } catch { row = ""; }
+    if (row !== `${CID}|${TASK}|${RUN_ID}`) { console.error(`[주의] 컨테이너 ${CID.slice(0, 12)}의 ID·label이 달라 지우지 않았습니다(${row || "없음"})`); rec.steps.push({ step: "cleanup", ok: false, row }); return false; }
+    dk(["rm", "-f", CID]); rec.steps.push({ step: "cleanup", ok: true }); CID = ""; return true;
+  };
+  let before = null, finishing = false;
+  // v2: 정리·비교·기록·잠금 해제의 예외가 무엇이든 종료와 기록으로 끝남. 정리 실패(3)면 잠금을 남겨 다음 실행을 막음
+  const finish = (code, msg) => {
+    if (finishing) { console.error("[주의] 정리 중 다시 종료 요청 — 3으로 끝냅니다"); process.exit(3); }
+    finishing = true;
+    if (msg) console.error(msg);
+    let cleaned = false;
+    try { cleaned = removeOwn(); } catch (e) { console.error(`[주의] 정리 호출 실패(${String(e?.message ?? e).split("\n")[0]}) — 컨테이너가 남았을 수 있습니다`); rec.steps.push({ step: "cleanup", ok: false, error: String(e?.message ?? e).split("\n")[0] }); }
+    if (before !== null) {
+      try { const after = others(); rec.othersSame = after === before; } catch (e) { rec.othersSame = false; rec.othersError = String(e?.message ?? e).split("\n")[0]; }
+      if (!rec.othersSame) { console.error("[실패] E4 다른 컨테이너 상태가 실행 전과 다르거나 확인하지 못했습니다"); code = code || 1; }
+    }
+    rec.endedAt = new Date().toISOString(); rec.exit = cleaned ? code : 3; // 3 = 자기 컨테이너를 지우지 못함(사람 확인 필요)
+    if (cleaned) releaseLock(); else { rec.lockKept = true; console.error(`[주의] 잠금을 남깁니다(${LOCK}) — 사람이 컨테이너를 확인한 뒤 지우십시오`); }
+    rec.lockHeldAtExit = lockHeld;
+    writeRec(); process.exit(rec.exit);
+  };
+  const stop = (msg) => finish(2, msg);
+  try {   // 어떤 예외든 finish(정리·E4 비교·기록)를 거친다
+  // E3 로컬 엔진
+  const ctx = dk(["context", "show"]);
+  const host = dk(["context", "inspect", "--format", "{{.Endpoints.docker.Host}}", ctx]);
+  if (!/^(npipe|unix):\/\/\S+$/.test(host)) stop(`[멈춤] Docker 연결 대상이 로컬 엔진이 아닙니다(${ctx}: ${host})`);
+  PIN = ["--host", host]; rec.dockerHost = host;   // v2: 이 뒤의 모든 docker 호출은 확인한 로컬 주소로 고정(context 전환·환경 변수 영향 0)
+  { const os = dk(["version", "--format", "{{.Server.Os}}"]); if (!/^(linux|windows)$/.test(os)) stop(`[멈춤] 고정한 엔진의 응답이 예상과 다릅니다(${os})`); }
+  // E7 이미지: 로컬에 있고 digest가 같아야 함(pull 0)
+  let digests = "";
+  try { digests = dk(["image", "inspect", "--format", "{{json .RepoDigests}}", IMAGE_TAG]); } catch { stop(`[멈춤] 이미지 ${IMAGE_TAG}가 로컬에 없습니다 — 받지 않고 멈춥니다(pull 0)`); }
+  if (!digests.includes(`postgres@${IMAGE_DIGEST}`)) stop(`[멈춤] ${IMAGE_TAG}의 digest가 고정값과 다릅니다(${digests})`);
+  // E13 동시 실행 0, E5 같은 이름 0
+  if (dk(["ps", "-a", "-q", "--filter", `label=aimaster.task=${TASK}`])) stop(`[멈춤] label aimaster.task=${TASK} 컨테이너가 이미 있습니다(동시 실행 금지)`);
+  if (dk(["ps", "-a", "-q", "--filter", `name=^/${NAME}$`])) stop(`[멈춤] 이름 ${NAME} 컨테이너가 이미 있습니다`);
+  before = others(); rec.othersBefore = before.split("\n").filter(Boolean).length;
+  // E5·E6·E8 전용 컨테이너: 네트워크 없음·포트 없음·tmpfs·--rm·pull never
+  CID = dk(["run", "-d", "--rm", "--pull", "never", "--name", NAME, "--label", `aimaster.task=${TASK}`, "--label", `aimaster.run=${RUN_ID}`,
+    "--network", "none", "--tmpfs", "/var/lib/postgresql/data", "-e", "POSTGRES_HOST_AUTH_METHOD=trust", IMAGE_REF]);
+  if (!/^[0-9a-f]{64}$/.test(CID)) { const bad = CID; CID = ""; stop(`[멈춤] 컨테이너 ID 형식이 예상과 다릅니다(${bad})`); }
+  rec.containerId = CID; rec.steps.push({ step: "run", ok: true });
+  { const row = dk(["inspect", "-f", '{{.Image}}|{{.HostConfig.NetworkMode}}|{{len .HostConfig.PortBindings}}|{{index .Config.Labels "aimaster.run"}}', CID]);
+    rec.imageId = row.split("|")[0];
+    if (!/\|none\|0\|/.test(row + "|") || !row.endsWith(`|${RUN_ID}`)) stop(`[멈춤] 만든 컨테이너 설정이 예상과 다릅니다(${row})`); }
+  // E9 준비 대기(최대 60초): 초기화가 끝난 뒤 select 1
+  { const t0 = Date.now(); let ready = false;
+    while (Date.now() - t0 < 60000) {
+      const logs = dspawn(["logs", CID], { encoding: "utf8" }); const all = `${logs.stdout}${logs.stderr}`;
+      if (/PostgreSQL init process complete/.test(all)) { const r = dspawn(["exec", CID, "psql", "-X", "-U", "postgres", "-At", "-c", "select 1"], { encoding: "utf8" }); if (r.status === 0 && r.stdout.trim() === "1") { ready = true; break; } }
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 1000);
+    }
+    if (!ready) stop("[멈춤] 60초 안에 시험 서버가 준비되지 않았습니다"); rec.steps.push({ step: "ready", ok: true }); }
+  // 여기부터 v3와 같은 시험(컨테이너만 전용 CID). E11: 시험 DB OID·소유자·표식 확인도 그대로
+  const LAB_LINE = /^select lab_admin\.register_program\('mall-builder'\);\s*$/m;
+  const stub = read(join(SRC, "scripts", "check-prod-bundle-local.mjs")).match(/const stub = `([\s\S]*?)`;/)[1];
+  const supa = "alter default privileges in schema public grant execute on functions to anon, authenticated; alter default privileges in schema public grant all on tables to anon, authenticated;";
+  const storageLike = read(join(SRC, "scripts", "check-0109-local.mjs")).match(/const storageLikeSupabase = "([^"]*)";/)[1];
+  const adm = (s) => dk(["exec", CID, "psql", "-X", "-U", "postgres", "-d", "postgres", "-q", "-At", "-c", s]);
+  const run = (db, s) => dspawn(["exec", "-i", CID, "psql", "-X", "-U", "postgres", "-d", db, "-v", "ON_ERROR_STOP=1", "-q", "-At", "-f", "-"], { input: s, encoding: "utf8", maxBuffer: 256 << 20 });
+  const errs = (r) => (r.stderr || "").split("\n").filter((l) => /ERROR/.test(l)).join("\n");
+  const sp = `set search_path to "$user", public, extensions;\n`;
+  let oid = "";
+  if (adm(`select count(*) from pg_database where datname = '${D}'`) !== "0") stop(`[멈춤] 새 컨테이너인데 ${D}가 이미 있습니다`);
+  adm(`create database ${D}`); adm(`comment on database ${D} is '${TAG} ${RUN_ID}'`); oid = adm(`select oid from pg_database where datname = '${D}'`);
+  const fail = (m) => stop(m);
+  const m = (f) => mig(f).replace(LAB_LINE, "-- lab").replace("create extension if not exists http with schema extensions;", "-- http 흉내");
+  for (const [n, p] of [["stub", stub], ["기본권한", supa], ["저장소 흉내 보강", storageLike], ["~0118", sp + migs.map(m).join("\n")]]) {
+    const r = run(D, p); if (r.status) fail(`[${n}] 실패 ${errs(r)}`);
+  }
+  const q = (s) => { const r = run(D, sp + s); if (r.status) fail(`[질의] 실패 ${errs(r)}`); return r.stdout.trim(); };
+  const fnSnap = () => q(`select string_agg(p.oid::regprocedure::text || '|' || md5(pg_get_functiondef(p.oid)) || '|' || coalesce(array_to_string(p.proacl, ','), ''), E'\\n' order by p.oid::regprocedure::text)
+    from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname in ('public', 'mall_builder_private');`);
+  const tblSnap = () => q(`select coalesce(array_to_string(c.relacl, ','), '') || '|' || c.relrowsecurity || '|' || c.relforcerowsecurity from pg_class c where c.oid = 'public.mall_builder_customer_grades'::regclass;`);
+  const polSnap = (exceptTarget) => q(`select md5(string_agg(schemaname || '.' || tablename || '.' || policyname || ':' || permissive || ':' || cmd || ':' || roles::text || ':' || coalesce(qual, '') || ':' || coalesce(with_check, ''), '|' order by schemaname, tablename, policyname))
+    from pg_policies ${exceptTarget ? "where not (schemaname = 'public' and tablename = 'mall_builder_customer_grades' and policyname = 'mall_builder_customer_grades_write')" : ""};`);
+  const scen = (label, s, endText) => { const r = run(D, sp + s); const out = `${r.stdout}\n${r.stderr}`;
+    return r.status === 0 && !/통과됨\(문제\)|예상 밖 결과|division by zero/.test(out) && out.includes(endText) ? "" : `${label}: ${errs(r) || out.slice(-400)}`; };
+  const e1 = scen("시나리오1", sc1, "scenario-p1-1 모든 항목 통과");
+  const b = { fn: fnSnap(), tbl: tblSnap(), polOther: polSnap(true), polAll: polSnap(false) };
+  { const r = run(D, sp + revoke); if (r.status) fail(`[회수] 적용 실패 ${errs(r)}`); }
+  const a = { fn: fnSnap(), tbl: tblSnap(), polOther: polSnap(true), polAll: polSnap(false) };
+  check("R1-functions-same", b.fn.length > 0 && b.fn === a.fn, `함수 ${b.fn.split("\n").length}개`);
+  check("R2-table-acl-rls-same", b.tbl === a.tbl);
+  check("R3-other-policies-same", b.polOther === a.polOther && b.polAll !== a.polAll, "대상 정책만 사라짐");
+  { const r = run(D, sp + revoke); check("R4-revoke-reapply", r.status === 0 && fnSnap() === a.fn && tblSnap() === a.tbl && polSnap(false) === a.polAll); }
+  const e2 = scen("시나리오2", sc2, "scenario-p1-2 모든 항목 통과");
+  check("R5-scenarios", !e1 && !e2, [e1, e2].filter(Boolean).join(" / ") || "1·2 끝까지 통과");
+  { const r = run(D, sp + rollback); check("R6-rollback-restores", r.status === 0 && polSnap(false) === b.polAll && tblSnap() === b.tbl && fnSnap() === b.fn, r.status ? errs(r) : "정책 전체가 회수 전과 같음"); }
+  { const r = run(D, sp + rollback); check("R7-rollback-reapply", r.status === 0 && polSnap(false) === b.polAll); }
+  { const row = adm(`select d.oid || '|' || pg_get_userbyid(d.datdba) || '|' || coalesce(shobj_description(d.oid, 'pg_database'), '') from pg_database d where d.datname = '${D}'`);
+    if (row === `${oid}|postgres|${TAG} ${RUN_ID}`) adm(`drop database ${D}`); else console.error(`[주의] ${D}의 OID·소유자·표식이 달라 지우지 않았습니다(${row || "없음"})`); }
+  rec.results = results.map(([k, ok]) => ({ k, ok }));
+  const failedDb = results.filter(([, ok]) => !ok);
+  console.log(failedDb.length ? `실패 ${failedDb.length}/${results.length}` : `전부 통과 ${results.length}/${results.length}`);
+  finish(failedDb.length ? 1 : 0);
+  } catch (e) { finish(2, `[멈춤] 예외: ${String(e?.message ?? e).split("\n")[0]}`); }
+} else {
+  console.log("DB 검사 건너뜀(NOT_RUN) — --db 를 붙이면 전용 일회성 컨테이너에서 실행(배정 있을 때만)");
+}

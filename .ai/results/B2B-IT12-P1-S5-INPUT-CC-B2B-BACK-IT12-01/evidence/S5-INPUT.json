@@ -1,0 +1,89 @@
+{
+  "purpose": "B2B-IT12-P1 check-p1-revoke-local.mjs --cand 입력",
+  "repo": "//GT1_MEGA/d/AIMaster",
+  "rootTree": "4e7a695992fb359188104e012c8e0504d82f3662",
+  "trees": {
+    "raw": "44c18ef1c508e114bc750796f68b27552e19e950",
+    "base": "f92a3903c8d7ec49130dbbbcafbd6481231fb1b1",
+    "candidate": "a4a40acfb0ead22c3f2b682cfe317d9c20ed952c"
+  },
+  "blobs": {
+    "src/lib/benefit-actions.ts": "fc67bdba195b3aef520f016823d5e170d88e90cb",
+    "src/lib/grade-actions.ts": "118bf497d7f2f736c350cf7063b65be201040be1",
+    "src/app/s/[store]/admin/grades/page.tsx": "27e2af2ad9a829618196b5f5d0728a31c383b64b"
+  },
+  "patches": {
+    "00-base-version-v1.17.patch": "9a9508ece9cdd8ed62c00301e13a2f1b9b0678c3d6f09995699ab01cfe350357",
+    "01-benefit-actions.patch": "b94e4d0bfeb4daa3a458b218eb7412e3522cb8eae89b88d7f68553b759ab7f8e",
+    "02-grade-actions.patch": "8bec7c7544e0fbf19de1874c95db7c38fc0efd43b7a08dcdbc15c122fe1f706d",
+    "03-grades-page.patch": "ffa39d4d33729753b4cb87dfbc3e71bdf0b6a3a1e125779346abfe1df5102aa6",
+    "03-grades-page.merged.tsx": "ca2760e74966f0ee92f40b20dd5697f324f3c72312fedf7613285fcd7d848016"
+  },
+  "checks": [
+    {
+      "k": "P0-00-base-version-v1.17.patch",
+      "ok": true,
+      "note": "9a9508ece9cd"
+    },
+    {
+      "k": "P0-01-benefit-actions.patch",
+      "ok": true,
+      "note": "b94e4d0bfeb4"
+    },
+    {
+      "k": "P0-02-grade-actions.patch",
+      "ok": true,
+      "note": "8bec7c7544e0"
+    },
+    {
+      "k": "P0-03-grades-page.patch",
+      "ok": true,
+      "note": "ffa39d4d3372"
+    },
+    {
+      "k": "P0-03-grades-page.merged.tsx",
+      "ok": true,
+      "note": "ca2760e74966"
+    },
+    {
+      "k": "P1-raw-tree",
+      "ok": true,
+      "note": "44c18ef1c508"
+    },
+    {
+      "k": "P2-base-raw",
+      "ok": true,
+      "note": "꺼낸 그대로"
+    },
+    {
+      "k": "P3-base-v117",
+      "ok": true,
+      "note": "f92a3903c8d7"
+    },
+    {
+      "k": "P4-candidate-v118",
+      "ok": true,
+      "note": "a4a40acfb0ea"
+    },
+    {
+      "k": "P5-benefit-actions.ts",
+      "ok": true,
+      "note": "fc67bdba195b"
+    },
+    {
+      "k": "P5-grade-actions.ts",
+      "ok": true,
+      "note": "118bf497d7f2"
+    },
+    {
+      "k": "P5-page.tsx",
+      "ok": true,
+      "note": "27e2af2ad9a8"
+    },
+    {
+      "k": "P6-grades-merged",
+      "ok": true,
+      "note": "merged.tsx와 같은 파일"
+    }
+  ]
+}

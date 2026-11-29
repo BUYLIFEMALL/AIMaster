@@ -1,0 +1,13 @@
+{"fn":"execFileSync","args":["context","show"]}
+{"fn":"execFileSync","args":["context","inspect","--format","{{.Endpoints.docker.Host}}","default"]}
+{"fn":"execFileSync","args":["image","inspect","--format","{{json .RepoDigests}}","postgres:17-alpine"]}
+{"fn":"execFileSync","args":["ps","-a","-q","--filter","label=aimaster.task=B2B-IT12-P1"]}
+{"fn":"execFileSync","args":["ps","-a","-q","--filter","name=^/qa-ap-p1rev-1de0ea56$"]}
+{"fn":"execFileSync","args":["ps","-a","-q","--no-trunc"]}
+{"fn":"execFileSync","args":["inspect","-f","{{.Id}}|{{.Name}}|{{.State.Status}}|{{.State.StartedAt}}|{{.RestartCount}}|{{.Image}}","1111111111111111111111111111111111111111111111111111111111111111"]}
+{"fn":"execFileSync","args":["run","-d","--rm","--pull","never","--name","qa-ap-p1rev-1de0ea56","--label","aimaster.task=B2B-IT12-P1","--label","aimaster.run=1de0ea56-afc6-4570-b601-a673228b2447","--network","none","--tmpfs","/var/lib/postgresql/data","-e","POSTGRES_HOST_AUTH_METHOD=trust","postgres@sha256:b0f9560a2de083e2cc7382e75f808c7381a32852a7ec49117deedb300e552b24"]}
+{"fn":"execFileSync","args":["inspect","-f","{{.Image}}|{{.HostConfig.NetworkMode}}|{{len .HostConfig.PortBindings}}|{{index .Config.Labels \"aimaster.run\"}}","cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"]}
+{"fn":"execFileSync","args":["inspect","-f","{{.Id}}|{{index .Config.Labels \"aimaster.task\"}}|{{index .Config.Labels \"aimaster.run\"}}","cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"]}
+{"fn":"execFileSync","args":["rm","-f","cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"]}
+{"fn":"execFileSync","args":["ps","-a","-q","--no-trunc"]}
+{"fn":"execFileSync","args":["inspect","-f","{{.Id}}|{{.Name}}|{{.State.Status}}|{{.State.StartedAt}}|{{.RestartCount}}|{{.Image}}","1111111111111111111111111111111111111111111111111111111111111111"]}

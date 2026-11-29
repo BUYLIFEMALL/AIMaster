@@ -1,0 +1,33 @@
+{
+  "task": "B2B-IT12-P1",
+  "runId": "f2af1d1a-8202-4e71-8872-b14b9186fb30",
+  "name": "qa-ap-p1rev",
+  "lock": "<work>\\T8-other-container-changed\\run.lock",
+  "image": {
+    "tag": "postgres:17-alpine",
+    "digest": "sha256:b0f9560a2de083e2cc7382e75f808c7381a32852a7ec49117deedb300e552b24"
+  },
+  "startedAt": "2026-11-29T16:21:07.600Z",
+  "steps": [
+    {
+      "step": "run",
+      "ok": true
+    },
+    {
+      "step": "ready",
+      "ok": true
+    },
+    {
+      "step": "cleanup",
+      "ok": true
+    }
+  ],
+  "dockerHost": "npipe:////./pipe/docker_engine",
+  "othersBefore": 1,
+  "containerId": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+  "imageId": "sha256:img",
+  "othersSame": false,
+  "endedAt": "2026-11-29T16:21:07.694Z",
+  "exit": 2,
+  "lockHeldAtExit": false
+}

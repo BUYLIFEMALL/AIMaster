@@ -1,0 +1,15 @@
+통과 S1-revoke-only-drops-policy — 바꾸는 문장 1개: drop policy if exists "mall_builder_customer_grades_write" on public.mall_builder_customer_grades
+통과 S2-rollback-equals-0010 — create policy "mall_builder_customer_grades_write" on public.mall_builder_customer_grades …
+통과 S3-no-top-level-tx-revoke
+통과 S3-no-top-level-tx-rollback
+통과 S4-policies-only-0010 — 0010_business.sql
+통과 S5-no-direct-write-v118 — 후보 0곳·현재 src 0곳
+참고 v1.17 기준 src 직접 쓰기 1곳: lib\benefit-actions.ts:55 — 회수 뒤 v1.17 이하로 앱을 되돌리면 이 쓰기가 조용히 0행이 되므로 되돌리기 SQL을 먼저 적용
+통과 S6-migration-writes-in-definer — 쓰기 8곳
+통과 S7-guards-staff-can-customers — mall_builder_grade_save@0057c, mall_builder_grade_delete@0057_, mall_builder_customer_set_grade@0057_, mall_builder_grade_point_rates_save@0118_
+통과 S8-scenario-items — 36개
+통과 S9-prereq-list-fixed — include 114·exclude 0083/0113/0114
+참고 0114 동적 함수 재작성 있음 — 판정 대상 함수 이름 0개
+통과 S10-excluded-no-impact — 제외 3개 모두 판정 대상 무관, 뒤 파일 의존 0
+통과 S11-basis-difference-no-permission-impact — 전수 117개 vs 전제 114개: 판정 대상 함수 10개 마지막 정의 같음, 등급 표 정책 같음
+[stub] 실패 ERROR:  fake stop at first SQL file

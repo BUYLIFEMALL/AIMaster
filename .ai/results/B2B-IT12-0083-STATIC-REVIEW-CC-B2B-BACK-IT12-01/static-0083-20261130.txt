@@ -1,0 +1,13 @@
+통과 K1-0083-sha — 2cf46661f30aa662
+통과 K2-apply-wraps-0083-verbatim — 원문 같음, 앞 문장 4개(begin·set local 2·do 사전 검사), 뒤 2개(기록 1줄·commit), 사전 검사 안 쓰기 0
+통과 K2b-apply-sha — 450b911cce288a1b
+참고 0083 문장 종류: {"create table if not exists":2,"create unique index if not exists":1,"create or replace function":13,"alter table":2,"create policy":2,"revoke all on function":13,"grant execute on function":8}
+통과 K3-scope-new-objects-only — 표 mall_builder_hq_templates·mall_builder_hq_template_log, 색인 mall_builder_hq_templates_one_published on mall_builder_hq_templates, RLS 켬 mall_builder_hq_templates·mall_builder_hq_template_log, 정책 2, 함수 13(definer 9·search_path '' 13), 기존 객체 변경 문장 0
+통과 K3b-no-name-clash — 다른 마이그레이션 116개에 같은 함수·표 이름 0
+참고 정책: create policy "mall_builder_hq_templates_read" on public.mall_builder_hq_templates for select to authenticated using (public.mall_builder_is_hq_admin())
+참고 정책: create policy "mall_builder_hq_template_log_read" on public.mall_builder_hq_template_log for select to authenticated using (public.mall_builder_is_hq_admin())
+통과 K4-policies-read-only-authenticated — 두 정책 모두 SELECT·authenticated·is_hq_admin()만. 쓰기 정책 0 → 쓰기는 definer 함수 경로뿐
+통과 K4b-function-grants — 공개 8: PUBLIC·anon 회수 8·authenticated 실행 8 / 내부 5: 셋 다 회수 5
+통과 K5-verify13-md5-from-0083 — 서명 13, 원문에 없는 서명 0, 기준 9c4263b8a371 / C 정렬 9c4263b8a371(일치) / 기호 무시 정렬 4ee01f1b308c
+통과 K6-p1-p2-boundary — P1·P2 대상 이름 0회. 읽기 의존: mall_builder_is_store_staff·mall_builder_stores·profiles·auth.uid(만들거나 바꾸지 않음)
+전부 통과 9/9

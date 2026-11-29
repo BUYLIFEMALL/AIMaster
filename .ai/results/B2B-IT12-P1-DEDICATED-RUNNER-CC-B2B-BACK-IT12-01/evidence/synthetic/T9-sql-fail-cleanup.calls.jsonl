@@ -1,0 +1,20 @@
+{"fn":"execFileSync","args":["context","show"]}
+{"fn":"execFileSync","args":["context","inspect","--format","{{.Endpoints.docker.Host}}","default"]}
+{"fn":"execFileSync","args":["image","inspect","--format","{{json .RepoDigests}}","postgres:17-alpine"]}
+{"fn":"execFileSync","args":["ps","-a","-q","--filter","label=aimaster.task=B2B-IT12-P1"]}
+{"fn":"execFileSync","args":["ps","-a","-q","--filter","name=^/qa-ap-p1rev-0964dab5$"]}
+{"fn":"execFileSync","args":["ps","-a","-q","--no-trunc"]}
+{"fn":"execFileSync","args":["inspect","-f","{{.Id}}|{{.Name}}|{{.State.Status}}|{{.State.StartedAt}}|{{.RestartCount}}|{{.Image}}","1111111111111111111111111111111111111111111111111111111111111111"]}
+{"fn":"execFileSync","args":["run","-d","--rm","--pull","never","--name","qa-ap-p1rev-0964dab5","--label","aimaster.task=B2B-IT12-P1","--label","aimaster.run=0964dab5-56cc-49d0-ba4f-8de288f5e216","--network","none","--tmpfs","/var/lib/postgresql/data","-e","POSTGRES_HOST_AUTH_METHOD=trust","postgres@sha256:b0f9560a2de083e2cc7382e75f808c7381a32852a7ec49117deedb300e552b24"]}
+{"fn":"execFileSync","args":["inspect","-f","{{.Image}}|{{.HostConfig.NetworkMode}}|{{len .HostConfig.PortBindings}}|{{index .Config.Labels \"aimaster.run\"}}","cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"]}
+{"fn":"spawnSync","args":["logs","cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"]}
+{"fn":"spawnSync","args":["exec","cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc","psql","-X","-U","postgres","-At","-c","select 1"]}
+{"fn":"execFileSync","args":["exec","cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc","psql","-X","-U","postgres","-d","postgres","-q","-At","-c","select count(*) from pg_database where datname = 'qa_ap_p1rev'"]}
+{"fn":"execFileSync","args":["exec","cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc","psql","-X","-U","postgres","-d","postgres","-q","-At","-c","create database qa_ap_p1rev"]}
+{"fn":"execFileSync","args":["exec","cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc","psql","-X","-U","postgres","-d","postgres","-q","-At","-c","comment on database qa_ap_p1rev is 'check-p1-revoke-dedicated 0964dab5-56cc-49d0-ba4f-8de288f5e216'"]}
+{"fn":"execFileSync","args":["exec","cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc","psql","-X","-U","postgres","-d","postgres","-q","-At","-c","select oid from pg_database where datname = 'qa_ap_p1rev'"]}
+{"fn":"spawnSync","args":["exec","-i","cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc","psql","-X","-U","postgres","-d","qa_ap_p1rev","-v","ON_ERROR_STOP=1","-q","-At","-f","-"]}
+{"fn":"execFileSync","args":["inspect","-f","{{.Id}}|{{index .Config.Labels \"aimaster.task\"}}|{{index .Config.Labels \"aimaster.run\"}}","cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"]}
+{"fn":"execFileSync","args":["rm","-f","cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"]}
+{"fn":"execFileSync","args":["ps","-a","-q","--no-trunc"]}
+{"fn":"execFileSync","args":["inspect","-f","{{.Id}}|{{.Name}}|{{.State.Status}}|{{.State.StartedAt}}|{{.RestartCount}}|{{.Image}}","1111111111111111111111111111111111111111111111111111111111111111"]}

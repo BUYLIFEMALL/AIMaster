@@ -1,0 +1,3 @@
+{"fn":"execFileSync","args":["context","show"]}
+{"fn":"execFileSync","args":["context","inspect","--format","{{.Endpoints.docker.Host}}","default"]}
+{"fn":"execFileSync","args":["image","inspect","--format","{{json .RepoDigests}}","postgres:17-alpine"]}

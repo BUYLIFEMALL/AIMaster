@@ -1,0 +1,2 @@
+{"fn":"execFileSync","args":["context","show"]}
+{"fn":"execFileSync","args":["context","inspect","--format","{{.Endpoints.docker.Host}}","default"]}

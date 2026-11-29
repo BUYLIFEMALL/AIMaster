@@ -1,0 +1,15 @@
+{
+  "task": "B2B-IT12-P1",
+  "runId": "05783cf2-daf5-4c92-9bbc-5ab54f6f797f",
+  "name": "qa-ap-p1rev",
+  "lock": "<work>\\T3-remote-context\\run.lock",
+  "image": {
+    "tag": "postgres:17-alpine",
+    "digest": "sha256:b0f9560a2de083e2cc7382e75f808c7381a32852a7ec49117deedb300e552b24"
+  },
+  "startedAt": "2026-11-29T16:20:19.946Z",
+  "steps": [],
+  "endedAt": "2026-11-29T16:20:19.948Z",
+  "exit": 2,
+  "lockHeldAtExit": false
+}

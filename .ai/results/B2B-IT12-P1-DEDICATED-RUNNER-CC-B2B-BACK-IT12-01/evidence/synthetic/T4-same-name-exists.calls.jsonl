@@ -1,0 +1,5 @@
+{"fn":"execFileSync","args":["context","show"]}
+{"fn":"execFileSync","args":["context","inspect","--format","{{.Endpoints.docker.Host}}","default"]}
+{"fn":"execFileSync","args":["image","inspect","--format","{{json .RepoDigests}}","postgres:17-alpine"]}
+{"fn":"execFileSync","args":["ps","-a","-q","--filter","label=aimaster.task=B2B-IT12-P1"]}
+{"fn":"execFileSync","args":["ps","-a","-q","--filter","name=^/qa-ap-p1rev-7e55f6a9$"]}

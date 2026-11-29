@@ -1,0 +1,6 @@
+d82cfff9ca642e86939281f52954f6c43802b8c9492439e01d642dd29dc1db01 *./DEDICATED-ENV-PLAN.md
+cbae24f23d7d038e7c53fb2d70ee5d8cb28c9e11a8a8743cc8df2b9c1b174d25 *./README.md
+22141df3a4a3cb9d98f579de4f3a261cd347a9da78a37b49b5cc31d8b451e052 *./scenario/scenario-p2-1-before.sql
+690ca8b1b99f98e2ca4f5903ea689d4309c6116393507375e9a03b1dc9b86ace *./scenario/scenario-p2-2-after.sql
+9dbe74a82cf23ab30b7001bdd06cbac7fcf4f82820350cad62f6bea1c3b7a8ed *./scenario/scenario-p2-3-after-rollback.sql
+a0e91c8bf2306ce8c3ea0365bd8cd73361c709a3347d5109ceef9d55f0b05530 *./v1-to-v2-scenario.diff
