@@ -25,7 +25,7 @@
     "test:broken-image": "node --test tests/broken-image-watch.test.cjs",
     "test:read-fail-copy": "node --test tests/read-fail-copy.test.cjs",
     "test:draft-import": "node --test tests/draft-import.test.cjs tests/draft-import-gate.test.cjs",
-    "test:perplexity": "node --test tests/perplexity-errors.test.cjs tests/perplexity-models.test.cjs tests/perplexity-flow.test.cjs tests/member-screen-gate.test.cjs tests/collect-draft.test.cjs"
+    "test:perplexity": "node --test tests/perplexity-errors.test.cjs tests/perplexity-models.test.cjs tests/perplexity-flow.test.cjs tests/perplexity-agent-default.test.cjs tests/member-screen-gate.test.cjs tests/collect-draft.test.cjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.3",

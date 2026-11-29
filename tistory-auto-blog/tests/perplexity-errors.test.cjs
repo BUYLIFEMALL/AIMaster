@@ -92,13 +92,13 @@ function loadCollector(respond, logs) {
   return { collector, calls }
 }
 
-test('collector: keeps the current Sonar call (same endpoint, model, member key) on success', async () => {
+test('collector: default method sends one Agent API call (fast, member key) on success', async () => {
   const logs = []
-  const { collector, calls } = loadCollector(() => new Response(body({ choices: [{ message: { content: '트렌드 결과' } }] }), { status: 200 }), logs)
+  const { collector, calls } = loadCollector(() => new Response(body({ status: 'completed', output: [{ type: 'message', content: [{ type: 'output_text', text: '트렌드 결과' }] }] }), { status: 200 }), logs)
   assert.equal(await collector.searchPerplexityTrending('주제', KEY), '트렌드 결과')
   assert.equal(calls.length, 1)
-  assert.equal(calls[0].url, 'https://api.perplexity.ai/chat/completions')
-  assert.equal(JSON.parse(calls[0].init.body).model, 'sonar-pro')
+  assert.equal(calls[0].url, 'https://api.perplexity.ai/v1/agent')
+  assert.equal(JSON.parse(calls[0].init.body).effort, 'fast')
   assert.equal(calls[0].init.headers.Authorization, `Bearer ${KEY}`)
 })
 
