@@ -170,6 +170,24 @@ export function MusicUsageGuide() {
                   곡의 분위기와 장르에 맞춤화된 감각적인 앨범 아트워크가 자동으로 생성되어 플레이어에 함께 표시됩니다.
                 </p>
               </div>
+              <div className="p-3.5 rounded-xl bg-[#181822] border border-[#272736]">
+                <p className="font-bold text-orange-400 mb-1 flex items-center gap-1.5">
+                  <span>⚙️</span>
+                  <span>엔진·다양성 고르기</span>
+                </p>
+                <p className="text-zinc-400 leading-relaxed">
+                  Suno 엔진을 V6(기본·권장)·V6 Wild(더 대담하고 실험적)·V6 Mini(가볍고 빠름) 중에서 고르고, 「결과 다양성」으로 두 곡이 얼마나 다르게 나올지 정합니다.
+                </p>
+              </div>
+              <div className="p-3.5 rounded-xl bg-[#181822] border border-[#272736]">
+                <p className="font-bold text-amber-400 mb-1 flex items-center gap-1.5">
+                  <span>🎧</span>
+                  <span>파형 재생 바 · 이어 듣기</span>
+                </p>
+                <p className="text-zinc-400 leading-relaxed">
+                  곡마다 파형 막대를 눌러 원하는 위치로 바로 이동합니다. 「🎧 이어 듣기」를 누르면 화면 아래 플레이어가 재생을 이어받아 끝나면 다음 곡으로 넘어가고, 다른 메뉴로 옮겨도 계속 들을 수 있습니다.
+                </p>
+              </div>
             </div>
           </div>
 
@@ -180,11 +198,11 @@ export function MusicUsageGuide() {
                 03
               </span>
               <h3 className="text-base sm:text-lg font-bold text-white">
-                프로페셔널 후가공: 곡 연장(Extend), MR/보컬 분리, 고음질 WAV
+                프로페셔널 후가공: 곡 연장, MR·12트랙 분리, 가사 타이밍, WAV·영상
               </h3>
             </div>
             <p className="text-xs sm:text-sm text-zinc-300 leading-relaxed mb-4">
-              기본 2~3분의 러닝타임을 넘어 긴 음원이 필요하거나, 노래방 반주(MR) 또는 전문 음원 파일이 필요할 때 원클릭으로 가공합니다.
+              완성된 곡 카드의 버튼으로 곡을 늘리거나 고치고, 반주·악기 트랙·가사 자막·영상 같은 결과물을 만듭니다. Suno 기능은 회원 본인 Suno 크레딧이 쓰입니다.
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
               <div className="p-3.5 rounded-xl bg-[#181822] border border-[#272736]">
@@ -205,10 +223,55 @@ export function MusicUsageGuide() {
                 <span className="text-base mb-1 block">💾</span>
                 <p className="font-bold text-white mb-1">무손실 WAV 추출</p>
                 <p className="text-zinc-400 leading-relaxed">
-                  압축 손실 없는 스튜디오 마스터링급 24-bit WAV 파일로 다운로드하여 방송·영상에 바로 씁니다.
+                  압축 손실 없는 WAV 파일로 받아 방송·영상에 씁니다. 파일 하나가 50MB를 넘으면(약 4분 20초보다 긴 곡) 내 보관함에 저장되지 않으니, 안내가 뜨면 약 14일 안에 직접 내려받으세요.
+                </p>
+              </div>
+              <div className="p-3.5 rounded-xl bg-[#181822] border border-[#272736]">
+                <span className="text-base mb-1 block">🎚️</span>
+                <p className="font-bold text-white mb-1">악기별 12트랙 분리</p>
+                <p className="text-zinc-400 leading-relaxed">
+                  리드 보컬·코러스·드럼·베이스·기타·키보드 등 12개 트랙으로 나눠 따로 듣고 내려받습니다. 한 번에 50크레딧이 쓰이고 다시 눌러도 새로 과금됩니다.
+                </p>
+              </div>
+              <div className="p-3.5 rounded-xl bg-[#181822] border border-[#272736]">
+                <span className="text-base mb-1 block">⏱️</span>
+                <p className="font-bold text-white mb-1">가사 타이밍 (LRC·SRT)</p>
+                <p className="text-zinc-400 leading-relaxed">
+                  보컬 곡의 가사가 몇 초에 나오는지 줄마다 시각을 받아, 노래방 가사(LRC)·영상 자막(SRT) 파일로 내려받습니다.
+                </p>
+              </div>
+              <div className="p-3.5 rounded-xl bg-[#181822] border border-[#272736]">
+                <span className="text-base mb-1 block">✂️</span>
+                <p className="font-bold text-white mb-1">구간 다시 만들기</p>
+                <p className="text-zinc-400 leading-relaxed">
+                  마음에 안 드는 부분(10초 이상, 곡 길이의 절반 이하)만 골라 가사를 고쳐 다시 만듭니다. 곡 길이와 나머지 부분은 그대로입니다.
+                </p>
+              </div>
+              <div className="p-3.5 rounded-xl bg-[#181822] border border-[#272736]">
+                <span className="text-base mb-1 block">🧑‍🎤</span>
+                <p className="font-bold text-white mb-1">목소리 페르소나</p>
+                <p className="text-zinc-400 leading-relaxed">
+                  마음에 드는 보컬 곡의 10~30초 구간을 페르소나로 저장하면, 다음 보컬 곡을 같은 목소리 느낌으로 만들 수 있습니다(곡 하나당 1번).
+                </p>
+              </div>
+              <div className="p-3.5 rounded-xl bg-[#181822] border border-[#272736]">
+                <span className="text-base mb-1 block">🎬</span>
+                <p className="font-bold text-white mb-1">Suno 커버 · 뮤직비디오</p>
+                <p className="text-zinc-400 leading-relaxed">
+                  Suno가 그린 커버 이미지 2장 중 하나로 바꾸거나, 곡을 세로형 뮤직비디오(MP4)로 만듭니다. 영상은 보통 1~3분 걸립니다.
+                </p>
+              </div>
+              <div className="p-3.5 rounded-xl bg-[#181822] border border-[#272736]">
+                <span className="text-base mb-1 block">⚡</span>
+                <p className="font-bold text-white mb-1">내 PC로 저장</p>
+                <p className="text-zinc-400 leading-relaxed">
+                  AIMaster 내 PC 변환기가 설치돼 있으면 곡을 MP3·FLAC 등으로 바꾸고 스트리밍 기준 음량(-14 LUFS)에 맞춰 저장합니다.
                 </p>
               </div>
             </div>
+            <p className="text-xs text-zinc-400 leading-relaxed mt-3">
+              💡 보컬 곡 카드의 「🎬 가사 영상 만들기 →」와 기획 화면의 「🎞️ 플레이리스트 영상 만들기 →」를 누르면 곡을 다시 올리지 않고 가사 영상·플레이리스트 프로그램으로 바로 넘어갑니다.
+            </p>
           </div>
 
           {/* STEP 04: 음악 Remix 스튜디오 */}
@@ -241,6 +304,9 @@ export function MusicUsageGuide() {
             </div>
             <p className="text-xs text-zinc-400 leading-relaxed mb-4">
               💡 곡 카드에서 <strong className="text-zinc-200">MR(보컬 제거)</strong>을 만들면 결과 아래에 「🎤 이 반주로 보컬 추가 →」·「🎹 이 보컬로 반주 추가 →」 바로가기가 생겨, 파일을 다시 올리지 않고 바로 리믹스할 수 있습니다.
+            </p>
+            <p className="text-xs text-zinc-400 leading-relaxed mb-4">
+              ⚙️ 커버·보컬 추가·반주 추가는 엔진(V6·V6 Wild·V6 Mini)을 고를 수 있고, 매시업은 V6로 만듭니다. 직접 올리는 원곡 파일은 최대 50MB입니다. 완성된 리믹스도 카드에서 가사 영상·플레이리스트로 바로 보낼 수 있습니다.
             </p>
             <div className="p-4 rounded-xl bg-gradient-to-r from-orange-500/10 via-amber-500/5 to-transparent border border-orange-500/30 text-xs">
               <p className="font-bold text-orange-400 mb-1.5 flex items-center gap-1.5">
