@@ -53,6 +53,7 @@
 ## 3. 향후 제안 및 기능 개선사항 (다음 CLI 이관용 백로그)
 
 ### 🚨 [최우선] Suno v6 모델 선택 및 API 호출 연동 로직 구현
+> **✅ 구현됨(2026-11-29 코드 대조 정정, [역할: music])** — 아래는 10-16 기록이 남은 것. 지금 코드: `lib/ai/suno.ts` `SUNO_MODELS`(V6·V6 Wild·V6 Mini), `DEFAULT_SUNO_MODEL = "V6"`, 곡 생성 화면 `GenerateTracksPanel.tsx` 모델 선택 칸 → `generateTracksAction`에 전달(10-21 v1.19 `e6b9db5bd`). **남은 것(낮음)**: 리믹스는 선택 칸 없이 `DEFAULT_SUNO_MODEL`(V6) 고정(`lib/actions/remix.ts` 371줄) — 회원 요청이 있으면 「새 리믹스」에 같은 칸 추가.
 - **발견 배경**: 화면 배너/배지에는 "Suno v4 ~ v6 최신 엔진 탑재"로 표시되어 있으나, 실제 백엔드 API 연동 로직을 점검한 결과 **v6 모델 선택 및 호출 로직이 미구현** 상태임.
 - **현재 구현 분석**:
   1. `music/lib/ai/suno.ts`: `export const DEFAULT_SUNO_MODEL = "V5_5";` 로 하드코딩되어 있음.
