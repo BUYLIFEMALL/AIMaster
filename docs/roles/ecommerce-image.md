@@ -6,6 +6,13 @@
 
 Claude-IT12-ebiz(CC-ECOM-IT12-01, term_9bc8532f-152f-4c27-ae81-28f9a95006f7)는 GT1 공유 저장소에서 배정된 이커머스·이미지 자동화 작업을 맡는다. 사용자 최종 정정에 따라 B2B몰은 별도 B2B 프런트·백엔드 담당이 맡는다. 첫 작업은 상품상세 v1.50 로그인 복귀 사전 근거 대조, 후속은 전용 로그인 복귀 방어 검증 후보. Claude-ebiz CC-ECOM-01의 무료 이미지·공용 엔진 그림 모델·기존 점유는 유지한다. B2B몰과 공용 파일을 변경하기 전 Master가 담당과 경로를 정한다. 양쪽 수신 근거는 팀 등록부를 따른다.
 
+**2026-11-29 현황(CC-ECOM-IT12-01, 개발 문서 관리 운영 지침 적용)**
+- 요청함: `dev-requests list --role ecommerce-image`는 대기 0건이다. `asks`에도 이 범위의 열린 실행요청이 없다. GIF 왕복 시험의 P2(삭제 예외)는 기존 `004058d7`(30일 삭제 예외 플랜)과 관련이 있다.
+- 인수인계 보류: 주인님 지시로 Claude-subworkspace에게 인계했으나, 수신 쪽이 워크스페이스 전용 범위라며 거절했다(`msg_ea93769fa072`). Master는 담당 변경을 완료로 보지 않고 현 상태를 보존하기로 했다(`msg_ff1eb655aeee`). 문서: `.ai/handoffs/HANDOFF_20261129_IT12_EBIZ_TO_SUBWORKSPACE.md`(상태표 12건). 새 수신자는 Master가 정한다.
+- 커밋 대기: FIS-SELECT-DARK(`msg_193741fa7780`). `engine.test.mjs` #26 v2는 공유 작업본에 반영됐다(blob `00dbe6d5`, HEAD는 `b873d99d`).
+- 차단: A1 실제 접수 확인(승인된 화면·출처·계정 범위 필요, `msg_bea56e3c4861`) → A1 운영 배포 금지 유지. GIF·WebP 실제 왕복은 모의 6/6 뒤 별도 승인 대기이며, Master 지시로 새로 시작하지 않는다.
+- 보존: IT12 격리 사본 4개(`FIS-SELECT-DARK`, `FIS-A1-CONTRACT`, `FIS-A1-V2-FULL`, `SDP-GIF-FIXTURE-MOCK`).
+
 ## 현재 이미지 엔진 담당 (2026-11-28)
 
 Claude-ebiz(`CC-ECOM-01`)가 무료 이미지 웹과 공용 엔진의 그림 모델·그림 전용 요청 규칙을 맡는다. 현재 단말은 [팀 등록부](../../.ai/TEAM.md)에서 확인한다. [그림 모델 인수인계](../../.ai/results/HANDOFF-ENGINE-IMAGE-MODELS-FROM-CC-MUSIC-20261128.md)에 검수된 후보와 AdminPC 실기 인계가 있다.
