@@ -3,6 +3,7 @@ import { createClient, createServiceClient } from "@/lib/supabase/server";
 import GoldGradientText from "@/components/ui/GoldGradientText";
 import DevDocsBoard, { type DevDocsTab } from "@/components/admin/devdocs/DevDocsBoard";
 import { fetchManifest, fetchRepoText } from "@/lib/devDocs/github";
+import { loadDevRequests } from "@/lib/devDocs/requests";
 import { parseActiveWork, parseCategoryMap, parseRegistry, parseRoleFile, type RoleStatus } from "@/lib/devDocs/parse";
 
 export const dynamic = "force-dynamic";
@@ -20,14 +21,6 @@ const TABS: Record<string, { tab: DevDocsTab; title: string; desc: string }> = {
   guidelines: { tab: "guidelines", title: "지침 관리", desc: "메인 지침·분야별 지침·기준 문서를 보고 직접 수정하거나 관리자 지시를 답니다" },
   programs: { tab: "programs", title: "프로그램별 지침", desc: "프로그램 폴더의 AGENTS·README·docs 문서" },
 };
-
-const REQ_BASE = "id, kind, target_path, target_role, note, status, handled_by, commit_sha, reject_reason, handled_at, created_at";
-// 0044(작업 결과·주인님이 해 줄 일) 칸이 아직 없으면(42703) 기본 칸만 다시 읽는다
-async function loadRequests(service: ReturnType<typeof createServiceClient>) {
-  const q = (cols: string) => service.from("admin_dev_requests").select(cols).order("created_at", { ascending: false }).limit(300);
-  const r = await q(`${REQ_BASE}, category, title, from_session, parent_id, link, cost`);
-  return r.error?.code === "42703" ? q(REQ_BASE) : r;
-}
 
 export default async function AdminDevDocsPage({ params }: { params: { tab?: string[] } }) {
   const key = params.tab?.[0] ?? "";
@@ -50,13 +43,15 @@ export default async function AdminDevDocsPage({ params }: { params: { tab?: str
     fetchRepoText("docs/ACTIVE_WORK.md", 120),
     fetchRepoText("docs/EXTERNAL_PROGRAM_ANALYSIS_REGISTRY.md", 300),
     fetchRepoText("docs/CATEGORY_GUIDE_MAP.md", 300),
-    loadRequests(service),
+    loadDevRequests(service),
     service.from("programs").select("slug, name, version, app_url"),
   ]);
   if (!manifest) loadErrors.push("문서 목록");
   if (!activeMd) loadErrors.push("작업 중 표");
   if (!registryMd) loadErrors.push("외부 프로그램 개발분석표");
-  if (reqRes.error) loadErrors.push("수정 요청함(DB)");
+  if (!categoryMd) loadErrors.push("카테고리 지침 지도");
+  if (reqRes.error) loadErrors.push("관리자 요청(DB)");
+  if (progRes.error) loadErrors.push("프로그램 목록(DB)");
 
   const roles: RoleStatus[] = (
     await Promise.all(
@@ -66,6 +61,8 @@ export default async function AdminDevDocsPage({ params }: { params: { tab?: str
       }),
     )
   ).filter((r): r is RoleStatus => !!r);
+  const missingRoles = (manifest?.roles.length ?? 0) - roles.length;
+  if (missingRoles) loadErrors.push(`역할 지침 ${missingRoles}건`);
 
   return (
     <div>
@@ -75,10 +72,11 @@ export default async function AdminDevDocsPage({ params }: { params: { tab?: str
         </h1>
         <p className="text-subtext mt-1">{meta.desc}</p>
         <p className="mt-1 text-xs text-subtext/70">
-          문서는 GitHub 저장소 최신본을 읽습니다(푸시 후 최대 5분 뒤 반영). 목록 기준 {manifest ? new Date(manifest.generatedAt).toLocaleString("ko-KR") : "—"}
+          문서 원문은 GitHub에 게시된 버전을 읽습니다. 문서 목록 생성 {manifest ? new Date(manifest.generatedAt).toLocaleString("ko-KR", { timeZone: "Asia/Seoul" }) : "미확인"}
         </p>
       </div>
       <DevDocsBoard
+        key={meta.tab}
         tab={meta.tab}
         roles={roles}
         activeWork={activeMd ? parseActiveWork(activeMd) : []}
@@ -86,7 +84,8 @@ export default async function AdminDevDocsPage({ params }: { params: { tab?: str
         categoryMap={categoryMd ? parseCategoryMap(categoryMd) : null}
         manifest={manifest}
         programs={progRes.data ?? []}
-        initialRequests={(reqRes.data ?? []) as never}
+        initialRequests={reqRes.data ?? []}
+        requestsUnavailable={!!reqRes.error}
         loadErrors={loadErrors}
       />
     </div>

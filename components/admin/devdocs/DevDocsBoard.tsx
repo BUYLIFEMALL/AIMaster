@@ -51,6 +51,7 @@ export default function DevDocsBoard(props: {
   manifest: DevDocsManifest | null;
   programs: ProgramMeta[];
   initialRequests: DevRequest[];
+  requestsUnavailable: boolean;
   loadErrors: string[];
 }) {
   const { tab, roles, activeWork, registry, manifest, programs } = props;
@@ -74,13 +75,13 @@ export default function DevDocsBoard(props: {
     <div>
       {props.loadErrors.length > 0 && (
         <GlassCard className="mb-6 border border-rose-400/30 p-4 text-sm text-rose-200">
-          일부 문서를 읽지 못했습니다: {props.loadErrors.join(" · ")}. 문서가 아직 GitHub에 푸시되지 않았거나 잠시 연결이 안 된 경우입니다.
+          다음 자료를 읽지 못했습니다. {props.loadErrors.join(" · ")}. 새로고침해서 다시 확인해 주세요.
         </GlassCard>
       )}
 
       <AiSummaryButton tab={tab} label={TAB_LABEL[tab]} />
       <div id="devdocs-tab-content">
-      {tab === "overview" && <Overview roles={roles} activeWork={activeWork} registry={registry} requests={requests} setDialog={setDialog} roleNoteCount={roleNoteCount} />}
+      {tab === "overview" && <Overview roles={roles} activeWork={activeWork} registry={registry} requests={requests} requestsUnavailable={props.requestsUnavailable} setDialog={setDialog} roleNoteCount={roleNoteCount} />}
 
       {tab === "in-progress" && (
         <Sections>
@@ -106,7 +107,7 @@ export default function DevDocsBoard(props: {
             const wr = requests.filter((r) => r.kind === "work_result");
             return (
               <Section title="📬 세션 작업 결과 (커밋·링크)" count={wr.length}>
-                {wr.length === 0 ? <Empty>아직 올라온 작업 결과가 없습니다.</Empty> : wr.map((r) => (
+                {props.requestsUnavailable ? <Empty>작업 결과를 읽지 못했습니다.</Empty> : wr.length === 0 ? <Empty>아직 올라온 작업 결과가 없습니다.</Empty> : wr.map((r) => (
                   <Row key={r.id} no={`#${r.id.slice(0, 4)}`} title={r.title ?? "(제목 없음)"}
                     sub={`${r.from_session ?? "세션 미상"}${r.handled_at ? ` · ${new Date(r.handled_at).toLocaleDateString("ko-KR")}` : ""}${r.commit_sha ? ` · 커밋 ${r.commit_sha}` : ""}${r.cost ? ` · ${r.cost}` : ""}`}
                     right={r.link ? <a href={r.link} target="_blank" rel="noopener noreferrer" title="링크 열기" className="rounded-lg p-2 text-subtext transition-colors hover:bg-white/10 hover:text-white"><ExternalLink size={15} /></a> : null}>
@@ -150,8 +151,7 @@ export default function DevDocsBoard(props: {
 
       {tab === "programs" && <Programs manifest={manifest} programs={programs} docActions={docActions} />}
 
-      {tab === "admin-action" && <Requests requests={requests} setRequests={setRequests} setDialog={setDialog} focus="owner" />}
-      {tab === "requests" && <Requests requests={requests} setRequests={setRequests} setDialog={setDialog} />}
+      {(tab === "admin-action" || tab === "requests") && <Requests requests={requests} setRequests={setRequests} setDialog={setDialog} unavailable={props.requestsUnavailable} />}
       </div>
 
       <DocDialogs dialog={dialog} setDialog={setDialog} requests={requests} onSaved={onSaved} />
@@ -253,7 +253,7 @@ function RegistrySection({ title, rows, registry, setDialog, docActions }: { tit
 
 /* ---------- 탭별 ---------- */
 
-function Overview({ roles, activeWork, registry, requests, setDialog, roleNoteCount }: { roles: RoleStatus[]; activeWork: ActiveWorkRow[]; registry: RegistryData | null; requests: DevRequest[]; setDialog: (d: Dialog) => void; roleNoteCount: (r: string) => number }) {
+function Overview({ roles, activeWork, registry, requests, requestsUnavailable, setDialog, roleNoteCount }: { roles: RoleStatus[]; activeWork: ActiveWorkRow[]; registry: RegistryData | null; requests: DevRequest[]; requestsUnavailable: boolean; setDialog: (d: Dialog) => void; roleNoteCount: (r: string) => number }) {
   const now = Date.now();
   const inProgress = [
     ...activeWork.map((w) => ({ who: w.role || "역할 표시 없음", text: plain(w.work), src: "작업 중 표" })),
@@ -277,11 +277,11 @@ function Overview({ roles, activeWork, registry, requests, setDialog, roleNoteCo
   return (
     <div className="space-y-8">
       <div className="grid grid-cols-2 gap-3 md:grid-cols-6">
-        {[["진행 중", inProgress.length], ["대기 중", waiting.length], ["예정", planned.length], ["분석 완료", registry?.rows.length ?? 0], ["반영 대기 요청", openReq]].map(([k, v]) => (
+        {[["진행 중", inProgress.length], ["대기 중", waiting.length], ["예정", planned.length], ["분석 완료", registry?.rows.length ?? "미확인"], ["반영 대기 요청", requestsUnavailable ? "미확인" : openReq]].map(([k, v]) => (
           <GlassCard key={k as string} className="p-4 text-center"><p className="text-2xl font-bold text-gold">{v}</p><p className="text-xs text-subtext">{k}</p></GlassCard>
         ))}
         <a href="/admin/dev-docs/admin-action" className="block">
-          <GlassCard className={`h-full p-4 text-center ${ownerTodo ? "border border-rose-400/40" : ""}`}><p className={`text-2xl font-bold ${ownerTodo ? "text-rose-300" : "text-gold"}`}>{ownerTodo}</p><p className="text-xs text-subtext">🙋 내가 해 줄 일</p></GlassCard>
+          <GlassCard className={`h-full p-4 text-center ${ownerTodo ? "border border-rose-400/40" : ""}`}><p className={`text-2xl font-bold ${ownerTodo ? "text-rose-300" : "text-gold"}`}>{requestsUnavailable ? "미확인" : ownerTodo}</p><p className="text-xs text-subtext">🙋 내가 해 줄 일</p></GlassCard>
         </a>
       </div>
 
@@ -548,16 +548,28 @@ function Programs({ manifest, programs, docActions }: { manifest: DevDocsManifes
   );
 }
 
-function Requests({ requests, setRequests, setDialog, focus }: { requests: DevRequest[]; setRequests: (f: (r: DevRequest[]) => DevRequest[]) => void; setDialog: (d: Dialog) => void; focus?: "owner" }) {
+function Requests({ requests, setRequests, setDialog, unavailable }: { requests: DevRequest[]; setRequests: (f: (r: DevRequest[]) => DevRequest[]) => void; setDialog: (d: Dialog) => void; unavailable: boolean }) {
   const [busy, setBusy] = useState<string | null>(null);
+  const [actionError, setActionError] = useState("");
   const act = async (id: string, action: "cancel" | "done" | "dismiss") => {
     if (busy) return;
     setBusy(id);
-    const r = await fetch("/api/admin/dev-docs/requests", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, action }) });
-    const j = await r.json().catch(() => ({}));
-    setBusy(null);
-    if (r.ok) setRequests((rs) => rs.map((x) => (x.id === id ? { ...x, ...j.request } : x)));
+    setActionError("");
+    try {
+      const r = await fetch("/api/admin/dev-docs/requests", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, action }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.request) {
+        setActionError(j.error ?? "요청 상태를 바꾸지 못했습니다.");
+        return;
+      }
+      setRequests((rs) => rs.map((x) => (x.id === id ? { ...x, ...j.request } : x)));
+    } catch {
+      setActionError("연결이 끊겼습니다. 새로고침해서 처리 결과를 확인해 주세요.");
+    } finally {
+      setBusy(null);
+    }
   };
+  if (unavailable) return <Empty>관리자 요청의 현재 상태를 확인할 수 없습니다.</Empty>;
   const when = (iso: string) => new Date(iso).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
 
   // 🙋 각 세션이 주인님께 드린 요청(owner_action) — 분류별
@@ -580,14 +592,7 @@ function Requests({ requests, setRequests, setDialog, focus }: { requests: DevRe
 
   return (
     <Sections>
-      <GlassCard className="p-4 text-sm text-white/80">
-        {focus === "owner" ? (
-          <><b className="text-white">🙋 관리자 실행요청</b>은 각 세션이 「주인님이 직접 해 주셔야 다음 작업이 진행됩니다」라며 올린 일(승인·결정·화면 확인·로그인·DB 실행·설치 등)을 분류별로 모은 것입니다. 처리하셨으면 ✔ 「완료」, 필요 없으면 ✖를 누르세요 — 막혀 있던 작업이 바로 풀립니다.</>
-        ) : (
-          <><b className="text-white">🙋 내가 해 줄 일</b>은 각 세션이 주인님께 드린 요청(승인·비용·로그인·DB 실행 등)을 분류별로 모은 것입니다. 처리하셨으면 ✔ 「완료」, 필요 없으면 ✖를 누르세요.{" "}
-          <b className="text-white">📬 작업 결과</b>는 주인님이 맡기신 일을 각 세션이 끝낸 뒤 남긴 결과(커밋·비용·링크)입니다. 세션은 <code className="rounded bg-white/10 px-1">node scripts/dev-requests.mjs ask</code>·<code className="rounded bg-white/10 px-1">report</code>로 올립니다.</>
-        )}
-      </GlassCard>
+      {actionError && <p role="alert" className="text-sm text-rose-200">{actionError}</p>}
 
       <Section title="🙋 내가 해 줄 일" count={todo.length}>
         {todo.length === 0 ? <Empty>지금 처리하실 일이 없습니다.</Empty> : OWNER_ACTION_CATEGORIES.filter((c) => todo.some((r) => catOf(r).id === c.id)).map((c) => {
@@ -613,7 +618,7 @@ function Requests({ requests, setRequests, setDialog, focus }: { requests: DevRe
       </Section>
 
       {todoDone.length > 0 && (
-        <Section title="✅ 승인완료" count={todoDone.length}>
+        <Section title="처리한 관리자 요청" count={todoDone.length}>
           {OWNER_ACTION_CATEGORIES.filter((c) => todoDone.some((r) => catOf(r).id === c.id)).map((c) => {
             const items = todoDone.filter((r) => catOf(r).id === c.id);
             return (
@@ -631,7 +636,6 @@ function Requests({ requests, setRequests, setDialog, focus }: { requests: DevRe
         </Section>
       )}
 
-      {focus !== "owner" && (<>
       <Section title="📬 작업 결과" count={results.length}>
         {results.length === 0 ? <Empty>아직 올라온 작업 결과가 없습니다.</Empty> : results.map((r) => {
           const parent = r.parent_id ? byId[r.parent_id] : undefined;
@@ -645,7 +649,6 @@ function Requests({ requests, setRequests, setDialog, focus }: { requests: DevRe
           );
         })}
       </Section>
-      </>)}
 
       <Section title="🗂 화면에서 남긴 수정안·지시·메모">
         {groups.map(([title, items]) => (

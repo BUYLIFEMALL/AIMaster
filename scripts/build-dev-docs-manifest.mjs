@@ -4,7 +4,7 @@
 // 결과: docs/dev-docs/manifest.json (git이 추적하는 .md만, 큰 파일은 보기 전용 표시)
 // 사용: node scripts/build-dev-docs-manifest.mjs   — 새 문서를 추가·삭제한 커밋에서 같이 돌리고 결과 파일도 커밋한다.
 import { execFileSync } from "node:child_process";
-import { mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 
 const ROOT = resolve(import.meta.dirname, "..");
@@ -13,7 +13,7 @@ const EDIT_LIMIT = 400 * 1024; // 이보다 큰 문서는 화면에서 보기만
 
 const files = execFileSync("git", ["ls-files", "-z", "--", "*.md"], { cwd: ROOT, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 })
   .split("\0").filter(Boolean)
-  .filter((p) => !/(^|\/)(node_modules|\.next|\.vercel|dist)\//.test(p));
+  .filter((p) => !/(^|\/)(node_modules|\.next|\.vercel|dist)\//.test(p) && existsSync(join(ROOT, p)));
 
 // 문서 첫 제목(# …)을 화면 표시용 한국어 제목으로 담는다(없으면 파일 이름)
 const titleOf = (p) => {
@@ -30,9 +30,9 @@ const entry = (p) => {
   return { path: p, size, editable: size <= EDIT_LIMIT, title: titleOf(p) };
 };
 
-const root = ["CLAUDE.md", "AGENTS.md", "GEMINI.md", "DESIGN.md"].filter((p) => files.includes(p)).map(entry);
+const root = ["CLAUDE.md", "AGENTS.md", "AI_TEAM_RULES.md", "GEMINI.md", "DESIGN.md"].filter((p) => files.includes(p)).map(entry);
 const guidelines = files.filter((p) => /^docs\/guidelines\/[^/]+\.md$/.test(p)).sort().map(entry);
-const roles = files.filter((p) => /^docs\/roles\/[^/_][^/]*\.md$/.test(p) && !p.endsWith("README.md")).sort().map(entry);
+const roles = files.filter((p) => /^docs\/roles\/[a-z][a-z0-9-]{1,40}\.md$/.test(p)).sort().map(entry);
 const docs = files.filter((p) => /^docs\/[^/]+\.md$/.test(p)).sort().map(entry);
 const analyses = files.filter((p) => /^docs\/analysis-[^/]+\/[^/]+\.md$/.test(p)).sort().map(entry);
 
@@ -49,6 +49,21 @@ const programs = programFolders.map((folder) => ({
 }));
 
 const manifest = { generatedAt: new Date().toISOString(), editLimit: EDIT_LIMIT, root, guidelines, roles, docs, analyses, programs };
+if (process.argv.includes("--check")) {
+  const current = JSON.parse(readFileSync(OUT, "utf8"));
+  const paths = (list) => new Set([
+    ...["root", "guidelines", "roles", "docs", "analyses"].flatMap((key) => list[key].map((item) => `${key}:${item.path}`)),
+    ...list.programs.flatMap((program) => program.files.map((item) => `programs:${item.path}`)),
+  ]);
+  const expected = paths(manifest);
+  const listed = paths(current);
+  const missing = [...expected].filter((p) => !listed.has(p));
+  const stale = [...listed].filter((p) => !expected.has(p));
+  for (const p of missing) console.error(`누락 ${p}`);
+  for (const p of stale) console.error(`제외 대상 ${p}`);
+  console.log(`문서 목록 경로 검사: ${expected.size}개 · 누락 ${missing.length} · 제외 대상 ${stale.length}`);
+  process.exit(missing.length || stale.length ? 1 : 0);
+}
 mkdirSync(dirname(OUT), { recursive: true });
 writeFileSync(OUT, JSON.stringify(manifest) + "\n");
 console.log(`문서 목록 작성: 루트 ${root.length} · 분야별 지침 ${guidelines.length} · 역할 ${roles.length} · docs ${docs.length} · 분석 ${analyses.length} · 프로그램 ${programs.length}개 → docs/dev-docs/manifest.json`);

@@ -2,18 +2,14 @@ import { NextRequest, NextResponse } from "next/server";
 import { createServiceClient } from "@/lib/supabase/server";
 import { contentHash, requireAdmin, ROLE_ID_RE } from "@/lib/devDocs/admin";
 import { fetchRepoText, isAllowedDocPath } from "@/lib/devDocs/github";
+import { BASE_COLUMNS, LIST_COLUMNS, isMissingColumn, loadDevRequests } from "@/lib/devDocs/requests";
 
 export const dynamic = "force-dynamic";
 export const fetchCache = "force-no-store";
 
 const MAX_CONTENT = 400 * 1024;
 const MAX_NOTE = 20000;
-const BASE_COLUMNS = "id, kind, target_path, target_role, note, status, handled_by, commit_sha, reject_reason, handled_at, created_at";
-// 0044(작업 결과·주인님이 해 줄 일) 칸 — 마이그레이션 적용 전에는 없으므로 실패하면 기본 칸만 다시 읽는다
-const LIST_COLUMNS = `${BASE_COLUMNS}, category, title, from_session, parent_id, link, cost`;
-const isMissingColumn = (e: { code?: string } | null) => e?.code === "42703";
-
-/** GET — 요청 목록(최근 200개). ?id= 이면 수정본 원문까지 */
+/** GET — 전체 미처리와 최근 처리 이력. ?id= 이면 수정본 원문까지. */
 export async function GET(req: NextRequest) {
   const auth = await requireAdmin();
   if ("error" in auth) return NextResponse.json({ error: auth.error }, { status: auth.status });
@@ -26,10 +22,9 @@ export async function GET(req: NextRequest) {
     if (error) return NextResponse.json({ error: error.message }, { status: 404 });
     return NextResponse.json({ request: data });
   }
-  let { data, error } = await service.from("admin_dev_requests").select(LIST_COLUMNS).order("created_at", { ascending: false }).limit(200);
-  if (isMissingColumn(error)) ({ data, error } = await service.from("admin_dev_requests").select(BASE_COLUMNS).order("created_at", { ascending: false }).limit(200));
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-  return NextResponse.json({ requests: data ?? [] });
+  const { data, error } = await loadDevRequests(service);
+  if (error) return NextResponse.json({ error: "관리자 요청 목록을 읽지 못했습니다." }, { status: 500 });
+  return NextResponse.json({ requests: data });
 }
 
 /** POST — 수정안(doc_edit) · 관리자 지시(doc_comment) · 역할 메모(role_note) 저장 */
@@ -52,13 +47,16 @@ export async function POST(req: NextRequest) {
     if (kind === "doc_edit") {
       const proposed = typeof body.proposed_content === "string" ? body.proposed_content : "";
       if (!proposed.trim()) return NextResponse.json({ error: "수정본이 비어 있습니다." }, { status: 400 });
-      if (proposed.length > MAX_CONTENT) return NextResponse.json({ error: "문서가 너무 커서 화면에서 고칠 수 없습니다." }, { status: 400 });
-      // 기준 원문은 지금 GitHub 최신본으로 서버가 직접 기록(브라우저 값을 믿지 않음) — CLI가 3-way 병합에 쓴다
+      if (new TextEncoder().encode(proposed).length > MAX_CONTENT) return NextResponse.json({ error: "문서가 너무 커서 화면에서 고칠 수 없습니다." }, { status: 400 });
+      const expectedHash = typeof body.base_hash === "string" ? body.base_hash : "";
+      if (!/^[a-f0-9]{64}$/.test(expectedHash)) return NextResponse.json({ error: "편집 기준을 확인할 수 없습니다. 수정안을 복사한 뒤 문서를 다시 열어 주세요." }, { status: 400 });
       const base = await fetchRepoText(path, 0);
       if (base == null) return NextResponse.json({ error: "원문을 읽지 못했습니다." }, { status: 502 });
-      if (contentHash(base) === contentHash(proposed)) return NextResponse.json({ error: "바뀐 내용이 없습니다." }, { status: 400 });
+      const baseHash = contentHash(base);
+      if (baseHash !== expectedHash) return NextResponse.json({ error: "편집하는 동안 원문이 바뀌었습니다. 수정안을 복사하고 최신 원문을 다시 열어 변경을 합쳐 주세요." }, { status: 409 });
+      if (baseHash === contentHash(proposed)) return NextResponse.json({ error: "바뀐 내용이 없습니다." }, { status: 400 });
       row.base_content = base;
-      row.base_hash = contentHash(base);
+      row.base_hash = baseHash;
       row.proposed_content = proposed;
     }
   } else if (kind === "role_note") {
@@ -101,6 +99,7 @@ export async function PATCH(req: NextRequest) {
   // 칸이 없으면 PostgREST가 요청 전체를 거절하므로(갱신도 안 됨) 기본 칸으로 다시 보내도 안전하다
   let { data, error } = await run(LIST_COLUMNS);
   if (isMissingColumn(error)) ({ data, error } = await run(BASE_COLUMNS));
-  if (error) return NextResponse.json({ error: "이미 반영됐거나 없는 요청입니다." }, { status: 409 });
+  if (error?.code === "PGRST116") return NextResponse.json({ error: "이미 반영됐거나 없는 요청입니다. 목록을 새로고침해 주세요." }, { status: 409 });
+  if (error) return NextResponse.json({ error: "요청을 처리하지 못했습니다. 잠시 뒤 상태를 다시 확인해 주세요." }, { status: 500 });
   return NextResponse.json({ request: data });
 }

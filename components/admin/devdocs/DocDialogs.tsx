@@ -53,13 +53,13 @@ export default function DocDialogs({
 }
 
 function useDoc(path: string, fresh = false) {
-  const [state, setState] = useState<{ loading: boolean; error: string; content: string; size: number; editable: boolean }>({ loading: true, error: "", content: "", size: 0, editable: false });
+  const [state, setState] = useState<{ loading: boolean; error: string; content: string; size: number; editable: boolean; baseHash?: string }>({ loading: true, error: "", content: "", size: 0, editable: false });
   useEffect(() => {
     let alive = true;
     setState((s) => ({ ...s, loading: true, error: "" }));
     fetch(`/api/admin/dev-docs/file?path=${encodeURIComponent(path)}${fresh ? "&fresh=1" : ""}`)
       .then(async (r) => ({ ok: r.ok, j: await r.json() }))
-      .then(({ ok, j }) => { if (alive) setState(ok ? { loading: false, error: "", content: j.content, size: j.size, editable: j.editable } : { loading: false, error: j.error ?? "읽기 실패", content: "", size: 0, editable: false }); })
+      .then(({ ok, j }) => { if (alive) setState(ok ? { loading: false, error: "", content: j.content, size: j.size, editable: j.editable, baseHash: j.baseHash } : { loading: false, error: j.error ?? "읽기 실패", content: "", size: 0, editable: false }); })
       .catch(() => alive && setState({ loading: false, error: "네트워크 오류", content: "", size: 0, editable: false }));
     return () => { alive = false; };
   }, [path, fresh]);
@@ -112,19 +112,30 @@ function EditDialog({ path, onClose, onSaved, setDialog }: { path: string; onClo
   const value = text ?? doc.content;
 
   const save = async () => {
-    setSaving(true); setError("");
-    const r = await fetch("/api/admin/dev-docs/requests", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: "doc_edit", target_path: path, proposed_content: value, note }) });
-    const j = await r.json().catch(() => ({}));
-    setSaving(false);
-    if (!r.ok) { setError(j.error ?? "저장 실패"); return; }
-    onSaved(j.request);
-    setDialog({ type: "view", path });
+    if (saving) return;
+    setSaving(true);
+    setError("");
+    try {
+      const r = await fetch("/api/admin/dev-docs/requests", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ kind: "doc_edit", target_path: path, proposed_content: value, note, base_hash: doc.baseHash }),
+      });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.request) { setError(j.error ?? "저장에 실패했습니다."); return; }
+      onSaved(j.request);
+      setDialog({ type: "view", path });
+    } catch {
+      setError("연결이 끊겼습니다. 요청 목록에서 저장 여부를 확인해 주세요.");
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
     <Modal isOpen onClose={onClose} title={`직접 수정 — ${path}`} size="xl" className="max-w-6xl">
       <div className="p-6 space-y-3">
-        <p className="text-sm text-subtext">저장하면 바로 문서가 바뀌지 않고 <b className="text-amber-300">「반영 대기」</b>로 남습니다. 담당 세션이 다음 작업 때 그사이 바뀐 내용과 합쳐 문서에 반영하고, 반영되면 「수정 요청함」에 커밋 번호가 표시됩니다.</p>
+        <p className="text-sm text-subtext">저장하면 <b className="text-amber-300">「반영 대기」</b>에 수정안이 등록됩니다. 담당 세션이 원문에 반영하면 「관리자 실행요청」에 커밋 번호가 표시됩니다.</p>
         {doc.loading && <p className="text-subtext text-sm">원문을 불러오는 중…</p>}
         {doc.error && <p className="text-rose-300 text-sm">{doc.error}</p>}
         {!doc.loading && !doc.error && !doc.editable && <p className="text-rose-300 text-sm">문서가 너무 커서 화면에서 고칠 수 없습니다. 「관리자 지시 달기」로 고칠 내용을 남겨 주세요.</p>}

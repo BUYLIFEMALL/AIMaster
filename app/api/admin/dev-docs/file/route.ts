@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireAdmin } from "@/lib/devDocs/admin";
+import { contentHash, requireAdmin } from "@/lib/devDocs/admin";
 import { fetchRepoText, isAllowedDocPath } from "@/lib/devDocs/github";
 
 export const dynamic = "force-dynamic";
@@ -21,5 +21,5 @@ export async function GET(req: NextRequest) {
   if (content == null) return NextResponse.json({ error: "문서를 찾지 못했습니다(아직 푸시되지 않았거나 지워진 문서)." }, { status: 404 });
 
   const size = new TextEncoder().encode(content).length;
-  return NextResponse.json({ path, content, size, editable: size <= EDIT_LIMIT });
+  return NextResponse.json({ path, content, size, editable: size <= EDIT_LIMIT, ...(fresh && { baseHash: contentHash(content) }) });
 }

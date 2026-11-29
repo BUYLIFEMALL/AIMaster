@@ -53,6 +53,19 @@ async function rest(path, init = {}) {
   if (!res.ok) throw new Error(`DB 오류 ${res.status}: ${text.slice(0, 300)}`);
   return text ? JSON.parse(text) : null;
 }
+async function listRows(query) {
+  const pageSize = 100;
+  const rows = [];
+  let after = "";
+  for (;;) {
+    const cursor = after ? `&id=gt.${encodeURIComponent(after)}` : "";
+    const page = await rest(`admin_dev_requests?${query}&order=id.asc&limit=${pageSize}${cursor}`);
+    rows.push(...page);
+    if (page.length < pageSize) break;
+    after = page[page.length - 1].id;
+  }
+  return rows.sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at) || a.id.localeCompare(b.id));
+}
 const KIND = { doc_edit: "수정안", doc_comment: "관리자 지시(절대)", role_note: "역할 메모(절대)", work_result: "작업 결과", owner_action: "주인님이 해 줄 일" };
 const ADMIN_KINDS = "kind=in.(doc_edit,doc_comment,role_note)&";
 const CATEGORIES = { approval: "승인·결정", cost: "비용 승인", account: "로그인·계정", db: "DB SQL 실행", install: "PC 설치·확장", check: "화면 확인·검수", external: "외부 서비스 설정", etc: "기타" };
@@ -85,7 +98,8 @@ async function getReq(id) {
   return rows[0];
 }
 async function mark(id, patch) {
-  await rest(`admin_dev_requests?id=eq.${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify({ ...patch, handled_at: new Date().toISOString() }) });
+  const rows = await rest(`admin_dev_requests?id=eq.${encodeURIComponent(id)}&status=eq.open&select=id`, { method: "PATCH", body: JSON.stringify({ ...patch, handled_at: new Date().toISOString() }) });
+  if (!rows?.length) throw new Error("요청 상태가 이미 바뀌었습니다. show로 실제 상태를 확인하세요.");
 }
 function needAs() {
   const as = opt("--as");
@@ -102,9 +116,9 @@ function safeCommit(path, msg, as, push) {
 if (cmd === "list") {
   const role = opt("--role");
   const q = (flag("--all") ? "" : "status=eq.open&") + ADMIN_KINDS;
-  const rows = await rest(`admin_dev_requests?${q}select=id,kind,target_path,target_role,note,status,created_at,commit_sha&order=created_at.asc&limit=200`);
+  const rows = await listRows(`${q}select=id,kind,target_path,target_role,note,status,created_at,commit_sha`);
   const shown = rows.filter((r) => !role || r.target_role === role || (r.target_path || "").includes(`docs/roles/${role}.md`));
-  if (!shown.length) { console.log(role ? `역할 ${role}에 대기 중인 요청이 없습니다.` : "대기 중인 요청이 없습니다."); process.exit(0); }
+  if (!shown.length) { console.log(role ? `역할 ${role}에 대기 중인 관리자 지시·수정안·역할 메모가 없습니다.` : "대기 중인 관리자 지시·수정안·역할 메모가 없습니다. 주인님 실행요청은 asks로 확인하세요."); process.exit(0); }
   console.log(`대기 중인 요청 ${shown.length}개 — 관리자 지시·메모는 절대 지시입니다. 문서 내용보다 먼저 따릅니다.\n`);
   for (const r of shown) {
     console.log(`■ ${r.id}  [${KIND[r.kind]}]  ${r.target_path || `역할 ${r.target_role}`}  (${kst(r.created_at)}${r.status !== "open" ? ` · ${r.status}` : ""})`);
@@ -113,7 +127,10 @@ if (cmd === "list") {
   console.log("\n반영: node scripts/dev-requests.mjs apply <id> --as <세션>   (역할 메모는 done)");
 } else if (cmd === "show") {
   const r = await getReq(args[1]);
-  console.log(`[${KIND[r.kind]}] ${r.target_path || `역할 ${r.target_role}`} · ${r.status} · ${kst(r.created_at)}`);
+  const target = r.title || r.target_path || (r.target_role ? `역할 ${r.target_role}` : r.id);
+  console.log(`[${KIND[r.kind]}] ${target} · ${r.status} · ${kst(r.created_at)}`);
+  if (r.handled_at) console.log(`처리: ${r.handled_by || "담당 미확인"} · ${kst(r.handled_at)}${r.commit_sha ? ` · ${r.commit_sha}` : ""}`);
+  if (r.reject_reason) console.log(`처리 기록: ${r.reject_reason}`);
   if (r.note) console.log(`\n지시·메모:\n${r.note}`);
   if (r.proposed_content) console.log(`\n--- 수정본 (${r.proposed_content.length}자) ---\n${r.proposed_content}`);
 } else if (cmd === "apply") {
@@ -192,7 +209,7 @@ if (cmd === "list") {
     parent_id: opt("--request") || null, link: opt("--link") || null, commit_sha: opt("--commit") || null, cost: opt("--cost") || null };
   if (row.parent_id) await getReq(row.parent_id);
   const out = await rest("admin_dev_requests", { method: "POST", body: JSON.stringify(row) }).catch(missingColumnHint);
-  console.log(`✔ 작업 결과 기록 — ${out[0].id} · 관리자 화면 「수정 요청함 › 📬 작업 결과」`);
+  console.log(`✔ 작업 결과 기록 — ${out[0].id} · 관리자 화면 「관리자 실행요청 › 작업 결과」`);
 } else if (cmd === "ask") {
   const as = needAs();
   const category = need("--category");
@@ -203,10 +220,10 @@ if (cmd === "list") {
   if (dup.length) { console.log(`ℹ 이미 올려 둔 요청입니다 — ${dup[0].id}`); process.exit(0); }
   const row = { kind: "owner_action", status: "open", category, title, note: opt("--note") || null, link: opt("--link") || null, from_session: as };
   const out = await rest("admin_dev_requests", { method: "POST", body: JSON.stringify(row) }).catch(missingColumnHint);
-  console.log(`✔ 주인님께 요청 올림 — [${CATEGORIES[category]}] ${title} · ${out[0].id} · 관리자 화면 「수정 요청함 › 🙋 내가 해 줄 일」`);
+  console.log(`✔ 주인님께 요청 올림 — [${CATEGORIES[category]}] ${title} · ${out[0].id} · 관리자 화면 「관리자 실행요청 › 내가 해 줄 일」`);
 } else if (cmd === "asks") {
   const q = flag("--all") ? "" : "status=eq.open&";
-  const rows = await rest(`admin_dev_requests?kind=eq.owner_action&${q}select=id,category,title,from_session,status,created_at,handled_at&order=created_at.asc&limit=200`).catch(missingColumnHint);
+  const rows = await listRows(`kind=eq.owner_action&${q}select=id,category,title,from_session,status,created_at,handled_at`).catch(missingColumnHint);
   if (!rows.length) { console.log("주인님께 올려 둔 요청이 없습니다."); process.exit(0); }
   for (const r of rows) console.log(`■ ${r.id}  [${CATEGORIES[r.category] ?? r.category}]  ${r.title}  (${r.from_session} · ${kst(r.created_at)}${r.status !== "open" ? ` · ${r.status === "applied" ? "주인님 완료" : "필요 없음"}` : ""})`);
 } else {
