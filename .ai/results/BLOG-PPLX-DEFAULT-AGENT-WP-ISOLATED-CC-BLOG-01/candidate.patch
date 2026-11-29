@@ -1,0 +1,307 @@
+From 81c8dbd44074225401eff0f012abf5a2dbb8cd2a Mon Sep 17 00:00:00 2001
+From: Claude Code <noreply@anthropic.com>
+Date: Sun, 29 Nov 2026 16:23:03 +0900
+Subject: [PATCH] feat(wp-blogger-auto): default Perplexity collect on official
+ Agent API (isolated candidate, text+citations kept)
+
+---
+ .../src/lib/collector/collector.ts            |  98 ++++++++++--
+ wp-blogger-auto/tests/collector.test.mjs      |   6 +-
+ .../tests/perplexity-agent-default.test.mjs   | 146 ++++++++++++++++++
+ 3 files changed, 236 insertions(+), 14 deletions(-)
+ create mode 100644 wp-blogger-auto/tests/perplexity-agent-default.test.mjs
+
+diff --git a/wp-blogger-auto/src/lib/collector/collector.ts b/wp-blogger-auto/src/lib/collector/collector.ts
+index d2c0377..129e27e 100644
+--- a/wp-blogger-auto/src/lib/collector/collector.ts
++++ b/wp-blogger-auto/src/lib/collector/collector.ts
+@@ -204,6 +204,85 @@ function getPerplexitySystemPrompt(): string {
+ 
+ type PerplexityReport = { text: string; citations: string[] };
+ type PerplexityCompletion = { choices?: { message?: { content?: string } }[]; citations?: unknown[] };
++
++/** Agent API 실행 전체 출력 상한(회원 본인 키 비용 상한, naver-blog-agent·ai-auto-blog와 같은 값). */
++export const PERPLEXITY_AGENT_OUTPUT_CAP = 2000;
++/** 상한 등으로 끝까지 만들어지지 않은 답변(status "incomplete")은 정리·저장하지 않고 이 문구로 멈춘다(자동 재호출 없음). */
++export const PERPLEXITY_TRUNCATED_MESSAGE =
++  "Perplexity 답변이 길이 제한에 걸려 끝까지 만들어지지 않았습니다. 끊긴 답변은 글감으로 정리·저장하지 않았습니다. 주제를 더 좁혀 다시 시도해 주세요.";
++
++type AgentOutputItem = {
++  type?: unknown;
++  content?: { type?: unknown; text?: unknown; annotations?: { url?: unknown }[] }[];
++  results?: { id?: unknown; url?: unknown }[];
++};
++type AgentResponse = { status?: unknown; output?: AgentOutputItem[] };
++/** 출처로 쓸 수 있는 주소만: URL 파서가 읽고, http/https이며, 호스트가 있어야 한다. */
++const toWebUrl = (value: unknown): string | null => {
++  if (typeof value !== "string") return null;
++  const raw = value.trim();
++  if (!/^https?:\/\//i.test(raw)) return null;
++  try {
++    const u = new URL(raw);
++    return (u.protocol === "http:" || u.protocol === "https:") && u.hostname ? raw : null;
++  } catch {
++    return null;
++  }
++};
++/** 제공자가 붙인 출처 번호(양의 정수)만 인정한다. 그 밖의 값은 번호 없음으로 본다. */
++const toCitationId = (value: unknown): number | null => {
++  const n = typeof value === "number" ? value : typeof value === "string" && /^\d+$/.test(value.trim()) ? Number(value.trim()) : NaN;
++  return Number.isSafeInteger(n) && n > 0 ? n : null;
++};
++
++/**
++ * Agent API 응답 → { 답변 글, 출처 주소 최대 10개 }(이 앱은 출처를 글감의 source_urls로 따로 저장한다).
++ * 출처는 search_results(없으면 annotations)에서 같은 주소 1번만, 제공자 번호 순(번호 없음·겹친 번호는 빈 번호)으로 정렬한다.
++ * 실패·끊김·빈 답변은 오류(정리·저장 전 중단).
++ */
++export function readAgentReport(data: AgentResponse | null | undefined): PerplexityReport {
++  if (data?.status === "failed") throw new Error("Perplexity가 답변을 만들지 못했습니다. 잠시 뒤 다시 시도해 주세요.");
++  if (data?.status === "incomplete") throw new Error(PERPLEXITY_TRUNCATED_MESSAGE);
++  const items = Array.isArray(data?.output) ? data!.output! : [];
++  const texts: string[] = [];
++  const annotationUrls: string[] = [];
++  const results: { id: number | null; url: string }[] = [];
++  for (const item of items) {
++    if (item?.type === "message" && Array.isArray(item.content)) {
++      for (const part of item.content) {
++        if (part?.type === "output_text" && typeof part.text === "string") texts.push(part.text);
++        for (const a of Array.isArray(part?.annotations) ? part.annotations : []) {
++          const url = toWebUrl(a?.url);
++          if (url) annotationUrls.push(url);
++        }
++      }
++    } else if (item?.type === "search_results" && Array.isArray(item.results)) {
++      for (const r of item.results) {
++        const url = toWebUrl(r?.url);
++        if (url) results.push({ id: toCitationId(r?.id), url });
++      }
++    }
++  }
++  const text = texts.join("\n").trim();
++  if (!text) throw new Error("Perplexity가 빈 응답을 반환했습니다. 다른 주제로 다시 시도해 주세요.");
++  const seen = new Set<string>();
++  const kept = (results.length ? results : annotationUrls.map((url) => ({ id: null as number | null, url })))
++    .filter((s) => (seen.has(s.url) ? false : (seen.add(s.url), true)))
++    .slice(0, 10);
++  const used = new Set<number>();
++  const explicit = kept.map((s) => (s.id !== null && !used.has(s.id) ? (used.add(s.id), s.id) : null));
++  let next = 1;
++  const labeled = kept.map((s, i) => {
++    let label = explicit[i];
++    if (label === null) {
++      while (used.has(next)) next++;
++      label = next;
++      used.add(label);
++    }
++    return { label, url: s.url };
++  });
++  return { text, citations: labeled.sort((a, b) => a.label - b.label).map((s) => s.url) };
++}
+ export type PerplexityCollectSetting = { mode: "sonar" | "search" } | { mode: "search_model"; model: string };
+ export type JsonPoster = (url: string, init: RequestInit) => Promise<Response>;
+ 
+@@ -267,18 +346,15 @@ export async function searchPerplexityTrending(
+     return { text: content, citations: sources.citations };
+   }
+ 
+-  const data = await postPerplexity<PerplexityCompletion>("/chat/completions", apiKey, {
+-    model: "sonar-pro",
+-    messages: [
+-      { role: "system", content: getPerplexitySystemPrompt() },
+-      { role: "user", content: `주제: ${topic}` },
+-    ],
+-    temperature: 0.3,
++  // 저장 설정이 없거나 현재 방식(설정값 "sonar")이면 공식 Agent API 1회(회원 본인 키, 자동 재호출 없음).
++  // temperature는 보내지 않는다(Agent API는 모델에 따라 무시, naver-blog-agent·ai-auto-blog 기본 분기와 같음).
++  const data = await postPerplexity<AgentResponse>("/v1/agent", apiKey, {
++    effort: "fast",
++    instructions: getPerplexitySystemPrompt(),
++    input: `주제: ${topic}`,
++    max_output_tokens: PERPLEXITY_AGENT_OUTPUT_CAP,
+   }, "sonar", fetchImpl);
+-  const content = data?.choices?.[0]?.message?.content?.trim();
+-  if (!content) throw new Error("Perplexity가 빈 응답을 반환했습니다. 다른 주제로 다시 시도해 주세요.");
+-  const citations = Array.isArray(data.citations) ? data.citations : [];
+-  return { text: content, citations: citations.filter((url): url is string => typeof url === "string").slice(0, 10) };
++  return readAgentReport(data);
+ }
+ 
+ // ---------------------------------------------------------------------------
+diff --git a/wp-blogger-auto/tests/collector.test.mjs b/wp-blogger-auto/tests/collector.test.mjs
+index bbb3c75..0acc595 100644
+--- a/wp-blogger-auto/tests/collector.test.mjs
++++ b/wp-blogger-auto/tests/collector.test.mjs
+@@ -109,14 +109,14 @@ test("CO04 구글 뉴스 분야별 화제 — 국내/해외 주소, 72시간 안
+   assert.equal(wrong.status, 400);
+ });
+ 
+-test("CO05 Perplexity — 본인 키 없으면 안내(외부 호출 없음), 있으면 Sonar 1회 + Claude 정리", async () => {
++test("CO05 Perplexity — 본인 키 없으면 안내(외부 호출 없음), 있으면 Agent 1회 + Claude 정리", async () => {
+   const noKey = fakeAdmin(); let called = 0;
+   const r1 = await runCollector(noKey, A, { action: "perplexity", topic: "겨울 캠핑" }, { fetchApi: async () => { called++; }, structure: fakeStructure([]) });
+   assert.equal(r1.status, 400); assert.equal(r1.body.code, "no_key"); assert.equal(called, 0);
+   const admin = fakeAdmin({ keys: { anthropic: "sk-ant-a", perplexity: "pplx-a" } }); const sent = []; const calls = [];
+-  const fetchApi = async (url, init) => { sent.push({ url, init }); return new Response(JSON.stringify({ choices: [{ message: { content: "화제 보고서 본문" } }], citations: ["https://src.example.com/1"] }), { status: 200 }); };
++  const fetchApi = async (url, init) => { sent.push({ url, init }); return new Response(JSON.stringify({ status: "completed", output: [{ type: "search_results", results: [{ id: 1, url: "https://src.example.com/1" }] }, { type: "message", content: [{ type: "output_text", text: "화제 보고서 본문" }] }] }), { status: 200 }); };
+   const r2 = await runCollector(admin, A, { action: "perplexity", topic: "겨울 캠핑" }, { fetchApi, structure: fakeStructure(calls), now: () => NOW });
+-  assert.equal(r2.status, 200); assert.equal(sent.length, 1); assert.match(sent[0].url, /\/chat\/completions$/);
++  assert.equal(r2.status, 200); assert.equal(sent.length, 1); assert.match(sent[0].url, /\/v1\/agent$/);
+   assert.equal(sent[0].init.headers.Authorization, "Bearer pplx-a");
+   assert.deepEqual(admin.tables.blog_collected_materials[0].candidate.source.urls, ["https://src.example.com/1"]);
+   const bad = await runCollector(admin, A, { action: "perplexity", topic: "x", perplexitySetting: { mode: "search_model", model: "gpt-x" } }, { fetchApi, structure: fakeStructure([]) });
+diff --git a/wp-blogger-auto/tests/perplexity-agent-default.test.mjs b/wp-blogger-auto/tests/perplexity-agent-default.test.mjs
+new file mode 100644
+index 0000000..7b3bc1a
+--- /dev/null
++++ b/wp-blogger-auto/tests/perplexity-agent-default.test.mjs
+@@ -0,0 +1,146 @@
++// 2026-11-29 (CC-BLOG-01 Claude-subblog, BLOG-PPLX-DEFAULT-AGENT-WP): Perplexity 기본 수집(설정 없음·「현재 방식」)의 공식 Agent API 전환 시험.
++// 외부 호출은 모두 가짜 fetch(실제 네트워크·유료 호출 0). ai-auto-blog 488a40dda와 같은 응답 읽기 규칙을 이 앱의 { text, citations } 구조로 확인한다.
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import { searchPerplexityTrending, readAgentReport, PERPLEXITY_AGENT_OUTPUT_CAP, PERPLEXITY_TRUNCATED_MESSAGE } from "../src/lib/collector/collector.ts";
++import { runCollector } from "../src/lib/collector/service.ts";
++import { PERPLEXITY_MODELS } from "../src/lib/collector/perplexityModels.ts";
++
++const A = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
++const json = (body, status = 200) => new Response(JSON.stringify(body), { status });
++const agentOk = (text, results, extra = {}) => ({
++  status: "completed",
++  output: [
++    ...(results ? [{ type: "search_results", results }] : []),
++    { type: "message", content: [{ type: "output_text", text, ...extra }] },
++  ],
++});
++function recorder(responder) {
++  const sent = [];
++  const fetchImpl = async (url, init) => { sent.push({ url, body: JSON.parse(init.body), auth: init.headers.Authorization }); return responder(url); };
++  return { sent, fetchImpl };
++}
++
++// 최소 가짜 DB: 회원 키 조회와 글감 저장 기록만
++function fakeAdmin() {
++  const tables = {
++    user_api_keys: [{ user_id: A, provider: "anthropic", api_key: "sk-ant-a" }, { user_id: A, provider: "perplexity", api_key: "pplx-a" }],
++    profiles: [{ id: A, retention_exempt: false }], blog_collected_materials: [], blog_content_categories: [], wba_posts: [],
++  };
++  const inserts = [];
++  return {
++    tables, inserts,
++    async rpc() { return { data: null, error: null }; },
++    from(table) {
++      const f = []; let op = "select", values = null;
++      const q = {
++        select() { return q; }, order() { return q; }, limit() { return q; },
++        eq(k, v) { f.push((r) => r[k] === v); return q; }, gt() { return q; }, gte() { return q; }, in() { return q; },
++        insert(v) { op = "insert"; values = v; return q; }, update(v) { op = "update"; values = v; return q; },
++        upsert(v) { op = "upsert"; values = v; return q; }, delete() { op = "delete"; return q; },
++        single() { return finish(true); }, maybeSingle() { return finish(true); }, then(res, rej) { return finish(false).then(res, rej); },
++      };
++      async function finish(single) {
++        const rows = tables[table] ?? [];
++        if (op === "insert") { inserts.push({ table, values }); const list = (Array.isArray(values) ? values : [values]).map((v, i) => ({ id: `00000000-0000-4000-8000-00000000000${i}`, ...v })); rows.push(...list); return { data: Array.isArray(values) ? list : list[0], error: null }; }
++        const hit = rows.filter((r) => f.every((fn) => fn(r)));
++        return { data: single ? hit[0] ?? null : hit, error: null };
++      }
++      return q;
++    },
++  };
++}
++const draft = { title: "글감 겨울 캠핑", content: "요약입니다.", category: "정보·How-to 가이드", keywords: ["겨울 캠핑"], angle: "처음 가는 사람" };
++
++test("기본 방식은 /v1/agent 1회 — effort fast·출력 상한 2000·회원 키, temperature·model 없음", async () => {
++  const r = recorder(() => json(agentOk("화제 보고서", [{ id: 1, url: "https://a.example.com/1" }])));
++  const report = await searchPerplexityTrending("겨울 캠핑", "pplx-a", undefined, r.fetchImpl);
++  assert.equal(r.sent.length, 1);
++  assert.equal(r.sent[0].url, "https://api.perplexity.ai/v1/agent");
++  assert.equal(r.sent[0].auth, "Bearer pplx-a");
++  assert.deepEqual(Object.keys(r.sent[0].body).sort(), ["effort", "input", "instructions", "max_output_tokens"]);
++  assert.equal(r.sent[0].body.effort, "fast");
++  assert.equal(r.sent[0].body.max_output_tokens, PERPLEXITY_AGENT_OUTPUT_CAP);
++  assert.equal(PERPLEXITY_AGENT_OUTPUT_CAP, 2000);
++  assert.equal(r.sent[0].body.input, "주제: 겨울 캠핑");
++  assert.deepEqual(report, { text: "화제 보고서", citations: ["https://a.example.com/1"] });
++});
++
++test("설정값 sonar도 기본 방식과 같다", async () => {
++  const r = recorder(() => json(agentOk("본문", [])));
++  await searchPerplexityTrending("x", "pplx-a", { mode: "sonar" }, r.fetchImpl);
++  assert.equal(r.sent[0].url, "https://api.perplexity.ai/v1/agent");
++});
++
++test("출처: 같은 주소 1번, 10개까지, http/https·호스트 있는 주소만, 제공자 번호 순(번호 없음·겹친 번호는 빈 번호)", () => {
++  const results = [
++    { id: 3, url: "https://c.example.com" }, { id: 1, url: "https://a.example.com" }, { id: 1, url: "https://dup-id.example.com" },
++    { url: "https://noid.example.com" }, { id: 9, url: "https://a.example.com" },
++    ...["https://?", "https://", "http://", "https://#frag", "http://:80", "https://exa mple.com", "https://[::1", " HTTPS:// ", "ftp://x.example.com", "javascript:alert(1)", 42, null].map((url) => ({ id: 50, url })),
++  ];
++  const { citations } = readAgentReport(agentOk("본문", results));
++  // 1=a, 2=dup-id(겹친 1 → 빈 번호 2), 3=c, 4=noid
++  assert.deepEqual(citations, ["https://a.example.com", "https://dup-id.example.com", "https://c.example.com", "https://noid.example.com"]);
++  const many = Array.from({ length: 15 }, (_, i) => ({ id: i + 1, url: `https://s${i + 1}.example.com` }));
++  assert.equal(readAgentReport(agentOk("본문", many)).citations.length, 10);
++});
++
++test("search_results가 없으면 본문 annotations 주소를 출처로(같은 주소 1번)", () => {
++  const data = agentOk("본문", null, { annotations: [{ url: "https://n1.example.com" }, { url: "https://n1.example.com" }, { url: "bad" }, { url: "https://n2.example.com" }] });
++  assert.deepEqual(readAgentReport(data).citations, ["https://n1.example.com", "https://n2.example.com"]);
++});
++
++test("끊김(incomplete)·실패(failed)·빈 답변은 오류", () => {
++  assert.throws(() => readAgentReport({ status: "incomplete", output: agentOk("반쯤").output }), { message: PERPLEXITY_TRUNCATED_MESSAGE });
++  assert.throws(() => readAgentReport({ status: "failed" }), /답변을 만들지 못했습니다/);
++  assert.throws(() => readAgentReport(agentOk("   ")), /빈 응답/);
++  assert.throws(() => readAgentReport({ status: "completed", output: [] }), /빈 응답/);
++});
++
++test("수집 화면 경로: 성공하면 정리 1회와 출처 저장, 끊김·실패·빈 답변이면 정리 0·저장 0", async () => {
++  const run = async (body) => {
++    const admin = fakeAdmin(); const calls = [];
++    const res = await runCollector(admin, A, { action: "perplexity", topic: "겨울 캠핑" }, {
++      fetchApi: async () => json(body), structure: async (p) => { calls.push(p); return [draft]; }, now: () => Date.parse("2026-11-29T03:00:00Z"),
++    });
++    return { res, calls, saved: admin.tables.blog_collected_materials };
++  };
++  const ok = await run(agentOk("화제 보고서 본문", [{ id: 1, url: "https://src.example.com/1" }]));
++  assert.equal(ok.res.status, 200);
++  assert.equal(ok.calls.length, 1);
++  assert.equal(ok.calls[0].rawText, "화제 보고서 본문");
++  assert.deepEqual(ok.saved[0].candidate.source.urls, ["https://src.example.com/1"]);
++  for (const bad of [{ status: "incomplete", output: agentOk("반쯤").output }, { status: "failed" }, agentOk("")]) {
++    const r = await run(bad);
++    assert.notEqual(r.res.status, 200);
++    assert.equal(r.calls.length, 0, "정리 호출 없음");
++    assert.equal(r.saved.length, 0, "저장 없음");
++  }
++  const cut = await run({ status: "incomplete", output: agentOk("반쯤").output });
++  assert.equal(cut.res.body.error ?? cut.res.body.message, PERPLEXITY_TRUNCATED_MESSAGE);
++});
++
++test("제공자 오류는 기존 분류 그대로(401 → auth, 402 → balance), 자동 재호출 없음", async () => {
++  for (const [status, code] of [[401, "auth"], [402, "balance"]]) {
++    const admin = fakeAdmin(); let calls = 0;
++    const res = await runCollector(admin, A, { action: "perplexity", topic: "x" }, { fetchApi: async () => { calls++; return new Response("{}", { status }); }, structure: async () => [draft] });
++    assert.equal(res.body.code, code);
++    assert.equal(calls, 1);
++    assert.equal(admin.tables.blog_collected_materials.length, 0);
++  }
++});
++
++test("「검색만」·「검색 + 모델」 방식은 그대로(/search, /orchestrator/v1/chat/completions)", async () => {
++  const r = recorder((url) => url.endsWith("/search")
++    ? json({ results: [{ title: "제목", url: "https://s.example.com", snippet: "요약" }] })
++    : json({ choices: [{ message: { content: "모델 정리" } }] }));
++  const onlySearch = await searchPerplexityTrending("x", "pplx-a", { mode: "search" }, r.fetchImpl);
++  assert.equal(r.sent[0].url, "https://api.perplexity.ai/search");
++  assert.deepEqual(onlySearch.citations, ["https://s.example.com"]);
++  const model = PERPLEXITY_MODELS[0].id;
++  const withModel = await searchPerplexityTrending("x", "pplx-a", { mode: "search_model", model }, r.fetchImpl);
++  assert.equal(r.sent[2].url, "https://api.perplexity.ai/orchestrator/v1/chat/completions");
++  assert.equal(r.sent[2].body.model, model);
++  assert.deepEqual(withModel, { text: "모델 정리", citations: ["https://s.example.com"] });
++  assert.ok(r.sent.every((s) => !s.url.endsWith("/v1/agent")));
++});
+-- 
+2.54.0.windows.1
+
