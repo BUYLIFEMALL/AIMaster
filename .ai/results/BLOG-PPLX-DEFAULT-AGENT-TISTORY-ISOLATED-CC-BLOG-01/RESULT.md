@@ -1,0 +1,76 @@
+# BLOG-PPLX-DEFAULT-AGENT-TISTORY-ISOLATED — 결과 (CC-BLOG-01 Claude-subblog)
+
+- 날짜: 2026-11-29 · 배정 Master `msg_8b95921ac2d7` · 검수 CX-MASTER-01
+- 범위: `tistory-auto-blog` 한 앱. Perplexity 기본 수집(설정 없음, 「현재 방식」 `sonar`)을 공식 Agent API로 바꾸는 최소 후보입니다.
+- 한 것: 격리 사본에서 후보만 만들었습니다.
+- 하지 않은 것: 공유 제품·공용 문서 수정, API 실호출, 빌드, 배포, DB, 회원 키 접근은 모두 0입니다.
+
+## 1. 사전 확인
+
+- 0번 고지: `tistory-auto-blog/NOTICE`, `public/ai.txt`, `public/robots.txt`, `extension/NOTICE` 네 파일이 모두 있었습니다. 고칠 것은 없었습니다.
+- 역할 지침: `docs/roles/blog.md`를 확인했습니다.
+- 진행 중 작업과 점유: `docs/ACTIVE_WORK.md`와 `.ai/FILE_OWNERSHIP.md`에 티스토리 수집 코드나 Perplexity 시험을 잡고 있는 항목은 없었습니다.
+- 공유 작업본: 시작할 때와 제출 전 두 번 확인했습니다. 티스토리 앱에 커밋하지 않은 변경이 없었고, 공유 `utils/ai/collector.ts`는 작업 파일과 HEAD가 모두 `e0ad7ba2`로 같았습니다.
+
+## 2. 후보
+
+- 격리 위치: `D:/PDS/_tmp/BLOG-PPLX-DEFAULT-AGENT-TISTORY-ISOLATED` (GT1)
+- 기준: 공유 HEAD `e4750d624`, 앱 트리 `86d50849`. 격리 기준 커밋은 `14003ed`이고 앱 트리가 같습니다. `git -c core.autocrlf=false archive`로 꺼냈습니다.
+- 후보 커밋: `3298038`, 앱 트리 `86d50849` → `e30deb25`
+- 패치: `candidate.patch` 492줄, sha256 `75c5ce1fb3ec63b8abff37804f2b0b10f894ea059db4c33ceda6593f7725197b`, CR 0
+- 바뀐 파일: 정확히 5개, +336/−32
+
+| 파일 | 후보 blob | 변경 |
+|---|---|---|
+| `utils/ai/collector.ts` | `9c352bc0` | 기본 분기를 `/v1/agent` 1회로 바꾸고 `readAgentReportText`를 추가(+95/−14) |
+| `tests/perplexity-agent-default.test.cjs` | `957ace88` | 새 시험 13개. `ai-auto-blog` 시험과 같은 blob |
+| `tests/perplexity-flow.test.cjs` | `096ad594` | 기본 방식 기대값을 Agent 형태로 갱신 |
+| `tests/perplexity-errors.test.cjs` | `609b029f` | 성공 시험 기대값을 Agent 형태로 갱신 |
+| `package.json` | `d3deb0fa` | `test:perplexity`에 새 시험 1개 추가 |
+
+- 공유 HEAD `fde913d7e`(티스토리 앱 트리는 같은 `86d50849`)에서 `git apply --check`가 통과했습니다. 공유 작업본에는 쓰지 않았습니다.
+
+## 3. ai-auto-blog v2(488a40dda)와 비교한 근거
+
+- 티스토리 `collector.ts`의 Perplexity 부분은 `488a40dda^`의 `ai-auto-blog` 판과 같습니다. 두 파일의 차이 15줄은 모두 Perplexity와 관계없는 곳입니다.
+  - OpenAI 정리 모델 `STRUCTURE_MODEL`과 `openAIGenerationParams`
+  - 연도 보정 `sanitizeYear`
+  - 주석
+- 그래서 `488a40dda`의 `collector.ts`와 시험 변경을 경로 이름만 바꿔 적용했습니다. 줄 위치만 6줄 밀렸습니다.
+- 수집 코드와 시험의 바뀐 줄(+/− 줄)을 `488a40dda`와 비교한 결과 완전히 같았습니다.
+- 다른 점은 `package.json` 하나뿐입니다. 티스토리는 `test:perplexity-errors` 대신 `test:perplexity` 스크립트를 씁니다.
+- `collector.ts`는 공용 사본 등록부(`scripts/check-shared-modules.mjs`)에 없습니다. 등록된 `perplexityModels.ts`는 바꾸지 않았습니다.
+
+## 4. 기존 동작 보존 근거
+
+- **회원 키 경로**: `perplexityPost(path, apiKey, body, context)` 호출 방식은 그대로이고, 기본 분기도 같은 `apiKey`를 넘깁니다. 라우트(`app/api/candidates/perplexity/route.ts`)의 회원 일치 검사와 키 조회는 바꾸지 않았습니다.
+- **모델 선택**:
+  - 「검색만」(`search`)과 「검색 + 모델」(`search_model`, `/orchestrator/v1/chat/completions`) 분기, 모델 확인(`check.ok`), 저장 설정값은 diff에 없습니다.
+  - 설정값 `sonar`도 그대로입니다. 기본 분기에서 보내는 내용만 Agent 형식으로 바뀌었습니다.
+- **오류 처리**:
+  - 제공자 오류는 기존처럼 `perplexityPost`의 `'sonar'` 맥락으로 분류합니다. 시험에서는 401이 인증 오류로 분류되는 것을 확인했습니다.
+  - 새 응답 상태 처리: `failed`는 「답변을 만들지 못함」 오류, `incomplete`는 끊김 안내, 빈 답변은 기존 문구 「Perplexity가 빈 응답을 반환했습니다.」를 그대로 씁니다. 세 경우 모두 정리·저장 전에 멈추고, 자동으로 다시 부르지 않습니다.
+- **격리와 저장 경계**: 라우트 시험에서 끊김이 나면 정리 호출 0, 저장 0인 것을 확인했습니다. 계정 전환 격리와 회원 화면 게이트 시험(`member-screen-gate`, `collect-draft`)도 통과했습니다.
+- **비용 상한**: 한 번 수집할 때 Agent 1회, `effort: "fast"`, `max_output_tokens` 2000입니다. `naver-blog-agent`, `ai-auto-blog`와 같은 값입니다.
+
+## 5. 합성 검증 (API 실호출 0, 네트워크 0)
+
+- Perplexity 묶음(`test:perplexity` 6개 파일): 62/62 통과, 건너뜀 0. jsdom은 `AIMASTER_JSDOM_PATH`로 다른 폴더 사본을 지정했습니다.
+- 앱 시험 35개 파일 전체: 344/344 통과, 실패·건너뜀 0.
+  - 처음에는 5개가 실패했습니다. 원인은 격리 환경이었습니다. 옆 폴더 `naver-blog-seo-studio`와 공용 `scripts`가 없었고, ESM 시험은 `NODE_PATH`로 `typescript`를 찾지 못했습니다.
+  - 이 다섯 파일은 `collector.ts`를 쓰지 않고, 기준 판에서도 같은 5개가 실패했습니다.
+  - 그래서 HEAD의 두 폴더를 읽기 전용 참고용으로 격리 사본 옆에 꺼내 두고(git 제외 목록에 등록, 후보에 포함 안 됨), `typescript` 패키지만 복사한 뒤 다시 돌렸습니다. junction은 만들지 않았습니다.
+- 대조 시험: 수집 코드만 기준 판으로 되돌리면 관련 시험 3개 파일 35개 중 16개가 실패했습니다. 새 시험이 이번 변경을 실제로 검사한다는 뜻입니다. 확인한 뒤 후보 판으로 복원했습니다.
+
+## 6. 확인하지 못한 위험
+
+1. 실제 API는 부르지 않았습니다. 실제 Agent 응답 형태(`output`, `search_results`, `status`)는 공식 문서와 `naver-blog-agent`·`ai-auto-blog` 기준을 따른 합성 응답으로만 확인했습니다. 배포 뒤 실계정으로 기본 수집을 1회 확인해야 하며, 비용은 회원 본인 키로 듭니다.
+2. 타입 검사(tsc)와 빌드는 하지 않았습니다. Sub 격리 사본에는 전체 `node_modules`가 없습니다. 같은 변경이 `ai-auto-blog`에서는 맥 tsc 0이었지만, 티스토리에서도 맥 독립 검수 때 확인해야 합니다.
+3. 화면 문구는 그대로입니다. 설정 이름 「현재 방식(Sonar Pro, 기본)」은 공용 사본이라 모든 앱을 바꾼 뒤 함께 고치고, 안내 화면 `app/guide/page.tsx:63`의 「기본 Sonar」와 `app/candidates/page.tsx:88` 주석도 남아 있습니다. `ai-auto-blog` 때와 같은 판단입니다. 실제 동작과 이름이 잠시 어긋납니다.
+4. 출력 상한 2000에 걸리면 끊김 안내로 멈춥니다. 예전 Sonar는 상한이 없었으므로, 긴 주제에서는 「주제를 좁혀 다시」 안내를 받는 회원이 생길 수 있습니다.
+
+## 7. 다음 단계 제안
+
+1. 맥 독립 검수: 이 패치를 공유 HEAD의 격리 사본에 적용한 뒤 `test:perplexity`, 전체 시험, tsc를 돌립니다.
+2. Master가 공유 반영을 지시하면 정확히 5개 경로만 반영하고, 공용 대기표와 개선 기록에 미배포로 등록합니다.
+3. 다음 앱은 `wp-blogger-auto`와 `naver-cafe-poster`입니다. 기본 분기 구조를 먼저 비교하겠습니다.
