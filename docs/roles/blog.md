@@ -2,7 +2,8 @@
 
 작업 시작·보고·인수인계 때 [개발 문서 관리 운영](../guidelines/DEVELOPMENT.md#개발-문서-관리-운영)을 따른다.
 
-> **현재 담당 — Claude-subblog (2026-11-28)** · `CC-BLOG-01`, Sub PC `term_82715b33-90c5-4b74-bd20-24ab2e386000`. [이전 인수인계](../HANDOFF_20261128_CC_BLOG_01_TRANSFER.md)와 본인 수락 `msg_c29ed7ff12db` 확인. 블로그 비용 제한 후보는 맥미니 독립 검수 뒤 반영한다. 유료 실호출 0/4, 티스토리 v2.04 대기. Sub는 편집·검수·자기 경로 커밋, 운영 실행은 GT1에서 Codex-master가 조정한다.
+> **현재 담당 — Claude-subblog (2026-11-28, 주소 갱신 2026-11-29)** · `CC-BLOG-01`, Sub PC `term_0f2790c1-b5f5-4276-9588-05c765c623a7`(세션 재시작으로 바뀜, 예전 `term_82715b33…`·`term_0bdb7e5c…`는 꺼짐). [이전 인수인계](../HANDOFF_20261128_CC_BLOG_01_TRANSFER.md)와 본인 수락 `msg_c29ed7ff12db` 확인. Sub는 편집·검수·자기 경로 커밋, 운영 실행은 GT1에서 Codex-master가 조정한다.
+> **작업 중(2026-11-29)** — 1. Perplexity 기본 수집 Agent 전환 격리 후보 3건 제출, Master 검토·맥 독립 검수 대기: 티스토리 `3298038`(결과 `dcb2024ac`), wp-blogger-auto `81c8dbd`(`e755256b7`), naver-cafe-poster 수동 수집만 `ba8e25e`(`d49c36da4`, 예약 수집은 주인님 결정으로 Sonar 유지). 2. ai-auto-blog 같은 전환 `488a40dda` 공유 반영·미배포. 3. ai-auto-blog 누락 이미지 안내 합성 검수 자료 `cf6e1d874` 맥 확인 중. 4. 에이전트 v2.33 실계정 C안은 정리 경로 OpenAI 단독 조건 미충족으로 중지, 주인님 실행요청 `4cd75b2d-8271-4476-81f6-129b130786f8`. 5. 회원 Perplexity 키는 재등록 알림 뒤 모델 목록 조회 1회만. 재개 조건: 각 후보는 Master 검토 → 맥 독립 검수 → 정확 경로 공유 반영, C안은 로그인·OpenAI 단독 정리 확인 뒤 3회·$0.05.
 
 > **블로그 새 담당 지정 대기 (2026-11-27 저녁 주인님 지시)** — 단말 `term_24c8cab8`은 영상 담당(Claude-video)으로 돌아간다. 블로그 진행분·멈춘 일(미배포 대조표)·다음 첫 단계는 [`docs/handoff-20261127-claude-blog/HANDOFF.md`](../handoff-20261127-claude-blog/HANDOFF.md) 맨 끝 「다음 블로그 담당에게」. 새 담당은 Master가 지정한다.
 
