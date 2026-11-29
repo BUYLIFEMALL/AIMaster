@@ -16,9 +16,10 @@ import { validReelPath } from "@/lib/shorts/plan";
 import { publishReelOnce } from "@/lib/shorts/reels";
 import { publishThreadsOnce } from "@/lib/threads/publish";
 import { THREADS_MAX_TEXT, threadsTextLength } from "@/lib/threads/text";
-import { PLATFORM_POSTS_TABLE } from "./platformPosts";
+import { PLATFORM_POSTS_TABLE, buildPlatformPostRow } from "./platformPosts";
 import { buildScheduledRow, runDuePlatformPosts, type DueRow, type PublishOut } from "./platformScheduleCore";
-import { DAILY_MAX_DAYS, dailyItemOk, type DailyPlatform } from "./dailySchedule";
+import { CLEANUP_RECORD_ERROR, DAILY_MAX_DAYS, checkDailyReels, cleanupNotice, clearableRows, cronFailMessage, dailyItemOk, judgeSave, leftoverAfterRemove, makeReelCopies, matchSavedRows, onlyReelCopies, saveUnknownNotice, splitCronFailRows, type DailyPlatform, type DailyReelItem } from "./dailySchedule";
+import { VIDEO_BUCKET } from "@/lib/video/videoLibrary";
 import { POSTS_TABLE as INSTA_POSTS_TABLE } from "@/lib/instagram/posting";
 
 const THREADS_SCOPES = ["threads_basic", "threads_content_publish"];
@@ -115,9 +116,135 @@ async function checkDailyBatch(userId: string, body: Record<string, unknown>, pl
   return { ok: true, items, times, drop };
 }
 
-/** 묶음 예약 입구: body.platform 「insta」면 인스타 피드, 그 밖(없음 포함)은 쓰레드 */
+/** 묶음 예약 입구: body.platform 「insta」면 인스타 피드, 「reels」면 보관된 AI 영상 릴스(2026-11-29), 그 밖(없음 포함)은 쓰레드 */
 export async function scheduleDaily(userId: string, body: Record<string, unknown>): Promise<Result> {
+  if (body.platform === "reels") return scheduleDailyReels(userId, body);
   return body.platform === "insta" ? scheduleDailyInsta(userId, body) : scheduleDailyThreads(userId, body);
+}
+
+/**
+ * 매일 예약 릴스(2026-11-29, CC-SNS-01): body { platform: "reels", items: [{ videoId, text, personaId? }], slots: [ISO…] }.
+ * 영상은 이 회원 보관함(aif-history/{회원}/videos/<번호>.mp4)에서만 고른다 — 회원 번호는 서버가 정하고, 없는 영상이면 복사가 실패해 0건 저장.
+ * 검사를 모두 통과한 뒤 게시용 사본을 만들고 한 번의 insert로 저장(모두 아니면 0). 어느 단계든 실패하면 만든 사본을 지운다(원본 영상은 그대로).
+ * 실행·취소는 기존 릴스 예약 행과 같은 경로(publishRow·cancelPlatformPost). 대기 상한은 쓰레드·릴스 합계 20건을 함께 쓴다.
+ */
+export async function scheduleDailyReels(userId: string, body: Record<string, unknown>): Promise<Result> {
+  const bad = checkDailyReels(body.items, body.slots);
+  if (bad) return fail(400, bad);
+  const items = body.items as DailyReelItem[];
+  const times: Date[] = [];
+  for (const slot of body.slots as unknown[]) {
+    const when = validateScheduleTime(slot);
+    if (!when.ok) return fail(400, when.error);
+    if (times.length && when.at.getTime() <= times[times.length - 1].getTime()) return fail(400, "예약 시각이 날짜 순서가 아닙니다.");
+    times.push(when.at);
+  }
+  const account = await getMemberInstagramAccount(userId);
+  if (!account || account.expired) return fail(400, "인스타그램 연결이 필요합니다. 「API키등록·플랫폼연동」에서 연결해 주세요.");
+  const ready = await scheduleReady(userId);
+  if (ready.error) return fail(400, ready.error);
+  const admin = createAdminClient();
+  const { count } = await admin.from(PLATFORM_POSTS_TABLE).select("id", { count: "exact", head: true }).eq("user_id", userId).eq("status", "scheduled").in("platform", ["threads", "reels"]);
+  if ((count ?? 0) + items.length > MAX_PENDING_PER_USER) {
+    return fail(400, `대기 중인 쓰레드·릴스 예약이 ${count ?? 0}건이라 ${items.length}일을 더하면 한도(${MAX_PENDING_PER_USER}건)를 넘습니다.`);
+  }
+  const source = admin.storage.from(VIDEO_BUCKET);
+  const made = await makeReelCopies(userId, items.map((i) => String(i.videoId)), {
+    newId: () => crypto.randomUUID(),
+    copy: async (from, to) => !(await source.copy(from, to, { destinationBucket: INSTA_BUCKET })).error,
+    remove: (paths) => removeReelCopiesStrict(userId, paths),
+  });
+  if (!made.ok) {
+    return withCleanup(fail(400, "작업 갤러리에서 찾을 수 없는 영상이 있어 예약하지 않았습니다. 영상 목록을 새로 불러와 다시 골라 주세요."), made.leftover, await recordCleanupPending(userId, made.leftover));
+  }
+  const copies = made.copies;
+  /** 실패 정리(미저장 확정 때만): 엄격 정리 → 남으면 정리 대상 기록 한 줄(30일 정리 조건에 따라 지워질 수 있음, 보장 아님) */
+  const drop = async (r: Result) => {
+    const left = await removeReelCopiesStrict(userId, copies);
+    return withCleanup(r, left, await recordCleanupPending(userId, left));
+  };
+  const rows = items.map((i, n) => buildScheduledRow(userId, { platform: "reels", text: String(i.text).trim(), mediaPaths: [copies[n]], personaId: i.personaId, at: times[n] }));
+  const valid = rows.filter((r): r is NonNullable<typeof r> => !!r);
+  if (valid.length !== rows.length) return drop(fail(400, "예약을 만들지 못했습니다."));
+  // v4: insert 예외도 불명으로 잡고, 응답·다시 읽기 모두 사본별로 정확한 예약 줄 1개씩을 대조한다(요청 순서 보존).
+  // 미저장은 DB 거절 코드 + 다시 읽기 0건일 때만 확정 → 그때만 사본을 지운다. 그 밖은 사본 보존·불명 안내
+  let ins: "threw" | { error?: unknown; data?: unknown };
+  try {
+    ins = await admin.from(PLATFORM_POSTS_TABLE).insert(valid).select("id, scheduled_at, media_paths");
+  } catch {
+    ins = "threw";
+  }
+  let saved = matchSavedRows(copies, ins);
+  if (!saved) {
+    let found: "threw" | { error?: unknown; data?: unknown };
+    try {
+      found = await admin.from(PLATFORM_POSTS_TABLE).select("id, scheduled_at, media_paths").eq("user_id", userId).eq("platform", "reels").overlaps("media_paths", copies);
+    } catch {
+      found = "threw";
+    }
+    const v = judgeSave(copies, ins, found);
+    if (v.state === "not_saved") return drop(fail(500, "예약을 저장하지 못했습니다."));
+    if (v.state === "unknown") return fail(500, saveUnknownNotice(copies.length), { saveUncertain: true, copiesKept: copies.length });
+    saved = v.rows;
+  }
+  if (ready.cronjobKey) {
+    try {
+      await ensureMemberSchedulerRunning(admin as unknown as SupabaseClient, userId, ready.cronjobKey);
+    } catch {
+      // v3: 취소가 확인된 줄의 사본만 지운다. 확인 안 된 줄은 아직 예약일 수 있어 사본을 남기고 재예약을 권하지 않는다.
+      // 취소된 줄은 media_paths를 그대로 남겨 정리 대상 기록이 되고, 실제로 다 지워진 줄만 비운다
+      const ids = saved.map((d) => d.id);
+      let canceled: "threw" | { error?: unknown; data?: unknown };
+      try {
+        canceled = await admin.from(PLATFORM_POSTS_TABLE).update({ status: "canceled", updated_at: new Date().toISOString() }).in("id", ids).eq("user_id", userId).eq("status", "scheduled").select("id");
+      } catch {
+        canceled = "threw";
+      }
+      const split = splitCronFailRows(saved, canceled);
+      const left = await removeReelCopiesStrict(userId, split.removePaths);
+      const clearedIds = clearableRows(saved, split.canceledIds, left);
+      if (clearedIds.length) {
+        try {
+          await admin.from(PLATFORM_POSTS_TABLE).update({ media_paths: [] }).in("id", clearedIds).eq("user_id", userId).eq("status", "canceled");
+        } catch { /* 비우지 못해도 그 줄은 이미 지운 경로만 가리킨다 */ }
+      }
+      const extra = split.uncertainIds.length ? { cancelUncertain: split.uncertainIds.length, copiesKept: split.keptPaths.length } : {};
+      return withCleanup(fail(502, cronFailMessage(ids.length, split.uncertainIds.length), extra), left, true);
+    }
+  }
+  return { status: 200, body: { ids: saved.map((d) => d.id), slots: saved.map((d) => d.scheduled_at) } };
+}
+
+/** 릴스 게시용 사본 엄격 정리: 게시용 버킷 고정 + 이 회원 사본 모양만 → 지우고, 지우지 못한(확인 못 한) 경로를 돌려준다. 던지지 않는다 */
+async function removeReelCopiesStrict(userId: string, paths: readonly string[]): Promise<string[]> {
+  const asked = onlyReelCopies(userId, paths);
+  if (!asked.length) return [];
+  try {
+    const r = await createAdminClient().storage.from(INSTA_BUCKET).remove(asked);
+    return leftoverAfterRemove(asked, r);
+  } catch {
+    return leftoverAfterRemove(asked, "threw");
+  }
+}
+
+/** 남은 사본을 정리 대상 기록 한 줄(failed)로 남긴다 — 30일 정리(listPlatformPosts: 열외 아닌 회원·30일 지난 줄·최대 200줄)가 지울 수 있는 근거일 뿐 삭제 보장은 아니다. 남은 게 없으면 할 일 없음 → true */
+async function recordCleanupPending(userId: string, left: readonly string[]): Promise<boolean> {
+  if (!left.length) return true;
+  const row = buildPlatformPostRow(userId, { platform: "reels", status: "failed", error: CLEANUP_RECORD_ERROR, text: "매일 예약 릴스 사본 정리 대기" });
+  if (!row) return false;
+  try {
+    const { error } = await createAdminClient().from(PLATFORM_POSTS_TABLE).insert({ ...row, media_paths: [...left] });
+    if (!error) return true;
+  } catch { /* 아래 */ }
+  console.error("[daily-reels] cleanup record failed", { userId, pending: left.length });
+  return false;
+}
+
+/** 응답에 정리 결과를 붙인다. 남은 게 있으면 오류 문구 뒤에 안내(기록했을 때만 「다시 지운다」) */
+function withCleanup(r: Result, left: readonly string[], recorded: boolean): Result {
+  if (!left.length) return r;
+  const error = typeof r.body.error === "string" ? `${r.body.error} ${cleanupNotice(left.length, recorded)}` : cleanupNotice(left.length, recorded);
+  return { status: r.status, body: { ...r.body, error, cleanupPending: left.length, cleanupRecorded: recorded } };
 }
 
 /**
