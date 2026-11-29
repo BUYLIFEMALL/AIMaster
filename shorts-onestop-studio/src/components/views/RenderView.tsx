@@ -14,7 +14,7 @@ import { freeTtsAgreed, loadVoicePref, samePref, saveVoicePref, setFreeTtsAgreed
 import { sceneVoices, type ShortsScript, type Voice } from "@/lib/script";
 import { CAPTION_STYLES, DEFAULT_TTS, LOUDNESS_TARGET, TTS_MODELS, TTS_VOICES, normalizeAudio, speedRange, type AudioSettings } from "@/lib/voice";
 import type { LoudnessReport } from "@/lib/audio/loudness";
-import { captionInSafeArea, minSafeCaptionY } from "@/lib/safeArea";
+import { captionInSafeArea, maxCaptionWidth, minSafeCaptionY } from "@/lib/safeArea";
 
 // 2026-11-25 M2-1-UI: 완성 카드 소리 크기 한 줄 — 인코딩 전 최종 혼합 기준(MP4 실측 아님), 실제 값만
 const UNMEASURABLE_TEXT: Record<string, string> = { silent: "소리가 없거나 너무 작음", short: "소리가 0.4초보다 짧음", rate: "지원하지 않는 표본률", channels: "지원하지 않는 채널 수", length: "채널 길이가 다름", nonfinite: "소리 값 오류" };
@@ -392,7 +392,7 @@ export function RenderView() {
                     <label>크기({Math.round(a.captions.size * 100)}%)<input type="range" min={0.7} max={1.6} step={0.05} value={a.captions.size} onChange={(e) => setA({ captions: { ...a.captions, size: Number(e.target.value) } })} /></label>
                   </div>
                   {captionInSafeArea(a.captions.y, a.captions.size)
-                    ? <small className="muted">쇼츠·릴스·틱톡 아래쪽 글·버튼에 가리지 않는 위치예요. 오른쪽 미리보기의 [안전선]으로 장면 글자와 겹치는지도 확인하세요.</small>
+                    ? <small className="muted">쇼츠·릴스·틱톡 아래쪽 글·버튼에 가리지 않는 높이예요. 다만 이 높이에서는 자막 너비가 {maxCaptionWidth(a.captions.y, a.captions.size)}px(약 {Math.max(1, Math.floor((maxCaptionWidth(a.captions.y, a.captions.size) - 70) / Math.round(58 * a.captions.size)))}글자)보다 넓으면 오른쪽 버튼에 가려요. 오른쪽 미리보기의 [안전선]으로 장면 글자와 겹치는지도 확인하세요.</small>
                     : <small style={{ color: "#dc2626" }}>⚠️ 이 위치는 쇼츠·릴스·틱톡 아래쪽 글·버튼에 가릴 수 있어요. 세 곳 모두 피하려면 {minSafeCaptionY(a.captions.size)}px 이상으로 올리세요(장면 카드 글자와 겹치는지 [안전선]으로 확인).</small>}
                 </>}
               </section>

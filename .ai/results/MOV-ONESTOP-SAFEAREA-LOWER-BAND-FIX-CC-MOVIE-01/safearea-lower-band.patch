@@ -1,0 +1,217 @@
+diff --git a/src/components/views/RenderView.tsx b/src/components/views/RenderView.tsx
+index 10ff8c8..0134525 100644
+--- a/src/components/views/RenderView.tsx
++++ b/src/components/views/RenderView.tsx
+@@ -14,7 +14,7 @@ import { freeTtsAgreed, loadVoicePref, samePref, saveVoicePref, setFreeTtsAgreed
+ import { sceneVoices, type ShortsScript, type Voice } from "@/lib/script";
+ import { CAPTION_STYLES, DEFAULT_TTS, LOUDNESS_TARGET, TTS_MODELS, TTS_VOICES, normalizeAudio, speedRange, type AudioSettings } from "@/lib/voice";
+ import type { LoudnessReport } from "@/lib/audio/loudness";
+-import { captionInSafeArea, minSafeCaptionY } from "@/lib/safeArea";
++import { captionInSafeArea, maxCaptionWidth, minSafeCaptionY } from "@/lib/safeArea";
+ 
+ // 2026-11-25 M2-1-UI: 완성 카드 소리 크기 한 줄 — 인코딩 전 최종 혼합 기준(MP4 실측 아님), 실제 값만
+ const UNMEASURABLE_TEXT: Record<string, string> = { silent: "소리가 없거나 너무 작음", short: "소리가 0.4초보다 짧음", rate: "지원하지 않는 표본률", channels: "지원하지 않는 채널 수", length: "채널 길이가 다름", nonfinite: "소리 값 오류" };
+@@ -392,7 +392,7 @@ export function RenderView() {
+                     <label>크기({Math.round(a.captions.size * 100)}%)<input type="range" min={0.7} max={1.6} step={0.05} value={a.captions.size} onChange={(e) => setA({ captions: { ...a.captions, size: Number(e.target.value) } })} /></label>
+                   </div>
+                   {captionInSafeArea(a.captions.y, a.captions.size)
+-                    ? <small className="muted">쇼츠·릴스·틱톡 아래쪽 글·버튼에 가리지 않는 위치예요. 오른쪽 미리보기의 [안전선]으로 장면 글자와 겹치는지도 확인하세요.</small>
++                    ? <small className="muted">쇼츠·릴스·틱톡 아래쪽 글·버튼에 가리지 않는 높이예요. 다만 이 높이에서는 자막 너비가 {maxCaptionWidth(a.captions.y, a.captions.size)}px(약 {Math.max(1, Math.floor((maxCaptionWidth(a.captions.y, a.captions.size) - 70) / Math.round(58 * a.captions.size)))}글자)보다 넓으면 오른쪽 버튼에 가려요. 오른쪽 미리보기의 [안전선]으로 장면 글자와 겹치는지도 확인하세요.</small>
+                     : <small style={{ color: "#dc2626" }}>⚠️ 이 위치는 쇼츠·릴스·틱톡 아래쪽 글·버튼에 가릴 수 있어요. 세 곳 모두 피하려면 {minSafeCaptionY(a.captions.size)}px 이상으로 올리세요(장면 카드 글자와 겹치는지 [안전선]으로 확인).</small>}
+                 </>}
+               </section>
+diff --git a/src/lib/render/scene.ts b/src/lib/render/scene.ts
+index 517b5b3..da4a9f8 100644
+--- a/src/lib/render/scene.ts
++++ b/src/lib/render/scene.ts
+@@ -1,7 +1,7 @@
+ // 세로 쇼츠 장면 렌더러(1080×1920, 30fps 기준). 미리보기(P3)와 MP4 출력(P6)이 같은 함수를 쓴다.
+ // 순수 캔버스 그리기 — 참고 원본의 영상 합성 라이브러리(Remotion)를 쓰지 않고 새로 만들었다.
+ // 둥근 사각형 그리기는 yt-playlist-studio/src/lib/render/color-utils.ts의 drawRoundRect 패턴을 따랐다.
+-import { SAFE_AREA } from "@/lib/safeArea";
++import { SAFE_BOTTOM, safeOverlayZones } from "@/lib/safeArea";
+ import { normalizeBackdrop, sceneVoices, type Bg, type ShortsScript } from "@/lib/script";
+ import { WORD_STYLES, activeWord, captionChunks, normalizeAudio, timedCaptionChunks, tokensOf } from "@/lib/voice";
+ import { adBand, aiBand } from "@/lib/disclosure";
+@@ -390,12 +390,11 @@ export function drawDisclosure(ctx: CanvasRenderingContext2D, s: ShortsScript) {
+ /** 쇼츠·릴스·틱톡 UI가 덮는 영역(오른쪽 버튼·아래 제목/설명·위쪽 바, v1.56 세 플랫폼을 합친 범위) — 미리보기에만 그린다 */
+ export function drawSafeArea(ctx: CanvasRenderingContext2D) {
+   ctx.save(); ctx.fillStyle = "rgba(239,68,68,0.22)"; ctx.strokeStyle = "rgba(239,68,68,0.9)"; ctx.lineWidth = 4; ctx.setLineDash([18, 12]);
+-  // 2026-11-29 쇼츠·릴스·틱톡 공통 안전 영역(lib/safeArea.ts) 밖을 칠함 — 위·아래 띠, 오른쪽 버튼 줄, 왼쪽 여백
+-  const { top, bottom, left, right } = SAFE_AREA;
+-  const zones: [number, number, number, number][] = [[0, 0, W, top], [0, bottom, W, H - bottom], [right, top, W - right, bottom - top], [0, top, left, bottom - top]];
++  // 2026-11-29 쇼츠·릴스·틱톡 공통 안전 영역(lib/safeArea.ts) 밖을 칠함 — 위·아래 띠, 왼쪽 여백, 구간별 오른쪽 버튼 줄(아래 구간은 x 780부터)
++  const zones = safeOverlayZones(W, H);
+   zones.forEach(([x, y, w, h]) => { ctx.fillRect(x, y, w, h); ctx.strokeRect(x, y, w, h); });
+   ctx.setLineDash([]); ctx.fillStyle = "#fff"; ctx.font = `700 34px "Noto Sans KR", sans-serif`; ctx.textAlign = "left"; ctx.textBaseline = "top";
+-  ctx.fillText("쇼츠·릴스·틱톡 버튼에 가리는 영역", 30, bottom + 20); ctx.restore();
++  ctx.fillText("쇼츠·릴스·틱톡 버튼에 가리는 영역", 30, SAFE_BOTTOM + 20); ctx.restore();
+ }
+ 
+ /** 웹 글꼴은 글자 묶음(unicode-range)별로 나뉘어 받아진다 — 그리기 전에 대본에 실제로 쓰인 글자로 미리 불러온다(미리보기·MP4 공통) */
+diff --git a/src/lib/safeArea.ts b/src/lib/safeArea.ts
+index 061ca26..fa8e08d 100644
+--- a/src/lib/safeArea.ts
++++ b/src/lib/safeArea.ts
+@@ -1,25 +1,86 @@
+ /**
+  * 2026-11-29 MOV-ONESTOP-CAPTION-SAFEAREA E안: 쇼츠·릴스·틱톡 공통 안전 영역(1080×1920 기준, 미리보기 전용 표시).
+  * 근거: HyperFrames 검사기 SOCIAL_SAFE_AREAS를 1080×1920으로 환산한 세 플랫폼의 교집합
+- * (TikTok 240~1260·120~960, Reels 269~1248·65~1015, Shorts 288~1248·48~888 → 288~1248·120~888).
+- * 상세: .ai/results/MOV-ONESTOP-CAPTION-SAFEAREA-CC-MOVIE-01/RESULT.md
++ *   TikTok  y 240~840 → x 120~960, y 840~1260 → x 120~780(아래쪽 오른쪽 버튼 줄이 더 넓음)
++ *   Reels   y 269~1248 → x 65~1015
++ *   Shorts  y 288~1248 → x 48~888
++ *   → 공통: 위 구간 y 288~840 · x 120~888, 아래 구간 y 840~1248 · x 120~780.
++ * 2026-11-29 MOV-ONESTOP-SAFEAREA-LOWER-BAND-FIX: 사각형 하나(right=888)로 잡아 아래 구간 x 780~888이
++ *   안전으로 보이던 것을 구간별로 고쳤다. 상세: .ai/results/MOV-ONESTOP-CAPTION-SAFEAREA-CC-MOVIE-01/RESULT.md
+  */
+-export const SAFE_AREA = { top: 288, bottom: 1248, left: 120, right: 888 } as const;
++export type SafeSegment = { top: number; bottom: number; left: number; right: number };
++export type Box = { left: number; right: number; top: number; bottom: number };
+ 
++/** 위에서 아래 순서. 한 구간은 세로 [top, bottom) */
++export const SAFE_SEGMENTS: readonly SafeSegment[] = [
++  { top: 288, bottom: 840, left: 120, right: 888 },
++  { top: 840, bottom: 1248, left: 120, right: 780 },
++];
++export const SAFE_TOP = SAFE_SEGMENTS[0].top;
++export const SAFE_BOTTOM = SAFE_SEGMENTS[SAFE_SEGMENTS.length - 1].bottom;
++
++const FRAME_W = 1080;
+ const FRAME_H = 1920;
++const CENTER_X = FRAME_W / 2; // 자막은 가운데 정렬(scene.ts)
+ const CAPTION_PX = 58; // scene.ts 자막 기본 글자 크기(px) × captions.size
+ const HALF_RATIO = 0.8; // 띠형 상자 반높이 0.775배를 넉넉히 올림
+ 
+-/** 자막 아래 끝 높이(px, 위에서 잼). y는 화면 아래에서 잰 자막 가운데 높이(scene.ts `H - captions.y`) */
++/** 세로 [top, bottom]이 걸치는 구간들. 아래 끝이 구간 위 끝과 같으면 걸치지 않음 */
++function overlapping(top: number, bottom: number): SafeSegment[] {
++  return SAFE_SEGMENTS.filter((s) => bottom > s.top && top < s.bottom);
++}
++
++/** 상자가 공통 안전 영역 안에 있는가 — 걸치는 모든 구간의 가로 한계를 함께 지켜야 한다(구간 경계를 넘는 상자 포함) */
++export function boxInSafeArea(b: Box): boolean {
++  if (b.top < SAFE_TOP || b.bottom > SAFE_BOTTOM) return false;
++  return overlapping(b.top, b.bottom).every((s) => b.left >= s.left && b.right <= s.right);
++}
++
++/** 점(x, y)이 가리는 영역인가(미리보기 빨간 칠과 같은 판정) */
++export function pointObscured(x: number, y: number): boolean {
++  const s = SAFE_SEGMENTS.find((seg) => y >= seg.top && y < seg.bottom);
++  return !s || x < s.left || x >= s.right;
++}
++
++/** 미리보기에 빨갛게 칠할 사각형 [x, y, w, h] — pointObscured와 같은 영역 */
++export function safeOverlayZones(w = FRAME_W, h = FRAME_H): [number, number, number, number][] {
++  const zones: [number, number, number, number][] = [[0, 0, w, SAFE_TOP], [0, SAFE_BOTTOM, w, h - SAFE_BOTTOM]];
++  for (const s of SAFE_SEGMENTS) {
++    zones.push([0, s.top, s.left, s.bottom - s.top]);
++    zones.push([s.right, s.top, w - s.right, s.bottom - s.top]);
++  }
++  return zones;
++}
++
++function halfHeight(size: number): number {
++  return Math.ceil(CAPTION_PX * size * HALF_RATIO);
++}
++
++/** 자막 상자(가운데 정렬). y는 화면 아래에서 잰 자막 가운데 높이(scene.ts `H - captions.y`), width는 상자 너비 */
++export function captionBox(y: number, size: number, width: number): Box {
++  const cy = FRAME_H - y, half = halfHeight(size);
++  return { left: CENTER_X - width / 2, right: CENTER_X + width / 2, top: cy - half, bottom: cy + half };
++}
++
++/** 자막 아래 끝 높이(px, 위에서 잼) */
+ export function captionBottom(y: number, size: number): number {
+-  return FRAME_H - y + Math.ceil(CAPTION_PX * size * HALF_RATIO);
++  return FRAME_H - y + halfHeight(size);
+ }
+ 
+-/** 세 플랫폼 모두에서 아래쪽 버튼·글에 가리지 않는 가장 작은 y */
++/** 세 플랫폼 모두에서 아래쪽 버튼·글에 가리지 않는 가장 작은 y(세로만) */
+ export function minSafeCaptionY(size: number): number {
+-  return FRAME_H - SAFE_AREA.bottom + Math.ceil(CAPTION_PX * size * HALF_RATIO);
++  return FRAME_H - SAFE_BOTTOM + halfHeight(size);
++}
++
++/** 이 높이에서 가운데 정렬 자막이 가리지 않는 최대 너비(px). 세로로 벗어나면 0 */
++export function maxCaptionWidth(y: number, size: number): number {
++  const cy = FRAME_H - y, half = halfHeight(size), top = cy - half, bottom = cy + half;
++  if (top < SAFE_TOP || bottom > SAFE_BOTTOM) return 0;
++  return Math.min(...overlapping(top, bottom).map((s) => 2 * Math.min(CENTER_X - s.left, s.right - CENTER_X)));
+ }
+ 
+-export function captionInSafeArea(y: number, size: number): boolean {
+-  return captionBottom(y, size) <= SAFE_AREA.bottom;
++/** 세로 위치가 안전한가(위·아래 끝 모두). width를 주면 그 너비의 가로까지 구간별로 함께 본다 */
++export function captionInSafeArea(y: number, size: number, width?: number): boolean {
++  if (width === undefined) return captionBottom(y, size) <= SAFE_BOTTOM && FRAME_H - y - halfHeight(size) >= SAFE_TOP;
++  return boxInSafeArea(captionBox(y, size, width));
+ }
+diff --git a/tests/safeArea.test.ts b/tests/safeArea.test.ts
+index e8aefe2..21427a6 100644
+--- a/tests/safeArea.test.ts
++++ b/tests/safeArea.test.ts
+@@ -1,12 +1,57 @@
+ import { test } from "node:test";
+ import assert from "node:assert/strict";
+-import { SAFE_AREA, captionBottom, captionInSafeArea, minSafeCaptionY } from "../src/lib/safeArea.ts";
++import {
++  SAFE_SEGMENTS, SAFE_TOP, SAFE_BOTTOM, boxInSafeArea, captionBottom, captionInSafeArea, maxCaptionWidth, minSafeCaptionY, pointObscured, safeOverlayZones,
++} from "../src/lib/safeArea.ts";
+ 
+-test("공통 안전 영역은 세 플랫폼 교집합(288~1248, 120~888)", () => {
+-  assert.deepEqual({ ...SAFE_AREA }, { top: 288, bottom: 1248, left: 120, right: 888 });
++test("공통 안전 영역은 두 구간: 위 288~840·x 120~888, 아래 840~1248·x 120~780", () => {
++  assert.deepEqual(SAFE_SEGMENTS.map((s) => ({ ...s })), [
++    { top: 288, bottom: 840, left: 120, right: 888 },
++    { top: 840, bottom: 1248, left: 120, right: 780 },
++  ]);
++  assert.equal(SAFE_TOP, 288);
++  assert.equal(SAFE_BOTTOM, 1248);
+ });
+ 
+-test("기본 자막 y=380·520은 아래쪽에 가리고, 최소 안전 y부터 통과", () => {
++test("아래 구간의 x 780~888은 가리는 영역이다(회귀: 사각형 하나 right=888)", () => {
++  for (const x of [780, 800, 850, 887]) for (const y of [840, 1000, 1247]) assert.equal(pointObscured(x, y), true, `${x},${y}`);
++  assert.equal(pointObscured(779, 1000), false);
++  assert.equal(boxInSafeArea({ left: 300, right: 850, top: 900, bottom: 1000 }), false);
++  assert.equal(boxInSafeArea({ left: 300, right: 780, top: 900, bottom: 1000 }), true);
++});
++
++test("위 구간은 오른쪽 한계 888을 그대로 쓴다", () => {
++  for (const x of [780, 850, 887]) assert.equal(pointObscured(x, 500), false, `${x}`);
++  assert.equal(pointObscured(888, 500), true);
++  assert.equal(boxInSafeArea({ left: 300, right: 888, top: 400, bottom: 800 }), true);
++  assert.equal(boxInSafeArea({ left: 300, right: 889, top: 400, bottom: 800 }), false);
++});
++
++test("구간 경계(840)를 걸치는 상자는 더 좁은 아래 구간 한계를 함께 지켜야 한다", () => {
++  assert.equal(boxInSafeArea({ left: 300, right: 850, top: 800, bottom: 841 }), false);
++  assert.equal(boxInSafeArea({ left: 300, right: 850, top: 800, bottom: 840 }), true); // 아래 끝이 경계와 같으면 아래 구간에 안 걸침
++  assert.equal(boxInSafeArea({ left: 300, right: 780, top: 800, bottom: 900 }), true);
++  // 자막 가운데가 경계(840) 근처 → 최대 너비는 아래 구간 기준 480
++  assert.equal(maxCaptionWidth(1080, 1), 480);
++});
++
++test("미리보기 빨간 칠과 판정이 모든 점에서 일치한다", () => {
++  const zones = safeOverlayZones(1080, 1920);
++  const painted = (x: number, y: number) => zones.some(([zx, zy, w, h]) => x >= zx && x < zx + w && y >= zy && y < zy + h);
++  for (let y = 0; y < 1920; y += 8) for (let x = 0; x < 1080; x += 6) assert.equal(painted(x, y), pointObscured(x, y), `${x},${y}`);
++  for (const [x, y] of [[780, 840], [779, 839], [888, 839], [887, 839], [120, 288], [119, 1247], [779, 1247], [779, 1248]]) assert.equal(painted(x, y), pointObscured(x, y), `${x},${y}`);
++});
++
++test("자막 최대 너비: 아래 구간 480, 위 구간 696, 세로로 벗어나면 0", () => {
++  assert.equal(maxCaptionWidth(minSafeCaptionY(1), 1), 480);
++  assert.equal(maxCaptionWidth(1320, 1), 696);
++  assert.equal(maxCaptionWidth(380, 1), 0);
++  assert.equal(captionInSafeArea(minSafeCaptionY(1), 1, 480), true);
++  assert.equal(captionInSafeArea(minSafeCaptionY(1), 1, 482), false);
++  assert.equal(captionInSafeArea(1320, 1, 696), true);
++});
++
++test("기본 자막 y=380·520은 아래쪽에 가리고, 최소 안전 y부터 통과(세로)", () => {
+   assert.equal(captionBottom(380, 1), 1587);
+   assert.equal(captionInSafeArea(380, 1), false);
+   assert.equal(captionInSafeArea(520, 1), false);
