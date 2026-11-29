@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { EMPTY_OUTPUT_MESSAGE, INPUT_SAFETY_ARGS, SCRATCH_FILES, gifCanvas, gifOutputError, gifScaleFilter, inspectGif, stepExitError, videoInfoPatch, videoInputArgs } from "./gifArgs.ts";
+import { EMPTY_OUTPUT_MESSAGE, INPUT_SAFETY_ARGS, PALETTE_TAIL_PAD, SCRATCH_FILES, gifCanvas, gifOutputError, gifPaletteGen, gifScaleFilter, inspectGif, stepExitError, videoInfoPatch, videoInputArgs } from "./gifArgs.ts";
 
 // ── 규격대로 직접 만든 GIF 바이트(외부 도구 없이) ─────────────────────────────
 const HEADER = [0x47, 0x49, 0x46, 0x38, 0x39, 0x61]; // GIF89a
@@ -161,4 +161,25 @@ test("영상 정보 저장(보완): 길이·썸네일이 없어도 유효한 크
   const p = videoInfoPatch({ dims })!;
   assert.deepEqual(gifCanvas(786, p.dims), { width: 786, height: 631 });
   assert.notEqual(gifScaleFilter(10, 786, gifCanvas(786, p.dims)), gifScaleFilter(10, 786, null));
+});
+
+// 2026-11-29 MOV-GIF-V4-WASM-PALETTE-CANDIDATE — 마지막 정지 구간 색이 색상표에서 빠지던 문제
+test("색상표 필터: 캔버스가 없으면 예전 문자열 그대로, 있으면 끝에 검정 1장을 덧붙인 diff", () => {
+  for (const colors of [64, 256]) {
+    assert.equal(gifPaletteGen(colors, null), `palettegen=max_colors=${colors}:stats_mode=diff`, "캔버스 없음 = 예전 그대로");
+    assert.equal(gifPaletteGen(colors, { width: 320, height: 240 }), `tpad=stop=1:stop_mode=add:color=black,palettegen=max_colors=${colors}:stats_mode=diff`);
+  }
+  assert.equal(PALETTE_TAIL_PAD, "tpad=stop=1:stop_mode=add:color=black");
+  // 첫 장면 크기를 알면 캔버스가 생겨 보정이 붙고, 크기를 모르면(옛 경로) 붙지 않는다
+  assert.match(gifPaletteGen(64, gifCanvas(320, { width: 640, height: 480 })), /^tpad=stop=1:stop_mode=add:color=black,/);
+  assert.equal(gifPaletteGen(64, gifCanvas(320, undefined)), "palettegen=max_colors=64:stats_mode=diff");
+});
+
+test("변환 화면: 한 번에·두 번 방식이 같은 색상표 필터 함수를 쓰고, 색상표 문자열을 직접 쓰지 않는다", () => {
+  assert.match(src, /const paletteGen = \(w: number, colors: number\) => gifPaletteGen\(colors, gifCanvas\(w, job\.dims\)\);/);
+  assert.match(src, /"-vf", `\$\{filterBase\(w\)\},\$\{paletteGen\(w, colors\)\}`,/, "두 번 방식 1단계");
+  assert.match(src, /split\[a\]\[b\];\[a\]\$\{paletteGen\(w, colors\)\}\[p\];\[b\]\[p\]paletteuse=/, "한 번에 방식");
+  assert.equal((src.match(/\$\{paletteGen\(w, colors\)\}/g) || []).length, 2, "두 곳 모두 같은 함수");
+  assert.doesNotMatch(src, /palettegen=max_colors/, "화면 코드에 색상표 문자열이 따로 남으면 안 됨");
+  assert.doesNotMatch(src, /\[x\]; \[x\]\[1:v\] [^`]*tpad/, "GIF 만들기(paletteuse) 쪽에는 보정을 붙이지 않음 — 장면 수 유지");
 });

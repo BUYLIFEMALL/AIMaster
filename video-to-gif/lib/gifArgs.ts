@@ -125,6 +125,21 @@ export function gifScaleFilter(fps: number, outWidth: number, canvas: { width: n
   );
 }
 
+// ── 2026-11-29 MOV-GIF-V4-WASM-PALETTE-CANDIDATE: 색상표 통계 ─────────────────────────────
+// 문제: palettegen stats_mode=diff는 픽셀이 바뀔 때만(바뀌기 전 값을) 세어, 마지막 정지 구간에만 나오는 색을 한 번도 세지 않는다.
+//   녹화 중 크기가 바뀐 단색 빨강→lime→파랑 영상에서 파랑 구간이 검정(wasm 0.12.6)·빨강(PC 9.0.2)으로 칠해졌다
+//   (.ai/results/MOV-GIF-V4-WASM-PALETTE-PROOF-CC-MOVIE-01, 같은 크기 빨강→파랑도 같음).
+// 해결: 캔버스가 있을 때만 색상표 쪽 끝에 검정 장면 1장을 덧붙여 마지막 장면 색도 「바뀐 픽셀」로 세게 한다.
+//   diff 방식(움직이는 부분 강조)은 그대로라 화질 변화가 stats_mode=full보다 작다(36조합 최대 −0.70dB, full은 −1.20dB).
+//   GIF 쪽(paletteuse)에는 붙이지 않으므로 장면 수·길이는 그대로. 캔버스가 없으면 예전 문자열 그대로.
+export const PALETTE_TAIL_PAD = "tpad=stop=1:stop_mode=add:color=black";
+
+/** 한 번에·두 번 방식이 함께 쓰는 색상표 만들기 필터(앞부분 필터 뒤에 이어 붙임) */
+export function gifPaletteGen(colors: number, canvas: { width: number; height: number } | null): string {
+  const gen = `palettegen=max_colors=${colors}:stats_mode=diff`;
+  return canvas ? `${PALETTE_TAIL_PAD},${gen}` : gen;
+}
+
 /**
  * 영상 정보 읽기 결과 → 대기 목록 줄에 넣을 값. 넣을 것이 없으면 null.
  * MOV-GIF-FIXED-CANVAS 보완(맥미니 검수 msg_ff54c6481473): 예전에는 길이·썸네일이 둘 다 없으면 버려서,

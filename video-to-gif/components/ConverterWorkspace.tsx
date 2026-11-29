@@ -28,7 +28,7 @@ import { createZip, uniqueNames } from "@/lib/zip";
 import { APP_VERSION } from "@/lib/version";
 import TrimBar from "@/components/TrimBar";
 import ScreenRecorder from "@/components/ScreenRecorder";
-import { SCRATCH_FILES, gifCanvas, gifOutputError, gifScaleFilter, stepExitError, videoInfoPatch, videoInputArgs } from "@/lib/gifArgs";
+import { SCRATCH_FILES, gifCanvas, gifOutputError, gifPaletteGen, gifScaleFilter, stepExitError, videoInfoPatch, videoInputArgs } from "@/lib/gifArgs";
 import { CANDIDATES, MAX_OUTPUT_BYTES, canSinglePass, nextCandidateIndex, progressRatio, runLadder } from "@/lib/gifLadder";
 import { LocalRendererPool, checkRendererUpdate, detectLocalRenderer, localSlots, type RendererStatus, type RendererUpdate } from "@/lib/localRenderer";
 import { ACCEPT, pickFiles, skippedNote } from "@/lib/videoFiles";
@@ -436,13 +436,15 @@ export default function ConverterWorkspace() {
       let stepFps: number = fps;
       // MOV-GIF-FIXED-CANVAS: 첫 장면 크기로 출력 캔버스를 고정 — 녹화 중 크기가 바뀐 장면도 비율을 지켜 여백으로 맞춘다(lib/gifArgs.ts)
       const filterBase = (w: number) => gifScaleFilter(stepFps, w, gifCanvas(w, job.dims));
+      // MOV-GIF-V4-WASM-PALETTE-CANDIDATE: 색상표 필터도 두 방식이 한 곳에서(캔버스가 있으면 마지막 장면 색까지 세게 — lib/gifArgs.ts)
+      const paletteGen = (w: number, colors: number) => gifPaletteGen(colors, gifCanvas(w, job.dims));
       // 예전 방식: 색상표 만들기 → GIF 만들기(영상을 두 번 해석)
       // A2(맥미니 P2): 단계마다 종료코드를 확인 — 0이 아니면 그 단계 이름으로 실패(예전엔 결과를 그대로 읽어 0바이트 「완료」)
       const twoPass = async (w: number, colors: number) => {
         phase = { from: 0, to: 0.5 };
         const genCode = await ffmpeg.exec([
           ...videoInputArgs(trim.args, inputName),
-          "-vf", `${filterBase(w)},palettegen=max_colors=${colors}:stats_mode=diff`,
+          "-vf", `${filterBase(w)},${paletteGen(w, colors)}`,
           "palette.png",
         ]);
         const genErr = stepExitError(genCode, "palettegen");
@@ -463,7 +465,7 @@ export default function ConverterWorkspace() {
         return ffmpeg.exec([
           ...videoInputArgs(trim.args, inputName),
           "-lavfi",
-          `${filterBase(w)},split[a][b];[a]palettegen=max_colors=${colors}:stats_mode=diff[p];[b][p]paletteuse=dither=sierra2_4a:diff_mode=rectangle`,
+          `${filterBase(w)},split[a][b];[a]${paletteGen(w, colors)}[p];[b][p]paletteuse=dither=sierra2_4a:diff_mode=rectangle`,
           "output.gif",
         ]);
       };
