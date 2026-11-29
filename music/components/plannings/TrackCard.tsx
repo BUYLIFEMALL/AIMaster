@@ -32,6 +32,7 @@ import { ReplaceSectionButton } from "./ReplaceSectionButton";
 import { TemporaryStorageNotice } from "@/components/StorageNotice";
 import { SunoCoverPanel, SunoVideoButton, type MediaItem } from "./SunoMedia";
 import { fmtTime } from "@/lib/replaceRange";
+import { WaveformAudio } from "@/components/WaveformAudio";
 
 // 악기별 분리 트랙 이름표(lib/ai/suno.ts SUNO_STEMS와 같은 순서 — 서버 전용 파일이라 여기 따로 둔다).
 const SUNO_STEM_LABELS = [
@@ -388,7 +389,8 @@ export function TrackCard({
                       onClick={() => setLightboxUrl(variant.image_url)}
                     />
                   )}
-                  <audio id={`audio-${variant.id}`} controls src={variant.audio_url} className="w-full opacity-90 hover:opacity-100" />
+                  {/* 2026-11-29 파형 재생 바 — 기본 재생기·id(구간 다시 만들기가 현재 위치를 읽음)는 그대로 */}
+                  <WaveformAudio id={`audio-${variant.id}`} src={variant.audio_url} peaksKey={variant.id} />
                   <TemporaryStorageNotice kind="variant" id={variant.id} urls={[variant.audio_url, variant.image_url]} />
                   {/* v1.46 내 PC로 저장(MP3·FLAC + 스트리밍 기준 음량) — AIMaster 내 PC 고속 변환 */}
                   {variant.audio_url && <PcSaveButton url={variant.audio_url} title={`${track.title}${index > 0 ? ` (${index + 1})` : ""}`} />}
