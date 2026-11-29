@@ -83,6 +83,22 @@ function usePeaks(key: string, url: string, enabled: boolean, bars: number): num
   return peaks;
 }
 
+// #wave-owner:begin — 2026-11-29 BUG-MP-01(Mac 독립 검수): 같은 곡을 카드 재생기로 넘기면 파형이 멈춘 하단 플레이어 시각에 고정되던 문제.
+// 「지금 이 곡을 실제로 재생한 쪽」(카드 재생기 page / 하단 플레이어 player)을 기억해, 진행 표시·막대 이동을 그쪽으로 고른다.
+export type WaveOwner = "page" | "player";
+/** 사건: page-play = 카드 재생기가 재생됨, player-play = 하단 플레이어가 이 곡을 재생함(이어 듣기 버튼 포함). */
+export function nextWaveOwner(event: "page-play" | "player-play"): WaveOwner {
+  return event === "page-play" ? "page" : "player";
+}
+/** 하단 플레이어가 이 곡을 잡고 있고(inPlayer) 마지막 재생 쪽도 하단 플레이어일 때만 하단 플레이어 시간을 쓴다. */
+export function followsPlayer(inPlayer: boolean, owner: WaveOwner, playerDuration: number): boolean {
+  return inPlayer && owner === "player" && playerDuration > 0;
+}
+export function pickProgress(follow: boolean, playerTime: number, playerDuration: number, own: number): number {
+  return follow ? Math.min(1, playerTime / playerDuration) : own;
+}
+// #wave-owner:end
+
 /** 실제 값이 없을 때 쓰는 장식 막대 — 번호로 정해지는 높이(가운데가 높은 모양), 소리 분석 아님. */
 function decorativeBars(seed: string, bars: number): number[] {
   let h = 0;
@@ -121,8 +137,14 @@ export function WaveformAudio({
     if (!register || title == null) return;
     return register({ key: peaksKey, url: src, title, subtitle: subtitle ?? "" });
   }, [register, peaksKey, src, title, subtitle]);
+  const [owner, setOwner] = useState<WaveOwner>("player");
   const inPlayer = Boolean(player && player.current?.key === peaksKey);
-  const progress = inPlayer && player && player.duration > 0 ? Math.min(1, player.time / player.duration) : ownProgress;
+  const playerPlaying = Boolean(inPlayer && player?.playing);
+  useEffect(() => {
+    if (playerPlaying) setOwner(nextWaveOwner("player-play"));
+  }, [playerPlaying]);
+  const follow = followsPlayer(inPlayer, owner, player?.duration ?? 0);
+  const progress = pickProgress(follow, player?.time ?? 0, player?.duration ?? 0, ownProgress);
   const peaks = usePeaks(peaksKey, src, played || inPlayer, bars);
   const heights = peaks && peaks.length ? peaks : decorativeBars(peaksKey, bars);
   const real = Boolean(peaks && peaks.length);
@@ -131,7 +153,10 @@ export function WaveformAudio({
   useEffect(() => {
     const el = audioRef.current;
     if (!el) return;
-    const onPlay = () => setPlayed(true);
+    const onPlay = () => {
+      setPlayed(true);
+      setOwner(nextWaveOwner("page-play"));
+    };
     const onTime = () => {
       const d = el.duration;
       setProgress(Number.isFinite(d) && d > 0 ? Math.min(1, el.currentTime / d) : 0);
@@ -151,7 +176,7 @@ export function WaveformAudio({
   function seekTo(e: React.MouseEvent<HTMLButtonElement>) {
     const rect = e.currentTarget.getBoundingClientRect();
     const frac = rect.width > 0 ? Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width)) : 0;
-    if (inPlayer && player && player.duration > 0) {
+    if (follow && player) {
       player.seek(frac * player.duration);
       return;
     }
@@ -188,7 +213,10 @@ export function WaveformAudio({
       {player && track && (
         <button
           type="button"
-          onClick={() => player.toggle({ key: peaksKey, url: src, title: track.title, subtitle: track.subtitle })}
+          onClick={() => {
+            setOwner(nextWaveOwner("player-play"));
+            player.toggle({ key: peaksKey, url: src, title: track.title, subtitle: track.subtitle });
+          }}
           aria-pressed={inPlayer && player.playing}
           title="화면 아래 플레이어로 듣기 — 끝나면 화면의 다음 곡으로 넘어가고, 다른 메뉴로 옮겨도 계속 재생됩니다"
           className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors ${inPlayer ? "border-orange-500/50 bg-orange-500/10 text-orange-300" : "border-[#272732] text-zinc-400 hover:border-orange-500/40 hover:text-orange-300"}`}
