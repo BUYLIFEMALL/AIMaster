@@ -1,0 +1,28 @@
+✔ 서버 첫 화면 빠른 메뉴: 1379px 이하 아무것도 안 보임(손잡이·패널 모두 숨김), 1380px 이상 기존 펼친 패널+손잡이(접기/true) (8699.9919ms)
+✔ 머리글: 카테고리 줄 오른쪽 끝에 단추(1379px 이하, 40×40, 열기/false, aria-controls), 카테고리 없는 상점은 1379px 이하 단추 줄, 쇼핑 안 보이면 없음 (24.0527ms)
+✔ 편집기 미리보기(quickBar=false): 패널이 없으니 단추 없음 — 카테고리 줄은 그대로(여백 원래대로), 카테고리 없는 상점은 빈 단추 줄 없음. 상점(기본값)은 단추 있음 (31.5636ms)
+✔ 운영사 모바일 하위 메뉴: 별도 상위 링크, 스크롤 밖 패널, 전환과 Esc 포커스 복귀 (216.309ms)
+✔ 헤더 빠른 메뉴 흐름: 단추 → 열림(단추 닫기/true, 패널 보임, 포커스 패널 닫기) → 패널 닫기 → 닫힘·포커스 단추 복귀 → 다시 열고 Esc → 닫힘·포커스 단추 (28.156ms)
+✔ PC 흐름 그대로: 손잡이(접기) → 기존 미니 바, 다시 펼치기 → 펼친 패널 (24.0224ms)
+✔ 폭 전환: 넓은 화면의 펼침이 좁은 화면에 전파되지 않고 사라진 손잡이의 포커스만 옮김 (22.2027ms)
+✔ 폭 전환: 모드별 선택과 공유 패널의 보이는 포커스 및 외부 포커스를 유지 (15.6308ms)
+✔ 단추는 진짜 button(키보드 Tab·Enter·Space 기본 동작), 정보 손실 없음 (0.4232ms)
+(node:17844) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/PDS/_tmp/B2B-IT12-FRONT-MOBILE-QUICKBAR/review/src/lib/recent-products.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\PDS\_tmp\B2B-IT12-FRONT-MOBILE-QUICKBAR\review\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ E5: getRecentStorageKey는 몰별 접두사 키를 생성한다 (0.8ms)
+✔ E5: 비어있는 저장소는 빈 배열 반환 (0.5433ms)
+✔ E5: addRecentProduct는 상품을 최상단에 추가하고 이벤트를 발생시킨다 (0.3757ms)
+✔ E5: 동일 상품 재방문 시 중복 없이 맨 앞으로 이동 (0.2193ms)
+✔ E5: 최대 10개 초과 시 가장 오래된 상품 자동 밀려남 (1.1712ms)
+✔ E5: 몰(slug) 간 격리 검증 (0.1846ms)
+✔ E5: removeRecentProduct 및 clearRecentProducts 동작 검증 (0.1963ms)
+ℹ tests 16
+ℹ suites 0
+ℹ pass 16
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 9148.5816
