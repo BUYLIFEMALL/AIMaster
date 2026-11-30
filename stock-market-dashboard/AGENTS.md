@@ -37,7 +37,7 @@
 - 실제 데이터: D4(운영자 키 하루 1번)는 철회됐습니다. 지금 기준은 D6 부분 공용 — 공용은 OpenDART 공시 목록 하나(운영자 키, 아직 공개 안 함), 시세·지수·업종 트리맵은 회원 본인 키로 본인 화면에만. 근거: 계획 문서 §0·§8. 해외 지수 공식 무료 출처 미확인.
 - 순서 S3 → S1 → S4는 그대로. 실제 연결은 Master 조율(키 종류·저장 위치·보관 기간) 뒤.
 
-## S1 관심종목 조건 레이더 (v0.2.0, Master dispatch `msg_93fb217b39b0`)
+## S1 관심종목 조건 검색 (D10 2026-11-30에 「레이더」에서 이름 변경 · v0.2.0, Master dispatch `msg_93fb217b39b0`)
 
 S3 파일은 그대로 두고 새 파일만 추가했다. 합성 관심종목 5개(「합성 종목 가~마」, 코드 `SYN-`)로만 동작한다.
 
@@ -81,6 +81,7 @@ S3·S1 파일은 그대로 두고 새 파일만 추가했다. 인계 명세: [`d
 - 설치·키·DB·Vercel·배포 없음. 의존성 설치(`npm install`)는 승인 뒤.
 
 ## 변경 기록
+- 2026-11-30 **D10** S1 이름 「레이더」→「검색」(주인님 원지시 「레이더 란 표현대신 검색으로 바꿔」, 이유 「명확하지 않아」). 회원에게 보이는 이름 「관심종목 조건 검색」, 메뉴 「조건 검색」, 앱 주소 `/screener`(`src/app/(workspace)/screener/page.tsx`·`src/components/stock/ScreenerView.tsx`·`screener.css`). 미리보기 파일 주소 `public/radar.html`과 계산 이름(`src/lib/radar.mjs`·`buildRadarView`·시험)은 회원에게 보이지 않아 그대로.
 - (후보, 2026-11-29) 웹 뼈대 1단계 v1.01: Next 앱 틀·권한 경계(`markdown-studio`)·로그인/셸/사이드바(`four-cut-comics`)·합성 안내 `/dashboard`·고지 파일. 기존 미리보기·계산·시험 그대로.
 - 2026-11-29 S1 외국인·기관 순매수 조건(`krx_flow`) 제외 — 공식 출처 없음. 조건 6개 → 5개, 점수 분모 4는 그대로(v0.4.0 유지).
 - v0.4.0 (2026-11-28) 카드뉴스 초안 파일 내보내기(주인님 D7 「파일로 저장 후 가져오기」, Master STOCK-S4-EXPORT-FILE): `buildCardNewsExport`(ok=false면 파일 없음, 내보내기 직전 재검사, 문구·숫자·장 수 그대로, 파일 이름에 회원 식별자 없음, 서버 전송 0), 구조 문서 `docs/STOCK_CARDNEWS_FILE_SCHEMA.md`·합성 견본 `docs/samples/`, 미리보기 「카드뉴스 초안 파일 저장(.json)」 버튼(「원문 붙여넣기용 글 복사」 버튼은 D7로 제거), 캡션 한도·`validateCardDraft`(c446f2ca3). 거래대금 명시 결측 수정(666c343b2), D6 합성 동작 규칙 `dataConnectionContract.mjs`(66ee9ce8b), 휴장일 7/17(3a3b44a9b).
