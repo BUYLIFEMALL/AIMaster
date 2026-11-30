@@ -29,7 +29,6 @@
 | 프로그램 | 작업 | 시작 | 상태 |
 |---|---|---|---|
 | `shorts-onestop-studio` | **v1.63 배포 입력 고정**(카드 6경로 + 안전 구역 4경로 + 시험 목록 1줄, 179/179) — 격리 `D:/PDS/_tmp/mov-onestop-v163-input` | 2026-11-29 | 빌드 지시 대기(주인님 승인·Master 순번). 버전 줄·DB SQL은 승인 뒤. [입력 고정](../../.ai/results/MOV-ONESTOP-V163-EXACT-INPUT-CC-MOVIE-01/RESULT.md) |
-| `shorts-onestop-studio` | **v1.62 실화면 확인(화면만)** — 버전 표기·음량 맞춤 기본 꺼짐·렌더 화면 배치. 생성·저장·내보내기 0 | 2026-11-30 | 진행 중(주인님 지시: 스스로 다음 일 진행) |
 | `shorts-onestop-studio` | Gemini 낱말 시각 1원 시험 PASS 결과를 백로그로 옮기기 · 보류였던 유료 시험 2건(Vidu 약 360원 · 상품 장면 AI 영상 변형 약 $0.25) | 2026-11-28 | 낱말 시각은 11-25에 이미 백로그 20행 반영(할 일 없음). 유료 시험 2건 Master 순번 요청 `msg_dcddb7ad67f7` 대기 — 시험 계정 vidu·fal 키·ego 로그인 확인 |
 | `shots` | SHOTS-V152-RELEASE 읽기 대조 `f96032e4c` | 2026-11-26 | Master: 운영 v1.52 기록 확인·재빌드 없음, 0079는 중앙 0077 선행 이력·독립 SQL·승인 실행자 미확인으로 차단 유지(`msg_4d358c7e3536`). [대조 결과](../../.ai/results/SHOTS-V152-RELEASE-CC-MOVIE-01.md) |
 | `shorts-onestop-studio`↔`shop-detail-page` | MOV-20261119-01 상품 영상 연결 — A3는 A5/A6로 대체(구버전). A6 받는 쪽 적용·운영 왕복 PASS `961478fa7`·`cb964f955`, 수정 2건 운영 포함(원스톱 v1.61·상세 v1.49) | 2026-11-20 | Master 최종 판정 대기(`msg_dcddb7ad67f7`). NOT_RUN: 로그아웃→로그인 같은 카드·권한 없는 계정·무료 음성 여러 줄·내보낸 파일 실물. Claude-ebiz 구현 요청 철회 `msg_824acb4c0d82` |
@@ -48,6 +47,7 @@
 | `shorts-onestop-studio` | 음성 자막 낱말 시각 2027-01-05 재확인 | 날짜 | `shorts-onestop-studio/docs/PLAN_20261111_WORD_TIMING_AFTER_WHISPER.md` |
 
 ## 최근 완료 (최근 10개)
+- 2026-11-30 원스톱 v1.62 운영 화면 읽기 확인 PASS — 버전 v1.62, 음량 맞춤 기본 꺼짐, 안전선 없음(v1.63 몫), 375px 메뉴 숨김·가로 넘침 0. 쓰기·비용 0. [결과](../../.ai/results/MOV-ONESTOP-V162-SCREEN-CHECK-CC-MOVIE-01/RESULT.md)
 - 2026-11-30 GIF·WebP 상세페이지 실제 왕복 1회씩 — 시험 상품 #01 버전 4→6, 버전 5 GIF·버전 6 WebP 해시가 시편과 같음, 최종 활성 버전 1로 원복. eBiz 독립 대조 통과(`msg_a8fd89bb3714`). 커밋 `fd1b26769`. [결과](../../.ai/results/MOV-GIF-WEBP-ROUNDTRIP-CC-MOVIE-01/RESULT.md)
 - 2026-11-29 GIF **v1.36 운영**(DB `video-to-gif` v1.36·확장 v1.36). 이어서 GIF Host 표기 수정 `7bcbabc3f`(미배포).
 - 2026-11-29 원스톱 안전 구역 시험 목록 등록 179/179(격리, 패치만) · v1.63 배포 입력 고정(파일 244개 목록 `e1e77c54…`).
