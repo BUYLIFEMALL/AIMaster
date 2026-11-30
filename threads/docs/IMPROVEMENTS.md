@@ -1,6 +1,6 @@
 # Threads 포스팅 자동화 (auto-threads-posting) 개선 및 고도화 제안서
 
-> **2026-11-26 · 수동 Perplexity 등급별 검색, 미배포** — BLOG-PPLX-THREADS-MANUAL (`msg_a7d334de0466`, `msg_1c641efca9f6`). 무설정 Sonar 요청과 Threads 주제 후보·카테고리 저장을 유지하면서 회원별 검색 방식과 모델을 적용한다. 인증·프로젝트 권한·등급·잔액을 구분해 안내한다. 설정 왕복 초안은 같은 회원에게 한 번 복원한다. 서버 회원이 화면과 다르면 키 조회 전 차단하고, 브라우저 계정이 바뀌면 이전 후보를 숨기고 늦은 결과를 버린다. 모의 시험 16/16·타입 검사 통과·Threads 공용 사본 4/4 확인. 맥미니 독립 검수 대기.
+> **2026-11-26 · 수동 Perplexity 등급별 검색 — v1.38 운영 배포(2026-11-28, Master 고정 트리 `3cb4eab5`, `dpl_Yj5DqDKZJ9EYn4sxCZWHRE4PW8Yi`)** — BLOG-PPLX-THREADS-MANUAL (`msg_a7d334de0466`, `msg_1c641efca9f6`). 무설정 Sonar 요청과 Threads 주제 후보·카테고리 저장을 유지하면서 회원별 검색 방식과 모델을 적용한다. 인증·프로젝트 권한·등급·잔액을 구분해 안내한다. 설정 왕복 초안은 같은 회원에게 한 번 복원한다. 서버 회원이 화면과 다르면 키 조회 전 차단하고, 브라우저 계정이 바뀌면 이전 후보를 숨기고 늦은 결과를 버린다. 모의 시험 16/16·타입 검사 통과·Threads 공용 사본 4/4 확인. 맥미니 독립 검수 뒤 배포됨. 같은 배포에 모델 목록 상태 시험 `tests/perplexity-models-status.test.cjs`(CC-SNS-01 후보)도 포함됐다. 공용 HEAD 반영 2026-11-30.
 
 > **프로그램명**: Threads 포스팅 자동화 (`auto-threads-posting`, `threads/`)  
 > **버전**: `v1.17`  
