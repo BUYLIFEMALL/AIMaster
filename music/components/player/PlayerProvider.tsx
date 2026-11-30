@@ -49,6 +49,14 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
   const [repeat, setRepeat] = useState<RepeatMode>("off");
   const [shuffle, setShuffle] = useState(false);
   const history = useRef<string[]>([]);
+  // 2026-11-29 재생 실패 처리: 가장 최근 재생 요청만 실패를 반영(곡을 빨리 넘길 때 앞 곡 요청이 늦게 거절돼도 새 곡 표시를 끄지 않게)
+  const playSeq = useRef(0);
+  const playLatest = useCallback((a: HTMLAudioElement) => {
+    const seq = ++playSeq.current;
+    void a.play().catch(() => {
+      if (seq === playSeq.current) setPlaying(false);
+    });
+  }, []);
 
   useEffect(() => {
     try {
@@ -77,8 +85,8 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     else a.currentTime = 0; // 한 곡 반복·같은 곡 다시
     setCurrent(t);
     pausePageAudios();
-    void a.play().catch(() => setPlaying(false));
-  }, []);
+    playLatest(a);
+  }, [playLatest]);
 
   const step = useCallback((dir: 1 | -1, ended = false) => {
     const list = tracks.current;
@@ -101,9 +109,11 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     const onPause = () => setPlaying(false);
     const onTime = () => setTime(a.currentTime);
     const onMeta = () => setDuration(Number.isFinite(a.duration) ? a.duration : 0);
+    // 받기 실패(만료된 주소 등)는 paused가 false로 남고 pause 사건도 없으므로 error 사건에서 멈춤 표시(곡·위치는 그대로)
+    const onError = () => setPlaying(false);
     a.addEventListener("play", onPlay); a.addEventListener("pause", onPause);
-    a.addEventListener("timeupdate", onTime); a.addEventListener("loadedmetadata", onMeta);
-    return () => { a.removeEventListener("play", onPlay); a.removeEventListener("pause", onPause); a.removeEventListener("timeupdate", onTime); a.removeEventListener("loadedmetadata", onMeta); };
+    a.addEventListener("timeupdate", onTime); a.addEventListener("loadedmetadata", onMeta); a.addEventListener("error", onError);
+    return () => { a.removeEventListener("play", onPlay); a.removeEventListener("pause", onPause); a.removeEventListener("timeupdate", onTime); a.removeEventListener("loadedmetadata", onMeta); a.removeEventListener("error", onError); };
   }, []);
 
   useEffect(() => {
@@ -130,7 +140,8 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     toggle: (t) => {
       const a = audio.current;
       if (current?.key === t.key && a) {
-        if (a.paused) { pausePageAudios(); void a.play(); } else a.pause();
+        // 실패 뒤에는 paused가 false로 남으므로 error가 있으면 다시 재생을 시도한다
+        if (a.paused || a.error) { pausePageAudios(); playLatest(a); } else a.pause();
         return;
       }
       start(t, current);
@@ -140,7 +151,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     prev: () => step(-1),
     seek: (s) => { if (audio.current) audio.current.currentTime = s; },
     close: () => { audio.current?.pause(); setCurrent(null); },
-  }), [current, playing, time, duration, repeat, shuffle, start, step, register]);
+  }), [current, playing, time, duration, repeat, shuffle, start, step, register, playLatest]);
 
   return <PlayerContext.Provider value={value}>{children}</PlayerContext.Provider>;
 }
