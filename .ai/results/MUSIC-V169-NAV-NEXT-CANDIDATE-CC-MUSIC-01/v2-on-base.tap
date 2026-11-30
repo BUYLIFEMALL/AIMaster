@@ -1,0 +1,106 @@
+✔ 이동 없음: 같은 화면에서 #1이 끝나면 #2 자동 재생 (15.1051ms)
+✔ /guide 이동 뒤: 현재 곡은 그대로 이어서 재생(멈춤·주소 교체 없음) (1.6713ms)
+✖ /guide 이동 뒤: #1이 자연 종료되면 #2 자동 재생, 목록 끝은 멈춤 (3.432ms)
+✖ /guide 이동 뒤: 수동 다음·이전 버튼 (2.0988ms)
+✖ 다른 곡 목록(지금 곡 없음): 원래 목록 유지, 그 화면에서 곡을 고르면 그 목록으로 교체 (2.119ms)
+✔ 원래 화면으로 돌아오면 그 화면의 최신 순서를 따름 (3.2105ms)
+✖ 겹침: 이동만으로는 목록이 바뀌지 않음 — 자연 종료 → 원래 목록 c2 (1.1664ms)
+✖ 겹침: 수동 다음·이전도 원래 목록 (1.2901ms)
+✔ 겹침: 새 목록에서 다른 곡을 직접 고르면 새 목록으로 전환 (1.8232ms)
+✔ 겹침: 새 목록에서 지금 곡(c1)을 직접 누르면 재생·멈춤은 그대로, 목록은 새 목록으로 (2.8185ms)
+✔ 겹침 뒤 원래 화면 복귀: 그 화면의 갱신된 순서 (0.9989ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 6
+ℹ fail 5
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 253.5828
+
+✖ failing tests:
+
+test at tests\playerQueueAfterNav.test.mjs:102:1
+✖ /guide 이동 뒤: #1이 자연 종료되면 #2 자동 재생, 목록 끝은 멈춤 (3.432ms)
+  AssertionError [ERR_ASSERTION]: 떠난 화면의 다음 곡으로 넘어가야 함
+  
+  'c1' !== 'c2'
+  
+      at TestContext.<anonymous> (D:\PDS\_tmp\music-v169-nextqa\music\tests\playerQueueAfterNav.test.mjs:110:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'c1',
+    expected: 'c2',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\playerQueueAfterNav.test.mjs:119:1
+✖ /guide 이동 뒤: 수동 다음·이전 버튼 (2.0988ms)
+  AssertionError [ERR_ASSERTION]: 수동 다음
+  
+  'c1' !== 'c2'
+  
+      at TestContext.<anonymous> (D:\PDS\_tmp\music-v169-nextqa\music\tests\playerQueueAfterNav.test.mjs:127:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'c1',
+    expected: 'c2',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\playerQueueAfterNav.test.mjs:133:1
+✖ 다른 곡 목록(지금 곡 없음): 원래 목록 유지, 그 화면에서 곡을 고르면 그 목록으로 교체 (2.119ms)
+  AssertionError [ERR_ASSERTION]: 새 화면 목록이 아니라 원래 목록의 다음 곡
+  
+  't1' !== 'c2'
+  
+      at TestContext.<anonymous> (D:\PDS\_tmp\music-v169-nextqa\music\tests\playerQueueAfterNav.test.mjs:143:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 't1',
+    expected: 'c2',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\playerQueueAfterNav.test.mjs:179:1
+✖ 겹침: 이동만으로는 목록이 바뀌지 않음 — 자연 종료 → 원래 목록 c2 (1.1664ms)
+  AssertionError [ERR_ASSERTION]: x2가 아니라 원래 목록의 c2
+  
+  'x2' !== 'c2'
+  
+      at TestContext.<anonymous> (D:\PDS\_tmp\music-v169-nextqa\music\tests\playerQueueAfterNav.test.mjs:182:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'x2',
+    expected: 'c2',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\playerQueueAfterNav.test.mjs:186:1
+✖ 겹침: 수동 다음·이전도 원래 목록 (1.2901ms)
+  AssertionError [ERR_ASSERTION]: 수동 다음 = c2
+  
+  'x2' !== 'c2'
+  
+      at TestContext.<anonymous> (D:\PDS\_tmp\music-v169-nextqa\music\tests\playerQueueAfterNav.test.mjs:189:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'x2',
+    expected: 'c2',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

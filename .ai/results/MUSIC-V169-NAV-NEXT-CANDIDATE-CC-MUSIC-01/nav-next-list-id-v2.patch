@@ -1,0 +1,359 @@
+diff --git a/music/components/WaveformAudio.tsx b/music/components/WaveformAudio.tsx
+index 4d6975d..0fea90c 100644
+--- a/music/components/WaveformAudio.tsx
++++ b/music/components/WaveformAudio.tsx
+@@ -7,6 +7,7 @@
+ // 미니 플레이어가 이 곡을 재생 중이면 파형 진행·막대 이동도 미니 플레이어를 따른다. 공급자가 없으면 예전 그대로.
+ // 막대를 누르면 그 위치로 이동. 파형 값은 이 탭 메모리 + sessionStorage에만(서버 저장 없음), 실패하면 장식 막대 유지.
+ import { useEffect, useRef, useState } from "react";
++import { usePathname } from "next/navigation";
+ import { Headphones } from "lucide-react";
+ import { peaksFromChannels, peakToHeight } from "@/lib/peaks";
+ import { usePlayer } from "@/components/player/PlayerProvider";
+@@ -133,10 +134,12 @@ export function WaveformAudio({
+   const register = player?.register;
+   const title = track?.title;
+   const subtitle = track?.subtitle;
++  // 2026-11-30 목록 이름 = 이 카드가 있는 화면 주소(같은 매시업 변주가 두 원곡 상세에 함께 나와도 목록을 구분)
++  const list = usePathname() ?? undefined;
+   useEffect(() => {
+     if (!register || title == null) return;
+-    return register({ key: peaksKey, url: src, title, subtitle: subtitle ?? "" });
+-  }, [register, peaksKey, src, title, subtitle]);
++    return register({ key: peaksKey, url: src, title, subtitle: subtitle ?? "", list });
++  }, [register, peaksKey, src, title, subtitle, list]);
+   const [owner, setOwner] = useState<WaveOwner>("player");
+   const inPlayer = Boolean(player && player.current?.key === peaksKey);
+   const playerPlaying = Boolean(inPlayer && player?.playing);
+@@ -215,7 +218,7 @@ export function WaveformAudio({
+           type="button"
+           onClick={() => {
+             setOwner(nextWaveOwner("player-play"));
+-            player.toggle({ key: peaksKey, url: src, title: track.title, subtitle: track.subtitle });
++            player.toggle({ key: peaksKey, url: src, title: track.title, subtitle: track.subtitle, list });
+           }}
+           aria-pressed={inPlayer && player.playing}
+           title="화면 아래 플레이어로 듣기 — 끝나면 화면의 다음 곡으로 넘어가고, 다른 메뉴로 옮겨도 계속 재생됩니다"
+diff --git a/music/components/player/PlayerProvider.tsx b/music/components/player/PlayerProvider.tsx
+index 41b098b..63db8f1 100644
+--- a/music/components/player/PlayerProvider.tsx
++++ b/music/components/player/PlayerProvider.tsx
+@@ -7,7 +7,8 @@
+ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+ import { nextRepeat, pickNext, pickPrev, type RepeatMode } from "@/lib/playerOrder";
+ 
+-export interface Track { key: string; url: string; title: string; subtitle: string }
++/** list: 이 곡을 올린 화면 목록의 이름(카드가 있는 화면 주소). 같은 곡이 다른 화면 목록에도 있을 수 있다. */
++export interface Track { key: string; url: string; title: string; subtitle: string; list?: string }
+ 
+ interface PlayerValue {
+   current: Track | null;
+@@ -42,6 +43,14 @@ function pausePageAudios() {
+ export function PlayerProvider({ children }: { children: React.ReactNode }) {
+   const audio = useRef<HTMLAudioElement | null>(null);
+   const tracks = useRef<Track[]>([]);
++  // 2026-11-30 메뉴 이동 뒤 다음 곡: 재생을 시작한(또는 직접 고른) 화면 목록의 이름과 그때 순서를 기억한다.
++  // 다른 메뉴로 옮겨도(같은 곡이 다른 화면 목록에 있어도) 그 목록으로 다음·이전을 이어 가고,
++  // 다른 화면에서 곡을 직접 고르면 그 화면 목록으로 바뀌며, 원래 화면으로 돌아오면 그 화면의 최신 순서를 따른다.
++  const queue = useRef<{ list: string | undefined; tracks: Track[] }>({ list: undefined, tracks: [] });
++  const adopt = useCallback((t: Track) => {
++    const own = tracks.current.filter((x) => x.list === t.list);
++    if (own.some((x) => x.key === t.key)) queue.current = { list: t.list, tracks: own };
++  }, []);
+   const [current, setCurrent] = useState<Track | null>(null);
+   const [playing, setPlaying] = useState(false);
+   const [time, setTime] = useState(0);
+@@ -81,17 +90,21 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
+   const start = useCallback((t: Track, from?: Track | null) => {
+     const a = audio.current ?? (audio.current = new Audio());
+     if (from && from.key !== t.key) history.current = [...history.current, from.key].slice(-50);
++    adopt(t);
+     if (a.src !== t.url) { a.src = t.url; setTime(0); setDuration(0); }
+     else a.currentTime = 0; // 한 곡 반복·같은 곡 다시
+     setCurrent(t);
+     pausePageAudios();
+     playLatest(a);
+-  }, [playLatest]);
++  }, [playLatest, adopt]);
+ 
+   const step = useCallback((dir: 1 | -1, ended = false) => {
+-    const list = tracks.current;
+-    const keys = list.map((t) => t.key);
+     const key = current?.key ?? null;
++    const q = queue.current;
++    const has = (l: Track[]) => key != null && l.some((t) => t.key === key);
++    const live = tracks.current.filter((t) => t.list === q.list);
++    const list = has(live) ? live : has(q.tracks) ? q.tracks : tracks.current;
++    const keys = list.map((t) => t.key);
+     let n: number | null;
+     if (dir === 1) n = pickNext(keys, key, { repeat, shuffle, ended });
+     else {
+@@ -129,8 +142,9 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
+   // 고정 함수(음악 쪽 변경): 재생 시간이 바뀔 때마다 새 함수가 되면 곡 카드가 빠졌다 맨 뒤로 다시 들어가 화면 순서가 깨진다.
+   const register = useCallback((t: Track) => {
+     // 이미 있으면 그 자리에서 바꾼다(주소가 새로 서명돼도 화면 순서 유지)
+-    tracks.current = tracks.current.some((x) => x.key === t.key) ? tracks.current.map((x) => (x.key === t.key ? t : x)) : [...tracks.current, t];
+-    return () => { tracks.current = tracks.current.filter((x) => x.key !== t.key); };
++    const same = (x: Track) => x.key === t.key && x.list === t.list;
++    tracks.current = tracks.current.some(same) ? tracks.current.map((x) => (same(x) ? t : x)) : [...tracks.current, t];
++    return () => { tracks.current = tracks.current.filter((x) => !same(x)); };
+   }, []);
+ 
+   const value = useMemo<PlayerValue>(() => ({
+@@ -140,6 +154,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
+     toggle: (t) => {
+       const a = audio.current;
+       if (current?.key === t.key && a) {
++        adopt(t); // 다른 화면에서 같은 곡을 직접 누르면 그 화면 목록으로 바뀐다(재생·멈춤은 그대로)
+         // 실패 뒤에는 paused가 false로 남으므로 error가 있으면 다시 재생을 시도한다
+         if (a.paused || a.error) { pausePageAudios(); playLatest(a); } else a.pause();
+         return;
+@@ -151,7 +166,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
+     prev: () => step(-1),
+     seek: (s) => { if (audio.current) audio.current.currentTime = s; },
+     close: () => { audio.current?.pause(); setCurrent(null); },
+-  }), [current, playing, time, duration, repeat, shuffle, start, step, register, playLatest]);
++  }), [current, playing, time, duration, repeat, shuffle, start, step, register, playLatest, adopt]);
+ 
+   return <PlayerContext.Provider value={value}>{children}</PlayerContext.Provider>;
+ }
+diff --git a/music/tests/playerQueueAfterNav.test.mjs b/music/tests/playerQueueAfterNav.test.mjs
+new file mode 100644
+index 0000000..675e186
+--- /dev/null
++++ b/music/tests/playerQueueAfterNav.test.mjs
+@@ -0,0 +1,234 @@
++// 2026-11-30 메뉴 이동 뒤 다음 곡 회귀 시험(Master msg_7c7e2e6c4b52·보완 msg_74fbbd5d6817, QA msg_4a64b7633820·Mac msg_3d66b5f01271).
++// 카드가 화면에서 빠질 때 WaveformAudio의 정리 함수 = register()가 돌려준 해제 함수다(components/WaveformAudio.tsx 136~139행).
++// 여기서는 그 해제 함수를 그대로 불러 메뉴 이동(리믹스 상세 → /guide)을 흉내 낸다. 틀은 tests/playerProvider.test.mjs와 같다.
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import * as ReactNS from "react";
++
++const React = ReactNS.default ?? ReactNS;
++globalThis.React = React;
++globalThis.IS_REACT_ACT_ENVIRONMENT = true;
++
++globalThis.document = {
++  addEventListener: () => {},
++  removeEventListener: () => {},
++  querySelectorAll: () => [],
++};
++globalThis.localStorage = { getItem: () => null, setItem: () => {} };
++globalThis.window = globalThis;
++globalThis.window.addEventListener ??= () => {};
++globalThis.window.removeEventListener ??= () => {};
++for (const n of ["Node", "Element", "HTMLElement", "HTMLIFrameElement", "HTMLMediaElement", "Text", "Comment"]) globalThis[n] ??= class {};
++
++class FakeAudio {
++  static all = [];
++  constructor() { this.src = ""; this.paused = true; this.currentTime = 0; this.duration = 100; this.error = null; this.l = new Map(); this.plays = []; FakeAudio.all.push(this); }
++  addEventListener(t, f) { if (!this.l.has(t)) this.l.set(t, new Set()); this.l.get(t).add(f); }
++  removeEventListener(t, f) { this.l.get(t)?.delete(f); }
++  emit(t) { for (const f of [...(this.l.get(t) ?? [])]) f({ type: t, target: this }); }
++  play() {
++    this.paused = false; this.error = null; this.emit("play");
++    let res, rej; const p = new Promise((a, b) => { res = a; rej = b; });
++    this.plays.push({ res, rej }); return p;
++  }
++  pause() { if (!this.paused) { this.paused = true; this.emit("pause"); } }
++}
++globalThis.Audio = FakeAudio;
++
++const { act } = React;
++const { createRoot } = await import("react-dom/client");
++const { PlayerProvider, usePlayer } = await import("../components/player/PlayerProvider.tsx");
++
++function makeContainer() {
++  const noop = () => {};
++  return { nodeType: 1, nodeName: "DIV", tagName: "DIV", ownerDocument: globalThis.document, addEventListener: noop, removeEventListener: noop, appendChild: noop, removeChild: noop, insertBefore: noop, textContent: "", childNodes: [], firstChild: null, namespaceURI: "http://www.w3.org/1999/xhtml", style: {} };
++}
++async function mount() {
++  let p = null;
++  function Probe() { p = usePlayer(); return null; }
++  const root = createRoot(makeContainer());
++  await act(async () => { root.render(React.createElement(PlayerProvider, null, React.createElement(Probe))); });
++  return { get p() { return p; }, root, audio: () => FakeAudio.all.at(-1) };
++}
++// 목록 이름(list) = 카드가 있는 화면 주소(WaveformAudio의 usePathname). 곡을 올릴 때와 누를 때 모두 붙는다.
++const T = (k, list) => ({ key: k, url: `https://x/${k}.mp3?sig=1`, title: k, subtitle: "", list });
++
++/** 한 화면(주소 path)의 카드 목록 등록(leave = 그 화면을 떠날 때 카드 정리 함수 실행) */
++function page(m, path, keys) {
++  let offs = [];
++  return {
++    pick: (k) => act(async () => { m.p.toggle(T(k, path)); }),
++    enter: () => act(async () => { offs = keys.map((k) => m.p.register(T(k, path))); }),
++    leave: () => act(async () => { offs.forEach((f) => f()); offs = []; }),
++  };
++}
++async function playing(m, key) {
++  const a = m.audio();
++  await act(async () => { a.plays.at(-1)?.res(); });
++  assert.equal(m.p.current?.key, key);
++}
++const A = "/remix/a"; // 원곡 A 상세(리믹스 c1·c2)
++const B = "/remix/b"; // 원곡 B 상세 — 같은 매시업 변주 c1이 함께 나옴
++
++test("이동 없음: 같은 화면에서 #1이 끝나면 #2 자동 재생", async () => {
++  const m = await mount();
++  const remix = page(m, A, ["c1", "c2"]);
++  await remix.enter();
++  await remix.pick("c1");
++  await playing(m, "c1");
++  await act(async () => { m.audio().emit("ended"); });
++  assert.equal(m.p.current?.key, "c2", "이동 없이 다음 곡");
++  assert.equal(m.p.playing, true);
++  await act(async () => { m.root.unmount(); });
++});
++
++test("/guide 이동 뒤: 현재 곡은 그대로 이어서 재생(멈춤·주소 교체 없음)", async () => {
++  const m = await mount();
++  const remix = page(m, A, ["c1", "c2"]);
++  await remix.enter();
++  await remix.pick("c1");
++  await playing(m, "c1");
++  const a = m.audio();
++  const plays = a.plays.length;
++  await remix.leave();
++  assert.equal(m.p.current?.key, "c1");
++  assert.equal(m.p.playing, true);
++  assert.equal(a.paused, false);
++  assert.equal(a.src, T("c1").url);
++  assert.equal(a.plays.length, plays, "다시 재생 요청하지 않음");
++  await act(async () => { m.root.unmount(); });
++});
++
++test("/guide 이동 뒤: #1이 자연 종료되면 #2 자동 재생, 목록 끝은 멈춤", async () => {
++  const m = await mount();
++  const remix = page(m, A, ["c1", "c2"]);
++  await remix.enter();
++  await remix.pick("c1");
++  await playing(m, "c1");
++  await remix.leave();
++  await act(async () => { m.audio().emit("ended"); });
++  assert.equal(m.p.current?.key, "c2", "떠난 화면의 다음 곡으로 넘어가야 함");
++  assert.equal(m.audio().src, T("c2").url);
++  await playing(m, "c2");
++  assert.equal(m.p.playing, true);
++  await act(async () => { m.audio().emit("ended"); });
++  assert.equal(m.p.playing, false, "목록 끝(반복 끔)이면 멈춤");
++  await act(async () => { m.root.unmount(); });
++});
++
++test("/guide 이동 뒤: 수동 다음·이전 버튼", async () => {
++  const m = await mount();
++  const remix = page(m, A, ["c1", "c2"]);
++  await remix.enter();
++  await remix.pick("c1");
++  await playing(m, "c1");
++  await remix.leave();
++  await act(async () => { m.p.next(); });
++  assert.equal(m.p.current?.key, "c2", "수동 다음");
++  await act(async () => { m.p.prev(); });
++  assert.equal(m.p.current?.key, "c1", "수동 이전");
++  await act(async () => { m.root.unmount(); });
++});
++
++test("다른 곡 목록(지금 곡 없음): 원래 목록 유지, 그 화면에서 곡을 고르면 그 목록으로 교체", async () => {
++  const m = await mount();
++  const remix = page(m, A, ["c1", "c2"]);
++  const tracks = page(m, "/tracks", ["t1", "t2", "t3"]);
++  await remix.enter();
++  await remix.pick("c1");
++  await playing(m, "c1");
++  await remix.leave();
++  await tracks.enter();
++  await act(async () => { m.audio().emit("ended"); });
++  assert.equal(m.p.current?.key, "c2", "새 화면 목록이 아니라 원래 목록의 다음 곡");
++  await playing(m, "c2");
++  await tracks.pick("t2");
++  await playing(m, "t2");
++  await act(async () => { m.audio().emit("ended"); });
++  assert.equal(m.p.current?.key, "t3", "고른 화면 목록으로 교체");
++  await act(async () => { m.root.unmount(); });
++});
++
++test("원래 화면으로 돌아오면 그 화면의 최신 순서를 따름", async () => {
++  const m = await mount();
++  const remix = page(m, A, ["c1", "c2"]);
++  await remix.enter();
++  await remix.pick("c1");
++  await playing(m, "c1");
++  await remix.leave();
++  const back = page(m, A, ["c0", "c1", "c2"]);
++  await back.enter();
++  await act(async () => { m.p.prev(); });
++  assert.equal(m.p.current?.key, "c0", "돌아온 뒤엔 그 화면의 갱신된 목록 기준");
++  await act(async () => { m.root.unmount(); });
++});
++
++// ── 겹치는 목록: 같은 매시업 변주 c1이 원곡 A 상세 [c1,c2]와 원곡 B 상세 [x0,c1,x2]에 함께 나오는 경우(Mac 독립 검수 실패 경우)
++async function overlapStart() {
++  const m = await mount();
++  const a = page(m, A, ["c1", "c2"]);
++  const b = page(m, B, ["x0", "c1", "x2"]);
++  await a.enter();
++  await a.pick("c1");
++  await playing(m, "c1");
++  await a.leave();
++  await b.enter(); // 이동만 함(곡을 고르지 않음)
++  return { m, a, b };
++}
++
++test("겹침: 이동만으로는 목록이 바뀌지 않음 — 자연 종료 → 원래 목록 c2", async () => {
++  const { m } = await overlapStart();
++  await act(async () => { m.audio().emit("ended"); });
++  assert.equal(m.p.current?.key, "c2", "x2가 아니라 원래 목록의 c2");
++  await act(async () => { m.root.unmount(); });
++});
++
++test("겹침: 수동 다음·이전도 원래 목록", async () => {
++  const { m } = await overlapStart();
++  await act(async () => { m.p.next(); });
++  assert.equal(m.p.current?.key, "c2", "수동 다음 = c2");
++  await act(async () => { m.p.prev(); });
++  assert.equal(m.p.current?.key, "c1", "수동 이전 = c1(x0 아님)");
++  await act(async () => { m.root.unmount(); });
++});
++
++test("겹침: 새 목록에서 다른 곡을 직접 고르면 새 목록으로 전환", async () => {
++  const { m, b } = await overlapStart();
++  await b.pick("x0");
++  await playing(m, "x0");
++  await act(async () => { m.audio().emit("ended"); });
++  assert.equal(m.p.current?.key, "c1", "B 순서 x0 → c1");
++  await playing(m, "c1");
++  await act(async () => { m.audio().emit("ended"); });
++  assert.equal(m.p.current?.key, "x2", "B 순서 c1 → x2");
++  await act(async () => { m.root.unmount(); });
++});
++
++test("겹침: 새 목록에서 지금 곡(c1)을 직접 누르면 재생·멈춤은 그대로, 목록은 새 목록으로", async () => {
++  const { m, b } = await overlapStart();
++  const a = m.audio();
++  await b.pick("c1"); // 지금 곡이라 멈춤(기존 버튼 동작 그대로)
++  assert.equal(a.paused, true);
++  assert.equal(m.p.current?.key, "c1");
++  await act(async () => { m.p.next(); });
++  assert.equal(m.p.current?.key, "x2", "직접 고른 B 목록 기준 다음 곡");
++  await act(async () => { m.root.unmount(); });
++});
++
++test("겹침 뒤 원래 화면 복귀: 그 화면의 갱신된 순서", async () => {
++  const { m, b } = await overlapStart();
++  await b.leave();
++  const back = page(m, A, ["c0", "c1", "c2"]);
++  await back.enter();
++  await act(async () => { m.p.prev(); });
++  assert.equal(m.p.current?.key, "c0");
++  await act(async () => { m.root.unmount(); });
++});
++
++test("연결: WaveformAudio가 화면 주소를 목록 이름으로 올리기·누르기에 모두 붙임", async () => {
++  const { readFileSync } = await import("node:fs");
++  const src = readFileSync(new URL("../components/WaveformAudio.tsx", import.meta.url), "utf8");
++  assert.match(src, /const list = usePathname\(\) \?\? undefined;/);
++  assert.match(src, /register\(\{ key: peaksKey, url: src, title, subtitle: subtitle \?\? "", list \}\)/);
++  assert.match(src, /player\.toggle\(\{ key: peaksKey, url: src, title: track\.title, subtitle: track\.subtitle, list \}\)/);
++});
