@@ -4,6 +4,7 @@ import { useCallback, useState } from "react";
 import { ApiKeyRequiredModal } from "@/components/settings/ApiKeyRequiredModal";
 import { HtmlBlockEditor } from "@/components/products/HtmlBlockEditor";
 import { HTML_TEMPLATES, type HtmlTemplate } from "@/lib/ai/htmlDetailPrompt";
+import { withObjectParticle } from "@/lib/josa";
 
 // v1.17(2026-10-21, 이커머스 병합 E2): 상세페이지 자동생성기 v1의 「HTML 상세페이지」를 이 앱으로 옮겼다.
 // 서버는 [IMAGE_N] 자리가 있는 HTML과 이미지 주소만 돌려주고, 브라우저가 860px로 줄인 이미지를 HTML 안에 넣는다.
@@ -42,7 +43,7 @@ export function HtmlExportPanel({ productId }: { productId: string }) {
   const currentHtml = edited?.html ?? result?.html ?? "";
 
   async function copyText(label: string, text: string) {
-    try { await navigator.clipboard.writeText(text); setCopyNote(`✅ ${label}을(를) 복사했습니다.`); }
+    try { await navigator.clipboard.writeText(text); setCopyNote(`✅ ${withObjectParticle(label)} 복사했습니다.`); }
     catch { setCopyNote("복사하지 못했습니다. HTML 파일을 내려받아 열어 주세요."); }
   }
 

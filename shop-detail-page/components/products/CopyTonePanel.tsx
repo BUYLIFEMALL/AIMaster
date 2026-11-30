@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { ApiKeyRequiredModal } from "@/components/settings/ApiKeyRequiredModal";
+import { withObjectParticle } from "@/lib/josa";
 import { COPY_TONES, copyBundleText, type CopyResult, type CopyTone } from "@/lib/detailBlocks";
 
 // v1.37(E3, 2026-10-26): 상품 문구 말투 5종 — 상품명 후보 3·한 줄 소개·짧은 본문·SNS 문구 2, 블록별 복사 + 묶음 복사.
@@ -31,7 +32,7 @@ export function CopyTonePanel({ productId }: { productId: string }) {
   }
 
   async function doCopy(label: string, text: string) {
-    setCopied((await copy(text)) ? `✅ ${label}을(를) 복사했습니다.` : "복사하지 못했습니다. 글을 직접 선택해 복사해 주세요.");
+    setCopied((await copy(text)) ? `✅ ${withObjectParticle(label)} 복사했습니다.` : "복사하지 못했습니다. 글을 직접 선택해 복사해 주세요.");
   }
 
   const Item = ({ label, text }: { label: string; text: string }) => (
