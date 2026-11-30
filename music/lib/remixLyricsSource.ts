@@ -1,7 +1,7 @@
 // v1.63(2026-11-23 실측·공식 문서): 리믹스 계열(커버·매시업·보컬 추가·연장)의 prompt·lyrics는 「부를 가사」다.
 // 지시문을 넣으면 그대로 노래가 되므로, 무엇을 가사로 보낼지 여기 한 곳에서 정한다. 분위기·듀엣 같은 지시는 style에만.
 // 우선순위: 회원 입력 → 같은 언어인 내 원곡의 저장 가사 → 회원 OpenAI 키로 새로 작사.
-import { isInstructionEcho, remixInstructionCandidates, truncateCodePoints, REMIX_LYRICS_MAX } from "./remixLyrics";
+import { isInstructionEcho, isSuspectLanguage, remixInstructionCandidates, truncateCodePoints, REMIX_LYRICS_MAX } from "./remixLyrics";
 
 export interface RemixSourceSong {
   mode: string; // music_tracks.mode — vocal일 때만 prompt_text가 가사
@@ -75,7 +75,10 @@ export async function prepareExtendLyrics(
         timer = setTimeout(() => resolve(null), deps.timeoutMs ?? EXTEND_LYRICS_TIMEOUT_MS);
       }),
     ]);
-    return singable(made, remix.lang);
+    const out = singable(made, remix.lang);
+    // 새로 만든 가사에만: 한국어 선택인데 한글 없이 영어만 오면 쓰지 않는다(유료 연장 안 함 — 저장된 곡으로 완료). 회원 입력·원곡 가사는 위에서 그대로.
+    if (out && isSuspectLanguage(remix.lang, out)) return null;
+    return out;
   } catch {
     return null;
   } finally {

@@ -80,6 +80,11 @@ export function codePointLength(s: string): number {
 const HANGUL = /[ㄱ-ㆎ가-힣]/;
 const LATIN = /[A-Za-z]/;
 
+/** 한국어를 골랐는데 한글이 하나도 없고 영문자가 있으면 언어가 의심스럽다(한국어+영어 혼용·다른 언어 선택은 해당 없음) */
+export function isSuspectLanguage(lang: string, text: string): boolean {
+  return lang === "한국어" && !HANGUL.test(text) && LATIN.test(text);
+}
+
 function hasOwn(o: object, k: string): boolean {
   return Object.prototype.hasOwnProperty.call(o, k);
 }
@@ -98,7 +103,7 @@ function classifyWithRaw(ctx: RemixLyricsContext, item: unknown): RemixLyricsRes
     return { status: "empty", lyrics: null, raw, ...base };
   }
   const lyrics = truncateCodePoints(raw, REMIX_LYRICS_MAX);
-  const suspectLanguage = ctx.lang === "한국어" && !HANGUL.test(lyrics) && LATIN.test(lyrics);
+  const suspectLanguage = isSuspectLanguage(ctx.lang, lyrics);
   return { status: "provided_unverified", lyrics, raw, guessedFieldSeen, suspectLanguage };
 }
 
