@@ -27,7 +27,24 @@ export function removeImagesKeepThumb(paths: string[]) {
   return removeImages(paths.slice(1));
 }
 
-export type PublishOutcome = { ok: true; permalink: string; username: string } | { ok: false; error: string; needConnect?: boolean };
+/** 「포스팅됨」 표식 2단계(2026-11-30, CC-SNS-01, Master msg_ef834bcb7854) — 게시 성공 뒤 남길 첫 장만 기록한다.
+ *  운영 함수 member_record_posted(insta-post-images 전용, 1단계 마이그레이션 20261130111204). 버킷 게이트가 꺼져 있는 동안은 기록만 쌓이고 보관·삭제는 바뀌지 않는다.
+ *  기록이 실패해도 게시 결과·사본 처리는 그대로(오류는 로그만). 반환: 호출했으면 1, 넘길 경로가 없으면 0 */
+export async function recordPostedInsta(userId: string, paths: unknown[], permalink: string | null | undefined, postedAt: string | undefined): Promise<number> {
+  const first = paths[0];
+  if (typeof first !== "string" || !first) return 0;
+  try {
+    const { error } = await createAdminClient().rpc("member_record_posted", {
+      p_user: userId, p_bucket: INSTA_BUCKET, p_names: [first], p_program: SCHEDULER_PROGRAM_SLUG, p_url: permalink || null, p_posted_at: postedAt,
+    });
+    if (error) console.error("[recordPostedInsta]", String(error.message ?? error).slice(0, 200));
+  } catch (err) {
+    console.error("[recordPostedInsta]", String((err as Error)?.message ?? err).slice(0, 200));
+  }
+  return 1;
+}
+
+export type PublishOutcome ={ ok: true; permalink: string; username: string } | { ok: false; error: string; needConnect?: boolean };
 
 /** 회원 본인 연결값(공용 insta_accounts)으로 사진들을 게시한다(1장=피드, 2~10장=캐러셀). 사진 삭제는 호출부가 한다. */
 export async function publishPaths(userId: string, paths: string[], caption: string): Promise<PublishOutcome> {
@@ -127,7 +144,9 @@ export async function dispatchDuePosts(limit = 10, options: DispatchOptions = {}
     if (post.error_message) {
       const same = findSameRecentPost((await fetchRecentMedia(post.user_id)) ?? [], post.caption ?? "", Date.now(), post.updated_at ? Date.parse(post.updated_at) : undefined);
       if (same) {
-        await finish({ status: "published", published_at: same.timestamp ? new Date(same.timestamp).toISOString() : new Date().toISOString(), permalink: same.permalink ?? null, error_message: ALREADY_POSTED_NOTE });
+        const publishedAt = same.timestamp ? new Date(same.timestamp).toISOString() : new Date().toISOString();
+        await finish({ status: "published", published_at: publishedAt, permalink: same.permalink ?? null, error_message: ALREADY_POSTED_NOTE });
+        await recordPostedInsta(post.user_id, post.image_paths ?? [], same.permalink, publishedAt);
         await removeImagesKeepThumb(post.image_paths ?? []);
         results.push({ id: post.id, status: "already_published" });
         continue;
@@ -140,7 +159,9 @@ export async function dispatchDuePosts(limit = 10, options: DispatchOptions = {}
       results.push({ id: post.id, status: "retry" });
       continue;
     }
-    await finish(out.ok ? { status: "published", published_at: new Date().toISOString(), permalink: out.permalink, ig_username: out.username, error_message: null } : { status: "failed", error_message: out.error });
+    const publishedAt = new Date().toISOString();
+    await finish(out.ok ? { status: "published", published_at: publishedAt, permalink: out.permalink, ig_username: out.username, error_message: null } : { status: "failed", error_message: out.error });
+    if (out.ok) await recordPostedInsta(post.user_id, post.image_paths ?? [], out.permalink, publishedAt);
     await (out.ok ? removeImagesKeepThumb : removeImages)(post.image_paths ?? []);
     results.push({ id: post.id, status: out.ok ? "published" : "failed" });
   }

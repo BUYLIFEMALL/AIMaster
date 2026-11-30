@@ -2,6 +2,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, InstagramAuthMethod } from "@/types/database.types";
 import { publishInstagramPost, publishInstagramCarousel, graphBaseFor } from "@/lib/instagram/client";
+import { recordPostedInstaUrls } from "./recordPosted";
 
 interface PublishPostParams {
   supabase: SupabaseClient<Database>;
@@ -69,14 +70,17 @@ export async function publishPost(params: PublishPostParams): Promise<PublishPos
     };
     // 2026-10-22 게시한 시각(대시보드 7일 그래프 기준). 설치 키트 DB에 published_at 칸이 아직 없으면(업그레이드 SQL 전)
     // 칸을 빼고 다시 저장한다 — 실제로 게시된 글이 「게시 중」 상태로 멈추지 않게.
+    const publishedAt = new Date().toISOString();
     const { error: doneError } = await supabase
       .from("insta_posts")
-      .update({ ...done, published_at: new Date().toISOString() })
+      .update({ ...done, published_at: publishedAt })
       .eq("id", postId)
       .eq("user_id", userId);
     if (doneError && /published_at/.test(doneError.message ?? "")) {
       await supabase.from("insta_posts").update(done).eq("id", postId).eq("user_id", userId);
     }
+    // 「포스팅됨」 2단계(2026-11-30): 게시 성공한 사진(인스타 버킷·본인 폴더)만 기록 — 실패해도 게시 결과는 그대로
+    await recordPostedInstaUrls(userId, imageUrls, permalink, publishedAt);
 
     return { success: true };
   } catch (error) {

@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { checkProgramAccessApi } from "@/lib/access";
 import { getMemberInstagramAccount, INSTA_CONNECT_URL } from "@/lib/instagram/memberAccount";
 import { MAX_INSTA_CAPTION, validInstaPaths } from "@/lib/instagram/feedImage";
-import { ALREADY_POSTED_NOTE, fetchRecentMedia, insertPost, publishPaths, removeImages, removeImagesKeepThumb } from "@/lib/instagram/posting";
+import { ALREADY_POSTED_NOTE, fetchRecentMedia, insertPost, publishPaths, recordPostedInsta, removeImages, removeImagesKeepThumb } from "@/lib/instagram/posting";
 import { FIRST_ATTEMPT_MARGIN_MS, findSameRecentPost, isTransientPublishError } from "@/lib/instagram/schedule";
 
 export const dynamic = "force-dynamic";
@@ -34,11 +34,14 @@ export async function POST(request: Request) {
         alreadyPosted = true;
       }
     }
+    const publishedAt = new Date().toISOString();
     await insertPost({ userId, paths, caption }, out.ok
-      ? { status: "published", published_at: new Date().toISOString(), permalink: out.permalink || null, ig_username: out.username, error_message: alreadyPosted ? ALREADY_POSTED_NOTE : null }
+      ? { status: "published", published_at: publishedAt, permalink: out.permalink || null, ig_username: out.username, error_message: alreadyPosted ? ALREADY_POSTED_NOTE : null }
       : { status: "failed", error_message: out.error })
       .then(() => { keepThumb = out.ok; })
       .catch((e) => console.error("insta post record error:", String(e?.message ?? "").slice(0, 200)));
+    // 「포스팅됨」 2단계(2026-11-30): 게시 성공 + 기록 저장으로 첫 장을 남길 때만 그 장을 기록(실패해도 응답은 그대로)
+    if (keepThumb && out.ok) await recordPostedInsta(userId, paths, out.permalink, publishedAt);
     if (!out.ok) return NextResponse.json({ error: out.error }, { status: 502 });
     return NextResponse.json({ success: true, permalink: out.permalink, username: out.username, alreadyPosted });
   } finally {
