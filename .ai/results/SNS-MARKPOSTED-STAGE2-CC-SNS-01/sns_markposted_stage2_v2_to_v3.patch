@@ -1,0 +1,33 @@
+diff --git a/insta_auto_poster/src/lib/posts/recordPosted.ts b/insta_auto_poster/src/lib/posts/recordPosted.ts
+index 08cce69..367b347 100644
+--- a/insta_auto_poster/src/lib/posts/recordPosted.ts
++++ b/insta_auto_poster/src/lib/posts/recordPosted.ts
+@@ -14,7 +14,10 @@ const MARKER = `/storage/v1/object/public/${INSTA_BUCKET}/`;
+ function storageOrigin(): string | null {
+   try {
+     const raw = process.env.NEXT_PUBLIC_SUPABASE_URL;
+-    return raw ? new URL(raw).origin : null;
++    if (!raw) return null;
++    const u = new URL(raw);
++    // v3(맥 재검수 msg_cb49535583b9): 웹 주소만 — 비웹 주소의 불투명 출처("null")끼리 같다고 보지 않게
++    return u.protocol === "https:" || u.protocol === "http:" ? u.origin : null;
+   } catch {
+     return null;
+   }
+diff --git a/insta_auto_poster/tests/recordPosted.test.mjs b/insta_auto_poster/tests/recordPosted.test.mjs
+index 01ad6c1..9685442 100644
+--- a/insta_auto_poster/tests/recordPosted.test.mjs
++++ b/insta_auto_poster/tests/recordPosted.test.mjs
+@@ -78,6 +78,12 @@ test("R7 보완(맥 검수 msg_00097470e4af): 설정된 저장소 출처만 —
+   try {
+     delete process.env.NEXT_PUBLIC_SUPABASE_URL;
+     assert.deepEqual(R.instaObjectNames([own], USER), [], "저장소 설정이 없으면 아무것도 기록하지 않는다");
++    // v3(맥 재검수 msg_cb49535583b9): 웹 주소가 아닌 설정(불투명 출처 "null")은 같은 불투명 출처 주소와도 맞추지 않는다
++    for (const bad of ["foo://proj.supabase.co", "data:text/plain,x", "file:///etc/x", "not a url"]) {
++      process.env.NEXT_PUBLIC_SUPABASE_URL = bad;
++      const opaque = `foo://evil.example/storage/v1/object/public/insta-post-images/${USER}/slides/o.jpg`;
++      assert.deepEqual(R.instaObjectNames([opaque, own], USER), [], `웹 주소가 아닌 설정 ${bad} → 0`);
++    }
+   } finally { process.env.NEXT_PUBLIC_SUPABASE_URL = saved; }
+ });
+ 

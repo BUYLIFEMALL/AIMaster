@@ -77,5 +77,23 @@
 
 - INSTA 시험: `recordPosted.test.mjs` 6/6(새 회귀 구현 전 실패 확인), 전체 38/5(기존 실패 5 동일, 후보 전용 0), tsc 0. 다른 세 앱은 변경 없음(v1 결과 그대로).
 
+## v3 보완 — 저장소 설정 http(s)만(맥 재검수 `msg_cb49535583b9` 추가 제안)
+
+- v2 맥 재검수 통과(증분·누적 SHA 일치, 6/6, INSTA 31/5→32/5, tsc 0). 추가 관찰: 웹 주소가 아닌 설정(예 `foo://…`)이면 불투명 출처 `null`끼리 같다고 보아 다른 호스트 `foo://…/storage/v1/object/public/insta-post-images/…`를 받아들임(제품 Supabase 클라이언트는 그런 설정을 거부해 실제 RPC 0).
+- 보완: `storageOrigin`이 프로토콜 `https:`·`http:`일 때만 출처를 돌려주고, 그 밖에는 null → 기록 0.
+- 회귀: 설정 `foo://proj.supabase.co`·`data:`·`file:`·해석 불가 → 0(구현 전 `foo://`에서 실패 재현 확인).
+
+| 경로 | v2 → v3 |
+|---|---|
+| `insta_auto_poster/src/lib/posts/recordPosted.ts` | `08cce695 → 367b3470` |
+| `insta_auto_poster/tests/recordPosted.test.mjs` | `01ad6c1b → 9685442e` |
+
+| 제출물 | 내용 | SHA256 |
+|---|---|---|
+| `sns_markposted_stage2_v2_to_v3.patch` | 증분 2파일 +10/-1 | `9F24FB87F4CE31A9CC10860393FE79BCDBED45A4B03A379F79FF2BE22BB79BE4` |
+| `sns_markposted_stage2_v3.patch` | 누적(기준 `21e621279`) 15파일 +987/-16 | `12FA98534B979501F6CB44BCD8FC3D32B53BDD4E664BAA88911BE9F223B0DCDD` |
+
+- INSTA: 집중 6/6, 전체 38/5(기존 5 동일, 후보 전용 0), tsc 0. 다른 세 앱 변경 없음.
+
 ## 다음(각각 판정 뒤)
 독립 검수 → 공용 반영 → 앱별 배포 4개(빌드 비용) → 웹툰·4컷 신규 업로드/게시 실제 기록 검증 → 백필 → 정리 목록 미리 보기 → 게이트 등록.
