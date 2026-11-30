@@ -225,5 +225,22 @@
  "Upload an image first.": "먼저 이미지를 올려 주세요.",
  "Emoji not found": "이모지를 찾을 수 없습니다.",
  "You cannot change this emoji": "이 이모지는 바꿀 수 없습니다.",
- "Only the person who added this emoji or a workspace owner can remove it.": "이 이모지를 추가한 사람이나 워크스페이스 소유자만 지울 수 있습니다."
+ "Only the person who added this emoji or a workspace owner can remove it.": "이 이모지를 추가한 사람이나 워크스페이스 소유자만 지울 수 있습니다.",
+ "This page changed while it was being restored. Try again.": "되살리는 동안 페이지가 바뀌었습니다. 다시 시도해 주세요.",
+ "Invalid overrides": "바꿀 값이 올바르지 않습니다.",
+ "Overrides can only change the rows being duplicated": "복제하는 행만 바꿀 수 있습니다.",
+ "Only date properties can be changed while duplicating": "복제할 때는 날짜 속성만 바꿀 수 있습니다.",
+ "Invalid date": "날짜가 올바르지 않습니다.",
+ "You can’t edit that property": "그 속성은 편집할 수 없습니다.",
+ "Import job not found": "가져오기 작업을 찾을 수 없습니다.",
+ "A large ZIP is imported on its own": "큰 ZIP 파일은 따로 하나씩 가져와 주세요.",
+ "lecture commit key missing": "강의 일정 저장 설정이 아직 준비되지 않았습니다.",
+ "You are already a member of this workspace.": "이미 이 워크스페이스의 멤버입니다.",
+ "This page is nested too deeply to decide here. Move it higher and try again.": "페이지가 너무 깊이 들어 있어 여기서 결정할 수 없습니다. 위쪽으로 옮긴 뒤 다시 시도해 주세요.",
+ "This page moved or its sharing changed. Refresh and try again.": "페이지가 옮겨졌거나 공유 설정이 바뀌었습니다. 새로 고친 뒤 다시 시도해 주세요.",
+ "Choose a valid role.": "올바른 권한을 골라 주세요.",
+ "This request changed. Refresh and try again.": "요청이 바뀌었습니다. 새로 고친 뒤 다시 시도해 주세요.",
+ "Invalid request.": "요청이 올바르지 않습니다.",
+ "not expired": "아직 만료되지 않았습니다.",
+ "Bad request": "요청이 올바르지 않습니다."
 }
