@@ -99,3 +99,27 @@
 - 패치: `url-expiry-v2.patch`(HEAD 대비 +289/−11). sha256 `95ddc3bd9b76113b7196640ffc4290db03da1b95a7f4b0733fd5b03633164e4d`.
 - 검증: 플레이어 38/38(`player-tests-v2.tap`), 전체 `npm test` 531 + 39, `tsc` 0, `eslint` 0.
 - 버전 변경은 없다. v1.70 고정본, 공유 제품, 운영 환경, 실호출은 건드리지 않았다. 실제 브라우저 미디어 동작과 1시간 만료 실기는 확인하지 않았다.
+
+## 8. 3차 보완 (맥 재검수 권고, `.ai/results/MUSIC-PLAYER-URL-EXPIRY-V2-MAC-QA-CX-QA-01/RESULT.md` · `msg_d9c0f3e83376`)
+
+- 권고 상황: A 화면에서 듣던 곡이 만료된 뒤 B 화면의 같은 곡 카드를 직접 누른다(`toggle(bTrack, true)`, 유효한 새 주소).
+- 2차의 문제: 목록은 B로 바뀌었지만 지금 곡의 목록 이름이 A로 남아, A의 만료 주소로 재생을 요청했다. 다음 곡은 B에서 고르므로 둘이 어긋났다.
+- 3차 보완: 카드를 직접 누를 때(`pick`) 지금 곡의 목록 이름도 그 카드 목록으로 맞춘다. 그래서 주소 갱신이 B의 새 주소를 쓴다.
+- 2차의 동작은 그대로 둔다. 자동 갱신은 같은 목록만 쓰고, 한 복구에 1회만 하며, 수동 일시정지를 존중한다. 미니 플레이어 버튼(`pick` 없음)은 목록을 바꾸지 않는다.
+
+| 판 | 같은 시험 11건 |
+|---|---|
+| 원본 HEAD | 0/11 |
+| 1차 `6ec76492a` | 7/11 |
+| 2차 `4cae57fca` | 10/11(실패 = 맥 재검수 권고 1건) |
+| 3차 | 11/11 |
+
+| 경로(`music/` 아래) | HEAD blob | 3차 blob |
+|---|---|---|
+| `components/player/PlayerProvider.tsx` | `ce20f4015e469827a574bea73f5e21e133c75792` | `ae0ebe94a248f46fc5a603ee0106542a7885c16e` |
+| `components/player/MiniPlayer.tsx` | `9ca9a83af4c701249ab4c98cd23fabd40ae17807` | `c1a92f77fa40fc2fff94409c1a8bea7957fcb0c2`(1·2차와 같음) |
+| `tests/playerUrlExpiry.test.mjs`(새 파일, 11건) | 없음 | `9a57d5710393002f8c745e6343fd925ddd969d26` |
+
+- 기준: HEAD `a9304330e`, `music/components/player` 마지막 변경 `5beeb1aa4`.
+- 패치: `url-expiry-v3.patch`( 3 files changed, 312 insertions(+), 12 deletions(-)). sha256 `54e6b93572c4f76ead68745b23b1090bb245dc76c309b8cde819bcdb59028535`.
+- 검증: 플레이어 시험(`player-tests-v3.tap`) ℹ pass 39 ℹ fail 0 , 전체 `npm test` 532 + 39, `tsc` 0, `eslint` 0. 버전, v1.70 고정본, 공유 제품, 운영 환경, 실호출은 모두 그대로다. 실제 브라우저 확인은 하지 않았다.
