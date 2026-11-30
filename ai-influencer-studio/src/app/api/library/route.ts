@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { checkProgramAccessApi } from "@/lib/access";
 import { BUCKET } from "@/lib/historyStore";
 import { deleteLibrary, getLibraryItem, listLibrary, saveLibrary } from "@/lib/library/store";
-import { deleteVersioned, getVersioned, listVersioned, saveVersioned, versionedEnabled, type ItemRow, type VersionedDeps } from "@/lib/library/versioned";
+import { deleteVersioned, getVersioned, listVersioned, personaStoreMode, readModeBlock, saveVersioned, versionedEnabled, type ItemRow, type VersionedDeps } from "@/lib/library/versioned";
 import { JSON_BODY_MAX_BYTES, readJsonBodyLimited } from "@/lib/referenceImage";
 import { checkStorageQuota } from "@/lib/storage/storageQuota";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -67,7 +67,8 @@ export async function GET(request: Request) {
   const access = await checkProgramAccessApi();
   if (!access.allowed) return NextResponse.json({ error: access.error }, { status: access.status });
   const id = new URL(request.url).searchParams.get("id");
-  if (versionedEnabled(process.env)) {
+  // read·v2 모두 새 표+구형 합쳐 읽기(R1 — v2 → read 롤백 때 v2에서 만든 항목이 계속 보이게)
+  if (personaStoreMode(process.env) !== "off") {
     const userId = access.user.id;
     const legacy = { list: () => listLibrary(deps(userId)), get: (x: string) => getLibraryItem(deps(userId), x) };
     const rd = { ...versionedDeps(userId), ...readRows(userId) };
@@ -89,6 +90,15 @@ export async function POST(request: Request) {
     const v = await saveVersioned(versionedDeps(access.user.id), body.value).catch(() => ({ status: 503, body: { error: "저장 결과를 확인하지 못했습니다.", status: "unknown" } }));
     if (v) return NextResponse.json(v.body, { status: v.status });
   }
+  // read: 쓰기는 구형, 새 표에 행이 있는 항목의 수정은 거부(구형 사본이 생겨 숨겨지는 일 방지).
+  // 화면 buildSave는 새 표 항목 수정을 itemId(+baseRev)로, 구형 항목 수정을 id로 보낸다 — 둘 다 검사(맥 검수 msg_67c5a0ded8ae)
+  if (personaStoreMode(process.env) === "read") {
+    const v = (body.value ?? {}) as { id?: unknown; itemId?: unknown };
+    for (const candidate of [v.id, v.itemId]) {
+      const blocked = await readModeBlock(readRows(access.user.id).getItemRow, candidate);
+      if (blocked) return NextResponse.json(blocked.body, { status: blocked.status });
+    }
+  }
   const r = await saveLibrary(deps(access.user.id), body.value);
   return NextResponse.json(r.body, { status: r.status });
 }
@@ -102,6 +112,10 @@ export async function DELETE(request: Request) {
     const v = await deleteVersioned(versionedDeps(access.user.id), { itemId: q.get("id"), requestId: q.get("requestId"), baseRev: Number(q.get("baseRev")), kind: q.get("kind") ?? undefined })
       .catch(() => ({ status: 503, body: { error: "삭제 결과를 확인하지 못했습니다.", status: "unknown" } }));
     return NextResponse.json(v.body, { status: v.status });
+  }
+  if (personaStoreMode(process.env) === "read") {
+    const blocked = await readModeBlock(readRows(access.user.id).getItemRow, q.get("id"));
+    if (blocked) return NextResponse.json(blocked.body, { status: blocked.status });
   }
   const r = await deleteLibrary(deps(access.user.id), q.get("id"));
   return NextResponse.json(r.body, { status: r.status });

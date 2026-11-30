@@ -1,7 +1,8 @@
 // 페르소나 버전 저장 — 로컬 연동 1단계(2026-11-25, CC-SNS-01, Master AIF-PERSONA-APP-LOCAL msg_e02cbaacbd4f).
 // 설계 docs/DESIGN_20261125_PERSONA_RETENTION.md §8-9·§8-10, DB 함수 supabase/migrations/20261125120000_aif_library_items.sql(66da40065, Mac PASS).
-// ★ 스위치 AIF_PERSONA_STORE=v2일 때만 라우트가 부른다(기본 꺼짐). 꺼져 있으면 store.ts 그대로. place·prompt는 여기로 오지 않는다(null → 기존 저장).
-// ★ 아직 목록·한 건 보기는 새 표를 읽지 않는다 — 다음 단계 전까지 스위치를 켜지 않는다(부분 공개 금지).
+// ★ 스위치 AIF_PERSONA_STORE(기본 off, 2026-11-30 R1 Master msg_388633d9e980): off = store.ts만 / read = 목록·한 건 보기는 새 표+구형 합쳐 읽고
+//   쓰기는 store.ts(새 표에 행이 있는 항목의 수정·삭제는 거부 — readModeBlock) / v2 = 읽기·쓰기 모두 새 방식. 롤백은 v2 → read(v2에서 만든 항목이 계속 보임).
+//   place·prompt는 v2에서도 여기로 오지 않는다(null → 기존 저장).
 // 흐름: 준비(prepare) → 경로마다 started 표시가 적용된 것만 업로드(upsert false) → finished|failed 표시 → 커밋. 같은 요청 재문의는 DB 결과를 재사용.
 import { createHash } from "node:crypto";
 import { checkLibraryInput, type LibraryInput } from "./model";
@@ -33,8 +34,26 @@ type Photo = { mode: "none" | "keep" | "remove" | "new"; bytes?: Buffer; mime?: 
 
 const fail = (status: number, error: string, extra: Record<string, unknown> = {}): Result => ({ status, body: { error, ...extra } });
 
+export type PersonaStoreMode = "off" | "read" | "v2";
+
+/** 정확히 "v2"·"read"만 인정하고 그 밖(없음·오타·대문자·공백)은 off */
+export function personaStoreMode(env: Record<string, string | undefined>): PersonaStoreMode {
+  const v = env.AIF_PERSONA_STORE;
+  return v === "v2" ? "v2" : v === "read" ? "read" : "off";
+}
+
+/** 쓰기를 새 방식으로 하는가 — v2일 때만(read는 쓰기 구형) */
 export function versionedEnabled(env: Record<string, string | undefined>): boolean {
-  return env.AIF_PERSONA_STORE === "v2";
+  return personaStoreMode(env) === "v2";
+}
+
+/** read 모드 쓰기 차단 — 세션 회원+id의 새 표 행이 있으면(상태 무관) 구형 저장·삭제를 막는다.
+ *  행 조회가 실패하면 저장하지 않고 503(확인 못 한 채 구형 사본을 만들지 않음). 막을 일이 없으면 null */
+export async function readModeBlock(getItemRow: (id: string) => Promise<ItemRow | null>, id: unknown): Promise<Result | null> {
+  if (typeof id !== "string" || !UUID.test(id)) return null;
+  let row: ItemRow | null;
+  try { row = await getItemRow(id); } catch { return fail(503, "저장 상태를 확인하지 못했습니다. 잠시 뒤 다시 시도해 주세요."); }
+  return row ? fail(409, "이 항목은 새 저장 방식으로 만들어져 지금은 수정·삭제할 수 없습니다. 잠시 뒤 다시 시도해 주세요.") : null;
 }
 
 /** 요청 지문 — op·항목·기준 버전·정규화한 입력·사진(내용 해시 또는 방식). 같은 요청 번호에 다른 내용이 오면 DB가 거절한다. */
