@@ -332,6 +332,9 @@ export const PERPLEXITY_AGENT_OUTPUT_CAP = 2000
 /** 상한 등으로 끝까지 만들어지지 않은 답변(status "incomplete")은 정리·저장하지 않고 이 문구로 멈춘다(자동 재호출 없음). */
 export const PERPLEXITY_TRUNCATED_MESSAGE =
   'Perplexity 답변이 길이 제한에 걸려 끝까지 만들어지지 않았습니다. 끊긴 답변은 글감으로 정리·저장하지 않았습니다. 주제를 더 좁혀 다시 시도해 주세요.'
+/** 명시적인 status "completed"가 아닌 답변(in_progress·알 수 없는 값·상태 없음)은 글이 있어도 정리·저장하지 않는다. */
+export const PERPLEXITY_NOT_COMPLETED_MESSAGE =
+  'Perplexity 답변이 완료 상태로 오지 않아 글감으로 정리·저장하지 않았습니다. 잠시 뒤 다시 시도해 주세요.'
 
 type AgentOutputItem = {
   type?: unknown
@@ -360,7 +363,7 @@ const toCitationId = (value: unknown): number | null => {
 /**
  * Agent API 응답 → 정리용 원문(답변 글 + 출처 주소 목록 최대 10개).
  * 예전 Sonar 답변은 본문에 출처가 섞여 있었으므로, 출처(search_results, 없으면 annotations)를 글 끝 「출처:」로 붙여 정리 AI가 계속 볼 수 있게 한다.
- * 실패·끊김·빈 답변은 오류(정리·저장 전 중단).
+ * 완료가 아닌 답변·실패·끊김·빈 답변은 오류(정리·저장 전 중단).
  */
 export function readAgentReportText(data: AgentResponse | null | undefined): string {
   if (data?.status === 'failed') throw new Error('Perplexity가 답변을 만들지 못했습니다. 잠시 뒤 다시 시도해 주세요.')
@@ -387,6 +390,8 @@ export function readAgentReportText(data: AgentResponse | null | undefined): str
   }
   const content = texts.join('\n').trim()
   if (!content) throw new Error('Perplexity가 빈 응답을 반환했습니다.')
+  // 글이 있어도 완료가 명시된 답변만 통과(진행 중·알 수 없는 상태·상태 없음은 부분 답변일 수 있음, 자동 재호출 없음).
+  if (data?.status !== 'completed') throw new Error(PERPLEXITY_NOT_COMPLETED_MESSAGE)
   // 같은 주소는 처음 것만, 최대 10개. annotations에는 번호가 없다.
   const seen = new Set<string>()
   const kept = (results.length ? results : annotationUrls.map((url) => ({ id: null as number | null, url })))

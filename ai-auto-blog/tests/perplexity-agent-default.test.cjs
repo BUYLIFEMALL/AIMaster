@@ -215,3 +215,41 @@ test('route: a 401 from the Agent API is still classified as a key problem (no s
   assert.equal(r.structureCalls.length, 0)
   assert.equal(r.inserts.length, 0)
 })
+
+// 2026-11-30 (Master msg_baf1a33d4fb2): 명시적인 status "completed"만 통과. 티스토리 d5c465b71과 같은 반례.
+const NOT_COMPLETED = [
+  ['in_progress', { status: 'in_progress', output: [msg('반쯤 만든 답 [1]')] }],
+  ['unknown status', { status: 'queued_or_new_value', output: [msg('알 수 없는 상태의 답')] }],
+  ['missing status', { output: [{ type: 'search_results', results: [{ id: 1, url: 'https://news.example/a' }] }, msg('상태 없는 답')] }],
+]
+
+test('report text: in_progress, unknown or missing status with output_text is rejected (not treated as a finished answer)', () => {
+  assert.equal(typeof C.PERPLEXITY_NOT_COMPLETED_MESSAGE, 'string')
+  for (const [name, payload] of NOT_COMPLETED) {
+    assert.throws(() => C.readAgentReportText(payload), (e) => e.message === C.PERPLEXITY_NOT_COMPLETED_MESSAGE, name)
+  }
+  // 대조: 같은 글이라도 completed면 통과
+  assert.equal(C.readAgentReportText({ status: 'completed', output: [msg('끝난 답')] }), '끝난 답')
+})
+
+test('collector: not-completed answers stop after one request, no retry, no key in message or logs', async () => {
+  for (const [name, payload] of NOT_COMPLETED) {
+    const { collector, calls, logs } = loadCollector(() => json(payload))
+    await assert.rejects(collector.searchPerplexityTrending('주제', KEY), (e) => e.message === collector.PERPLEXITY_NOT_COMPLETED_MESSAGE && !e.message.includes(KEY), name)
+    assert.equal(calls.length, 1, `${name}: no automatic retry`)
+    assert.ok(!logs.join('\n').includes(KEY), name)
+  }
+})
+
+test('route: not-completed answers never reach structuring or saving', async () => {
+  for (const [name, payload] of NOT_COMPLETED) {
+    const r = loadRoute(() => json(payload))
+    const res = await r.route.POST(req({ topic: '주제', categoryId: 3 }))
+    assert.equal(res.status, 500, name)
+    assert.match(res.body.error, /완료 상태로 오지 않아/, name)
+    assert.ok(!JSON.stringify(res.body).includes(KEY), name)
+    assert.equal(r.calls.length, 1, name)
+    assert.equal(r.structureCalls.length, 0, `${name}: no structuring`)
+    assert.equal(r.inserts.length, 0, `${name}: no saving`)
+  }
+})
