@@ -26,7 +26,7 @@ node --conditions=react-server --import tsx --test tests/server/zzExtendChainSyn
 | (나) 이을 지점 | 120·61·60초 | continueAt 90·31·30, 가장 긴 곡(A)에서 |
 | (다) 연주곡 커버 | 매번 120초 | 3 / 0, 본문에 가사 칸 없음 |
 | (라) 한국어 연장 가사 | 한국어 대역 | 1회, 가사 그대로·한글 없는 줄 0 |
-| (라) 우리 지시문 원문 종 | OpenAI가 지시문 원문 반환 | 각각 request_rejected, 연장 0 / OpenAI 1, completed |
+| (라) 우리 지시문 원문 4종 | OpenAI가 지시문 원문 반환 | 각각 request_rejected, 연장 0 / OpenAI 1, completed |
 | 90% 경계 | 목표 200 | 180초 → 0 / 0, 179초 → 1 / 1 |
 | 일반 보컬 추가 | add_vocals, 목표 null(액션 규칙 정적 확인), 30초 | 0 / 0, completed |
 | (마) 연장 불확실 500 | — | request_uncertain·marker_kept, 웹훅·수동 4번 재알림 모두 acquire_lost, 1 / 1 / 1 그대로 |
