@@ -606,7 +606,7 @@ test("CO22 기본 방식 Agent API — 요청 모양 고정(1회·재시도 0·�
   assert.deepEqual(rep.citations, ["https://a.example.com/1", "https://b.example.com/2"]);
   const annOnly = eng.readAgentReport({ status: "completed", output: [{ type: "message", content: [{ type: "output_text", text: "답", annotations: [{ url: "https://ann.example.com/x" }, { url: "ftp://no" }] }] }] });
   assert.deepEqual(annOnly.citations, ["https://ann.example.com/x"]);
-  const many = eng.readAgentReport({ output: [{ type: "search_results", results: Array.from({ length: 15 }, (_, i) => ({ url: `https://s.example.com/${i}` })) }, { type: "message", content: [{ type: "output_text", text: "답" }] }] });
+  const many = eng.readAgentReport({ status: "completed", output: [{ type: "search_results", results: Array.from({ length: 15 }, (_, i) => ({ url: `https://s.example.com/${i}` })) }, { type: "message", content: [{ type: "output_text", text: "답" }] }] });
   assert.equal(many.citations.length, 10, "출처 최대 10");
   // 3) 누락·실패
   for (const bad of [null, {}, { output: [] }, { output: [{ type: "search_results", results: [{ url: "https://x.example.com" }] }] }, { output: [{ type: "message", content: [{ type: "output_text", text: "   " }] }] }]) {
@@ -631,4 +631,36 @@ test("CO22 기본 방식 Agent API — 요청 모양 고정(1회·재시도 0·�
   assert.deepEqual(sent2[0].body, { query: "겨울 캠핑", max_results: 10, search_recency_filter: "week" });
   assert.equal(sent2[2].body.model, "google/gemini-3.8-flash");
   assert.ok(!sent2.some((x) => x.url.endsWith("/v1/agent")), "다른 방식은 Agent API를 부르지 않음");
+});
+
+// ---------- 완료 응답만 통과(2026-11-30 Master msg_72589d479e3a, 티스토리 e4687f6와 같은 결함) ----------
+test("CO23 기본 방식은 status completed만 정리·저장 — 진행 중·상태 누락·미지원·끊김은 안내 후 중단(호출 1회·정리 0·저장 0)", async () => {
+  const NOT_COMPLETED = "Perplexity 답변이 완료 상태로 오지 않아 글감으로 정리·저장하지 않았습니다. 잠시 뒤 다시 시도해 주세요.";
+  const TRUNCATED = "Perplexity 답변이 길이 제한에 걸려 끝까지 만들어지지 않았습니다. 끊긴 답변은 글감으로 정리·저장하지 않았습니다. 주제를 더 좁혀 다시 시도해 주세요.";
+  const output = [{ type: "search_results", results: [{ id: 1, url: "https://src.example.com/1", title: "t" }] }, { type: "message", content: [{ type: "output_text", text: "부분일 수 있는 보고서 [1]", annotations: [] }] }];
+  const run = async (payload) => {
+    const admin = fakeAdmin({ keys: { anthropic: "sk-ant-a", perplexity: "pplx-a" } }); const calls = []; let sent = 0;
+    const fetchApi = async () => { sent++; return new Response(JSON.stringify(payload), { status: 200 }); };
+    const r = await svc.runCollector(admin, A, { action: "perplexity", topic: "겨울 캠핑" }, { fetchApi, structure: fakeStructure(calls), now: () => NOW });
+    return { r, sent, structured: calls.length, saved: admin.tables.blog_collected_materials.length, writes: admin.ops.filter((o) => o.op !== "select").length };
+  };
+  const cases = [
+    ["진행 중", { status: "in_progress", output }, NOT_COMPLETED],
+    ["상태 누락", { output }, NOT_COMPLETED],
+    ["미지원 상태", { status: "queued_or_new_value", output }, NOT_COMPLETED],
+    ["끊김", { status: "incomplete", output }, TRUNCATED],
+    ["끊김(글 없음)", { status: "incomplete", output: [] }, TRUNCATED],
+  ];
+  for (const [name, payload, message] of cases) {
+    const x = await run(payload);
+    assert.notEqual(x.r.status, 200, name);
+    assert.equal(x.r.body.error, message, name);
+    assert.doesNotMatch(JSON.stringify(x.r.body), /pplx-a/, name);
+    assert.deepEqual([x.sent, x.structured, x.saved, x.writes], [1, 0, 0, 0], name + ": 호출 1·정리 0·저장 0·DB 쓰기 0");
+  }
+  // 대조: 완료 응답은 그대로 정리·저장
+  const ok = await run({ status: "completed", output });
+  assert.equal(ok.r.status, 200, JSON.stringify(ok.r.body));
+  assert.deepEqual([ok.sent, ok.structured], [1, 1]);
+  assert.ok(ok.saved > 0);
 });

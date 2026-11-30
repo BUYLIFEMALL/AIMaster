@@ -218,9 +218,17 @@ type AgentResponse = { status?: unknown; error?: { message?: unknown } | null; o
 
 const isWebUrl = (value: unknown): value is string => typeof value === "string" && /^https?:\/\//i.test(value.trim());
 
-/** Agent API 응답 → 기존 PerplexityReport 모양(답변 글 + 유효 출처 최대 10개). 실패·빈 답변은 기존처럼 오류. */
+/** 끝까지 만들어지지 않은 답변(status "incomplete")은 정리·저장하지 않고 이 문구로 멈춘다(자동 재호출 없음). */
+export const PERPLEXITY_TRUNCATED_MESSAGE =
+  "Perplexity 답변이 길이 제한에 걸려 끝까지 만들어지지 않았습니다. 끊긴 답변은 글감으로 정리·저장하지 않았습니다. 주제를 더 좁혀 다시 시도해 주세요.";
+/** 명시적인 status "completed"가 아닌 답변(in_progress·알 수 없는 값·상태 없음)은 글이 있어도 정리·저장하지 않는다. */
+export const PERPLEXITY_NOT_COMPLETED_MESSAGE =
+  "Perplexity 답변이 완료 상태로 오지 않아 글감으로 정리·저장하지 않았습니다. 잠시 뒤 다시 시도해 주세요.";
+
+/** Agent API 응답 → 기존 PerplexityReport 모양(답변 글 + 유효 출처 최대 10개). 완료가 아닌 답변·실패·빈 답변은 오류. */
 export function readAgentReport(data: AgentResponse | null | undefined): PerplexityReport {
   if (data?.status === "failed") throw new Error("Perplexity가 답변을 만들지 못했습니다. 잠시 뒤 다시 시도해 주세요.");
+  if (data?.status === "incomplete") throw new Error(PERPLEXITY_TRUNCATED_MESSAGE);
   const items = Array.isArray(data?.output) ? data!.output! : [];
   const texts: string[] = [];
   const annotationUrls: string[] = [];
@@ -237,6 +245,7 @@ export function readAgentReport(data: AgentResponse | null | undefined): Perplex
   }
   const content = texts.join("\n").trim();
   if (!content) throw new Error("Perplexity가 빈 응답을 반환했습니다. 다른 주제로 다시 시도해 주세요.");
+  if (data?.status !== "completed") throw new Error(PERPLEXITY_NOT_COMPLETED_MESSAGE);
   const citations = [...new Set(resultUrls.length ? resultUrls : annotationUrls)].slice(0, 10);
   return { text: content, citations };
 }
