@@ -84,6 +84,30 @@
 - **되돌리기:** 두 변수 삭제(또는 `AIF_TIKTOK_MODE` 제거) 뒤 재배포 1회 → 모든 회원 `null`. 코드 변경 0.
 - 묶음 빌드 제안(Master 수락): 인플루언서 1회 = R1 `f84b6555f` + 포스팅됨 2단계 + 틱톡 변수, `AIF_PERSONA_STORE` off 유지. R2·4-2 패치는 검수·공용 반영 전이라 이 빌드에 넣지 않음(R2는 스위치 꺼짐이라 넣어도 동작 변화 0이지만 검수 순서를 지킴).
 
+## 5-6. 맥 검수 결과와 4-2 v2 보완 (Mac `msg_e08053c25a61`·`msg_89c5b4fd01b8`, Master `msg_455bd3c2f7eb`)
+
+- **R2: 맥 격리 검수 통과**(집중 189/189·타입). 기본 꺼짐·예약 없음 유지, Lab `remove`/`list` 응답 확인 전 켜기 보류.
+- **4-2 결함:** 실제 한 건 GET 응답은 `{ item: {...}, image }`인데 v1 `markReadOnly`는 목록과 최상위 항목만 검사 → `body.item.readOnly` 없음. v1 단위 시험이 항목을 최상위에 둬서 놓침.
+- **보완:** `markReadOnly`는 실제 모양 두 가지만 처리 — 목록 `{ items }`는 각 항목, 한 건 `{ item }`은 `item`에만 표시. 최상위 항목 모양·배열·그 밖 값은 그대로.
+- **회귀 추가(`tests/libraryReadMode.test.mjs`, 실제 `route.GET`):** read 목록 새 표 항목만 표시·구형 없음 / read 한 건 `body.item.readOnly === true`, 최상위 없음 / 구형 한 건 없음 / v2·off 목록·한 건 없음 / 새 표 조회 실패(200 아님)·없는 id 404의 본문에 표시 없음. 보완 전 2건 실패로 재현 확인 → 보완 뒤 18/18.
+
+| 경로 | v1 → v2 |
+|---|---|
+| `src/lib/library/versioned.ts` | `9eb549eb → ae303622` |
+| `tests/libraryReadOnlyUi.test.mjs` | `a84d8acc → bf569290` |
+| `tests/libraryReadMode.test.mjs` | 공용 `83fc80ca → e2221527` |
+| `src/app/api/library/route.ts` | `fcce2b07`(그대로) |
+| `src/components/LibraryView.tsx` | `9c8c0b3e`(그대로) |
+
+| 제출물 | 내용 | SHA256 |
+|---|---|---|
+| `sns_persona_v2_4-2_v2.patch` | 누적(공용 `f6b3c5941` 기준), 5파일 +102/-6, 공용 `apply --check` 0, R2와 파일 겹침 0 | `C0DEE316B80F93DFBEE4CBFEA1D6F3EB37833E16026ED1130174B8F6B9E1930D` |
+| `sns_persona_v2_4-2_v1_to_v2.patch` | 증분(v1 → v2), 3파일 +50/-8 | `BD4CDB95B837704D374BF423F278F329E635F3AF9DF941F2C8364EE12EC3E0D9` |
+| `regression-cand-tap-4-2-v2.txt` | 후보 전체 시험 TAP | `2C273BA72E5B3C33CBE8A27AF64108FD1D906032997796ED111F379834B27791` |
+
+- 전체 회귀(기준 = R2 반영본): 기준 1325/16 → 후보 1332/16, 후보 전용 0, tsc 0/0. 관련 7개 파일 141/141.
+- 격리 사본에서 줄바꿈만 맞춘 커밋(`ca5a821`·`eb9daad`)은 패치에서 뺐다(누적 = 각 파일의 LF 기준 → 최종).
+
 ## 6. 남은 일
 - Mac 독립 검수(R2·4-2) → 공용 반영. R2 켜기는 Lab 응답 모양 확인 뒤 별도 승인. R3(이관)은 중앙 예외 선행으로 보류.
 - 4-1 Lab 재개: 이 세션의 두 Supabase 연결 모두 `rjjtjakljjxsgjelqgek` 권한 없음 → 주인님 대시보드 Restore.
