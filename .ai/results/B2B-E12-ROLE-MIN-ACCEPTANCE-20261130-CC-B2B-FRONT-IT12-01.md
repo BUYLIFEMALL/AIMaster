@@ -82,6 +82,8 @@
 
 ### 4-1. B 실행안(초안, 승인 전 — IT12-b2bfront 2026-11-30)
 
+> **수정안 있음(2026-11-30):** 백엔드 대조(msg_85317d91e437)를 반영한 승인안은 `.ai/results/B2B-E12-B-APPROVAL-PLAN-20261130-CC-B2B-FRONT-IT12-01.md`다. 실행은 그 문서를 따른다. 이 절은 초안 기록으로 남긴다.
+
 주인님 상시 지시(끝나면 담당 다음 일을 스스로 진행)에 따라 B를 막고 있는 「정확한 시험 자료·원복」을 코드로 확인해 적었다. 근거는 운영 판의 `supabase/migrations/0083_mall_builder_hq_templates.sql`, `src/app/hq/templates/actions.ts`, `src/lib/programAccess.ts`, `src/lib/platform-admin.ts`다. 운영 쓰기·계정 조회는 0건이다.
 
 **코드로 확인한 사실**
@@ -89,7 +91,7 @@
 | # | 사실 | 근거 | B에 주는 뜻 |
 |---|---|---|---|
 | F1 | 본사 관리자 판정은 `profiles.is_admin` 하나다. 칸이 없거나 거짓이면 아무도 안 된다 | 0083 `mall_builder_is_hq_admin` | R3 = is_admin 참인 계정 |
-| F2 | `is_admin`은 **플랫폼 전체 관리자**다. 모든 프로그램 이용 허용(`programAccess.ts` 107행 `reason: "admin"`)과 운영 몰 만들기(`platform-admin.ts`)까지 연다 | 두 파일 | 시험 계정에 잠깐 주면 위험이 넓다. **이미 is_admin인 기존 관리자 계정을 R3로 쓰는 안을 추천**한다 |
+| F2 | `is_admin`은 **플랫폼 전체 관리자**다. 모든 프로그램 이용 허용(`programAccess.ts` 71행 `reason: "admin"`; 백엔드 정정 msg_85317d91e437)과 운영 몰 만들기(`platform-admin.ts`)까지 연다 | 두 파일 | 시험 계정에 잠깐 주면 위험이 넓다. **이미 is_admin인 기존 관리자 계정을 R3로 쓰는 안을 추천**한다 |
 | F3 | 캡처는 R3가 **원본 몰의 직원**일 때만 된다(`canUseSource`, SQL `mall_builder_is_store_staff`) | actions.ts 56~58행, 0083 save | R3가 샘플몰 `aimaster-b2b` 직원인지 Master가 읽기로 확인한다. 아니면 R3에게도 staff/home 한시 1행이 필요하다 |
 | F4 | 표 행을 지우는 함수가 없다. 철회하면 `status='withdrawn'`으로 남고, 기록표에 save·submit·publish·withdraw 줄이 남는다 | 0083 | 원복 = 철회. 행과 기록은 감사 흔적으로 남긴다(삭제하려면 별도 SQL 승인) |
 | F5 | 공개하면 **모든 몰의 갤러리**에 곧바로 보인다. 철회하면 바로 사라진다. 이미 적용한 몰은 사본이라 영향이 없다 | 0083 주석 | 공개 시간을 짧게 잡는다. 시험 중 다른 몰 운영사가 적용하지 않도록 이름에 「시험」을 넣는다 |
