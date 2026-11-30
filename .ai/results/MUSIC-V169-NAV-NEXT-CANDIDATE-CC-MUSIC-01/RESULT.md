@@ -106,3 +106,47 @@
 
 - 목록 이름은 화면 주소(검색어 제외)다. 같은 주소 안에서 검색어(`?`)만 바꿔 다른 목록을 보여 주는 화면은 같은 목록으로 본다. 지금 음악에서 카드 목록을 그렇게 바꾸는 화면은 확인하지 못했다.
 - `next build`와 실제 브라우저는 돌리지 않았다. 브라우저 확인은 Mac 검수에서 재검증한다.
+
+---
+
+# 3차 보완 — 카드 선택과 미니 플레이어 재생·일시정지 분리 (Master msg_1990418630ce, Mac msg_ecba4aea22a6)
+
+2차 후보 `1e4d3380c`(공유 반영 보류)의 문제와 원인은 다음과 같다.
+- 실패 흐름: A에서 c1 시작 → B에서 같은 c1 직접 선택·재개 → A 방문 → 미니 플레이어 일시정지·재생 → 다음. 기대는 B의 x2인데 A의 c2가 재생됐다.
+- 원인: `MiniPlayer.tsx` 33행은 `toggle(p.current)`를 부르고, `p.current`는 처음 시작한 A의 객체(list=A)다. 2차는 같은 곡 `toggle` 분기에서 무조건 `adopt(t)`를 해서, 미니 조작만으로 A 목록을 다시 골랐다.
+
+## 보완 (제품 파일 2개, 2차 위에 +4/−3)
+
+- `PlayerProvider.tsx`: `toggle(t, pick = false)`로 바꾸고, 같은 곡 분기에서 `if (pick) adopt(t)`일 때만 목록을 고른다. 미니 플레이어 호출은 그대로라 목록을 바꾸지 않는다.
+- `WaveformAudio.tsx`: 카드의 「이어 듣기」 버튼만 `player.toggle({...list}, true)`로 부른다.
+- `MiniPlayer.tsx`는 바꾸지 않는다. 다른 곡 분기(`start`→`adopt`), 다음·이전, 자동 다음은 2차와 같다.
+
+## 지문 (LF, 기준 `8a53ec0ce`)
+
+| 파일 | 기준 blob | 수정 뒤 blob | sha256 |
+|---|---|---|---|
+| `music/components/player/PlayerProvider.tsx` | `41b098bc…` | `ce20f4015e469827a574bea73f5e21e133c75792` | `ac1b2573e0416add48be8ee7c3ad882975c3fed09d8bebc363c1bc59e27a888c` |
+| `music/components/WaveformAudio.tsx` | `4d6975dc…` | `5cc3ff42b469be1e0a22311543d5875fd240eaa9` | `f59715de47f34bb0a394b1feb1b005be5c7ab3c898dd6df7b152159e8b42b4af` |
+| `music/tests/playerQueueAfterNav.test.mjs`(16건) | 새 파일 | `6acb5bddb7cc32139bba789796f48fd12a68e5fd` | `b96f038ac3e180db0cea9722f5b363c10ddbccb83294f70433667ebda5e769e1` |
+| `nav-next-pick-v3.patch`(3파일, +332/−12) | — | — | `28eb262cadaaef2d47bd54b8c14d68618d29febd8c21bb1fb744c31c8be76c93` |
+
+적용 확인: `8a53ec0ce` 원본 두 파일에 `git apply --check`가 통과했고, 적용 뒤 blob 3개가 위 표와 같다. 그 뒤 master의 `music/` 변경은 0건이다.
+
+## 같은 16건을 네 판에 돌린 결과 (`v3-on-*.tap`)
+
+| 시험 묶음 | 원본 | 1차 | 2차 | 3차 |
+|---|---|---|---|---|
+| 기존 12건(이동 없음·/guide 유지·자동·수동 다음/이전·다른 목록·복귀·겹침 5건·연결 검사) | 7/12 | 10/12 | 12/12 | 12/12 |
+| **v3 미니: A→B에서 c1 선택·재개→A 방문→미니 일시정지·재생→다음 = x2** | 실패 | 실패 | **실패** | 통과 |
+| **v3 미니: 같은 흐름 자연 종료 = x2** | 실패 | 실패 | **실패** | 통과 |
+| v3 미니: 선택 없이 B 이동 + 미니 조작 → 다음 c2·이전 c1(원래 A 유지) | 실패 | 실패 | 통과 | 통과 |
+| v3 미니: /guide에서 미니 조작 뒤 위치·주소 유지, 자동 다음 c2 | 실패 | 통과 | 통과 | 통과 |
+| 합계 | 7/16 | 11/16 | 14/16 | **16/16** |
+
+- 연결 검사(`WaveformAudio`가 `list`와 `true`를 붙이는지)는 작업 사본의 3차 `WaveformAudio`를 읽으므로 네 판 모두에서 통과로 센다. 기존 12건 표의 원본 7은 이것을 포함한 값이다.
+- 전체 `npm test`는 521/521, 서버 시험은 39/39가 통과했다. `tsc --noEmit` 오류 0, `eslint`(`PlayerProvider`·`MiniPlayer`·`WaveformAudio`·시험) 경고 0.
+- 격리 위치 `D:/PDS/_tmp/music-v169-nextqa`에서 합성 입력만 썼다. 공유 제품·공용 스테이징·운영·유료 호출·배포는 0이다.
+
+## 한계
+
+2차와 같다. 화면 주소의 검색어는 목록 이름에 넣지 않았고, `next build`와 실제 브라우저는 돌리지 않았다(Mac에서 재검증).
