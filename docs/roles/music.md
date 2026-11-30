@@ -39,7 +39,8 @@ Claude-music(`CC-MUSIC-01`)은 음악 프로그램과 공용 엔진의 음악 �
 ## 대기 중 (주인님 승인·결정 대기 포함)
 | 프로그램 | 작업 | 기다리는 것 | 근거 문서 |
 |---|---|---|---|
-| `music` | 커버·새 작사·자동 연장 실호출 확인 | 유료 시험 승인(급하지 않음) | `music/docs/evidence/remix-v163-retest-20261123.json` |
+| `music` | 실호출 시험: 보컬 추가·다른 언어 새 작사 2건(Suno 2·OpenAI 최대 4). 자동 연장은 합성 검수로 대체 완료(15/15, `.ai/results/MUSIC-EXTEND-CHAIN-SYNTH-CC-MUSIC-01/`) | 주인님 승인 받음(2026-11-30) — Master 별도 순번 대기 | `music/docs/evidence/remix-v163-retest-20261123.json` |
+| `music` | **다음 릴리스 범위 확정 때 독립 항목으로 제시**: 연장 가사 언어 확인 `02fa56c47`(Master 반영, 미배포 — 한국어 선택인데 새 연장 가사가 영어뿐이면 유료 연장 안 함). 제한: 로마자만으로 쓴 한국어 새 가사도 막힘. v1.69 묶음(배지 `0da71889d`·카드 파형 `311572f57`·재생 실패 패치)과 별개 | Master 릴리스 범위 결정 | `.ai/results/MUSIC-EXTEND-LYRICS-LANG-CANDIDATE-CC-MUSIC-01/RESULT.md` (Mac 독립 24/24 `msg_318ebbe0e485`) |
 | `free-music-studio` | B-6 LeVo 2 v2-medium | 공식 코드 `tencent-ailab/SongGeneration` 공개(아직 404) — **공개되면 바로 진행**(2026-11-10 주인님 「이건 나오면 진행」, 공개 확인 시 플랜부터) | 백로그 「보관」 B-6 |
 | `ai-music-studio` | ⏸ Mureka 켜기(코드 준비됨·숨김) | 주인님이 필요해 충전하실 때(10-23 지시) | `ai-music-studio/docs/IMPROVEMENT_BACKLOG.md` |
 | `free-music-studio` | D-2 앨범 그림 모델 이름 따라 바꾸기 | `ai-image-studio` 모델이 바뀔 때만(상시 점검) | 백로그 D-2 |
