@@ -60,7 +60,7 @@ Master는 수신·검증·판정 뒤 준비된 다음 일을 실제 담당자에
 - 기존 승인 범위의 일반적인 판단과 작업 배분은 Master가 처리한다.
 - 사람만 할 수 있는 조치와 새로운 비용·권한·제품 결정만 주인님께 요청한다. 예약 메시지는 배포·운영 DB 쓰기·유료 호출의 새로운 승인이 아니다.
 - 파일 수정 전 다른 담당의 점유·미커밋 변경을 확인한다.
-- 주인님 2026-11-28 지시. **맥미니 Codex-mactest(`CX-QA-01`)**에 프로그램 기본 테스트·버그 재현 및 디버깅·기능 개선 제안을 배정한다. **GT1 Windows Codex-Test(`CX-QA-WIN-01`)**에는 Windows 앱·설치·GUI나 해당 장비의 전용 실행 환경이 필수인 시험만 배정한다. **AdminPC Codex-test(`CX-QA-ADMIN-01`)**는 이미지·영상·음악의 고부하 렌더 실기를 맡는다.
+- 주인님 2026-11-28 지시. **맥미니 Codex-mactest(`CX-QA-01`)**에 프로그램 기본 테스트·버그 재현 및 디버깅·기능 개선 제안을 배정한다. **GT1 Windows Codex-Test(`CX-QA-WIN-01`)**에는 Windows 앱·설치·GUI나 해당 장비의 전용 실행 환경이 필수인 시험만 배정한다. **AdminPC [Codex-adminitest](docs/roles/tester-adminpc.md)(`CX-QA-ADMIN-01`)**는 이미지·영상·음악의 고부하 렌더와 엔진 실기를 맡는다. 주인님 2026-11-30 지시로 Dev PC [Codex-devtest](docs/roles/tester-dev.md)(`CX-QA-DEV-01`)는 Dev 블로그·주식·워크스페이스 우선 검수, 재현·디버깅·개선 제안을 맡는다. Master가 담당 간 중복을 조정한다.
 - 자잘한 수정은 모아 한 번에 배포한다.
 
 ### 5. 기록
