@@ -1,0 +1,1208 @@
+diff --git a/ai-influencer-studio/src/app/api/instagram/publish/route.ts b/ai-influencer-studio/src/app/api/instagram/publish/route.ts
+index 708f431..d83fc52 100644
+--- a/ai-influencer-studio/src/app/api/instagram/publish/route.ts
++++ b/ai-influencer-studio/src/app/api/instagram/publish/route.ts
+@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
+ import { checkProgramAccessApi } from "@/lib/access";
+ import { getMemberInstagramAccount, INSTA_CONNECT_URL } from "@/lib/instagram/memberAccount";
+ import { MAX_INSTA_CAPTION, validInstaPaths } from "@/lib/instagram/feedImage";
+-import { ALREADY_POSTED_NOTE, fetchRecentMedia, insertPost, publishPaths, removeImages, removeImagesKeepThumb } from "@/lib/instagram/posting";
++import { ALREADY_POSTED_NOTE, fetchRecentMedia, insertPost, publishPaths, recordPostedInsta, removeImages, removeImagesKeepThumb } from "@/lib/instagram/posting";
+ import { FIRST_ATTEMPT_MARGIN_MS, findSameRecentPost, isTransientPublishError } from "@/lib/instagram/schedule";
+ 
+ export const dynamic = "force-dynamic";
+@@ -34,11 +34,14 @@ export async function POST(request: Request) {
+         alreadyPosted = true;
+       }
+     }
++    const publishedAt = new Date().toISOString();
+     await insertPost({ userId, paths, caption }, out.ok
+-      ? { status: "published", published_at: new Date().toISOString(), permalink: out.permalink || null, ig_username: out.username, error_message: alreadyPosted ? ALREADY_POSTED_NOTE : null }
++      ? { status: "published", published_at: publishedAt, permalink: out.permalink || null, ig_username: out.username, error_message: alreadyPosted ? ALREADY_POSTED_NOTE : null }
+       : { status: "failed", error_message: out.error })
+       .then(() => { keepThumb = out.ok; })
+       .catch((e) => console.error("insta post record error:", String(e?.message ?? "").slice(0, 200)));
++    // 「포스팅됨」 2단계(2026-11-30): 게시 성공 + 기록 저장으로 첫 장을 남길 때만 그 장을 기록(실패해도 응답은 그대로)
++    if (keepThumb && out.ok) await recordPostedInsta(userId, paths, out.permalink, publishedAt);
+     if (!out.ok) return NextResponse.json({ error: out.error }, { status: 502 });
+     return NextResponse.json({ success: true, permalink: out.permalink, username: out.username, alreadyPosted });
+   } finally {
+diff --git a/ai-influencer-studio/src/lib/instagram/posting.ts b/ai-influencer-studio/src/lib/instagram/posting.ts
+index fd2f44a..e33b3b9 100644
+--- a/ai-influencer-studio/src/lib/instagram/posting.ts
++++ b/ai-influencer-studio/src/lib/instagram/posting.ts
+@@ -27,7 +27,24 @@ export function removeImagesKeepThumb(paths: string[]) {
+   return removeImages(paths.slice(1));
+ }
+ 
+-export type PublishOutcome = { ok: true; permalink: string; username: string } | { ok: false; error: string; needConnect?: boolean };
++/** 「포스팅됨」 표식 2단계(2026-11-30, CC-SNS-01, Master msg_ef834bcb7854) — 게시 성공 뒤 남길 첫 장만 기록한다.
++ *  운영 함수 member_record_posted(insta-post-images 전용, 1단계 마이그레이션 20261130111204). 버킷 게이트가 꺼져 있는 동안은 기록만 쌓이고 보관·삭제는 바뀌지 않는다.
++ *  기록이 실패해도 게시 결과·사본 처리는 그대로(오류는 로그만). 반환: 호출했으면 1, 넘길 경로가 없으면 0 */
++export async function recordPostedInsta(userId: string, paths: unknown[], permalink: string | null | undefined, postedAt: string | undefined): Promise<number> {
++  const first = paths[0];
++  if (typeof first !== "string" || !first) return 0;
++  try {
++    const { error } = await createAdminClient().rpc("member_record_posted", {
++      p_user: userId, p_bucket: INSTA_BUCKET, p_names: [first], p_program: SCHEDULER_PROGRAM_SLUG, p_url: permalink || null, p_posted_at: postedAt,
++    });
++    if (error) console.error("[recordPostedInsta]", String(error.message ?? error).slice(0, 200));
++  } catch (err) {
++    console.error("[recordPostedInsta]", String((err as Error)?.message ?? err).slice(0, 200));
++  }
++  return 1;
++}
++
++export type PublishOutcome ={ ok: true; permalink: string; username: string } | { ok: false; error: string; needConnect?: boolean };
+ 
+ /** 회원 본인 연결값(공용 insta_accounts)으로 사진들을 게시한다(1장=피드, 2~10장=캐러셀). 사진 삭제는 호출부가 한다. */
+ export async function publishPaths(userId: string, paths: string[], caption: string): Promise<PublishOutcome> {
+@@ -127,7 +144,9 @@ export async function dispatchDuePosts(limit = 10, options: DispatchOptions = {}
+     if (post.error_message) {
+       const same = findSameRecentPost((await fetchRecentMedia(post.user_id)) ?? [], post.caption ?? "", Date.now(), post.updated_at ? Date.parse(post.updated_at) : undefined);
+       if (same) {
+-        await finish({ status: "published", published_at: same.timestamp ? new Date(same.timestamp).toISOString() : new Date().toISOString(), permalink: same.permalink ?? null, error_message: ALREADY_POSTED_NOTE });
++        const publishedAt = same.timestamp ? new Date(same.timestamp).toISOString() : new Date().toISOString();
++        await finish({ status: "published", published_at: publishedAt, permalink: same.permalink ?? null, error_message: ALREADY_POSTED_NOTE });
++        await recordPostedInsta(post.user_id, post.image_paths ?? [], same.permalink, publishedAt);
+         await removeImagesKeepThumb(post.image_paths ?? []);
+         results.push({ id: post.id, status: "already_published" });
+         continue;
+@@ -140,7 +159,9 @@ export async function dispatchDuePosts(limit = 10, options: DispatchOptions = {}
+       results.push({ id: post.id, status: "retry" });
+       continue;
+     }
+-    await finish(out.ok ? { status: "published", published_at: new Date().toISOString(), permalink: out.permalink, ig_username: out.username, error_message: null } : { status: "failed", error_message: out.error });
++    const publishedAt = new Date().toISOString();
++    await finish(out.ok ? { status: "published", published_at: publishedAt, permalink: out.permalink, ig_username: out.username, error_message: null } : { status: "failed", error_message: out.error });
++    if (out.ok) await recordPostedInsta(post.user_id, post.image_paths ?? [], out.permalink, publishedAt);
+     await (out.ok ? removeImagesKeepThumb : removeImages)(post.image_paths ?? []);
+     results.push({ id: post.id, status: out.ok ? "published" : "failed" });
+   }
+diff --git a/ai-influencer-studio/tests/recordPostedInsta.test.mjs b/ai-influencer-studio/tests/recordPostedInsta.test.mjs
+new file mode 100644
+index 0000000..5158920
+--- /dev/null
++++ b/ai-influencer-studio/tests/recordPostedInsta.test.mjs
+@@ -0,0 +1,154 @@
++// 「포스팅됨」 표식 2단계 — 인스타 게시 성공 때만 남길 첫 장을 기록하는지 시험(2026-11-30, CC-SNS-01, Master msg_ef834bcb7854).
++// 공용 기준 insta-posting(기준 ai-webtoon-studio, 사본 인플루언서·4컷)의 실제 코드를 불러 가짜 DB·가짜 게시 API로 확인한다. 실제 DB·저장소·인스타 0.
++// ★ 이 시험으로 알 수 없는 것: 운영 member_record_posted가 실제로 쌓는 행(1단계 운영 적용 20261130111204는 별도 확인).
++import test from "node:test";
++import assert from "node:assert/strict";
++import { register } from "node:module";
++
++const SRC = new URL("../src/", import.meta.url).href;
++const stub = (code) => "data:text/javascript," + encodeURIComponent(code);
++const STUBS = {
++  "@/lib/programAccess": stub("export const checkProgramAccess = async () => globalThis.__access;"),
++  "@/lib/supabase/admin": stub("export const createAdminClient = () => globalThis.__db;"),
++  "./schedulerConfig": stub("export const SCHEDULER_POSTS_TABLE = 'posts_t'; export const SCHEDULER_PROGRAM_SLUG = 'prog-slug'; export const dispatchProgramExtras = async () => [];"),
++  "./memberAccount": stub("export const getMemberInstagramAccount = async () => globalThis.__account;"),
++  "./publish": stub("export const graphBaseFor = () => 'https://graph.test'; const go = async () => globalThis.__publish(); export const publishInstagramPost = go; export const publishInstagramCarousel = go;"),
++};
++register(stub(`
++const SRC = ${JSON.stringify(SRC)}; const STUBS = ${JSON.stringify(STUBS)};
++export async function resolve(s, c, n) {
++  if (STUBS[s]) return { url: STUBS[s], shortCircuit: true };
++  if (s === "server-only") return { url: "data:text/javascript,", shortCircuit: true };
++  if (s.startsWith("@/")) return n(SRC + s.slice(2) + ".ts", c);
++  try { return await n(s, c); } catch (e) { if (s.startsWith(".") && !/\\.[a-z]+$/.test(s)) return n(s + ".ts", c); throw e; }
++}`));
++
++const P = await import("../src/lib/instagram/posting.ts");
++
++const USER = "33333333-3333-4333-8333-333333333333";
++const PATHS = [`${USER}/webtoon-insta/a/1.jpg`, `${USER}/webtoon-insta/a/2.jpg`, `${USER}/webtoon-insta/a/3.jpg`];
++
++/** 가짜 DB — 일어난 일을 순서대로 log에 남긴다 */
++function setup({ due, rpcResult = { data: 1, error: null }, rpcThrows = false }) {
++  const log = [];
++  const rpcCalls = [];
++  const removed = [];
++  globalThis.__db = {
++    rpc: async (name, args) => {
++      log.push("rpc");
++      rpcCalls.push({ name, args });
++      if (rpcThrows) throw new Error("network down");
++      return rpcResult;
++    },
++    storage: { from: () => ({
++      remove: async (paths) => { log.push("remove"); removed.push(...paths); return {}; },
++      getPublicUrl: (p) => ({ data: { publicUrl: `https://cdn.test/${p}` } }),
++    }) },
++    from() {
++      const st = { op: "select", payload: null };
++      const b = {
++        select: () => b, eq: () => b, lte: () => b, not: () => b, order: () => b, limit: () => b,
++        update: (payload) => { st.op = "update"; st.payload = payload; return b; },
++        maybeSingle: async () => ({ data: { id: "claimed" } }),
++        then: (res, rej) => {
++          if (st.op === "update") { log.push(`update:${st.payload.status}`); return Promise.resolve({ data: null, error: null }).then(res, rej); }
++          return Promise.resolve({ data: due, error: null }).then(res, rej);
++        },
++      };
++      return b;
++    },
++  };
++  return { log, rpcCalls, removed };
++}
++
++function baseGlobals() {
++  globalThis.__access = { allowed: true };
++  globalThis.__account = { username: "tester", accessToken: "tok", igUserId: "ig1", authMethod: "facebook", expired: false };
++  globalThis.__publish = async () => ({ permalink: "https://instagram.com/p/NEW" });
++}
++const duePost = (over = {}) => ({ id: "p1", user_id: USER, image_paths: PATHS, caption: "글", error_message: null, updated_at: new Date().toISOString(), scheduled_at: new Date().toISOString(), ...over });
++
++test("R2 예약 새 게시 성공: 남길 첫 장만 한 번 기록하고, 기록은 나머지 사본 삭제보다 먼저", async () => {
++  baseGlobals();
++  const s = setup({ due: [duePost()] });
++  const out = await P.dispatchDuePosts();
++  assert.deepEqual(out, [{ id: "p1", status: "published" }]);
++  assert.equal(s.rpcCalls.length, 1);
++  const { name, args } = s.rpcCalls[0];
++  assert.equal(name, "member_record_posted");
++  assert.equal(args.p_user, USER);
++  assert.equal(args.p_bucket, "insta-post-images");
++  assert.deepEqual(args.p_names, [PATHS[0]]);
++  assert.equal(args.p_program, "prog-slug");
++  assert.equal(args.p_url, "https://instagram.com/p/NEW");
++  assert.ok(!Number.isNaN(Date.parse(args.p_posted_at)), "게시 시각(ISO)");
++  assert.deepEqual(s.removed, PATHS.slice(1));
++  assert.ok(s.log.indexOf("update:published") < s.log.indexOf("rpc") && s.log.indexOf("rpc") < s.log.indexOf("remove"), s.log.join(","));
++});
++
++test("R3 다시 시도 차례에 이미 올라가 있으면: 다시 올리지 않고, 인스타에 올라간 시각으로 한 번 기록", async () => {
++  baseGlobals();
++  let published = 0;
++  globalThis.__publish = async () => { published++; return { permalink: "x" }; };
++  const updatedAt = new Date(Date.now() - 20 * 60_000).toISOString();
++  const igTime = new Date(Date.now() - 15 * 60_000).toISOString();
++  const realFetch = globalThis.fetch;
++  globalThis.fetch = async () => ({ ok: true, json: async () => ({ data: [{ caption: "글", timestamp: igTime, permalink: "https://instagram.com/p/OLD" }] }) });
++  try {
++    const s = setup({ due: [duePost({ error_message: "1차 실패", updated_at: updatedAt })] });
++    const out = await P.dispatchDuePosts();
++    assert.deepEqual(out, [{ id: "p1", status: "already_published" }]);
++    assert.equal(published, 0, "중복 게시 0");
++    assert.equal(s.rpcCalls.length, 1);
++    assert.deepEqual(s.rpcCalls[0].args.p_names, [PATHS[0]]);
++    assert.equal(s.rpcCalls[0].args.p_url, "https://instagram.com/p/OLD");
++    assert.equal(new Date(s.rpcCalls[0].args.p_posted_at).getTime(), new Date(igTime).getTime());
++  } finally { globalThis.fetch = realFetch; }
++});
++
++test("R4 게시 실패·연결 필요·권한 없음·밀린 예약: 기록 0, 사본은 기존처럼 전부 삭제", async () => {
++  const cases = [
++    ["게시 API 오류", () => { globalThis.__publish = async () => { throw new Error("400 bad"); }; }, {}],
++    ["연결 없음", () => { globalThis.__account = null; }, {}],
++    ["권한 없음", () => { globalThis.__access = { allowed: false }; }, {}],
++    ["24시간 넘게 밀림", () => {}, { scheduled_at: new Date(Date.now() - 30 * 3600_000).toISOString() }],
++  ];
++  for (const [label, arrange, over] of cases) {
++    baseGlobals();
++    arrange();
++    const s = setup({ due: [duePost(over)] });
++    const out = await P.dispatchDuePosts();
++    assert.equal(out[0].status, "failed", label);
++    assert.equal(s.rpcCalls.length, 0, `${label}: 기록 0`);
++    assert.deepEqual(s.removed, PATHS, `${label}: 사본 전부 삭제`);
++  }
++});
++
++test("R5 기록 함수가 오류를 돌려주거나 던져도 게시 결과는 published, 사본 처리도 그대로", async () => {
++  for (const opt of [{ rpcResult: { data: null, error: { message: "AIF_RECORD_PROGRAM" } } }, { rpcThrows: true }]) {
++    baseGlobals();
++    const s = setup({ due: [duePost()], ...opt });
++    const errors = [];
++    const realErr = console.error;
++    console.error = (...a) => errors.push(a.join(" "));
++    try {
++      const out = await P.dispatchDuePosts();
++      assert.deepEqual(out, [{ id: "p1", status: "published" }]);
++      assert.deepEqual(s.removed, PATHS.slice(1));
++      assert.ok(errors.some((e) => e.includes("recordPostedInsta")), "오류는 로그로만");
++    } finally { console.error = realErr; }
++  }
++});
++
++test("R8 recordPostedInsta: 첫 장만, 빈 목록·글자가 아닌 값은 호출 0, 버킷은 insta-post-images 고정", async () => {
++  baseGlobals();
++  let s = setup({ due: [] });
++  await P.recordPostedInsta(USER, [], "u", undefined);
++  await P.recordPostedInsta(USER, [null, 3], "u", undefined);
++  await P.recordPostedInsta(USER, [""], "u", undefined);
++  assert.equal(s.rpcCalls.length, 0);
++  s = setup({ due: [] });
++  const n = await P.recordPostedInsta(USER, PATHS, null, "2026-11-30T01:02:03.000Z");
++  assert.equal(n, 1);
++  assert.deepEqual(s.rpcCalls[0].args, { p_user: USER, p_bucket: "insta-post-images", p_names: [PATHS[0]], p_program: "prog-slug", p_url: null, p_posted_at: "2026-11-30T01:02:03.000Z" });
++});
+diff --git a/ai-influencer-studio/tests/recordPostedInstaRoute.test.mjs b/ai-influencer-studio/tests/recordPostedInstaRoute.test.mjs
+new file mode 100644
+index 0000000..bb4efbd
+--- /dev/null
++++ b/ai-influencer-studio/tests/recordPostedInstaRoute.test.mjs
+@@ -0,0 +1,76 @@
++// 「포스팅됨」 2단계 R6 — 즉시 게시 route: 게시 성공 + 게시 기록 저장으로 첫 장을 남길 때만 표식 기록(2026-11-30, CC-SNS-01).
++// 인플루언서·4컷 route도 본문이 같아 같은 시험을 각 폴더에서 실행한다(가져오는 slides/feed 이름만 다름). 실제 DB·인스타 0.
++import test from "node:test";
++import assert from "node:assert/strict";
++import { register } from "node:module";
++
++const SRC = new URL("../src/", import.meta.url).href;
++const stub = (code) => "data:text/javascript," + encodeURIComponent(code);
++const STUBS = {
++  "next/server": stub("export const NextResponse = { json: (body, init) => ({ body, status: init?.status ?? 200 }) };"),
++  "@/lib/access": stub("export const checkProgramAccessApi = async () => ({ allowed: true, user: { id: globalThis.__uid } });"),
++  "@/lib/instagram/memberAccount": stub("export const INSTA_CONNECT_URL = 'https://connect.test'; export const getMemberInstagramAccount = async () => ({ username: 'tester' });"),
++  "@/lib/instagram/slides": stub("export const MAX_INSTA_CAPTION = 2200; export const validInstaPaths = () => true;"),
++  "@/lib/instagram/feed": stub("export const MAX_INSTA_CAPTION = 2200; export const validInstaPaths = () => true;"),
++  "@/lib/instagram/feedImage": stub("export const MAX_INSTA_CAPTION = 2200; export const validInstaPaths = () => true;"),
++  "@/lib/instagram/posting": stub(`
++    export const ALREADY_POSTED_NOTE = 'note';
++    export const fetchRecentMedia = async () => [];
++    export const publishPaths = async () => globalThis.__out;
++    export const insertPost = async () => { if (globalThis.__insertFails) throw new Error('db down'); return 'id1'; };
++    export const recordPostedInsta = async (...a) => { globalThis.__calls.push(['record', ...a]); return 1; };
++    export const removeImages = async (p) => { globalThis.__calls.push(['removeAll', p]); };
++    export const removeImagesKeepThumb = async (p) => { globalThis.__calls.push(['keepThumb', p]); };`),
++};
++register(stub(`
++const SRC = ${JSON.stringify(SRC)}; const STUBS = ${JSON.stringify(STUBS)};
++export async function resolve(s, c, n) {
++  if (STUBS[s]) return { url: STUBS[s], shortCircuit: true };
++  if (s === "server-only") return { url: "data:text/javascript,", shortCircuit: true };
++  if (s.startsWith("@/")) return n(SRC + s.slice(2) + ".ts", c);
++  try { return await n(s, c); } catch (e) { if (s.startsWith(".") && !/\\.[a-z]+$/.test(s)) return n(s + ".ts", c); throw e; }
++}`));
++
++const { POST } = await import("../src/app/api/instagram/publish/route.ts");
++const USER = "44444444-4444-4444-8444-444444444444";
++const PATHS = [`${USER}/x/1.jpg`, `${USER}/x/2.jpg`];
++const req = () => ({ json: async () => ({ paths: PATHS, caption: "글" }) });
++
++function arrange(out, insertFails = false) {
++  globalThis.__uid = USER;
++  globalThis.__out = out;
++  globalThis.__insertFails = insertFails;
++  globalThis.__calls = [];
++}
++
++test("R6 즉시 게시 성공 + 기록 저장 성공: 첫 장 기록 1회, 그 뒤 썸네일 남기기", async () => {
++  arrange({ ok: true, permalink: "https://instagram.com/p/A", username: "tester" });
++  const res = await POST(req());
++  assert.equal(res.status, 200);
++  const rec = globalThis.__calls.filter((c) => c[0] === "record");
++  assert.equal(rec.length, 1);
++  assert.equal(rec[0][1], USER);
++  assert.deepEqual(rec[0][2], PATHS);
++  assert.equal(rec[0][3], "https://instagram.com/p/A");
++  assert.ok(!Number.isNaN(Date.parse(rec[0][4])));
++  assert.deepEqual(globalThis.__calls.map((c) => c[0]), ["record", "keepThumb"]);
++});
++
++test("R6 게시 실패: 기록 0, 사본 전부 삭제", async () => {
++  arrange({ ok: false, error: "400 bad" });
++  const res = await POST(req());
++  assert.equal(res.status, 502);
++  assert.deepEqual(globalThis.__calls.map((c) => c[0]), ["removeAll"]);
++});
++
++test("R6 게시 성공이지만 게시 기록 저장 실패: 기록 0(첫 장도 지워지므로), 사본 전부 삭제", async () => {
++  arrange({ ok: true, permalink: "https://instagram.com/p/B", username: "tester" }, true);
++  const errs = [];
++  const realErr = console.error;
++  console.error = (...a) => errs.push(a.join(" "));
++  try {
++    const res = await POST(req());
++    assert.equal(res.status, 200);
++    assert.deepEqual(globalThis.__calls.map((c) => c[0]), ["removeAll"]);
++  } finally { console.error = realErr; }
++});
+diff --git a/ai-webtoon-studio/src/app/api/instagram/publish/route.ts b/ai-webtoon-studio/src/app/api/instagram/publish/route.ts
+index da27a47..d943d2d 100644
+--- a/ai-webtoon-studio/src/app/api/instagram/publish/route.ts
++++ b/ai-webtoon-studio/src/app/api/instagram/publish/route.ts
+@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
+ import { checkProgramAccessApi } from "@/lib/access";
+ import { getMemberInstagramAccount, INSTA_CONNECT_URL } from "@/lib/instagram/memberAccount";
+ import { MAX_INSTA_CAPTION, validInstaPaths } from "@/lib/instagram/slides";
+-import { ALREADY_POSTED_NOTE, fetchRecentMedia, insertPost, publishPaths, removeImages, removeImagesKeepThumb } from "@/lib/instagram/posting";
++import { ALREADY_POSTED_NOTE, fetchRecentMedia, insertPost, publishPaths, recordPostedInsta, removeImages, removeImagesKeepThumb } from "@/lib/instagram/posting";
+ import { FIRST_ATTEMPT_MARGIN_MS, findSameRecentPost, isTransientPublishError } from "@/lib/instagram/schedule";
+ 
+ export const dynamic = "force-dynamic";
+@@ -34,11 +34,14 @@ export async function POST(request: Request) {
+         alreadyPosted = true;
+       }
+     }
++    const publishedAt = new Date().toISOString();
+     await insertPost({ userId, paths, caption }, out.ok
+-      ? { status: "published", published_at: new Date().toISOString(), permalink: out.permalink || null, ig_username: out.username, error_message: alreadyPosted ? ALREADY_POSTED_NOTE : null }
++      ? { status: "published", published_at: publishedAt, permalink: out.permalink || null, ig_username: out.username, error_message: alreadyPosted ? ALREADY_POSTED_NOTE : null }
+       : { status: "failed", error_message: out.error })
+       .then(() => { keepThumb = out.ok; })
+       .catch((e) => console.error("insta post record error:", String(e?.message ?? "").slice(0, 200)));
++    // 「포스팅됨」 2단계(2026-11-30): 게시 성공 + 기록 저장으로 첫 장을 남길 때만 그 장을 기록(실패해도 응답은 그대로)
++    if (keepThumb && out.ok) await recordPostedInsta(userId, paths, out.permalink, publishedAt);
+     if (!out.ok) return NextResponse.json({ error: out.error }, { status: 502 });
+     return NextResponse.json({ success: true, permalink: out.permalink, username: out.username, alreadyPosted });
+   } finally {
+diff --git a/ai-webtoon-studio/src/lib/instagram/posting.ts b/ai-webtoon-studio/src/lib/instagram/posting.ts
+index fd2f44a..e33b3b9 100644
+--- a/ai-webtoon-studio/src/lib/instagram/posting.ts
++++ b/ai-webtoon-studio/src/lib/instagram/posting.ts
+@@ -27,7 +27,24 @@ export function removeImagesKeepThumb(paths: string[]) {
+   return removeImages(paths.slice(1));
+ }
+ 
+-export type PublishOutcome = { ok: true; permalink: string; username: string } | { ok: false; error: string; needConnect?: boolean };
++/** 「포스팅됨」 표식 2단계(2026-11-30, CC-SNS-01, Master msg_ef834bcb7854) — 게시 성공 뒤 남길 첫 장만 기록한다.
++ *  운영 함수 member_record_posted(insta-post-images 전용, 1단계 마이그레이션 20261130111204). 버킷 게이트가 꺼져 있는 동안은 기록만 쌓이고 보관·삭제는 바뀌지 않는다.
++ *  기록이 실패해도 게시 결과·사본 처리는 그대로(오류는 로그만). 반환: 호출했으면 1, 넘길 경로가 없으면 0 */
++export async function recordPostedInsta(userId: string, paths: unknown[], permalink: string | null | undefined, postedAt: string | undefined): Promise<number> {
++  const first = paths[0];
++  if (typeof first !== "string" || !first) return 0;
++  try {
++    const { error } = await createAdminClient().rpc("member_record_posted", {
++      p_user: userId, p_bucket: INSTA_BUCKET, p_names: [first], p_program: SCHEDULER_PROGRAM_SLUG, p_url: permalink || null, p_posted_at: postedAt,
++    });
++    if (error) console.error("[recordPostedInsta]", String(error.message ?? error).slice(0, 200));
++  } catch (err) {
++    console.error("[recordPostedInsta]", String((err as Error)?.message ?? err).slice(0, 200));
++  }
++  return 1;
++}
++
++export type PublishOutcome ={ ok: true; permalink: string; username: string } | { ok: false; error: string; needConnect?: boolean };
+ 
+ /** 회원 본인 연결값(공용 insta_accounts)으로 사진들을 게시한다(1장=피드, 2~10장=캐러셀). 사진 삭제는 호출부가 한다. */
+ export async function publishPaths(userId: string, paths: string[], caption: string): Promise<PublishOutcome> {
+@@ -127,7 +144,9 @@ export async function dispatchDuePosts(limit = 10, options: DispatchOptions = {}
+     if (post.error_message) {
+       const same = findSameRecentPost((await fetchRecentMedia(post.user_id)) ?? [], post.caption ?? "", Date.now(), post.updated_at ? Date.parse(post.updated_at) : undefined);
+       if (same) {
+-        await finish({ status: "published", published_at: same.timestamp ? new Date(same.timestamp).toISOString() : new Date().toISOString(), permalink: same.permalink ?? null, error_message: ALREADY_POSTED_NOTE });
++        const publishedAt = same.timestamp ? new Date(same.timestamp).toISOString() : new Date().toISOString();
++        await finish({ status: "published", published_at: publishedAt, permalink: same.permalink ?? null, error_message: ALREADY_POSTED_NOTE });
++        await recordPostedInsta(post.user_id, post.image_paths ?? [], same.permalink, publishedAt);
+         await removeImagesKeepThumb(post.image_paths ?? []);
+         results.push({ id: post.id, status: "already_published" });
+         continue;
+@@ -140,7 +159,9 @@ export async function dispatchDuePosts(limit = 10, options: DispatchOptions = {}
+       results.push({ id: post.id, status: "retry" });
+       continue;
+     }
+-    await finish(out.ok ? { status: "published", published_at: new Date().toISOString(), permalink: out.permalink, ig_username: out.username, error_message: null } : { status: "failed", error_message: out.error });
++    const publishedAt = new Date().toISOString();
++    await finish(out.ok ? { status: "published", published_at: publishedAt, permalink: out.permalink, ig_username: out.username, error_message: null } : { status: "failed", error_message: out.error });
++    if (out.ok) await recordPostedInsta(post.user_id, post.image_paths ?? [], out.permalink, publishedAt);
+     await (out.ok ? removeImagesKeepThumb : removeImages)(post.image_paths ?? []);
+     results.push({ id: post.id, status: out.ok ? "published" : "failed" });
+   }
+diff --git a/ai-webtoon-studio/tests/recordPostedInsta.test.mjs b/ai-webtoon-studio/tests/recordPostedInsta.test.mjs
+new file mode 100644
+index 0000000..5158920
+--- /dev/null
++++ b/ai-webtoon-studio/tests/recordPostedInsta.test.mjs
+@@ -0,0 +1,154 @@
++// 「포스팅됨」 표식 2단계 — 인스타 게시 성공 때만 남길 첫 장을 기록하는지 시험(2026-11-30, CC-SNS-01, Master msg_ef834bcb7854).
++// 공용 기준 insta-posting(기준 ai-webtoon-studio, 사본 인플루언서·4컷)의 실제 코드를 불러 가짜 DB·가짜 게시 API로 확인한다. 실제 DB·저장소·인스타 0.
++// ★ 이 시험으로 알 수 없는 것: 운영 member_record_posted가 실제로 쌓는 행(1단계 운영 적용 20261130111204는 별도 확인).
++import test from "node:test";
++import assert from "node:assert/strict";
++import { register } from "node:module";
++
++const SRC = new URL("../src/", import.meta.url).href;
++const stub = (code) => "data:text/javascript," + encodeURIComponent(code);
++const STUBS = {
++  "@/lib/programAccess": stub("export const checkProgramAccess = async () => globalThis.__access;"),
++  "@/lib/supabase/admin": stub("export const createAdminClient = () => globalThis.__db;"),
++  "./schedulerConfig": stub("export const SCHEDULER_POSTS_TABLE = 'posts_t'; export const SCHEDULER_PROGRAM_SLUG = 'prog-slug'; export const dispatchProgramExtras = async () => [];"),
++  "./memberAccount": stub("export const getMemberInstagramAccount = async () => globalThis.__account;"),
++  "./publish": stub("export const graphBaseFor = () => 'https://graph.test'; const go = async () => globalThis.__publish(); export const publishInstagramPost = go; export const publishInstagramCarousel = go;"),
++};
++register(stub(`
++const SRC = ${JSON.stringify(SRC)}; const STUBS = ${JSON.stringify(STUBS)};
++export async function resolve(s, c, n) {
++  if (STUBS[s]) return { url: STUBS[s], shortCircuit: true };
++  if (s === "server-only") return { url: "data:text/javascript,", shortCircuit: true };
++  if (s.startsWith("@/")) return n(SRC + s.slice(2) + ".ts", c);
++  try { return await n(s, c); } catch (e) { if (s.startsWith(".") && !/\\.[a-z]+$/.test(s)) return n(s + ".ts", c); throw e; }
++}`));
++
++const P = await import("../src/lib/instagram/posting.ts");
++
++const USER = "33333333-3333-4333-8333-333333333333";
++const PATHS = [`${USER}/webtoon-insta/a/1.jpg`, `${USER}/webtoon-insta/a/2.jpg`, `${USER}/webtoon-insta/a/3.jpg`];
++
++/** 가짜 DB — 일어난 일을 순서대로 log에 남긴다 */
++function setup({ due, rpcResult = { data: 1, error: null }, rpcThrows = false }) {
++  const log = [];
++  const rpcCalls = [];
++  const removed = [];
++  globalThis.__db = {
++    rpc: async (name, args) => {
++      log.push("rpc");
++      rpcCalls.push({ name, args });
++      if (rpcThrows) throw new Error("network down");
++      return rpcResult;
++    },
++    storage: { from: () => ({
++      remove: async (paths) => { log.push("remove"); removed.push(...paths); return {}; },
++      getPublicUrl: (p) => ({ data: { publicUrl: `https://cdn.test/${p}` } }),
++    }) },
++    from() {
++      const st = { op: "select", payload: null };
++      const b = {
++        select: () => b, eq: () => b, lte: () => b, not: () => b, order: () => b, limit: () => b,
++        update: (payload) => { st.op = "update"; st.payload = payload; return b; },
++        maybeSingle: async () => ({ data: { id: "claimed" } }),
++        then: (res, rej) => {
++          if (st.op === "update") { log.push(`update:${st.payload.status}`); return Promise.resolve({ data: null, error: null }).then(res, rej); }
++          return Promise.resolve({ data: due, error: null }).then(res, rej);
++        },
++      };
++      return b;
++    },
++  };
++  return { log, rpcCalls, removed };
++}
++
++function baseGlobals() {
++  globalThis.__access = { allowed: true };
++  globalThis.__account = { username: "tester", accessToken: "tok", igUserId: "ig1", authMethod: "facebook", expired: false };
++  globalThis.__publish = async () => ({ permalink: "https://instagram.com/p/NEW" });
++}
++const duePost = (over = {}) => ({ id: "p1", user_id: USER, image_paths: PATHS, caption: "글", error_message: null, updated_at: new Date().toISOString(), scheduled_at: new Date().toISOString(), ...over });
++
++test("R2 예약 새 게시 성공: 남길 첫 장만 한 번 기록하고, 기록은 나머지 사본 삭제보다 먼저", async () => {
++  baseGlobals();
++  const s = setup({ due: [duePost()] });
++  const out = await P.dispatchDuePosts();
++  assert.deepEqual(out, [{ id: "p1", status: "published" }]);
++  assert.equal(s.rpcCalls.length, 1);
++  const { name, args } = s.rpcCalls[0];
++  assert.equal(name, "member_record_posted");
++  assert.equal(args.p_user, USER);
++  assert.equal(args.p_bucket, "insta-post-images");
++  assert.deepEqual(args.p_names, [PATHS[0]]);
++  assert.equal(args.p_program, "prog-slug");
++  assert.equal(args.p_url, "https://instagram.com/p/NEW");
++  assert.ok(!Number.isNaN(Date.parse(args.p_posted_at)), "게시 시각(ISO)");
++  assert.deepEqual(s.removed, PATHS.slice(1));
++  assert.ok(s.log.indexOf("update:published") < s.log.indexOf("rpc") && s.log.indexOf("rpc") < s.log.indexOf("remove"), s.log.join(","));
++});
++
++test("R3 다시 시도 차례에 이미 올라가 있으면: 다시 올리지 않고, 인스타에 올라간 시각으로 한 번 기록", async () => {
++  baseGlobals();
++  let published = 0;
++  globalThis.__publish = async () => { published++; return { permalink: "x" }; };
++  const updatedAt = new Date(Date.now() - 20 * 60_000).toISOString();
++  const igTime = new Date(Date.now() - 15 * 60_000).toISOString();
++  const realFetch = globalThis.fetch;
++  globalThis.fetch = async () => ({ ok: true, json: async () => ({ data: [{ caption: "글", timestamp: igTime, permalink: "https://instagram.com/p/OLD" }] }) });
++  try {
++    const s = setup({ due: [duePost({ error_message: "1차 실패", updated_at: updatedAt })] });
++    const out = await P.dispatchDuePosts();
++    assert.deepEqual(out, [{ id: "p1", status: "already_published" }]);
++    assert.equal(published, 0, "중복 게시 0");
++    assert.equal(s.rpcCalls.length, 1);
++    assert.deepEqual(s.rpcCalls[0].args.p_names, [PATHS[0]]);
++    assert.equal(s.rpcCalls[0].args.p_url, "https://instagram.com/p/OLD");
++    assert.equal(new Date(s.rpcCalls[0].args.p_posted_at).getTime(), new Date(igTime).getTime());
++  } finally { globalThis.fetch = realFetch; }
++});
++
++test("R4 게시 실패·연결 필요·권한 없음·밀린 예약: 기록 0, 사본은 기존처럼 전부 삭제", async () => {
++  const cases = [
++    ["게시 API 오류", () => { globalThis.__publish = async () => { throw new Error("400 bad"); }; }, {}],
++    ["연결 없음", () => { globalThis.__account = null; }, {}],
++    ["권한 없음", () => { globalThis.__access = { allowed: false }; }, {}],
++    ["24시간 넘게 밀림", () => {}, { scheduled_at: new Date(Date.now() - 30 * 3600_000).toISOString() }],
++  ];
++  for (const [label, arrange, over] of cases) {
++    baseGlobals();
++    arrange();
++    const s = setup({ due: [duePost(over)] });
++    const out = await P.dispatchDuePosts();
++    assert.equal(out[0].status, "failed", label);
++    assert.equal(s.rpcCalls.length, 0, `${label}: 기록 0`);
++    assert.deepEqual(s.removed, PATHS, `${label}: 사본 전부 삭제`);
++  }
++});
++
++test("R5 기록 함수가 오류를 돌려주거나 던져도 게시 결과는 published, 사본 처리도 그대로", async () => {
++  for (const opt of [{ rpcResult: { data: null, error: { message: "AIF_RECORD_PROGRAM" } } }, { rpcThrows: true }]) {
++    baseGlobals();
++    const s = setup({ due: [duePost()], ...opt });
++    const errors = [];
++    const realErr = console.error;
++    console.error = (...a) => errors.push(a.join(" "));
++    try {
++      const out = await P.dispatchDuePosts();
++      assert.deepEqual(out, [{ id: "p1", status: "published" }]);
++      assert.deepEqual(s.removed, PATHS.slice(1));
++      assert.ok(errors.some((e) => e.includes("recordPostedInsta")), "오류는 로그로만");
++    } finally { console.error = realErr; }
++  }
++});
++
++test("R8 recordPostedInsta: 첫 장만, 빈 목록·글자가 아닌 값은 호출 0, 버킷은 insta-post-images 고정", async () => {
++  baseGlobals();
++  let s = setup({ due: [] });
++  await P.recordPostedInsta(USER, [], "u", undefined);
++  await P.recordPostedInsta(USER, [null, 3], "u", undefined);
++  await P.recordPostedInsta(USER, [""], "u", undefined);
++  assert.equal(s.rpcCalls.length, 0);
++  s = setup({ due: [] });
++  const n = await P.recordPostedInsta(USER, PATHS, null, "2026-11-30T01:02:03.000Z");
++  assert.equal(n, 1);
++  assert.deepEqual(s.rpcCalls[0].args, { p_user: USER, p_bucket: "insta-post-images", p_names: [PATHS[0]], p_program: "prog-slug", p_url: null, p_posted_at: "2026-11-30T01:02:03.000Z" });
++});
+diff --git a/ai-webtoon-studio/tests/recordPostedInstaRoute.test.mjs b/ai-webtoon-studio/tests/recordPostedInstaRoute.test.mjs
+new file mode 100644
+index 0000000..bb4efbd
+--- /dev/null
++++ b/ai-webtoon-studio/tests/recordPostedInstaRoute.test.mjs
+@@ -0,0 +1,76 @@
++// 「포스팅됨」 2단계 R6 — 즉시 게시 route: 게시 성공 + 게시 기록 저장으로 첫 장을 남길 때만 표식 기록(2026-11-30, CC-SNS-01).
++// 인플루언서·4컷 route도 본문이 같아 같은 시험을 각 폴더에서 실행한다(가져오는 slides/feed 이름만 다름). 실제 DB·인스타 0.
++import test from "node:test";
++import assert from "node:assert/strict";
++import { register } from "node:module";
++
++const SRC = new URL("../src/", import.meta.url).href;
++const stub = (code) => "data:text/javascript," + encodeURIComponent(code);
++const STUBS = {
++  "next/server": stub("export const NextResponse = { json: (body, init) => ({ body, status: init?.status ?? 200 }) };"),
++  "@/lib/access": stub("export const checkProgramAccessApi = async () => ({ allowed: true, user: { id: globalThis.__uid } });"),
++  "@/lib/instagram/memberAccount": stub("export const INSTA_CONNECT_URL = 'https://connect.test'; export const getMemberInstagramAccount = async () => ({ username: 'tester' });"),
++  "@/lib/instagram/slides": stub("export const MAX_INSTA_CAPTION = 2200; export const validInstaPaths = () => true;"),
++  "@/lib/instagram/feed": stub("export const MAX_INSTA_CAPTION = 2200; export const validInstaPaths = () => true;"),
++  "@/lib/instagram/feedImage": stub("export const MAX_INSTA_CAPTION = 2200; export const validInstaPaths = () => true;"),
++  "@/lib/instagram/posting": stub(`
++    export const ALREADY_POSTED_NOTE = 'note';
++    export const fetchRecentMedia = async () => [];
++    export const publishPaths = async () => globalThis.__out;
++    export const insertPost = async () => { if (globalThis.__insertFails) throw new Error('db down'); return 'id1'; };
++    export const recordPostedInsta = async (...a) => { globalThis.__calls.push(['record', ...a]); return 1; };
++    export const removeImages = async (p) => { globalThis.__calls.push(['removeAll', p]); };
++    export const removeImagesKeepThumb = async (p) => { globalThis.__calls.push(['keepThumb', p]); };`),
++};
++register(stub(`
++const SRC = ${JSON.stringify(SRC)}; const STUBS = ${JSON.stringify(STUBS)};
++export async function resolve(s, c, n) {
++  if (STUBS[s]) return { url: STUBS[s], shortCircuit: true };
++  if (s === "server-only") return { url: "data:text/javascript,", shortCircuit: true };
++  if (s.startsWith("@/")) return n(SRC + s.slice(2) + ".ts", c);
++  try { return await n(s, c); } catch (e) { if (s.startsWith(".") && !/\\.[a-z]+$/.test(s)) return n(s + ".ts", c); throw e; }
++}`));
++
++const { POST } = await import("../src/app/api/instagram/publish/route.ts");
++const USER = "44444444-4444-4444-8444-444444444444";
++const PATHS = [`${USER}/x/1.jpg`, `${USER}/x/2.jpg`];
++const req = () => ({ json: async () => ({ paths: PATHS, caption: "글" }) });
++
++function arrange(out, insertFails = false) {
++  globalThis.__uid = USER;
++  globalThis.__out = out;
++  globalThis.__insertFails = insertFails;
++  globalThis.__calls = [];
++}
++
++test("R6 즉시 게시 성공 + 기록 저장 성공: 첫 장 기록 1회, 그 뒤 썸네일 남기기", async () => {
++  arrange({ ok: true, permalink: "https://instagram.com/p/A", username: "tester" });
++  const res = await POST(req());
++  assert.equal(res.status, 200);
++  const rec = globalThis.__calls.filter((c) => c[0] === "record");
++  assert.equal(rec.length, 1);
++  assert.equal(rec[0][1], USER);
++  assert.deepEqual(rec[0][2], PATHS);
++  assert.equal(rec[0][3], "https://instagram.com/p/A");
++  assert.ok(!Number.isNaN(Date.parse(rec[0][4])));
++  assert.deepEqual(globalThis.__calls.map((c) => c[0]), ["record", "keepThumb"]);
++});
++
++test("R6 게시 실패: 기록 0, 사본 전부 삭제", async () => {
++  arrange({ ok: false, error: "400 bad" });
++  const res = await POST(req());
++  assert.equal(res.status, 502);
++  assert.deepEqual(globalThis.__calls.map((c) => c[0]), ["removeAll"]);
++});
++
++test("R6 게시 성공이지만 게시 기록 저장 실패: 기록 0(첫 장도 지워지므로), 사본 전부 삭제", async () => {
++  arrange({ ok: true, permalink: "https://instagram.com/p/B", username: "tester" }, true);
++  const errs = [];
++  const realErr = console.error;
++  console.error = (...a) => errs.push(a.join(" "));
++  try {
++    const res = await POST(req());
++    assert.equal(res.status, 200);
++    assert.deepEqual(globalThis.__calls.map((c) => c[0]), ["removeAll"]);
++  } finally { console.error = realErr; }
++});
+diff --git a/four-cut-comics/src/app/api/instagram/publish/route.ts b/four-cut-comics/src/app/api/instagram/publish/route.ts
+index 6c68f98..87c6020 100644
+--- a/four-cut-comics/src/app/api/instagram/publish/route.ts
++++ b/four-cut-comics/src/app/api/instagram/publish/route.ts
+@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
+ import { checkProgramAccessApi } from "@/lib/access";
+ import { getMemberInstagramAccount, INSTA_CONNECT_URL } from "@/lib/instagram/memberAccount";
+ import { MAX_INSTA_CAPTION, validInstaPaths } from "@/lib/instagram/feed";
+-import { ALREADY_POSTED_NOTE, fetchRecentMedia, insertPost, publishPaths, removeImages, removeImagesKeepThumb } from "@/lib/instagram/posting";
++import { ALREADY_POSTED_NOTE, fetchRecentMedia, insertPost, publishPaths, recordPostedInsta, removeImages, removeImagesKeepThumb } from "@/lib/instagram/posting";
+ import { FIRST_ATTEMPT_MARGIN_MS, findSameRecentPost, isTransientPublishError } from "@/lib/instagram/schedule";
+ 
+ export const dynamic = "force-dynamic";
+@@ -34,11 +34,14 @@ export async function POST(request: Request) {
+         alreadyPosted = true;
+       }
+     }
++    const publishedAt = new Date().toISOString();
+     await insertPost({ userId, paths, caption }, out.ok
+-      ? { status: "published", published_at: new Date().toISOString(), permalink: out.permalink || null, ig_username: out.username, error_message: alreadyPosted ? ALREADY_POSTED_NOTE : null }
++      ? { status: "published", published_at: publishedAt, permalink: out.permalink || null, ig_username: out.username, error_message: alreadyPosted ? ALREADY_POSTED_NOTE : null }
+       : { status: "failed", error_message: out.error })
+       .then(() => { keepThumb = out.ok; })
+       .catch((e) => console.error("insta post record error:", String(e?.message ?? "").slice(0, 200)));
++    // 「포스팅됨」 2단계(2026-11-30): 게시 성공 + 기록 저장으로 첫 장을 남길 때만 그 장을 기록(실패해도 응답은 그대로)
++    if (keepThumb && out.ok) await recordPostedInsta(userId, paths, out.permalink, publishedAt);
+     if (!out.ok) return NextResponse.json({ error: out.error }, { status: 502 });
+     return NextResponse.json({ success: true, permalink: out.permalink, username: out.username, alreadyPosted });
+   } finally {
+diff --git a/four-cut-comics/src/lib/instagram/posting.ts b/four-cut-comics/src/lib/instagram/posting.ts
+index fd2f44a..e33b3b9 100644
+--- a/four-cut-comics/src/lib/instagram/posting.ts
++++ b/four-cut-comics/src/lib/instagram/posting.ts
+@@ -27,7 +27,24 @@ export function removeImagesKeepThumb(paths: string[]) {
+   return removeImages(paths.slice(1));
+ }
+ 
+-export type PublishOutcome = { ok: true; permalink: string; username: string } | { ok: false; error: string; needConnect?: boolean };
++/** 「포스팅됨」 표식 2단계(2026-11-30, CC-SNS-01, Master msg_ef834bcb7854) — 게시 성공 뒤 남길 첫 장만 기록한다.
++ *  운영 함수 member_record_posted(insta-post-images 전용, 1단계 마이그레이션 20261130111204). 버킷 게이트가 꺼져 있는 동안은 기록만 쌓이고 보관·삭제는 바뀌지 않는다.
++ *  기록이 실패해도 게시 결과·사본 처리는 그대로(오류는 로그만). 반환: 호출했으면 1, 넘길 경로가 없으면 0 */
++export async function recordPostedInsta(userId: string, paths: unknown[], permalink: string | null | undefined, postedAt: string | undefined): Promise<number> {
++  const first = paths[0];
++  if (typeof first !== "string" || !first) return 0;
++  try {
++    const { error } = await createAdminClient().rpc("member_record_posted", {
++      p_user: userId, p_bucket: INSTA_BUCKET, p_names: [first], p_program: SCHEDULER_PROGRAM_SLUG, p_url: permalink || null, p_posted_at: postedAt,
++    });
++    if (error) console.error("[recordPostedInsta]", String(error.message ?? error).slice(0, 200));
++  } catch (err) {
++    console.error("[recordPostedInsta]", String((err as Error)?.message ?? err).slice(0, 200));
++  }
++  return 1;
++}
++
++export type PublishOutcome ={ ok: true; permalink: string; username: string } | { ok: false; error: string; needConnect?: boolean };
+ 
+ /** 회원 본인 연결값(공용 insta_accounts)으로 사진들을 게시한다(1장=피드, 2~10장=캐러셀). 사진 삭제는 호출부가 한다. */
+ export async function publishPaths(userId: string, paths: string[], caption: string): Promise<PublishOutcome> {
+@@ -127,7 +144,9 @@ export async function dispatchDuePosts(limit = 10, options: DispatchOptions = {}
+     if (post.error_message) {
+       const same = findSameRecentPost((await fetchRecentMedia(post.user_id)) ?? [], post.caption ?? "", Date.now(), post.updated_at ? Date.parse(post.updated_at) : undefined);
+       if (same) {
+-        await finish({ status: "published", published_at: same.timestamp ? new Date(same.timestamp).toISOString() : new Date().toISOString(), permalink: same.permalink ?? null, error_message: ALREADY_POSTED_NOTE });
++        const publishedAt = same.timestamp ? new Date(same.timestamp).toISOString() : new Date().toISOString();
++        await finish({ status: "published", published_at: publishedAt, permalink: same.permalink ?? null, error_message: ALREADY_POSTED_NOTE });
++        await recordPostedInsta(post.user_id, post.image_paths ?? [], same.permalink, publishedAt);
+         await removeImagesKeepThumb(post.image_paths ?? []);
+         results.push({ id: post.id, status: "already_published" });
+         continue;
+@@ -140,7 +159,9 @@ export async function dispatchDuePosts(limit = 10, options: DispatchOptions = {}
+       results.push({ id: post.id, status: "retry" });
+       continue;
+     }
+-    await finish(out.ok ? { status: "published", published_at: new Date().toISOString(), permalink: out.permalink, ig_username: out.username, error_message: null } : { status: "failed", error_message: out.error });
++    const publishedAt = new Date().toISOString();
++    await finish(out.ok ? { status: "published", published_at: publishedAt, permalink: out.permalink, ig_username: out.username, error_message: null } : { status: "failed", error_message: out.error });
++    if (out.ok) await recordPostedInsta(post.user_id, post.image_paths ?? [], out.permalink, publishedAt);
+     await (out.ok ? removeImagesKeepThumb : removeImages)(post.image_paths ?? []);
+     results.push({ id: post.id, status: out.ok ? "published" : "failed" });
+   }
+diff --git a/four-cut-comics/tests/recordPostedInsta.test.mjs b/four-cut-comics/tests/recordPostedInsta.test.mjs
+new file mode 100644
+index 0000000..5158920
+--- /dev/null
++++ b/four-cut-comics/tests/recordPostedInsta.test.mjs
+@@ -0,0 +1,154 @@
++// 「포스팅됨」 표식 2단계 — 인스타 게시 성공 때만 남길 첫 장을 기록하는지 시험(2026-11-30, CC-SNS-01, Master msg_ef834bcb7854).
++// 공용 기준 insta-posting(기준 ai-webtoon-studio, 사본 인플루언서·4컷)의 실제 코드를 불러 가짜 DB·가짜 게시 API로 확인한다. 실제 DB·저장소·인스타 0.
++// ★ 이 시험으로 알 수 없는 것: 운영 member_record_posted가 실제로 쌓는 행(1단계 운영 적용 20261130111204는 별도 확인).
++import test from "node:test";
++import assert from "node:assert/strict";
++import { register } from "node:module";
++
++const SRC = new URL("../src/", import.meta.url).href;
++const stub = (code) => "data:text/javascript," + encodeURIComponent(code);
++const STUBS = {
++  "@/lib/programAccess": stub("export const checkProgramAccess = async () => globalThis.__access;"),
++  "@/lib/supabase/admin": stub("export const createAdminClient = () => globalThis.__db;"),
++  "./schedulerConfig": stub("export const SCHEDULER_POSTS_TABLE = 'posts_t'; export const SCHEDULER_PROGRAM_SLUG = 'prog-slug'; export const dispatchProgramExtras = async () => [];"),
++  "./memberAccount": stub("export const getMemberInstagramAccount = async () => globalThis.__account;"),
++  "./publish": stub("export const graphBaseFor = () => 'https://graph.test'; const go = async () => globalThis.__publish(); export const publishInstagramPost = go; export const publishInstagramCarousel = go;"),
++};
++register(stub(`
++const SRC = ${JSON.stringify(SRC)}; const STUBS = ${JSON.stringify(STUBS)};
++export async function resolve(s, c, n) {
++  if (STUBS[s]) return { url: STUBS[s], shortCircuit: true };
++  if (s === "server-only") return { url: "data:text/javascript,", shortCircuit: true };
++  if (s.startsWith("@/")) return n(SRC + s.slice(2) + ".ts", c);
++  try { return await n(s, c); } catch (e) { if (s.startsWith(".") && !/\\.[a-z]+$/.test(s)) return n(s + ".ts", c); throw e; }
++}`));
++
++const P = await import("../src/lib/instagram/posting.ts");
++
++const USER = "33333333-3333-4333-8333-333333333333";
++const PATHS = [`${USER}/webtoon-insta/a/1.jpg`, `${USER}/webtoon-insta/a/2.jpg`, `${USER}/webtoon-insta/a/3.jpg`];
++
++/** 가짜 DB — 일어난 일을 순서대로 log에 남긴다 */
++function setup({ due, rpcResult = { data: 1, error: null }, rpcThrows = false }) {
++  const log = [];
++  const rpcCalls = [];
++  const removed = [];
++  globalThis.__db = {
++    rpc: async (name, args) => {
++      log.push("rpc");
++      rpcCalls.push({ name, args });
++      if (rpcThrows) throw new Error("network down");
++      return rpcResult;
++    },
++    storage: { from: () => ({
++      remove: async (paths) => { log.push("remove"); removed.push(...paths); return {}; },
++      getPublicUrl: (p) => ({ data: { publicUrl: `https://cdn.test/${p}` } }),
++    }) },
++    from() {
++      const st = { op: "select", payload: null };
++      const b = {
++        select: () => b, eq: () => b, lte: () => b, not: () => b, order: () => b, limit: () => b,
++        update: (payload) => { st.op = "update"; st.payload = payload; return b; },
++        maybeSingle: async () => ({ data: { id: "claimed" } }),
++        then: (res, rej) => {
++          if (st.op === "update") { log.push(`update:${st.payload.status}`); return Promise.resolve({ data: null, error: null }).then(res, rej); }
++          return Promise.resolve({ data: due, error: null }).then(res, rej);
++        },
++      };
++      return b;
++    },
++  };
++  return { log, rpcCalls, removed };
++}
++
++function baseGlobals() {
++  globalThis.__access = { allowed: true };
++  globalThis.__account = { username: "tester", accessToken: "tok", igUserId: "ig1", authMethod: "facebook", expired: false };
++  globalThis.__publish = async () => ({ permalink: "https://instagram.com/p/NEW" });
++}
++const duePost = (over = {}) => ({ id: "p1", user_id: USER, image_paths: PATHS, caption: "글", error_message: null, updated_at: new Date().toISOString(), scheduled_at: new Date().toISOString(), ...over });
++
++test("R2 예약 새 게시 성공: 남길 첫 장만 한 번 기록하고, 기록은 나머지 사본 삭제보다 먼저", async () => {
++  baseGlobals();
++  const s = setup({ due: [duePost()] });
++  const out = await P.dispatchDuePosts();
++  assert.deepEqual(out, [{ id: "p1", status: "published" }]);
++  assert.equal(s.rpcCalls.length, 1);
++  const { name, args } = s.rpcCalls[0];
++  assert.equal(name, "member_record_posted");
++  assert.equal(args.p_user, USER);
++  assert.equal(args.p_bucket, "insta-post-images");
++  assert.deepEqual(args.p_names, [PATHS[0]]);
++  assert.equal(args.p_program, "prog-slug");
++  assert.equal(args.p_url, "https://instagram.com/p/NEW");
++  assert.ok(!Number.isNaN(Date.parse(args.p_posted_at)), "게시 시각(ISO)");
++  assert.deepEqual(s.removed, PATHS.slice(1));
++  assert.ok(s.log.indexOf("update:published") < s.log.indexOf("rpc") && s.log.indexOf("rpc") < s.log.indexOf("remove"), s.log.join(","));
++});
++
++test("R3 다시 시도 차례에 이미 올라가 있으면: 다시 올리지 않고, 인스타에 올라간 시각으로 한 번 기록", async () => {
++  baseGlobals();
++  let published = 0;
++  globalThis.__publish = async () => { published++; return { permalink: "x" }; };
++  const updatedAt = new Date(Date.now() - 20 * 60_000).toISOString();
++  const igTime = new Date(Date.now() - 15 * 60_000).toISOString();
++  const realFetch = globalThis.fetch;
++  globalThis.fetch = async () => ({ ok: true, json: async () => ({ data: [{ caption: "글", timestamp: igTime, permalink: "https://instagram.com/p/OLD" }] }) });
++  try {
++    const s = setup({ due: [duePost({ error_message: "1차 실패", updated_at: updatedAt })] });
++    const out = await P.dispatchDuePosts();
++    assert.deepEqual(out, [{ id: "p1", status: "already_published" }]);
++    assert.equal(published, 0, "중복 게시 0");
++    assert.equal(s.rpcCalls.length, 1);
++    assert.deepEqual(s.rpcCalls[0].args.p_names, [PATHS[0]]);
++    assert.equal(s.rpcCalls[0].args.p_url, "https://instagram.com/p/OLD");
++    assert.equal(new Date(s.rpcCalls[0].args.p_posted_at).getTime(), new Date(igTime).getTime());
++  } finally { globalThis.fetch = realFetch; }
++});
++
++test("R4 게시 실패·연결 필요·권한 없음·밀린 예약: 기록 0, 사본은 기존처럼 전부 삭제", async () => {
++  const cases = [
++    ["게시 API 오류", () => { globalThis.__publish = async () => { throw new Error("400 bad"); }; }, {}],
++    ["연결 없음", () => { globalThis.__account = null; }, {}],
++    ["권한 없음", () => { globalThis.__access = { allowed: false }; }, {}],
++    ["24시간 넘게 밀림", () => {}, { scheduled_at: new Date(Date.now() - 30 * 3600_000).toISOString() }],
++  ];
++  for (const [label, arrange, over] of cases) {
++    baseGlobals();
++    arrange();
++    const s = setup({ due: [duePost(over)] });
++    const out = await P.dispatchDuePosts();
++    assert.equal(out[0].status, "failed", label);
++    assert.equal(s.rpcCalls.length, 0, `${label}: 기록 0`);
++    assert.deepEqual(s.removed, PATHS, `${label}: 사본 전부 삭제`);
++  }
++});
++
++test("R5 기록 함수가 오류를 돌려주거나 던져도 게시 결과는 published, 사본 처리도 그대로", async () => {
++  for (const opt of [{ rpcResult: { data: null, error: { message: "AIF_RECORD_PROGRAM" } } }, { rpcThrows: true }]) {
++    baseGlobals();
++    const s = setup({ due: [duePost()], ...opt });
++    const errors = [];
++    const realErr = console.error;
++    console.error = (...a) => errors.push(a.join(" "));
++    try {
++      const out = await P.dispatchDuePosts();
++      assert.deepEqual(out, [{ id: "p1", status: "published" }]);
++      assert.deepEqual(s.removed, PATHS.slice(1));
++      assert.ok(errors.some((e) => e.includes("recordPostedInsta")), "오류는 로그로만");
++    } finally { console.error = realErr; }
++  }
++});
++
++test("R8 recordPostedInsta: 첫 장만, 빈 목록·글자가 아닌 값은 호출 0, 버킷은 insta-post-images 고정", async () => {
++  baseGlobals();
++  let s = setup({ due: [] });
++  await P.recordPostedInsta(USER, [], "u", undefined);
++  await P.recordPostedInsta(USER, [null, 3], "u", undefined);
++  await P.recordPostedInsta(USER, [""], "u", undefined);
++  assert.equal(s.rpcCalls.length, 0);
++  s = setup({ due: [] });
++  const n = await P.recordPostedInsta(USER, PATHS, null, "2026-11-30T01:02:03.000Z");
++  assert.equal(n, 1);
++  assert.deepEqual(s.rpcCalls[0].args, { p_user: USER, p_bucket: "insta-post-images", p_names: [PATHS[0]], p_program: "prog-slug", p_url: null, p_posted_at: "2026-11-30T01:02:03.000Z" });
++});
+diff --git a/four-cut-comics/tests/recordPostedInstaRoute.test.mjs b/four-cut-comics/tests/recordPostedInstaRoute.test.mjs
+new file mode 100644
+index 0000000..bb4efbd
+--- /dev/null
++++ b/four-cut-comics/tests/recordPostedInstaRoute.test.mjs
+@@ -0,0 +1,76 @@
++// 「포스팅됨」 2단계 R6 — 즉시 게시 route: 게시 성공 + 게시 기록 저장으로 첫 장을 남길 때만 표식 기록(2026-11-30, CC-SNS-01).
++// 인플루언서·4컷 route도 본문이 같아 같은 시험을 각 폴더에서 실행한다(가져오는 slides/feed 이름만 다름). 실제 DB·인스타 0.
++import test from "node:test";
++import assert from "node:assert/strict";
++import { register } from "node:module";
++
++const SRC = new URL("../src/", import.meta.url).href;
++const stub = (code) => "data:text/javascript," + encodeURIComponent(code);
++const STUBS = {
++  "next/server": stub("export const NextResponse = { json: (body, init) => ({ body, status: init?.status ?? 200 }) };"),
++  "@/lib/access": stub("export const checkProgramAccessApi = async () => ({ allowed: true, user: { id: globalThis.__uid } });"),
++  "@/lib/instagram/memberAccount": stub("export const INSTA_CONNECT_URL = 'https://connect.test'; export const getMemberInstagramAccount = async () => ({ username: 'tester' });"),
++  "@/lib/instagram/slides": stub("export const MAX_INSTA_CAPTION = 2200; export const validInstaPaths = () => true;"),
++  "@/lib/instagram/feed": stub("export const MAX_INSTA_CAPTION = 2200; export const validInstaPaths = () => true;"),
++  "@/lib/instagram/feedImage": stub("export const MAX_INSTA_CAPTION = 2200; export const validInstaPaths = () => true;"),
++  "@/lib/instagram/posting": stub(`
++    export const ALREADY_POSTED_NOTE = 'note';
++    export const fetchRecentMedia = async () => [];
++    export const publishPaths = async () => globalThis.__out;
++    export const insertPost = async () => { if (globalThis.__insertFails) throw new Error('db down'); return 'id1'; };
++    export const recordPostedInsta = async (...a) => { globalThis.__calls.push(['record', ...a]); return 1; };
++    export const removeImages = async (p) => { globalThis.__calls.push(['removeAll', p]); };
++    export const removeImagesKeepThumb = async (p) => { globalThis.__calls.push(['keepThumb', p]); };`),
++};
++register(stub(`
++const SRC = ${JSON.stringify(SRC)}; const STUBS = ${JSON.stringify(STUBS)};
++export async function resolve(s, c, n) {
++  if (STUBS[s]) return { url: STUBS[s], shortCircuit: true };
++  if (s === "server-only") return { url: "data:text/javascript,", shortCircuit: true };
++  if (s.startsWith("@/")) return n(SRC + s.slice(2) + ".ts", c);
++  try { return await n(s, c); } catch (e) { if (s.startsWith(".") && !/\\.[a-z]+$/.test(s)) return n(s + ".ts", c); throw e; }
++}`));
++
++const { POST } = await import("../src/app/api/instagram/publish/route.ts");
++const USER = "44444444-4444-4444-8444-444444444444";
++const PATHS = [`${USER}/x/1.jpg`, `${USER}/x/2.jpg`];
++const req = () => ({ json: async () => ({ paths: PATHS, caption: "글" }) });
++
++function arrange(out, insertFails = false) {
++  globalThis.__uid = USER;
++  globalThis.__out = out;
++  globalThis.__insertFails = insertFails;
++  globalThis.__calls = [];
++}
++
++test("R6 즉시 게시 성공 + 기록 저장 성공: 첫 장 기록 1회, 그 뒤 썸네일 남기기", async () => {
++  arrange({ ok: true, permalink: "https://instagram.com/p/A", username: "tester" });
++  const res = await POST(req());
++  assert.equal(res.status, 200);
++  const rec = globalThis.__calls.filter((c) => c[0] === "record");
++  assert.equal(rec.length, 1);
++  assert.equal(rec[0][1], USER);
++  assert.deepEqual(rec[0][2], PATHS);
++  assert.equal(rec[0][3], "https://instagram.com/p/A");
++  assert.ok(!Number.isNaN(Date.parse(rec[0][4])));
++  assert.deepEqual(globalThis.__calls.map((c) => c[0]), ["record", "keepThumb"]);
++});
++
++test("R6 게시 실패: 기록 0, 사본 전부 삭제", async () => {
++  arrange({ ok: false, error: "400 bad" });
++  const res = await POST(req());
++  assert.equal(res.status, 502);
++  assert.deepEqual(globalThis.__calls.map((c) => c[0]), ["removeAll"]);
++});
++
++test("R6 게시 성공이지만 게시 기록 저장 실패: 기록 0(첫 장도 지워지므로), 사본 전부 삭제", async () => {
++  arrange({ ok: true, permalink: "https://instagram.com/p/B", username: "tester" }, true);
++  const errs = [];
++  const realErr = console.error;
++  console.error = (...a) => errs.push(a.join(" "));
++  try {
++    const res = await POST(req());
++    assert.equal(res.status, 200);
++    assert.deepEqual(globalThis.__calls.map((c) => c[0]), ["removeAll"]);
++  } finally { console.error = realErr; }
++});
+diff --git a/insta_auto_poster/src/lib/posts/publish-core.ts b/insta_auto_poster/src/lib/posts/publish-core.ts
+index bb41741..3d7bfb9 100644
+--- a/insta_auto_poster/src/lib/posts/publish-core.ts
++++ b/insta_auto_poster/src/lib/posts/publish-core.ts
+@@ -2,6 +2,7 @@ import "server-only";
+ import type { SupabaseClient } from "@supabase/supabase-js";
+ import type { Database, InstagramAuthMethod } from "@/types/database.types";
+ import { publishInstagramPost, publishInstagramCarousel, graphBaseFor } from "@/lib/instagram/client";
++import { recordPostedInstaUrls } from "./recordPosted";
+ 
+ interface PublishPostParams {
+   supabase: SupabaseClient<Database>;
+@@ -69,14 +70,17 @@ export async function publishPost(params: PublishPostParams): Promise<PublishPos
+     };
+     // 2026-10-22 게시한 시각(대시보드 7일 그래프 기준). 설치 키트 DB에 published_at 칸이 아직 없으면(업그레이드 SQL 전)
+     // 칸을 빼고 다시 저장한다 — 실제로 게시된 글이 「게시 중」 상태로 멈추지 않게.
++    const publishedAt = new Date().toISOString();
+     const { error: doneError } = await supabase
+       .from("insta_posts")
+-      .update({ ...done, published_at: new Date().toISOString() })
++      .update({ ...done, published_at: publishedAt })
+       .eq("id", postId)
+       .eq("user_id", userId);
+     if (doneError && /published_at/.test(doneError.message ?? "")) {
+       await supabase.from("insta_posts").update(done).eq("id", postId).eq("user_id", userId);
+     }
++    // 「포스팅됨」 2단계(2026-11-30): 게시 성공한 사진(인스타 버킷·본인 폴더)만 기록 — 실패해도 게시 결과는 그대로
++    await recordPostedInstaUrls(userId, imageUrls, permalink, publishedAt);
+ 
+     return { success: true };
+   } catch (error) {
+diff --git a/insta_auto_poster/src/lib/posts/recordPosted.ts b/insta_auto_poster/src/lib/posts/recordPosted.ts
+new file mode 100644
+index 0000000..08cce69
+--- /dev/null
++++ b/insta_auto_poster/src/lib/posts/recordPosted.ts
+@@ -0,0 +1,60 @@
++import "server-only";
++import { createAdminClient } from "@/lib/supabase/admin";
++
++// 「포스팅됨」 표식 2단계(2026-11-30, CC-SNS-01, Master msg_ef834bcb7854 — INSTA 표식 책임 SNS).
++// 게시 성공한 글의 사진 중 공개 버킷 insta-post-images의 「그 회원 폴더」 파일만 운영 함수 member_record_posted로 기록한다
++// (1단계 마이그레이션 20261130111204, service_role만 실행 → 즉시 게시의 회원 세션 대신 서버 클라이언트 사용).
++// INSTA는 게시 뒤에도 슬라이드 사진을 지우지 않으므로 그 글의 해당 사진 전부를 기록한다. 버킷 게이트가 꺼져 있는 동안은 기록만 쌓인다.
++// 기록이 실패해도 게시 결과는 바꾸지 않는다(오류는 로그만). 설치 키트 DB처럼 함수가 없어도 같다.
++export const INSTA_BUCKET = "insta-post-images";
++export const INSTA_PROGRAM_SLUG = "auto-instagram-posting";
++const MARKER = `/storage/v1/object/public/${INSTA_BUCKET}/`;
++
++/** 설정된 Supabase 저장소의 출처(프로토콜+도메인). 없거나 잘못되면 null → 아무것도 기록하지 않는다 */
++function storageOrigin(): string | null {
++  try {
++    const raw = process.env.NEXT_PUBLIC_SUPABASE_URL;
++    return raw ? new URL(raw).origin : null;
++  } catch {
++    return null;
++  }
++}
++
++/** 공개 주소 → 버킷 안 파일 이름. 설정된 저장소 출처·인스타 버킷 경로·이 회원 폴더만, 중복 제거
++ *  (2026-11-30 맥 검수 msg_00097470e4af: 다른 저장소나 쿼리 속 경로를 우리 버킷 파일로 오인하지 않게 출처·경로를 해석해 대조) */
++export function instaObjectNames(urls: unknown[], userId: string): string[] {
++  const origin = storageOrigin();
++  if (!origin) return [];
++  const out: string[] = [];
++  for (const u of urls) {
++    if (typeof u !== "string" || !u) continue;
++    let name: string;
++    try {
++      const url = new URL(u);
++      if (url.origin !== origin || !url.pathname.startsWith(MARKER)) continue;
++      name = decodeURIComponent(url.pathname.slice(MARKER.length));
++    } catch {
++      continue;
++    }
++    if (!name.startsWith(`${userId}/`) || name.includes("..")) continue;
++    if (!out.includes(name)) out.push(name);
++  }
++  return out;
++}
++
++/** 반환: 기록을 요청한 파일 수(없으면 0, 호출 안 함) */
++export async function recordPostedInstaUrls(userId: string, urls: unknown[], permalink: string | null | undefined, postedAt: string): Promise<number> {
++  const names = instaObjectNames(urls, userId);
++  if (!names.length) return 0;
++  try {
++    // DB 타입 정의(database.types.ts)에 아직 없는 공용 함수라 호출 모양만 지정한다
++    const admin = createAdminClient() as unknown as { rpc: (fn: string, args: Record<string, unknown>) => PromiseLike<{ error: { message?: string } | null }> };
++    const { error } = await admin.rpc("member_record_posted", {
++      p_user: userId, p_bucket: INSTA_BUCKET, p_names: names, p_program: INSTA_PROGRAM_SLUG, p_url: permalink || null, p_posted_at: postedAt,
++    });
++    if (error) console.error("[recordPostedInstaUrls]", String(error.message ?? error).slice(0, 200));
++  } catch (err) {
++    console.error("[recordPostedInstaUrls]", String((err as Error)?.message ?? err).slice(0, 200));
++  }
++  return names.length;
++}
+diff --git a/insta_auto_poster/tests/recordPosted.test.mjs b/insta_auto_poster/tests/recordPosted.test.mjs
+new file mode 100644
+index 0000000..01ad6c1
+--- /dev/null
++++ b/insta_auto_poster/tests/recordPosted.test.mjs
+@@ -0,0 +1,136 @@
++// 「포스팅됨」 2단계 R7 — INSTA 포스팅 게시 성공 때 insta-post-images 본인 폴더 사진만 기록(2026-11-30, CC-SNS-01, Master msg_ef834bcb7854).
++// INSTA는 게시 뒤에도 슬라이드 사진을 지우지 않으므로 그 글의 사진 전부(본인 폴더·인스타 버킷만)를 기록한다. 실제 DB·인스타 0.
++import test from "node:test";
++import assert from "node:assert/strict";
++import { register } from "node:module";
++
++const SRC = new URL("../src/", import.meta.url).href;
++const stub = (code) => "data:text/javascript," + encodeURIComponent(code);
++const STUBS = {
++  "@/lib/supabase/admin": stub("export const createAdminClient = () => globalThis.__admin;"),
++  "@/lib/instagram/client": stub("export const graphBaseFor = () => 'https://graph.test'; const go = async () => globalThis.__publish(); export const publishInstagramPost = go; export const publishInstagramCarousel = go;"),
++};
++register(stub(`
++const SRC = ${JSON.stringify(SRC)}; const STUBS = ${JSON.stringify(STUBS)};
++export async function resolve(s, c, n) {
++  if (STUBS[s]) return { url: STUBS[s], shortCircuit: true };
++  if (s === "server-only") return { url: "data:text/javascript,", shortCircuit: true };
++  if (s.startsWith("@/")) return n(SRC + s.slice(2) + ".ts", c);
++  try { return await n(s, c); } catch (e) { if (s.startsWith(".") && !/\\.[a-z]+$/.test(s)) return n(s + ".ts", c); throw e; }
++}`));
++
++process.env.NEXT_PUBLIC_SUPABASE_URL = "https://proj.supabase.co";
++const R = await import("../src/lib/posts/recordPosted.ts");
++const { publishPost } = await import("../src/lib/posts/publish-core.ts");
++
++const USER = "55555555-5555-4555-8555-555555555555";
++const OTHER = "66666666-6666-4666-8666-666666666666";
++const pub = (path) => `https://proj.supabase.co/storage/v1/object/public/insta-post-images/${path}`;
++const URLS = [
++  pub(`${USER}/slides/a%20b.jpg`),
++  pub(`${USER}/slides/2.jpg?v=3`),
++  `https://proj.supabase.co/storage/v1/object/public/post-images/${USER}/x.jpg`,
++  pub(`${OTHER}/slides/3.jpg`),
++  "https://cdn.example.com/photo.jpg",
++  pub(`${USER}/slides/2.jpg`),
++];
++
++function admin({ rpcResult = { data: 1, error: null }, rpcThrows = false } = {}) {
++  const calls = [];
++  globalThis.__admin = { rpc: async (name, args) => { calls.push({ name, args }); if (rpcThrows) throw new Error("down"); return rpcResult; } };
++  return calls;
++}
++
++/** 회원 세션 흉내(즉시 게시) — insta_posts 갱신과 슬라이드 조회만 */
++function sessionDb(urls) {
++  const updates = [];
++  const db = {
++    from(table) {
++      const st = { op: "select", payload: null };
++      const b = {
++        update: (p) => { st.op = "update"; st.payload = p; return b; },
++        select: () => b, eq: () => b, order: () => b,
++        then: (res, rej) => {
++          if (st.op === "update") { updates.push({ table, ...st.payload }); return Promise.resolve({ error: null }).then(res, rej); }
++          return Promise.resolve({ data: urls.map((u) => ({ image_url: u })), error: null }).then(res, rej);
++        },
++      };
++      return b;
++    },
++  };
++  return { db, updates };
++}
++
++const params = (supabase) => ({ supabase, postId: "post1", userId: USER, caption: "글", hashtags: ["a"], igUserId: "ig", accessToken: "tok", authMethod: "facebook" });
++
++test("R7 instaObjectNames: 인스타 버킷·본인 폴더만, 주소 뒤 ?·%인코딩 처리, 중복 제거", () => {
++  assert.deepEqual(R.instaObjectNames(URLS, USER), [`${USER}/slides/a b.jpg`, `${USER}/slides/2.jpg`]);
++  assert.deepEqual(R.instaObjectNames([null, 3, ""], USER), []);
++});
++
++test("R7 보완(맥 검수 msg_00097470e4af): 설정된 저장소 출처만 — 다른 저장소·쿼리 속 경로·설정 없음은 제외, 본인 정상 파일은 남김", () => {
++  const own = pub(`${USER}/slides/ok.jpg`);
++  const otherHost = `https://evil.supabase.co/storage/v1/object/public/insta-post-images/${USER}/slides/evil.jpg`;
++  const inQuery = `https://cdn.example.com/x?u=/storage/v1/object/public/insta-post-images/${USER}/slides/q.jpg`;
++  const httpSame = `http://proj.supabase.co/storage/v1/object/public/insta-post-images/${USER}/slides/http.jpg`;
++  assert.deepEqual(R.instaObjectNames([otherHost, inQuery, httpSame, own], USER), [`${USER}/slides/ok.jpg`]);
++  const saved = process.env.NEXT_PUBLIC_SUPABASE_URL;
++  try {
++    delete process.env.NEXT_PUBLIC_SUPABASE_URL;
++    assert.deepEqual(R.instaObjectNames([own], USER), [], "저장소 설정이 없으면 아무것도 기록하지 않는다");
++  } finally { process.env.NEXT_PUBLIC_SUPABASE_URL = saved; }
++});
++
++test("R7 게시 성공: 서버 클라이언트로 member_record_posted 한 번, 프로그램 auto-instagram-posting", async () => {
++  const calls = admin();
++  globalThis.__publish = async () => ({ mediaId: "m1", permalink: "https://instagram.com/p/I" });
++  const s = sessionDb(URLS);
++  const out = await publishPost(params(s.db));
++  assert.deepEqual(out, { success: true });
++  assert.equal(calls.length, 1);
++  assert.equal(calls[0].name, "member_record_posted");
++  const a = calls[0].args;
++  assert.equal(a.p_user, USER);
++  assert.equal(a.p_bucket, "insta-post-images");
++  assert.deepEqual(a.p_names, [`${USER}/slides/a b.jpg`, `${USER}/slides/2.jpg`]);
++  assert.equal(a.p_program, "auto-instagram-posting");
++  assert.equal(a.p_url, "https://instagram.com/p/I");
++  assert.ok(!Number.isNaN(Date.parse(a.p_posted_at)));
++  assert.equal(s.updates.at(-1).status, "published");
++});
++
++test("R7 게시 실패: 기록 0, 글은 failed", async () => {
++  const calls = admin();
++  globalThis.__publish = async () => { throw new Error("400 bad"); };
++  const s = sessionDb(URLS);
++  const out = await publishPost(params(s.db));
++  assert.equal(out.success, false);
++  assert.equal(calls.length, 0);
++  assert.equal(s.updates.at(-1).status, "failed");
++});
++
++test("R7 인스타 버킷 사진이 하나도 없으면 기록 호출 0, 게시는 성공", async () => {
++  const calls = admin();
++  globalThis.__publish = async () => ({ mediaId: "m2", permalink: "p" });
++  const s = sessionDb(["https://cdn.example.com/only.jpg"]);
++  const out = await publishPost(params(s.db));
++  assert.deepEqual(out, { success: true });
++  assert.equal(calls.length, 0);
++});
++
++test("R5(INSTA) 기록 오류·예외여도 게시 성공 유지, 오류는 로그만", async () => {
++  for (const opt of [{ rpcResult: { data: null, error: { message: "AIF_RECORD_PROGRAM" } } }, { rpcThrows: true }]) {
++    admin(opt);
++    globalThis.__publish = async () => ({ mediaId: "m3", permalink: "p" });
++    const errs = [];
++    const realErr = console.error;
++    console.error = (...a) => errs.push(a.join(" "));
++    try {
++      const s = sessionDb(URLS);
++      const out = await publishPost(params(s.db));
++      assert.deepEqual(out, { success: true });
++      assert.equal(s.updates.at(-1).status, "published");
++      assert.ok(errs.some((e) => e.includes("recordPostedInstaUrls")));
++    } finally { console.error = realErr; }
++  }
++});

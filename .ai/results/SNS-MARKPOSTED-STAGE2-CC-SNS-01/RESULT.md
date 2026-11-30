@@ -59,5 +59,23 @@
 - 인플루언서 구글 블로그 사진(`lib/blog/blogPublish.ts`)은 이 버킷에 발행 뒤 1년 남는다 — 게시된 파일이지만 승인 변경표에 없다. 기록 여부는 별도 판정.
 - 감성 글귀 `emotion-writer`는 업로드만 하고 게시는 INSTA가 한다 → INSTA 게시 성공 때 R7로 기록됨(변경 0).
 
+## v2 보완 — INSTA R7 출처 검사(맥 독립 검수 `msg_00097470e4af`, Master 수락 `msg_abf921e654b0`)
+
+- 지적: 다른 저장소 출처의 공개 주소도 경로만 맞으면 우리 버킷 파일로 오인됨.
+- 보완: `instaObjectNames`가 주소를 `new URL`로 해석해 **출처(프로토콜+도메인) = `NEXT_PUBLIC_SUPABASE_URL`의 출처**이고 **pathname이 `/storage/v1/object/public/insta-post-images/`로 시작**할 때만 인정. 설정이 없거나 잘못되면 아무것도 기록하지 않음(기록 0, 게시 영향 0). 쿼리·해시는 pathname 밖이라 자동 제외.
+- 회귀 추가: 다른 저장소 도메인·쿼리 속 경로·같은 도메인 http 출처 제외, 본인 정상 파일 유지, 설정 없음 → 0.
+
+| 경로 | v1 blob → v2 blob |
+|---|---|
+| `insta_auto_poster/src/lib/posts/recordPosted.ts` | `74bf18ff → 08cce695` |
+| `insta_auto_poster/tests/recordPosted.test.mjs` | `f3f4da36 → 01ad6c1b` |
+
+| 제출물 | 내용 | SHA256 |
+|---|---|---|
+| `sns_markposted_stage2_v1_to_v2.patch` | 증분 2파일 +31/-4 | `6A659499E80E1707C049C5C1BB9D436BDAB20D3781FBD43218E771E7577C51A0` |
+| `sns_markposted_stage2_v2.patch` | 누적(기준 `21e621279`) 15파일 +978/-16 | `5C583E272B586D929966BBDA1F884A1A726EC8F60B9B6B72AF4EAA5FBEE1BD6E` |
+
+- INSTA 시험: `recordPosted.test.mjs` 6/6(새 회귀 구현 전 실패 확인), 전체 38/5(기존 실패 5 동일, 후보 전용 0), tsc 0. 다른 세 앱은 변경 없음(v1 결과 그대로).
+
 ## 다음(각각 판정 뒤)
 독립 검수 → 공용 반영 → 앱별 배포 4개(빌드 비용) → 웹툰·4컷 신규 업로드/게시 실제 기록 검증 → 백필 → 정리 목록 미리 보기 → 게이트 등록.

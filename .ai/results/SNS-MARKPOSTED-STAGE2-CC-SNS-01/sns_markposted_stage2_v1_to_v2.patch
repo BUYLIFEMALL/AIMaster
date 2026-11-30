@@ -1,0 +1,70 @@
+diff --git a/insta_auto_poster/src/lib/posts/recordPosted.ts b/insta_auto_poster/src/lib/posts/recordPosted.ts
+index 74bf18f..08cce69 100644
+--- a/insta_auto_poster/src/lib/posts/recordPosted.ts
++++ b/insta_auto_poster/src/lib/posts/recordPosted.ts
+@@ -10,16 +10,29 @@ export const INSTA_BUCKET = "insta-post-images";
+ export const INSTA_PROGRAM_SLUG = "auto-instagram-posting";
+ const MARKER = `/storage/v1/object/public/${INSTA_BUCKET}/`;
+ 
+-/** 공개 주소 → 버킷 안 파일 이름. 인스타 버킷·이 회원 폴더만, 중복 제거 */
++/** 설정된 Supabase 저장소의 출처(프로토콜+도메인). 없거나 잘못되면 null → 아무것도 기록하지 않는다 */
++function storageOrigin(): string | null {
++  try {
++    const raw = process.env.NEXT_PUBLIC_SUPABASE_URL;
++    return raw ? new URL(raw).origin : null;
++  } catch {
++    return null;
++  }
++}
++
++/** 공개 주소 → 버킷 안 파일 이름. 설정된 저장소 출처·인스타 버킷 경로·이 회원 폴더만, 중복 제거
++ *  (2026-11-30 맥 검수 msg_00097470e4af: 다른 저장소나 쿼리 속 경로를 우리 버킷 파일로 오인하지 않게 출처·경로를 해석해 대조) */
+ export function instaObjectNames(urls: unknown[], userId: string): string[] {
++  const origin = storageOrigin();
++  if (!origin) return [];
+   const out: string[] = [];
+   for (const u of urls) {
+     if (typeof u !== "string" || !u) continue;
+-    const i = u.indexOf(MARKER);
+-    if (i < 0) continue;
+     let name: string;
+     try {
+-      name = decodeURIComponent(u.slice(i + MARKER.length).split(/[?#]/)[0]);
++      const url = new URL(u);
++      if (url.origin !== origin || !url.pathname.startsWith(MARKER)) continue;
++      name = decodeURIComponent(url.pathname.slice(MARKER.length));
+     } catch {
+       continue;
+     }
+diff --git a/insta_auto_poster/tests/recordPosted.test.mjs b/insta_auto_poster/tests/recordPosted.test.mjs
+index f3f4da3..01ad6c1 100644
+--- a/insta_auto_poster/tests/recordPosted.test.mjs
++++ b/insta_auto_poster/tests/recordPosted.test.mjs
+@@ -19,6 +19,7 @@ export async function resolve(s, c, n) {
+   try { return await n(s, c); } catch (e) { if (s.startsWith(".") && !/\\.[a-z]+$/.test(s)) return n(s + ".ts", c); throw e; }
+ }`));
+ 
++process.env.NEXT_PUBLIC_SUPABASE_URL = "https://proj.supabase.co";
+ const R = await import("../src/lib/posts/recordPosted.ts");
+ const { publishPost } = await import("../src/lib/posts/publish-core.ts");
+ 
+@@ -67,6 +68,19 @@ test("R7 instaObjectNames: 인스타 버킷·본인 폴더만, 주소 뒤 ?·%
+   assert.deepEqual(R.instaObjectNames([null, 3, ""], USER), []);
+ });
+ 
++test("R7 보완(맥 검수 msg_00097470e4af): 설정된 저장소 출처만 — 다른 저장소·쿼리 속 경로·설정 없음은 제외, 본인 정상 파일은 남김", () => {
++  const own = pub(`${USER}/slides/ok.jpg`);
++  const otherHost = `https://evil.supabase.co/storage/v1/object/public/insta-post-images/${USER}/slides/evil.jpg`;
++  const inQuery = `https://cdn.example.com/x?u=/storage/v1/object/public/insta-post-images/${USER}/slides/q.jpg`;
++  const httpSame = `http://proj.supabase.co/storage/v1/object/public/insta-post-images/${USER}/slides/http.jpg`;
++  assert.deepEqual(R.instaObjectNames([otherHost, inQuery, httpSame, own], USER), [`${USER}/slides/ok.jpg`]);
++  const saved = process.env.NEXT_PUBLIC_SUPABASE_URL;
++  try {
++    delete process.env.NEXT_PUBLIC_SUPABASE_URL;
++    assert.deepEqual(R.instaObjectNames([own], USER), [], "저장소 설정이 없으면 아무것도 기록하지 않는다");
++  } finally { process.env.NEXT_PUBLIC_SUPABASE_URL = saved; }
++});
++
+ test("R7 게시 성공: 서버 클라이언트로 member_record_posted 한 번, 프로그램 auto-instagram-posting", async () => {
+   const calls = admin();
+   globalThis.__publish = async () => ({ mediaId: "m1", permalink: "https://instagram.com/p/I" });
