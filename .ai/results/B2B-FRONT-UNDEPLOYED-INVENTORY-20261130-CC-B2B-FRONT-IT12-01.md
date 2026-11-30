@@ -34,7 +34,7 @@
 | E11 5차 템플릿 | `5affff592` | 11-28 | 변경 `src/app/s/[store]/admin/design/templates/template-gallery.tsx` | feat(mall-builder): D5+ batch 5 templates 145-150 (wholesale/B2B x6) � |
 | E11 5차 템플릿 | `5affff592` | 11-28 | 변경 `src/lib/builder/templates.ts` | feat(mall-builder): D5+ batch 5 templates 145-150 (wholesale/B2B x6) � |
 | E11 5차 템플릿 | `5affff592` | 11-28 | 추가 `src/lib/builder/templates-extra-5.ts` | feat(mall-builder): D5+ batch 5 templates 145-150 (wholesale/B2B x6) � |
-| E7 배너(편집기) | `edcdfd7c1` | 11-28 | 변경 `src/app/s/[store]/admin/design/design-editor.tsx` | feat(mall-builder): E7 per-page top banners for cart/search/notices/fa |
+| 2 빠른 메뉴(편집기 한 줄) | `51d4b2207` | 11-19 | 변경 `src/app/s/[store]/admin/design/design-editor.tsx` | 바로잡음: 운영 차이는 `quickBar={false}` 한 줄뿐이고 E7 편집기 변경은 이미 운영에 있다(마지막 커밋 edcdfd7c1은 이 차이와 무관) |
 
 - 1번 모바일 머리글: 플랜에 적힌 `59677aa21`의 파일 `mobile-shop-menu.tsx`는 운영에 **아예 없다**(뒤 커밋 `8fc618360`이 마지막으로 바꿨다). 머리글 `shop-frame.tsx`도 운영과 다르다.
 - 2번 태블릿 빠른 메뉴 `4fb95eaba`, 3번 홈 탭(`b9d20a1cc` 뒤 `9f6b1c131`), 4번 S70(`ee35d6eb1`·`50d3e6162`)도 운영 파일과 다르다. 플랜이 말한 「실제 몰 주소에서 확인」은 **배포 뒤에야** 운영 샘플몰 `https://aimaster-b2b.buylife.xyz`로 할 수 있다.
@@ -83,6 +83,6 @@
 
 ## 4. 다음 단계(제안)
 
-1. Master: 이 목록으로 다음 배포 묶음의 범위를 정한다. 프런트만 먼저(1·2·3번·E11 5차·E7 편집기) 낼지, 백엔드 DB 순번과 같이 낼지는 Master와 백엔드가 정한다.
+1. Master: 이 목록으로 다음 배포 묶음의 범위를 정한다. 프런트만 먼저(1·2·3번·E11 5차) 낼지, 백엔드 DB 순번과 같이 낼지는 Master와 백엔드가 정한다.
 2. 프런트 묶음이 정해지면 IT12-b2bfront가 E12 때처럼 운영 v1.19 기준 격리 후보(고정 트리·ZIP·패치)를 만든다. 독립 검수는 Codex-it12test가 맡는다.
 3. 배포 뒤 Codex-it12test가 운영 샘플몰에서 1번(320·375·390·767px 가로 넘침·상품 링크)과 2번(1379↔1380px)을 비로그인으로 확인한다.
