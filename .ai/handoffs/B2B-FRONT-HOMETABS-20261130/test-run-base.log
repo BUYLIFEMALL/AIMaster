@@ -1,0 +1,187 @@
+✖ blockFrame은 100vw 폭·margin 계산을 쓰지 않는다(section 폭은 본문 상자 그대로) (2.7861ms)
+✖ 전체 폭 배경은 border-image 바깥 칠(그리기 전용)로 좌우 끝까지 (0.4987ms)
+✖ 전체 폭이면 backgroundColor를 겹쳐 칠하지 않고, 상자형은 예전처럼 backgroundColor (0.5369ms)
+✔ 안쪽 내용은 그대로 max-w-6xl 상자 안(전체 폭 표시 full 값 유지) (0.3392ms)
+(node:20880) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/PDS/_tmp/B2B-IT12-FRONT-HOMETABS/r-base/src/lib/blocks.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\PDS\_tmp\B2B-IT12-FRONT-HOMETABS\r-base\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✖ tabKeyIndex: →/← 순환, Home/End 처음·끝, 위/아래·Tab·Enter·빈 목록은 null (4076.5459ms)
+✖ 실제 키 이벤트: 로빙 tabIndex(0은 하나), ←/→/Home/End로 선택·초점 이동, 탭·패널 일대일 id/aria, 안 고른 패널은 hidden 빈 상자, 두 블록 ID 안 겹침 (29249.0423ms)
+✖ 편집기에서 탭 수가 줄면 선택이 마지막 탭으로 — 빈 패널·범위 밖 없음 (117.8638ms)
+✖ 색: 밑줄 미선택 탭 text-slate-600(4.15 → 밝게 6.95~7.58·어둡게 6.57~7.51), 선택 탭·알약 스킨·hover 그대로 (0.8703ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 1
+ℹ fail 7
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 33737.3663
+
+✖ failing tests:
+
+test at tests\block-frame-full.test.mjs:15:1
+✖ blockFrame은 100vw 폭·margin 계산을 쓰지 않는다(section 폭은 본문 상자 그대로) (2.7861ms)
+  AssertionError [ERR_ASSERTION]: The input was expected to not match the regular expression /100vw/. Input:
+  
+  'export function blockFrame(style: BlockStyle | undefined): { className: string; style?: CSSProperties; full: boolean } {\n' +
+    '  if (!style) return { className: "", full: false };\n' +
+    '  const cls = [style.hide_pc ? "md:hidden" : "", style.hide_mobile ? "max-md:hidden" : ""].filter(Boolean).join(" ");\n' +
+    '  const css: CSSProperties = {};\n' +
+    '  if (style.pad_top) css.paddingTop = style.pad_top;\n' +
+    '  if (style.pad_bottom) css.paddingBottom = style.pad_bottom;\n' +
+    '  if (style.bg_color) css.backgroundColor = style.bg_color;\n' +
+    '  if (style.title_color) (css as Record<string, string>)["--blk-title-color"] = style.title_color; // I8 제목 색(globals.css)\n' +
+    '  if (style.title_font && TITLE_FONTS[style.title_font]) (css as Record<string, string>)["--blk-title-font"] = TITLE_FONTS[style.title_font].stack; // E10 제목 글꼴(globals.css)\n' +
+    '  if (style.width === "full") {\n' +
+    '    css.width = "100vw";\n' +
+    '    css.marginLeft = "calc(50% - 50vw)";\n' +
+    '  }\n' +
+    '  return { className: cls, style: Object.keys(css).length ? css : undefined, full: style.width === "full" };\n' +
+    '}\n' +
+    '\n'
+  
+      at TestContext.<anonymous> (file:///D:/PDS/_tmp/B2B-IT12-FRONT-HOMETABS/r-base/tests/block-frame-full.test.mjs:17:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'export function blockFrame(style: BlockStyle | undefined): { className: string; style?: CSSProperties; full: boolean } {\n  if (!style) return { className: "", full: false };\n  const cls = [style.hide_pc ? "md:hidden" : "", style.hide_mobile ? "max-md:hidden" : ""].filter(Boolean).join(" ");\n  const css: CSSProperties = {};\n  if (style.pad_top) css.paddingTop = style.pad_top;\n  if (style.pad_bottom) css.paddingBottom = style.pad_bottom;\n  if (style.bg_color) css.backgroundColor = style.bg_color;\n  if (style.title_color) (css as Record<string, string>)["--blk-title-color"] = style.title_color; // I8 제목 색(globals.css)\n  if (style.title_font && TITLE_FONTS[style.title_font]) (css as Record<string, string>)["--blk-title-font"] = TITLE_FONTS[style.title_font].stack; // E10 제목 글꼴(globals.css)\n  if (style.width === "full") {\n    css.width = "100vw";\n    css.marginLeft = "calc(50% - 50vw)";\n  }\n  return { className: cls, style: Object.keys(css).length ? css : undefined, full: style.width === "full" };\n}\n\n',
+    expected: /100vw/,
+    operator: 'doesNotMatch',
+    diff: 'simple'
+  }
+
+test at tests\block-frame-full.test.mjs:22:1
+✖ 전체 폭 배경은 border-image 바깥 칠(그리기 전용)로 좌우 끝까지 (0.4987ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /style\.width === "full"\) css\.borderImage = `conic-gradient\(\$\{style\.bg_color\} 0 0\) fill 0 \/ \/ 0 100vmax`/. Input:
+  
+  'export function blockFrame(style: BlockStyle | undefined): { className: string; style?: CSSProperties; full: boolean } {\n' +
+    '  if (!style) return { className: "", full: false };\n' +
+    '  const cls = [style.hide_pc ? "md:hidden" : "", style.hide_mobile ? "max-md:hidden" : ""].filter(Boolean).join(" ");\n' +
+    '  const css: CSSProperties = {};\n' +
+    '  if (style.pad_top) css.paddingTop = style.pad_top;\n' +
+    '  if (style.pad_bottom) css.paddingBottom = style.pad_bottom;\n' +
+    '  if (style.bg_color) css.backgroundColor = style.bg_color;\n' +
+    '  if (style.title_color) (css as Record<string, string>)["--blk-title-color"] = style.title_color; // I8 제목 색(globals.css)\n' +
+    '  if (style.title_font && TITLE_FONTS[style.title_font]) (css as Record<string, string>)["--blk-title-font"] = TITLE_FONTS[style.title_font].stack; // E10 제목 글꼴(globals.css)\n' +
+    '  if (style.width === "full") {\n' +
+    '    css.width = "100vw";\n' +
+    '    css.marginLeft = "calc(50% - 50vw)";\n' +
+    '  }\n' +
+    '  return { className: cls, style: Object.keys(css).length ? css : undefined, full: style.width === "full" };\n' +
+    '}\n' +
+    '\n'
+  
+      at TestContext.<anonymous> (file:///D:/PDS/_tmp/B2B-IT12-FRONT-HOMETABS/r-base/tests/block-frame-full.test.mjs:23:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'export function blockFrame(style: BlockStyle | undefined): { className: string; style?: CSSProperties; full: boolean } {\n  if (!style) return { className: "", full: false };\n  const cls = [style.hide_pc ? "md:hidden" : "", style.hide_mobile ? "max-md:hidden" : ""].filter(Boolean).join(" ");\n  const css: CSSProperties = {};\n  if (style.pad_top) css.paddingTop = style.pad_top;\n  if (style.pad_bottom) css.paddingBottom = style.pad_bottom;\n  if (style.bg_color) css.backgroundColor = style.bg_color;\n  if (style.title_color) (css as Record<string, string>)["--blk-title-color"] = style.title_color; // I8 제목 색(globals.css)\n  if (style.title_font && TITLE_FONTS[style.title_font]) (css as Record<string, string>)["--blk-title-font"] = TITLE_FONTS[style.title_font].stack; // E10 제목 글꼴(globals.css)\n  if (style.width === "full") {\n    css.width = "100vw";\n    css.marginLeft = "calc(50% - 50vw)";\n  }\n  return { className: cls, style: Object.keys(css).length ? css : undefined, full: style.width === "full" };\n}\n\n',
+    expected: /style\.width === "full"\) css\.borderImage = `conic-gradient\(\$\{style\.bg_color\} 0 0\) fill 0 \/ \/ 0 100vmax`/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at tests\block-frame-full.test.mjs:28:1
+✖ 전체 폭이면 backgroundColor를 겹쳐 칠하지 않고, 상자형은 예전처럼 backgroundColor (0.5369ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /else css\.backgroundColor = style\.bg_color/. Input:
+  
+  'export function blockFrame(style: BlockStyle | undefined): { className: string; style?: CSSProperties; full: boolean } {\n' +
+    '  if (!style) return { className: "", full: false };\n' +
+    '  const cls = [style.hide_pc ? "md:hidden" : "", style.hide_mobile ? "max-md:hidden" : ""].filter(Boolean).join(" ");\n' +
+    '  const css: CSSProperties = {};\n' +
+    '  if (style.pad_top) css.paddingTop = style.pad_top;\n' +
+    '  if (style.pad_bottom) css.paddingBottom = style.pad_bottom;\n' +
+    '  if (style.bg_color) css.backgroundColor = style.bg_color;\n' +
+    '  if (style.title_color) (css as Record<string, string>)["--blk-title-color"] = style.title_color; // I8 제목 색(globals.css)\n' +
+    '  if (style.title_font && TITLE_FONTS[style.title_font]) (css as Record<string, string>)["--blk-title-font"] = TITLE_FONTS[style.title_font].stack; // E10 제목 글꼴(globals.css)\n' +
+    '  if (style.width === "full") {\n' +
+    '    css.width = "100vw";\n' +
+    '    css.marginLeft = "calc(50% - 50vw)";\n' +
+    '  }\n' +
+    '  return { className: cls, style: Object.keys(css).length ? css : undefined, full: style.width === "full" };\n' +
+    '}\n' +
+    '\n'
+  
+      at TestContext.<anonymous> (file:///D:/PDS/_tmp/B2B-IT12-FRONT-HOMETABS/r-base/tests/block-frame-full.test.mjs:29:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'export function blockFrame(style: BlockStyle | undefined): { className: string; style?: CSSProperties; full: boolean } {\n  if (!style) return { className: "", full: false };\n  const cls = [style.hide_pc ? "md:hidden" : "", style.hide_mobile ? "max-md:hidden" : ""].filter(Boolean).join(" ");\n  const css: CSSProperties = {};\n  if (style.pad_top) css.paddingTop = style.pad_top;\n  if (style.pad_bottom) css.paddingBottom = style.pad_bottom;\n  if (style.bg_color) css.backgroundColor = style.bg_color;\n  if (style.title_color) (css as Record<string, string>)["--blk-title-color"] = style.title_color; // I8 제목 색(globals.css)\n  if (style.title_font && TITLE_FONTS[style.title_font]) (css as Record<string, string>)["--blk-title-font"] = TITLE_FONTS[style.title_font].stack; // E10 제목 글꼴(globals.css)\n  if (style.width === "full") {\n    css.width = "100vw";\n    css.marginLeft = "calc(50% - 50vw)";\n  }\n  return { className: cls, style: Object.keys(css).length ? css : undefined, full: style.width === "full" };\n}\n\n',
+    expected: /else css\.backgroundColor = style\.bg_color/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at tests\home-tabs.test.mjs:43:1
+✖ tabKeyIndex: →/← 순환, Home/End 처음·끝, 위/아래·Tab·Enter·빈 목록은 null (4076.5459ms)
+  TypeError [Error]: tabKeyIndex is not a function
+      at TestContext.<anonymous> (file:///D:/PDS/_tmp/B2B-IT12-FRONT-HOMETABS/r-base/tests/home-tabs.test.mjs:45:16)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+
+test at tests\home-tabs.test.mjs:54:1
+✖ 실제 키 이벤트: 로빙 tabIndex(0은 하나), ←/→/Home/End로 선택·초점 이동, 탭·패널 일대일 id/aria, 안 고른 패널은 hidden 빈 상자, 두 블록 ID 안 겹침 (29249.0423ms)
+  AssertionError [ERR_ASSERTION]: Tab으로 들어가는 탭은 하나
+  
+  3 !== 1
+  
+      at TestContext.<anonymous> (file:///D:/PDS/_tmp/B2B-IT12-FRONT-HOMETABS/r-base/tests/home-tabs.test.mjs:84:12)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 3,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\home-tabs.test.mjs:119:1
+✖ 편집기에서 탭 수가 줄면 선택이 마지막 탭으로 — 빈 패널·범위 밖 없음 (117.8638ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  -1 !== 1
+  
+      at TestContext.<anonymous> (file:///D:/PDS/_tmp/B2B-IT12-FRONT-HOMETABS/r-base/tests/home-tabs.test.mjs:128:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: -1,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\home-tabs.test.mjs:136:1
+✖ 색: 밑줄 미선택 탭 text-slate-600(4.15 → 밝게 6.95~7.58·어둡게 6.57~7.51), 선택 탭·알약 스킨·hover 그대로 (0.8703ms)
+  AssertionError [ERR_ASSERTION]: 밑줄 미선택
+      at TestContext.<anonymous> (file:///D:/PDS/_tmp/B2B-IT12-FRONT-HOMETABS/r-base/tests/home-tabs.test.mjs:138:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }

@@ -1,0 +1,109 @@
+diff --git a/base/src/app/s/[store]/home-blocks.tsx b/candidate/src/app/s/[store]/home-blocks.tsx
+index 8e46fd6265c5b987ff3c227f9a5c4e011f0780ef..8f2991501e1fe3576071c0f0254b5e2da6d3e195 100644
+--- a/base/src/app/s/[store]/home-blocks.tsx
++++ b/candidate/src/app/s/[store]/home-blocks.tsx
+@@ -1,6 +1,6 @@
+ "use client";
+ 
+-import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
++import { useEffect, useId, useState, type CSSProperties, type ReactNode } from "react";
+ import {
+   BLOCK_DEFS, SHOWCASE_SOURCE_LABEL, TITLE_FONTS, titleFontHref, videoEmbed,
+   type BannerSettings, type Block, type GallerySettings, type HtmlSettings, type NoticeSettings, type ShowcaseSettings, type SliderSettings,
+@@ -179,24 +179,56 @@ function Gallery({ s }: { s: GallerySettings }) {
+ }
+ 
+ /** D28 탭 상품 — 서버가 탭마다 만든 상품 격자를 받아 누르면 바꿔 보인다 */
++/** 가로 탭 키(B2B-20261119-HOMETABS) — →/← 순환, Home/End 처음·끝. 그 밖의 키·빈 목록은 null(기본 동작 그대로) */
++export function tabKeyIndex(key: string, i: number, n: number): number | null {
++  if (n < 1) return null;
++  if (key === "ArrowRight") return (i + 1) % n;
++  if (key === "ArrowLeft") return (i - 1 + n) % n;
++  if (key === "Home") return 0;
++  if (key === "End") return n - 1;
++  return null;
++}
++
+ export function TabsView({ title, labels, panels, skin }: { title: string; labels: string[]; panels: ReactNode[]; skin?: "line" }) {
+   const [i, setI] = useState(0);
++  // 블록마다 다른 id(한 화면에 탭 블록이 여럿이어도 안 겹침)
++  const uid = useId();
++  // 편집기에서 탭을 줄이면 고른 번호가 범위 밖일 수 있다 → 마지막 탭(빈 패널·선택 없음 방지)
++  const sel = labels.length ? Math.min(i, labels.length - 1) : 0;
++  const tabId = (j: number) => `${uid}-tab-${j}`;
++  const panelId = (j: number) => `${uid}-panel-${j}`;
+   return (
+     <div className="px-4 sm:px-6" data-tabs>
+       {title && <h2 className="mb-4 text-xl font-black tracking-tight text-slate-900" data-edit-field="title">{title}</h2>}
+-      <div className={skin === "line" ? "mb-5 flex gap-6 overflow-x-auto border-b border-slate-200 scrollbar-none" : "mb-5 flex gap-2 overflow-x-auto pb-1 scrollbar-none"} role="tablist" data-tabs-skin={skin ?? "pill"}>
++      {/* 탭 줄은 Tab 한 번(고른 탭만 tabIndex 0), ←/→·Home/End로 고르고 초점도 옮긴다(WAI-ARIA 탭, 자동 선택) */}
++      <div
++        className={skin === "line" ? "mb-5 flex gap-6 overflow-x-auto border-b border-slate-200 scrollbar-none" : "mb-5 flex gap-2 overflow-x-auto pb-1 scrollbar-none"}
++        role="tablist"
++        aria-label={title || undefined}
++        data-tabs-skin={skin ?? "pill"}
++        onKeyDown={(e) => {
++          const next = tabKeyIndex(e.key, sel, labels.length);
++          if (next === null) return;
++          e.preventDefault();
++          setI(next);
++          e.currentTarget.querySelectorAll<HTMLButtonElement>("[role=tab]")[next]?.focus();
++        }}
++      >
+         {labels.map((l, j) => (
+           <button
+             key={j}
+             type="button"
+             role="tab"
+-            aria-selected={i === j}
++            id={tabId(j)}
++            aria-selected={sel === j}
++            aria-controls={panelId(j)}
++            tabIndex={sel === j ? 0 : -1}
+             onClick={() => setI(j)}
+             className={
+               skin === "line"
+-                ? `-mb-px whitespace-nowrap border-b-2 px-1 pb-2.5 text-sm font-semibold transition-colors ${i === j ? "border-slate-900 text-slate-900" : "border-transparent text-slate-500 hover:text-slate-800"}`
++                ? `-mb-px whitespace-nowrap border-b-2 px-1 pb-2.5 text-sm font-semibold transition-colors ${sel === j ? "border-slate-900 text-slate-900" : "border-transparent text-slate-600 hover:text-slate-800"}`
+                 : `whitespace-nowrap rounded-xl px-4 py-2 text-sm font-semibold transition-all ${
+-                    i === j ? "bg-slate-900 text-white shadow-xs" : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
++                    sel === j ? "bg-slate-900 text-white shadow-xs" : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                   }`
+             }
+           >
+@@ -204,7 +236,12 @@ export function TabsView({ title, labels, panels, skin }: { title: string; label
+           </button>
+         ))}
+       </div>
+-      {panels[i]}
++      {/* 탭마다 자기 패널(일대일 id·aria). 내용은 지금처럼 고른 패널에만 — 안 고른 패널은 hidden 빈 상자(내용·조회·초점 없음) */}
++      {labels.map((_, j) => (
++        <div key={j} role="tabpanel" id={panelId(j)} aria-labelledby={tabId(j)} hidden={sel !== j} tabIndex={sel === j ? 0 : undefined}>
++          {sel === j ? panels[j] : null}
++        </div>
++      ))}
+     </div>
+   );
+ }
+@@ -259,13 +296,16 @@ export function blockFrame(style: BlockStyle | undefined): { className: string;
+   const css: CSSProperties = {};
+   if (style.pad_top) css.paddingTop = style.pad_top;
+   if (style.pad_bottom) css.paddingBottom = style.pad_bottom;
+-  if (style.bg_color) css.backgroundColor = style.bg_color;
++  // 화면 가득: section 폭은 본문 상자 그대로 두고 배경만 좌우 바깥(100vmax)까지 칠한다.
++  // 예전 100vw 방식은 세로 스크롤바 폭까지 넓어져 가로 넘침·정렬 7px 어긋남이 생겼다(FRONT-20261116-08).
++  // border-image 바깥 칠은 그리기 전용이라 스크롤 폭에 안 들어가고 그림자·포커스 링도 자르지 않는다.
++  // fill이 가운데도 칠하므로 backgroundColor는 겹쳐 칠하지 않는다(반투명 색 이중 칠 방지).
++  if (style.bg_color) {
++    if (style.width === "full") css.borderImage = `conic-gradient(${style.bg_color} 0 0) fill 0 / / 0 100vmax`;
++    else css.backgroundColor = style.bg_color;
++  }
+   if (style.title_color) (css as Record<string, string>)["--blk-title-color"] = style.title_color; // I8 제목 색(globals.css)
+   if (style.title_font && TITLE_FONTS[style.title_font]) (css as Record<string, string>)["--blk-title-font"] = TITLE_FONTS[style.title_font].stack; // E10 제목 글꼴(globals.css)
+-  if (style.width === "full") {
+-    css.width = "100vw";
+-    css.marginLeft = "calc(50% - 50vw)";
+-  }
+   return { className: cls, style: Object.keys(css).length ? css : undefined, full: style.width === "full" };
+ }
+ 

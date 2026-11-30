@@ -1,0 +1,20 @@
+✔ blockFrame은 100vw 폭·margin 계산을 쓰지 않는다(section 폭은 본문 상자 그대로) (0.9787ms)
+✔ 전체 폭 배경은 border-image 바깥 칠(그리기 전용)로 좌우 끝까지 (0.2399ms)
+✔ 전체 폭이면 backgroundColor를 겹쳐 칠하지 않고, 상자형은 예전처럼 backgroundColor (0.1778ms)
+✔ 안쪽 내용은 그대로 max-w-6xl 상자 안(전체 폭 표시 full 값 유지) (0.1144ms)
+(node:2996) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/PDS/_tmp/B2B-IT12-FRONT-HOMETABS/r-candidate/src/lib/blocks.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\PDS\_tmp\B2B-IT12-FRONT-HOMETABS\r-candidate\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ tabKeyIndex: →/← 순환, Home/End 처음·끝, 위/아래·Tab·Enter·빈 목록은 null (1737.5968ms)
+✔ 실제 키 이벤트: 로빙 tabIndex(0은 하나), ←/→/Home/End로 선택·초점 이동, 탭·패널 일대일 id/aria, 안 고른 패널은 hidden 빈 상자, 두 블록 ID 안 겹침 (20120.4157ms)
+✔ 편집기에서 탭 수가 줄면 선택이 마지막 탭으로 — 빈 패널·범위 밖 없음 (130.4129ms)
+✔ 색: 밑줄 미선택 탭 text-slate-600(4.15 → 밝게 6.95~7.58·어둡게 6.57~7.51), 선택 탭·알약 스킨·hover 그대로 (0.8711ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 22115.986
