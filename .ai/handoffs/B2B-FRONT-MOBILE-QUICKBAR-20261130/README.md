@@ -71,8 +71,7 @@
 |---|---|---|
 | 운영 앱 화면 표시(고정 트리 96513c49의 `src/lib/version.ts`) | `v1.18` | 기준 트리 파일 원문 |
 | 운영 배포 이름 | v1.19 | 배포 `dpl_2FcYM6gC4qzMr4QnQPsRojh5JuGP`(mall-builder-aj6vea5ta) 승격 기록 |
-| 공유 저장소 HEAD 표시 | `v1.01
-v1.17` | HEAD의 `version.ts`(마지막 05890d1cf) |
+| 공유 저장소 HEAD 표시 | `v1.17` | HEAD의 `version.ts`(마지막 05890d1cf) |
 
 - 세 값이 서로 다르다. 다음 판 번호와 `programs.version`은 승인 때 Master가 정한다. 그 전에는 어느 것도 바꾸지 않는다.
 - 계획표 `PLAN_20261114_B2B_MASTER.md`의 미커밋 변경(+35/−1)은 작성자가 확정되지 않았다. 그래서 파일을 보존하고, 1·2·5번은 위 「계획표 정정 문구(대기)」로 추적한다(Master 결정).
