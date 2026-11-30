@@ -1,0 +1,392 @@
+diff --git a/music/components/player/MiniPlayer.tsx b/music/components/player/MiniPlayer.tsx
+index 9ca9a83..c1a92f7 100644
+--- a/music/components/player/MiniPlayer.tsx
++++ b/music/components/player/MiniPlayer.tsx
+@@ -24,7 +24,11 @@ export function MiniPlayer() {
+           <span className="hidden h-9 w-1 shrink-0 rounded-full bg-gradient-to-b from-orange-400 to-purple-500 sm:block" aria-hidden="true" />
+           <div className="min-w-0 flex-1 sm:max-w-[16rem]">
+             <p className="truncate text-sm font-bold text-white" title={p.current.title}>{p.current.title}</p>
+-            <p className="truncate text-[11px] text-orange-300/80">{p.current.subtitle}</p>
++            {p.failed ? (
++              <p role="status" className="truncate text-[11px] text-red-300" title="재생 주소는 1시간 동안만 열립니다. 화면을 새로 고친 뒤 다시 눌러 주세요.">재생하지 못했습니다 · 화면을 새로 고쳐 주세요</p>
++            ) : (
++              <p className="truncate text-[11px] text-orange-300/80">{p.current.subtitle}</p>
++            )}
+           </div>
+           <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
+             <button type="button" onClick={p.toggleShuffle} aria-label={p.shuffle ? "무작위 재생 끄기" : "무작위 재생 켜기"} aria-pressed={p.shuffle} title={p.shuffle ? "무작위 재생 켜짐" : "무작위 재생 꺼짐"}
+diff --git a/music/components/player/PlayerProvider.tsx b/music/components/player/PlayerProvider.tsx
+index ce20f40..7f5d0c7 100644
+--- a/music/components/player/PlayerProvider.tsx
++++ b/music/components/player/PlayerProvider.tsx
+@@ -13,6 +13,8 @@ export interface Track { key: string; url: string; title: string; subtitle: stri
+ interface PlayerValue {
+   current: Track | null;
+   playing: boolean;
++  /** 받기 실패 뒤 새 주소도 없어 멈춘 상태(서명 주소 1시간 만료 등) — 미니 플레이어가 새로 고침 안내를 보인다. */
++  failed: boolean;
+   time: number;
+   duration: number;
+   repeat: RepeatMode;
+@@ -54,6 +56,14 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
+   }, []);
+   const [current, setCurrent] = useState<Track | null>(null);
+   const [playing, setPlaying] = useState(false);
++  const [failed, setFailed] = useState(false);
++  // 2026-11-30 서명 주소 만료: 받기 실패 사건(error)은 첫 등록 때 한 번 건 함수에서 받으므로 지금 곡을 참조로 읽는다.
++  const cur = useRef<Track | null>(null);
++  useEffect(() => { cur.current = current; }, [current]);
++  // 2026-11-30 맥 검수 보완(msg_4f8f56cfb420): wantPlay = 회원이 재생을 원하는 상태(직접 일시정지하면 false — 늦은 오류로 다시 재생하지 않음),
++  // autoTried = 이번 복구에서 자동 재시도를 이미 했는지(한 복구에 1회). 실제로 소리가 나면(playing) 새 복구로 본다.
++  const wantPlay = useRef(false);
++  const autoTried = useRef(false);
+   const [time, setTime] = useState(0);
+   const [duration, setDuration] = useState(0);
+   const [repeat, setRepeat] = useState<RepeatMode>("off");
+@@ -68,6 +78,26 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
+     });
+   }, []);
+ 
++  // 2026-11-30 서명 주소(1시간) 만료 대응: 화면이 같은 곡을 새 서명 주소로 다시 올려 두었으면 그 주소로 같은 위치부터 다시 재생한다.
++  // 새 주소가 없으면 false(호출한 쪽이 멈춤·안내). 새 주소마저 실패하면 그때는 주소가 같아 다시 찾지 않으므로 되풀이되지 않는다.
++  const refresh = useCallback((a: HTMLAudioElement) => {
++    const c = cur.current;
++    // 같은 곡이라도 다른 화면 목록의 등록은 쓰지 않는다(곡 키 + 목록 이름으로 구분 — register와 같은 기준)
++    const t = c ? tracks.current.find((x) => x.key === c.key && x.list === c.list && x.url !== a.src) : undefined;
++    if (!c || !t) return false;
++    const at = a.currentTime;
++    a.src = t.url;
++    a.currentTime = at;
++    const next = { ...c, url: t.url };
++    cur.current = next;
++    setCurrent(next);
++    setFailed(false);
++    pausePageAudios();
++    wantPlay.current = true;
++    playLatest(a);
++    return true;
++  }, [playLatest]);
++
+   useEffect(() => {
+     try {
+       const m = JSON.parse(localStorage.getItem(MODE_KEY) ?? "{}") as { repeat?: RepeatMode; shuffle?: boolean };
+@@ -82,7 +112,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
+   // 화면의 기본 재생기를 누르면 하단 플레이어를 멈춘다(play 이벤트는 버블링하지 않으므로 캡처 단계에서 받음).
+   useEffect(() => {
+     const onPagePlay = (e: Event) => {
+-      if (e.target instanceof HTMLMediaElement && e.target !== audio.current) audio.current?.pause();
++      if (e.target instanceof HTMLMediaElement && e.target !== audio.current) { wantPlay.current = false; audio.current?.pause(); }
+     };
+     document.addEventListener("play", onPagePlay, true);
+     return () => document.removeEventListener("play", onPagePlay, true);
+@@ -92,6 +122,9 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
+     const a = audio.current ?? (audio.current = new Audio());
+     if (from && from.key !== t.key) history.current = [...history.current, from.key].slice(-50);
+     adopt(t);
++    setFailed(false);
++    wantPlay.current = true;
++    autoTried.current = false;
+     if (a.src !== t.url) { a.src = t.url; setTime(0); setDuration(0); }
+     else a.currentTime = 0; // 한 곡 반복·같은 곡 다시
+     setCurrent(t);
+@@ -114,7 +147,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
+       if (n != null && shuffle) { const at = history.current.lastIndexOf(list[n].key); history.current = history.current.slice(0, Math.max(0, at)); }
+     }
+     if (n != null && list[n]) start(list[n], dir === 1 ? current : null);
+-    else { audio.current?.pause(); setPlaying(false); }
++    else { wantPlay.current = false; audio.current?.pause(); setPlaying(false); }
+   }, [current, repeat, shuffle, start]);
+ 
+   useEffect(() => {
+@@ -124,11 +157,17 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
+     const onTime = () => setTime(a.currentTime);
+     const onMeta = () => setDuration(Number.isFinite(a.duration) ? a.duration : 0);
+     // 받기 실패(만료된 주소 등)는 paused가 false로 남고 pause 사건도 없으므로 error 사건에서 멈춤 표시(곡·위치는 그대로)
+-    const onError = () => setPlaying(false);
++    // 서명 주소가 만료돼도 같은 error다(저장소가 400 JSON을 돌려줌) — 새 주소가 있으면 다시 받고, 없으면 멈춤 + 새로 고침 안내.
++    const onError = () => {
++      if (!wantPlay.current) { setPlaying(false); return; } // 직접 멈춘 뒤의 늦은 오류: 멈춤 유지(다시 누르면 새 주소로)
++      if (!autoTried.current) { autoTried.current = true; if (refresh(a)) return; }
++      setPlaying(false); setFailed(true);
++    };
++    const onPlaying = () => { autoTried.current = false; };
+     a.addEventListener("play", onPlay); a.addEventListener("pause", onPause);
+-    a.addEventListener("timeupdate", onTime); a.addEventListener("loadedmetadata", onMeta); a.addEventListener("error", onError);
+-    return () => { a.removeEventListener("play", onPlay); a.removeEventListener("pause", onPause); a.removeEventListener("timeupdate", onTime); a.removeEventListener("loadedmetadata", onMeta); a.removeEventListener("error", onError); };
+-  }, []);
++    a.addEventListener("timeupdate", onTime); a.addEventListener("loadedmetadata", onMeta); a.addEventListener("error", onError); a.addEventListener("playing", onPlaying);
++    return () => { a.removeEventListener("play", onPlay); a.removeEventListener("pause", onPause); a.removeEventListener("timeupdate", onTime); a.removeEventListener("loadedmetadata", onMeta); a.removeEventListener("error", onError); a.removeEventListener("playing", onPlaying); };
++  }, [refresh]);
+ 
+   useEffect(() => {
+     const a = audio.current;
+@@ -149,7 +188,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
+   }, []);
+ 
+   const value = useMemo<PlayerValue>(() => ({
+-    current, playing, time, duration, repeat, shuffle,
++    current, playing, failed, time, duration, repeat, shuffle,
+     cycleRepeat: () => setRepeat((m) => nextRepeat(m)),
+     toggleShuffle: () => setShuffle((v) => !v),
+     toggle: (t, pick = false) => {
+@@ -157,7 +196,12 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
+       if (current?.key === t.key && a) {
+         if (pick) adopt(t); // 카드에서 같은 곡을 직접 누를 때만 그 화면 목록으로(미니 플레이어 재생·일시정지는 목록 그대로)
+         // 실패 뒤에는 paused가 false로 남으므로 error가 있으면 다시 재생을 시도한다
+-        if (a.paused || a.error) { pausePageAudios(); playLatest(a); } else a.pause();
++        if (a.paused || a.error) {
++          autoTried.current = true; // 직접 누른 다시 시도가 이번 복구의 1회
++          if (a.error && refresh(a)) return; // 만료된 주소면 화면이 다시 올린 새 주소로
++          wantPlay.current = true;
++          setFailed(false); pausePageAudios(); playLatest(a);
++        } else { wantPlay.current = false; a.pause(); }
+         return;
+       }
+       start(t, current);
+@@ -166,8 +210,8 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
+     next: () => step(1),
+     prev: () => step(-1),
+     seek: (s) => { if (audio.current) audio.current.currentTime = s; },
+-    close: () => { audio.current?.pause(); setCurrent(null); },
+-  }), [current, playing, time, duration, repeat, shuffle, start, step, register, playLatest, adopt]);
++    close: () => { wantPlay.current = false; audio.current?.pause(); setCurrent(null); setFailed(false); },
++  }), [current, playing, failed, time, duration, repeat, shuffle, start, step, register, playLatest, adopt, refresh]);
+ 
+   return <PlayerContext.Provider value={value}>{children}</PlayerContext.Provider>;
+ }
+diff --git a/music/tests/playerUrlExpiry.test.mjs b/music/tests/playerUrlExpiry.test.mjs
+new file mode 100644
+index 0000000..e0da77a
+--- /dev/null
++++ b/music/tests/playerUrlExpiry.test.mjs
+@@ -0,0 +1,230 @@
++// 2026-11-30 하단 플레이어 서명 주소(1시간) 만료 시험 — music/docs/IMPROVEMENTS.md 제안. 만료·잘못된 서명 주소는 저장소가 HTTP 400 JSON을 돌려주므로 audio 요소에는 error 사건으로 나타난다(2026-11-30 실측).
++// 틀(가짜 Audio·mount)은 tests/playerQueueAfterNav.test.mjs와 같다.
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import * as ReactNS from "react";
++
++const React = ReactNS.default ?? ReactNS;
++globalThis.React = React;
++globalThis.IS_REACT_ACT_ENVIRONMENT = true;
++
++globalThis.document = {
++  addEventListener: () => {},
++  removeEventListener: () => {},
++  querySelectorAll: () => [],
++};
++globalThis.localStorage = { getItem: () => null, setItem: () => {} };
++globalThis.window = globalThis;
++globalThis.window.addEventListener ??= () => {};
++globalThis.window.removeEventListener ??= () => {};
++for (const n of ["Node", "Element", "HTMLElement", "HTMLIFrameElement", "HTMLMediaElement", "Text", "Comment"]) globalThis[n] ??= class {};
++
++class FakeAudio {
++  static all = [];
++  constructor() { this.src = ""; this.paused = true; this.currentTime = 0; this.duration = 100; this.error = null; this.l = new Map(); this.plays = []; FakeAudio.all.push(this); }
++  addEventListener(t, f) { if (!this.l.has(t)) this.l.set(t, new Set()); this.l.get(t).add(f); }
++  removeEventListener(t, f) { this.l.get(t)?.delete(f); }
++  emit(t) { for (const f of [...(this.l.get(t) ?? [])]) f({ type: t, target: this }); }
++  play() {
++    this.paused = false; this.error = null; this.emit("play");
++    let res, rej; const p = new Promise((a, b) => { res = a; rej = b; });
++    this.plays.push({ res, rej }); return p;
++  }
++  pause() { if (!this.paused) { this.paused = true; this.emit("pause"); } }
++}
++globalThis.Audio = FakeAudio;
++
++const { act } = React;
++const { createRoot } = await import("react-dom/client");
++const { PlayerProvider, usePlayer } = await import("../components/player/PlayerProvider.tsx");
++
++function makeContainer() {
++  const noop = () => {};
++  return { nodeType: 1, nodeName: "DIV", tagName: "DIV", ownerDocument: globalThis.document, addEventListener: noop, removeEventListener: noop, appendChild: noop, removeChild: noop, insertBefore: noop, textContent: "", childNodes: [], firstChild: null, namespaceURI: "http://www.w3.org/1999/xhtml", style: {} };
++}
++async function mount() {
++  let p = null;
++  function Probe() { p = usePlayer(); return null; }
++  const root = createRoot(makeContainer());
++  await act(async () => { root.render(React.createElement(PlayerProvider, null, React.createElement(Probe))); });
++  return { get p() { return p; }, root, audio: () => FakeAudio.all.at(-1) };
++}
++
++const U = (k, sig, list = "/remix/a") => ({ key: k, url: `https://x/${k}.mp3?sig=${sig}`, title: k, subtitle: "", list });
++const fail = (a) => act(async () => { a.error = { code: 4 }; a.emit("error"); });
++
++test("재생 중 만료, 화면이 새 주소를 올려 두었으면: 새 주소로 같은 위치부터 다시 재생", async () => {
++  const m = await mount();
++  let off = null;
++  await act(async () => { off = m.p.register(U("c1", 1)); });
++  await act(async () => { m.p.toggle(U("c1", 1), true); });
++  const a = m.audio();
++  await act(async () => { a.plays.at(-1).res(); a.currentTime = 42; });
++  await act(async () => { off(); m.p.register(U("c1", 2)); }); // 화면 새로 진입 = 새 서명
++  const n = a.plays.length;
++  await fail(a);
++  assert.equal(a.src, U("c1", 2).url, "새 서명 주소로 교체");
++  assert.equal(a.currentTime, 42, "같은 위치");
++  assert.equal(a.plays.length, n + 1, "다시 재생 요청 1회");
++  assert.equal(m.p.current?.url, U("c1", 2).url);
++  assert.equal(m.p.failed, false);
++  await act(async () => { m.root.unmount(); });
++});
++
++test("새 주소가 없으면: 멈춤 + 실패 표시, 재생 버튼은 같은 주소로 한 번 다시 시도", async () => {
++  const m = await mount();
++  await act(async () => { m.p.register(U("c1", 1)); });
++  await act(async () => { m.p.toggle(U("c1", 1), true); });
++  const a = m.audio();
++  await act(async () => { a.plays.at(-1).res(); });
++  await fail(a);
++  assert.equal(m.p.failed, true);
++  assert.equal(m.p.playing, false);
++  const n = a.plays.length;
++  await act(async () => { m.p.toggle(m.p.current); }); // 미니 플레이어 재생 버튼
++  assert.equal(a.plays.length, n + 1);
++  assert.equal(a.src, U("c1", 1).url);
++  assert.equal(m.p.failed, false, "다시 시도하는 동안은 안내를 내림");
++  await fail(a);
++  assert.equal(m.p.failed, true, "또 실패하면 다시 안내");
++  await act(async () => { m.root.unmount(); });
++});
++
++test("주소 갱신 실패(새 주소마저 실패): 되풀이하지 않고 실패 표시", async () => {
++  const m = await mount();
++  let off = null;
++  await act(async () => { off = m.p.register(U("c1", 1)); });
++  await act(async () => { m.p.toggle(U("c1", 1), true); });
++  const a = m.audio();
++  await act(async () => { off(); m.p.register(U("c1", 2)); });
++  await fail(a);
++  const n = a.plays.length;
++  await fail(a);
++  assert.equal(a.plays.length, n, "추가 재생 요청 없음");
++  assert.equal(a.src, U("c1", 2).url);
++  assert.equal(m.p.failed, true);
++  assert.equal(m.p.playing, false);
++  await act(async () => { m.root.unmount(); });
++});
++
++test("실패 뒤 화면을 새로 고치면(새 등록): 재생 버튼이 새 주소를 쓴다", async () => {
++  const m = await mount();
++  let off = null;
++  await act(async () => { off = m.p.register(U("c1", 1)); });
++  await act(async () => { m.p.toggle(U("c1", 1), true); });
++  const a = m.audio();
++  await fail(a);
++  assert.equal(m.p.failed, true);
++  await act(async () => { off(); m.p.register(U("c1", 3)); });
++  await act(async () => { m.p.toggle(m.p.current); });
++  assert.equal(a.src, U("c1", 3).url);
++  assert.equal(m.p.failed, false);
++  await act(async () => { m.root.unmount(); });
++});
++
++test("다음 곡: 메뉴 이동 뒤 옛 주소라 실패하면 안내, 원래 화면으로 돌아와 누르면 새 주소", async () => {
++  const m = await mount();
++  let offs = [];
++  await act(async () => { offs = ["c1", "c2"].map((k) => m.p.register(U(k, 1))); });
++  await act(async () => { m.p.toggle(U("c1", 1), true); });
++  const a = m.audio();
++  await act(async () => { offs.forEach((f) => f()); }); // /guide로 이동
++  await act(async () => { a.emit("ended"); });
++  assert.equal(m.p.current?.key, "c2");
++  assert.equal(a.src, U("c2", 1).url, "기억해 둔 순서의 옛 주소");
++  await fail(a);
++  assert.equal(m.p.failed, true);
++  await act(async () => { ["c1", "c2"].forEach((k) => m.p.register(U(k, 2))); }); // 원래 화면 복귀
++  await act(async () => { m.p.toggle(m.p.current); });
++  assert.equal(a.src, U("c2", 2).url);
++  assert.equal(m.p.failed, false);
++  await act(async () => { m.root.unmount(); });
++});
++
++test("다른 곡을 고르거나 닫으면 실패 표시가 사라짐", async () => {
++  const m = await mount();
++  await act(async () => { ["c1", "c2"].forEach((k) => m.p.register(U(k, 1))); });
++  await act(async () => { m.p.toggle(U("c1", 1), true); });
++  await fail(m.audio());
++  assert.equal(m.p.failed, true);
++  await act(async () => { m.p.toggle(U("c2", 1), true); });
++  assert.equal(m.p.failed, false);
++  await fail(m.audio());
++  assert.equal(m.p.failed, true);
++  await act(async () => { m.p.close(); });
++  assert.equal(m.p.failed, false);
++  await act(async () => { m.root.unmount(); });
++});
++
++// 2026-11-30 맥 독립 검수 반례(msg_4f8f56cfb420, .ai/results/MUSIC-PLAYER-URL-EXPIRY-MAC-QA-CX-QA-01/) 보완 시험
++test("맥 반례 1: 같은 곡이 두 목록에 있어도 지금 목록의 새 주소만, 그것도 실패하면 1회로 끝(번갈아 반복 없음)", async () => {
++  const m = await mount();
++  let offA = null, offB = null;
++  await act(async () => { offA = m.p.register(U("c1", 1, "/remix/a")); offB = m.p.register(U("c1", 1, "/remix/b")); });
++  await act(async () => { m.p.toggle(U("c1", 1, "/remix/a"), true); });
++  const a = m.audio();
++  await act(async () => { offA(); offB(); m.p.register(U("c1", 2, "/remix/a")); m.p.register(U("c1", 3, "/remix/b")); });
++  const n = a.plays.length;
++  await fail(a);
++  assert.equal(a.src, U("c1", 2).url, "지금 목록(/remix/a)의 새 주소");
++  await fail(a);
++  await fail(a);
++  assert.equal(a.plays.length, n + 1, "자동 재시도는 한 복구에 1회");
++  assert.equal(a.src, U("c1", 2).url, "다른 목록 주소(sig3)로 넘어가지 않음");
++  assert.equal(m.p.failed, true);
++  assert.equal(m.p.playing, false);
++  await act(async () => { m.root.unmount(); });
++});
++
++test("맥 반례 1-2: 다른 목록에만 새 주소가 있으면 쓰지 않고 안내", async () => {
++  const m = await mount();
++  await act(async () => { m.p.register(U("c1", 1, "/remix/a")); });
++  await act(async () => { m.p.toggle(U("c1", 1, "/remix/a"), true); });
++  const a = m.audio();
++  await act(async () => { m.p.register(U("c1", 3, "/remix/b")); });
++  const n = a.plays.length;
++  await fail(a);
++  assert.equal(a.plays.length, n);
++  assert.equal(a.src, U("c1", 1).url);
++  assert.equal(m.p.failed, true);
++  await act(async () => { m.root.unmount(); });
++});
++
++test("맥 반례 2: 직접 일시정지한 뒤 늦은 오류는 재생하지 않음, 다시 누르면 새 주소", async () => {
++  const m = await mount();
++  let off = null;
++  await act(async () => { off = m.p.register(U("c1", 1)); });
++  await act(async () => { m.p.toggle(U("c1", 1), true); });
++  const a = m.audio();
++  await act(async () => { a.plays.at(-1).res(); });
++  await act(async () => { m.p.toggle(m.p.current); }); // 미니 플레이어 일시정지
++  assert.equal(a.paused, true);
++  await act(async () => { off(); m.p.register(U("c1", 2)); });
++  const n = a.plays.length;
++  await fail(a);
++  assert.equal(a.plays.length, n, "재생 요청 없음");
++  assert.equal(m.p.playing, false);
++  assert.equal(a.paused, true);
++  assert.equal(a.src, U("c1", 1).url, "주소도 그대로");
++  await act(async () => { m.p.toggle(m.p.current); });
++  assert.equal(a.src, U("c1", 2).url, "다시 누르면 새 주소");
++  assert.equal(a.plays.length, n + 1);
++  await act(async () => { m.root.unmount(); });
++});
++
++test("복구가 되어 소리가 난 뒤(playing) 다시 만료되면 다시 1회 자동 복구", async () => {
++  const m = await mount();
++  let off = null;
++  await act(async () => { off = m.p.register(U("c1", 1)); });
++  await act(async () => { m.p.toggle(U("c1", 1), true); });
++  const a = m.audio();
++  await act(async () => { off(); off = m.p.register(U("c1", 2)); });
++  await fail(a);
++  assert.equal(a.src, U("c1", 2).url);
++  await act(async () => { a.emit("playing"); });
++  await act(async () => { off(); m.p.register(U("c1", 3)); });
++  await fail(a);
++  assert.equal(a.src, U("c1", 3).url);
++  assert.equal(m.p.failed, false);
++  await act(async () => { m.root.unmount(); });
++});
