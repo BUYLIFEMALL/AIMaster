@@ -84,6 +84,21 @@
 - **되돌리기:** 두 변수 삭제(또는 `AIF_TIKTOK_MODE` 제거) 뒤 재배포 1회 → 모든 회원 `null`. 코드 변경 0.
 - 묶음 빌드 제안(Master 수락): 인플루언서 1회 = R1 `f84b6555f` + 포스팅됨 2단계 + 틱톡 변수, `AIF_PERSONA_STORE` off 유지. R2·4-2 패치는 검수·공용 반영 전이라 이 빌드에 넣지 않음(R2는 스위치 꺼짐이라 넣어도 동작 변화 0이지만 검수 순서를 지킴).
 
+## 5-1 정정. 운영 기준 재대조 (Master `msg_ea8baa12fb94`, 2026-11-30)
+
+- **INSTA 두 주소:** 공식 `programs.app_url` = `https://auto-instagram-posting.buylife.xyz` → `dpl_4qEdgGT8NF2uxabmANgUhKUZQFoH`(11-28, v1.77, 제출 ID 유지). `insta-auto-poster.buylife.xyz` → `dpl_CqLPBrn9qeddaYRMQPtGgSaQb13K`(11-11, 커밋 `3e55a9457`·dirty)는 같은 프로젝트에 남은 **옛 별칭**(10-23 기록상 「연결 안 된 주소」였으나 실제로는 옛 판을 보여 줌). 코드·설정 참조 0, 옛 문서·`scripts/build_iap_master_showcase.mjs`·`scripts/generate_category_template_map.cjs`에만 남음. 별칭 정리 여부는 별도 판정.
+- **운영 원본 파일 대조 방법:** `vercel api /v6/deployments/<id>/files`의 파일별 sha1을 작업 폴더 파일(LF·CRLF 두 형태)과 대조. 줄바꿈만 다른 파일은 같은 것으로 본다(INSTA 75·인플루언서 361·웹툰 24·4컷 0개).
+
+| 앱(운영 배포) | 운영본과 실제로 다른 앱 코드 | 판정 |
+|---|---|---|
+| INSTA `dpl_4qEd…` | `src/lib/posts/publish-core.ts`, 새 `src/lib/posts/recordPosted.ts` | 승인 경로만 |
+| 웹툰 `dpl_A5pS…` | `src/lib/instagram/posting.ts`, `src/app/api/instagram/publish/route.ts` | 승인 경로만 |
+| 4컷 `dpl_59hW…` | 위 2개 + **`src/app/(workspace)/guide/page.tsx`**(다른 세션 `8e645862e` 11-27 매뉴얼 개편, 미배포) | **승인 밖 1개 — 포함/제외 Master 판정** |
+| 인플루언서 `dpl_AZqB…` | 위 2개 + `src/app/api/library/route.ts`·`src/lib/library/versioned.ts`(운영본 = R1 이전 `4aa7aaa2fd8c`) + R2·4-2(`reclaim.ts`·`LibraryView.tsx`·새 `api/library/reclaim/route.ts`) | **작업 폴더 그대로 빌드하면 R2·4-2가 섞임** |
+
+- 문서·시험·`tsbuildinfo`·`.gitignore` 차이는 빌드 산출물과 무관해 표에서 뺐다(인플루언서 `tests/galleryDeleteLegacyCompat.test.mjs`는 운영 업로드에만 있고 로컬에서 지워진 시험 파일).
+- **인플루언서 빌드 원본(R2·4-2 제외안):** 운영본 기준 + `posting.ts`·`instagram/publish/route.ts`(2단계 `d8be0a963`) + `library/route.ts` `9283a8b5`·`versioned.ts` `4db43af5`(R1 = `f6b3c5941` 판). `reclaim.ts`·`LibraryView.tsx`는 운영본 그대로, `api/library/reclaim/route.ts` 없음. → 격리 사본(`git archive f6b3c5941` + 2단계는 이미 포함)에서 빌드하면 정확히 이 조합(`f6b3c5941`은 R1·2단계 포함, R2·4-2 이전).
+
 ## 5-6. 맥 검수 결과와 4-2 v2 보완 (Mac `msg_e08053c25a61`·`msg_89c5b4fd01b8`, Master `msg_455bd3c2f7eb`)
 
 - **R2: 맥 격리 검수 통과**(집중 189/189·타입). 기본 꺼짐·예약 없음 유지, Lab `remove`/`list` 응답 확인 전 켜기 보류.
