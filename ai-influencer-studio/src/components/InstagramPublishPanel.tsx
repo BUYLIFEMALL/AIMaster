@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Send, Check, ExternalLink, RefreshCw, CalendarClock, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { MAX_INSTA_CAPTION, MAX_INSTA_PHOTOS, feedCrop, togglePick } from "@/lib/instagram/feedImage";
@@ -11,6 +11,7 @@ import type { HistoryItem } from "@/types/influencer";
 import { markCanceled, postTimeLabel, useScheduledPostCancel } from "@/lib/instagram/postsClient";
 import { INSTA_POSTS_CHANGED } from "./ScheduledSummary";
 import { sharedPersona } from "@/lib/personaGroups";
+import { saveWaitNotice, type SaveWait } from "@/lib/pendingSave";
 
 // v1.14 인스타 자동 포스팅 1차(즉시 게시) — 기준: cardnews-studio InstagramPublishPanel(v1.18).
 // v1.15 2차(예약 게시·게시 기록) — 기준: cardnews-studio InstagramPublishPanel(v1.19~v1.24).
@@ -95,7 +96,7 @@ export async function toFeedJpeg(url: string, shape: "feed" | "original" = "feed
   );
 }
 
-export function InstagramPublishPanel({ currentImage, caption, history, onOpenSettings, currentPersonaId, currentHistoryId }: { currentImage: string; caption: string; history: HistoryItem[]; onOpenSettings?: () => void; /** 지금 사진을 만든 페르소나 */ currentPersonaId?: string; /** 지금 사진의 확인된 갤러리 번호(없으면 저장 확인 전) */ currentHistoryId?: string }) {
+export function InstagramPublishPanel({ currentImage, caption, history, onOpenSettings, currentPersonaId, currentHistoryId, waitCurrentSave }: { currentImage: string; caption: string; history: HistoryItem[]; onOpenSettings?: () => void; /** 지금 사진을 만든 페르소나 */ currentPersonaId?: string; /** 지금 사진의 확인된 갤러리 번호(없으면 저장 확인 전) */ currentHistoryId?: string; /** 진행 중인 갤러리 저장 기다리기(최대 20초, 새 저장 없음) */ waitCurrentSave?: (image: string) => Promise<SaveWait> }) {
   const [status, setStatus] = useState<Status | null>(null);
   const [text, setText] = useState(caption);
   const [picked, setPicked] = useState<string[]>(["current"]);
@@ -106,6 +107,10 @@ export function InstagramPublishPanel({ currentImage, caption, history, onOpenSe
   const [error, setError] = useState("");
   const [done, setDone] = useState<{ text: string; permalink: string } | null>(null);
   const [posts, setPosts] = useState<PostRow[]>([]);
+  /** 게시 전에 기다린 갤러리 저장 결과 한 줄. 다른 사진으로 바뀌면 지운다 */
+  const [saveNote, setSaveNote] = useState("");
+  const imageRef = useRef(currentImage);
+  imageRef.current = currentImage;
 
   const loadPosts = useCallback(async () => {
     try {
@@ -132,7 +137,7 @@ export function InstagramPublishPanel({ currentImage, caption, history, onOpenSe
   }, [loadPosts]);
   // 새 사진·다른 캡션 탭으로 바뀌면 처음 상태로
   useEffect(() => { setText(caption); }, [caption]);
-  useEffect(() => { setPicked(["current"]); setDone(null); setConfirmed(false); }, [currentImage]);
+  useEffect(() => { setPicked(["current"]); setDone(null); setConfirmed(false); setSaveNote(""); }, [currentImage]);
 
   const photos: Photo[] = [
     { id: "current", url: currentImage, label: "지금 사진", personaId: currentPersonaId },
@@ -145,7 +150,14 @@ export function InstagramPublishPanel({ currentImage, caption, history, onOpenSe
     setError(""); setDone(null);
     const scheduledAt = mode === "schedule" ? kstLocalToIso(when) : null;
     if (mode === "schedule" && !scheduledAt) return setError("예약 날짜와 시간을 정해 주세요.");
+    setSaveNote("");
     try {
+      // 지금 사진의 저장 확인 전이면, 이미 진행 중인 갤러리 저장만 최대 20초 기다린다(새 저장·재시도 없음, 결과와 상관없이 게시 계속)
+      if (waitCurrentSave && showUnsavedNotice(picked, currentHistoryId)) {
+        setBusy("갤러리 저장이 끝나기를 기다리는 중... (최대 20초)");
+        const w = await waitCurrentSave(currentImage);
+        if (imageRef.current === currentImage) setSaveNote(saveWaitNotice(w));
+      }
       setBusy("사진 준비 중...");
       const blobs = [];
       for (const p of chosen) blobs.push(await toFeedJpeg(p.url));
@@ -275,6 +287,7 @@ export function InstagramPublishPanel({ currentImage, caption, history, onOpenSe
           </button>
         </>
       )}
+      {saveNote && <p data-save-note className="text-[11px] text-if-muted">{saveNote}</p>}
       {error && <p className="text-[11px] text-red-400">{error}</p>}
       {done && (
         <p className="text-[11px] text-emerald-400 flex items-center gap-1 flex-wrap" role="status">

@@ -1,7 +1,7 @@
 "use client";
 
 // 쓰레드 바로 올리기(2026-11-23). 게시 기록은 서버(api/threads/publish)가 표 aif_platform_posts에 남긴다. 예약은 아직 없음.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Check, RefreshCw, Send } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import type { Connection } from "@/lib/connections";
@@ -11,10 +11,11 @@ import type { HistoryItem } from "@/types/influencer";
 import { sharedPersona } from "@/lib/personaGroups";
 import { UnsavedCurrentNotice, showUnsavedNotice, toFeedJpeg } from "./InstagramPublishPanel";
 import { DailyThreadsSchedule } from "./DailyThreadsSchedule";
+import { saveWaitNotice, type SaveWait } from "@/lib/pendingSave";
 
-type Props = { currentImage: string; caption: string; history: HistoryItem[]; onOpenSettings?: () => void; /** 지금 사진의 페르소나(게시 기록용) */ currentPersonaId?: string; /** 지금 사진의 확인된 갤러리 번호(없으면 저장 확인 전) */ currentHistoryId?: string };
+type Props = { currentImage: string; caption: string; history: HistoryItem[]; onOpenSettings?: () => void; /** 지금 사진의 페르소나(게시 기록용) */ currentPersonaId?: string; /** 지금 사진의 확인된 갤러리 번호(없으면 저장 확인 전) */ currentHistoryId?: string; /** 진행 중인 갤러리 저장 기다리기(최대 20초, 새 저장 없음) */ waitCurrentSave?: (image: string) => Promise<SaveWait> };
 
-export function ThreadsPublishPanel({ currentImage, caption, history, onOpenSettings, currentPersonaId, currentHistoryId }: Props) {
+export function ThreadsPublishPanel({ currentImage, caption, history, onOpenSettings, currentPersonaId, currentHistoryId, waitCurrentSave }: Props) {
   const [account, setAccount] = useState<Connection | null>(null);
   const [text, setText] = useState(caption);
   const [picked, setPicked] = useState<string[]>(["current"]);
@@ -24,6 +25,10 @@ export function ThreadsPublishPanel({ currentImage, caption, history, onOpenSett
   const [done, setDone] = useState<{ text: string; permalink: string } | null>(null);
   /** 예약 시각(내 PC 시간, datetime-local 값). 비우면 바로 올리기만 */
   const [at, setAt] = useState("");
+  /** 게시 전에 기다린 갤러리 저장 결과 한 줄. 다른 사진으로 바뀌면 지운다 */
+  const [saveNote, setSaveNote] = useState("");
+  const imageRef = useRef(currentImage);
+  imageRef.current = currentImage;
 
   useEffect(() => {
     let alive = true;
@@ -37,7 +42,7 @@ export function ThreadsPublishPanel({ currentImage, caption, history, onOpenSett
     return () => { alive = false; window.removeEventListener("focus", load); };
   }, []);
   useEffect(() => { setText(caption); setConfirmed(false); }, [caption]);
-  useEffect(() => { setPicked(["current"]); setDone(null); setConfirmed(false); }, [currentImage]);
+  useEffect(() => { setPicked(["current"]); setDone(null); setConfirmed(false); setSaveNote(""); }, [currentImage]);
 
   const photos = [
     { id: "current", url: currentImage, thumb: undefined as string | undefined, label: "지금 사진", personaId: currentPersonaId },
@@ -52,7 +57,14 @@ export function ThreadsPublishPanel({ currentImage, caption, history, onOpenSett
   async function submit(when?: string) {
     setError("");
     setDone(null);
+    setSaveNote("");
     try {
+      // 지금 사진의 저장 확인 전이면, 이미 진행 중인 갤러리 저장만 최대 20초 기다린다(새 저장·재시도 없음, 결과와 상관없이 게시 계속)
+      if (waitCurrentSave && showUnsavedNotice(picked, currentHistoryId)) {
+        setBusy("갤러리 저장이 끝나기를 기다리는 중... (최대 20초)");
+        const w = await waitCurrentSave(currentImage);
+        if (imageRef.current === currentImage) setSaveNote(saveWaitNotice(w));
+      }
       setBusy("사진 준비 중...");
       const blobs: Blob[] = [];
       for (const p of chosen) blobs.push(await toFeedJpeg(p.url, "original"));
@@ -153,6 +165,7 @@ export function ThreadsPublishPanel({ currentImage, caption, history, onOpenSett
         </>
       )}
 
+      {saveNote && <p data-save-note className="text-[11px] text-if-muted">{saveNote}</p>}
       {error && <p role="alert" className="text-[11px] text-red-400">{error}</p>}
       {done && (
         <p role="status" className="text-[11px] text-emerald-400 flex items-center gap-1 flex-wrap">

@@ -22,6 +22,7 @@ import { shotLabels } from "@/lib/shotInfo";
 import { readGenerateResponse } from "@/lib/assets/generateResponse";
 import { collectReferences, fitReferencesForSend, prepareLastResultForRefine, referenceErrorMessage } from "@/lib/referenceImage";
 import { AccountScope, AssetFlowSession, CLIENT_MESSAGES, SESSION_MESSAGES, bootstrapHistory, keepPhotosIfLocked, runViewGeneration, stripPhotoFields } from "@/lib/assets/clientFlow";
+import { makePendingSave, waitPendingSave, type PendingSave } from "@/lib/pendingSave";
 
 interface InfluencerStudioProps {
   userEmail?: string | null;
@@ -174,6 +175,9 @@ export function InfluencerStudio({ userEmail, routineScheduleEnabled = false, as
   const scopeRef = useRef<AccountScope | null>(null);
   const alive = () => scopeRef.current?.active === true;
   const sessionRef = useRef<AssetFlowSession | null>(null);
+  /** 지금 진행 중인 갤러리 저장 하나(게시 직전에 그 Promise만 최대 20초 함께 기다림). 저장 함수 두 곳만 바꾼다 */
+  const pendingSaveRef = useRef<PendingSave | null>(null);
+  const waitCurrentSave = (image: string) => waitPendingSave(pendingSaveRef.current, image, sessionRef.current);
   const hadSessionRef = useRef(false);
   const [isReloadingAsset, setIsReloadingAsset] = useState(false);
   // 이미지 모델 선택 보관(2026-11-20, R3 1단계): 회원이 고른 값만 이 브라우저에 둔다. 읽기·쓰기에 실패해도 화면은 기본(최고 품질)으로 정상 동작한다
@@ -333,12 +337,15 @@ export function InfluencerStudio({ userEmail, routineScheduleEnabled = false, as
 
     // 화면에는 바로 보이고, 계정 저장이 끝나면 서버 값(id·보기 주소)으로 바꾼다
     setHistoryItems((cur) => [newItem, ...cur.slice(0, 29)]);
-    void postHistory(imageUrl, captions, usedConfig, newItem.summary, alive, () => { if (alive()) setResult((prev) => (prev.imageUrl === imageUrl ? { ...prev, historyNotice: HISTORY_TOO_LARGE_NOTICE } : prev)); })
+    const saving = postHistory(imageUrl, captions, usedConfig, newItem.summary, alive, () => { if (alive()) setResult((prev) => (prev.imageUrl === imageUrl ? { ...prev, historyNotice: HISTORY_TOO_LARGE_NOTICE } : prev)); })
       .then((saved) => {
         if (saved && alive()) setHistoryItems((cur) => cur.filter((h) => h.id !== saved.id).map((h) => (h.id === newItem.id ? saved : h)));
         if (saved && alive()) setResult((prev) => (prev.imageUrl === imageUrl ? { ...prev, historyId: saved.id } : prev));
-      })
-      .catch((e) => console.warn("히스토리 저장 실패:", e));
+        return saved?.id ?? null;
+      });
+    // 게시 칸이 이 저장을 기다릴 수 있게 기록한다(새 저장·재시도 없음, 2026-11-29 SNS-AIF-PREPOST-RESAVE-MINIMUM)
+    pendingSaveRef.current = makePendingSave([imageUrl], null, saving);
+    saving.catch((e) => console.warn("히스토리 저장 실패:", e));
   };
 
   // 서버가 생성 직후 저장한 줄(2026-11-23): 사진을 다시 올리지 않고 목록에 넣은 뒤 캡션만 잇는다
@@ -680,13 +687,16 @@ export function InfluencerStudio({ userEmail, routineScheduleEnabled = false, as
     };
     if (!alive()) return;
     setHistoryItems((cur) => [newItem, ...cur.slice(0, 29)]);
-    void postHistoryJpeg(jpeg, captions, usedConfig, newItem.summary, () => { if (alive() && sessionRef.current === session) setResult((prev) => ({ ...prev, historyNotice: HISTORY_TOO_LARGE_NOTICE })); })
+    const saving = postHistoryJpeg(jpeg, captions, usedConfig, newItem.summary, () => { if (alive() && sessionRef.current === session) setResult((prev) => ({ ...prev, historyNotice: HISTORY_TOO_LARGE_NOTICE })); })
       .then((saved) => {
         if (saved && alive() && sessionRef.current === session) setHistoryItems((cur) => cur.map((h) => (h.id === newItem.id ? saved : h)));
         // 서버 번호가 확인됐을 때만(임시 hist_ 번호는 저장 확인이 아니다), 지금 화면이 같은 사진(또는 그 목록 항목)이면 갤러리 번호를 채운다
         if (saved && alive() && sessionRef.current === session && saved.id && !saved.id.startsWith("hist_")) setResult((prev) => (prev.imageUrl && (prev.imageUrl === shown || prev.imageUrl === jpeg) ? { ...prev, historyId: saved.id } : prev));
-      })
-      .catch((e) => console.warn("히스토리 저장 실패:", e));
+        return saved?.id ?? null;
+      });
+    // 게시 칸이 이 저장을 기다릴 수 있게 기록한다. 세션이 바뀌면 기다리지 않는다(waitPendingSave가 세션을 대조)
+    pendingSaveRef.current = makePendingSave([shown, jpeg], session, saving);
+    saving.catch((e) => console.warn("히스토리 저장 실패:", e));
   };
 
   // [다시 불러오기] — 누를 때마다 조회 한 번. 스스로 되풀이하지 않는다.
@@ -806,6 +816,7 @@ export function InfluencerStudio({ userEmail, routineScheduleEnabled = false, as
           onOpenSettings={openSettings}
           routineScheduleEnabled={routineScheduleEnabled}
           onReloadAsset={assetFlow ? handleReloadAsset : undefined}
+          waitCurrentSave={waitCurrentSave}
           isReloadingAsset={isReloadingAsset}
         />
       </div>

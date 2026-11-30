@@ -18,6 +18,7 @@ import { loadHistoryImage } from "@/lib/historyImage";
 import { imageSizeLabel, shotLabels } from "@/lib/shotInfo";
 import type { GenerationResult, HistoryItem, InfluencerConfig } from "@/types/influencer";
 import { PlatformPublishPanel } from "./PlatformPublishPanel";
+import type { SaveWait } from "@/lib/pendingSave";
 import { INSTA_POSTS_CHANGED, ScheduledSummary } from "./ScheduledSummary";
 import { InstaWeekPosts } from "@/components/weekChart/InstaWeekPosts";
 import { RoutineSchedulePanel } from "./RoutineSchedulePanel";
@@ -37,6 +38,8 @@ interface ImageDisplayProps {
   /** 자산 번호 흐름(W01-UII): [다시 불러오기] — 누를 때마다 조회 한 번. 없으면 버튼을 보이지 않는다 */
   onReloadAsset?: () => void;
   isReloadingAsset?: boolean;
+  /** 게시 직전에 지금 사진의 진행 중 갤러리 저장을 기다린다(새 저장 없음, 2026-11-29) */
+  waitCurrentSave?: (image: string) => Promise<SaveWait>;
 }
 
 export function ImageDisplay({
@@ -50,6 +53,7 @@ export function ImageDisplay({
   routineScheduleEnabled = false,
   onReloadAsset,
   isReloadingAsset = false,
+  waitCurrentSave,
 }: ImageDisplayProps) {
   const [selectedCaptionTab, setSelectedCaptionTab] = useState<number>(0);
   const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
@@ -351,6 +355,7 @@ export function ImageDisplay({
                 }}
                 currentImage={result.imageUrl}
                 currentHistoryId={result.historyId}
+                waitCurrentSave={waitCurrentSave}
                 currentPersonaId={history.find((h) => h.id === result.historyId || h.imageUrl === result.imageUrl)?.config?.personaId}
                 caption={result.captions[selectedCaptionTab] || ""}
                 history={history.filter((h) => h.id !== result.historyId)}

@@ -13,7 +13,7 @@ const TARGETS = [["threads", "쓰레드"], ["instagram", "인스타그램"], ["s
 type Props = ComponentProps<typeof InstagramPublishPanel> & {
   /** 지금 사진의 갤러리 번호(AI 영상 첫 장면) */ currentHistoryId?: string; /** 글 만들기에 쓰는 이 사진의 장면 정보 */ scene: Omit<TextsInput, "caption"> };
 
-export function PlatformPublishPanel({ scene, currentHistoryId, ...props }: Props) {
+export function PlatformPublishPanel({ scene, currentHistoryId, waitCurrentSave, ...props }: Props) {
   // 다른 사진으로 바뀌면 만든 글을 비우고, 그 사진에 저장된 글이 있으면 불러온다(2026-11-24, 표 aif_platform_texts)
   const [made, setMade] = useState<{ image: string; texts: PlatformTextSet } | null>(null);
   const texts = made?.image === props.currentImage ? made.texts : null;
@@ -48,8 +48,9 @@ export function PlatformPublishPanel({ scene, currentHistoryId, ...props }: Prop
           </button>
         ))}
       </div>
-      <div hidden={target !== "instagram"}><InstagramPublishPanel {...props} currentHistoryId={currentHistoryId} /></div>
-      {threadsOpened && <div hidden={target !== "threads"}><ThreadsPublishPanel {...props} currentHistoryId={currentHistoryId} caption={texts?.threads ?? props.caption} /></div>}
+      {/* 진행 중 저장 기다리기는 인스타·쓰레드만(같은 Promise 하나를 함께 기다림). 쇼츠는 영상 게시라 넘기지 않는다 */}
+      <div hidden={target !== "instagram"}><InstagramPublishPanel {...props} currentHistoryId={currentHistoryId} waitCurrentSave={waitCurrentSave} /></div>
+      {threadsOpened && <div hidden={target !== "threads"}><ThreadsPublishPanel {...props} currentHistoryId={currentHistoryId} waitCurrentSave={waitCurrentSave} caption={texts?.threads ?? props.caption} /></div>}
       {shortsOpened && <div hidden={target !== "shorts"}><ShortsPublishPanel {...props} currentHistoryId={currentHistoryId} caption={texts?.youtubeDescription ?? props.caption} title={texts?.youtubeTitle} /></div>}
     </section>
   );

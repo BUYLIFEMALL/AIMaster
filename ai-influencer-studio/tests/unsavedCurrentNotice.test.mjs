@@ -39,8 +39,9 @@ test("세 칸이 같은 안내를 쓰고, 게시 흐름은 막지 않는다", ()
     assert.doesNotMatch(s, /disabled=\{[^}]*showUnsavedNotice/, `${f}: 안내가 버튼을 막으면 안 된다`);
   }
   const p = read("PlatformPublishPanel");
-  assert.match(p, /<InstagramPublishPanel \{\.\.\.props\} currentHistoryId=\{currentHistoryId\} \/>/);
-  assert.match(p, /<ThreadsPublishPanel \{\.\.\.props\} currentHistoryId=\{currentHistoryId\} caption=/);
+  // 2026-11-29 SNS-AIF-PREPOST-RESAVE-MINIMUM: 인스타·쓰레드에는 진행 중 저장 기다리기(waitCurrentSave)가 더해짐
+  assert.match(p, /<InstagramPublishPanel \{\.\.\.props\} currentHistoryId=\{currentHistoryId\} waitCurrentSave=\{waitCurrentSave\} \/>/);
+  assert.match(p, /<ThreadsPublishPanel \{\.\.\.props\} currentHistoryId=\{currentHistoryId\} waitCurrentSave=\{waitCurrentSave\} caption=/);
   assert.match(p, /<ShortsPublishPanel \{\.\.\.props\} currentHistoryId=\{currentHistoryId\} caption=/);   // 쇼츠 인자 그대로
 });
 
@@ -74,7 +75,8 @@ test("자산 번호 흐름 시작 때 앞 사진 번호를 비운다(다시 불�
   assert.match(start, /imageUrl: null, historyId: undefined,/);
   assert.match(s, /saveHistoryJpeg\(done\.historyImage, done\.captions, configToSubmit, session, done\.imageUrl\)/);
   // 저장 요청은 그대로 한 번: postHistoryJpeg 호출 수가 늘지 않는다
-  assert.equal((s.match(/void postHistoryJpeg\(/g) || []).length, 1);
+  assert.equal((s.match(/const saving = postHistoryJpeg\(/g) || []).length, 1);   // 2026-11-29: 진행 중 저장 기록을 위해 void 대신 변수로 받음(호출 수는 그대로 1)
+  assert.equal((s.match(/void postHistoryJpeg\(/g) || []).length, 0);
 });
 
 test("기존 흐름은 그대로: 결과 불명(unknown)은 다시 저장하지 않고 번호도 채우지 않는다", () => {
