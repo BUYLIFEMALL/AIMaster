@@ -204,14 +204,17 @@ export function TabsView({ title, labels, panels, skin }: { title: string; label
       <div
         className={skin === "line" ? "mb-5 flex gap-6 overflow-x-auto border-b border-slate-200 scrollbar-none" : "mb-5 flex gap-2 overflow-x-auto pb-1 scrollbar-none"}
         role="tablist"
-        aria-label={title || undefined}
+        aria-label={title || "상품 탭"}
         data-tabs-skin={skin ?? "pill"}
         onKeyDown={(e) => {
           const next = tabKeyIndex(e.key, sel, labels.length);
           if (next === null) return;
           e.preventDefault();
           setI(next);
-          e.currentTarget.querySelectorAll<HTMLButtonElement>("[role=tab]")[next]?.focus();
+          // 좁은 화면에서 탭 줄이 가로로 넘치면 옮긴 탭이 줄 밖에 가려지지 않게(세로 화면은 움직이지 않음)
+          const tab = e.currentTarget.querySelectorAll<HTMLButtonElement>("[role=tab]")[next];
+          tab?.focus({ preventScroll: true });
+          tab?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
         }}
       >
         {labels.map((l, j) => (
@@ -226,8 +229,8 @@ export function TabsView({ title, labels, panels, skin }: { title: string; label
             onClick={() => setI(j)}
             className={
               skin === "line"
-                ? `-mb-px whitespace-nowrap border-b-2 px-1 pb-2.5 text-sm font-semibold transition-colors ${sel === j ? "border-slate-900 text-slate-900" : "border-transparent text-slate-600 hover:text-slate-800"}`
-                : `whitespace-nowrap rounded-xl px-4 py-2 text-sm font-semibold transition-all ${
+                ? `-mb-px whitespace-nowrap border-b-2 px-1 pb-2.5 text-sm font-semibold transition-[color,border-color] ${sel === j ? "border-slate-900 text-slate-900" : "border-transparent text-slate-600 hover:text-slate-800"}`
+                : `whitespace-nowrap rounded-xl px-4 py-2 text-sm font-semibold transition-[color,background-color,border-color,box-shadow] ${
                     sel === j ? "bg-slate-900 text-white shadow-xs" : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
                   }`
             }

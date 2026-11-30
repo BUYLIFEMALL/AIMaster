@@ -30,11 +30,11 @@ function RequestForm({ slug, item, maxQty, needsOption, options, who }: {
         <input type="hidden" name="item_id" value={item.id} />
         <div className="flex flex-wrap items-end gap-2">
           <label className="block text-xs text-gray-600">수량(최대 {maxQty}개)
-            <input name="qty" type="number" min={1} max={maxQty} defaultValue={1} required className="mt-0.5 w-20 rounded border px-2 py-1.5 text-sm" />
+            <input name="qty" type="number" min={1} max={maxQty} defaultValue={1} required className="mt-0.5 w-20 min-h-11 rounded border px-2 py-1.5 text-sm" />
           </label>
           {needsOption && (
             <label className="block text-xs text-gray-600">바꿀 옵션
-              <select name="to_variant_id" required defaultValue="" className="mt-0.5 rounded border px-2 py-1.5 text-sm">
+              <select name="to_variant_id" required defaultValue="" className="mt-0.5 min-h-11 rounded border px-2 py-1.5 text-sm">
                 <option value="" disabled>골라 주세요</option>
                 {active.map((o) => <option key={o.id} value={o.id}>{o.key}</option>)}
               </select>
@@ -50,8 +50,8 @@ function RequestForm({ slug, item, maxQty, needsOption, options, who }: {
             </label>
           ))}
         </fieldset>
-        <input name="memo" maxLength={300} placeholder="자세한 내용(선택)" className="w-full rounded border px-2 py-1.5" />
-        <button className="min-h-10 rounded border border-blue-200 px-4 text-blue-800">{who === "staff" ? "대리 접수하기" : "교환 신청하기"}</button>
+        <input name="memo" maxLength={300} placeholder="자세한 내용(선택)" className="min-h-11 w-full rounded border px-2 py-1.5" />
+        <button className="min-h-11 rounded border border-blue-200 px-4 text-blue-800">{who === "staff" ? "대리 접수하기" : "교환 신청하기"}</button>
       </form>
     </details>
   );
@@ -115,9 +115,9 @@ export async function CustomerExchangePanel({ slug, orderId, orderStatus }: Prop
 function CourierFields({ listId }: { listId: string }) {
   return (
     <>
-      <label className="block text-xs text-gray-600">택배사<input name="courier" required maxLength={30} defaultValue={DEFAULT_COURIER} list={listId} className="mt-0.5 w-32 rounded border px-2 py-1.5 text-sm" /></label>
+      <label className="block text-xs text-gray-600">택배사<input name="courier" required maxLength={30} defaultValue={DEFAULT_COURIER} list={listId} className="mt-0.5 w-32 min-h-11 rounded border px-2 py-1.5 text-sm" /></label>
       <datalist id={listId}>{COURIERS.map((c) => <option key={c} value={c} />)}</datalist>
-      <label className="block text-xs text-gray-600">송장 번호<input name="tracking" required maxLength={40} className="mt-0.5 w-40 rounded border px-2 py-1.5 text-sm" /></label>
+      <label className="block text-xs text-gray-600">송장 번호<input name="tracking" required maxLength={40} className="mt-0.5 w-40 min-h-11 rounded border px-2 py-1.5 text-sm" /></label>
     </>
   );
 }
@@ -149,43 +149,43 @@ export async function StaffExchangePanel({ slug, orderId, orderStatus }: Props) 
             {a.collecting && (
               <form action={step("collecting")} className="flex flex-wrap items-end gap-2" data-exchange-collecting>
                 <CourierFields listId={`mb-ex-c-${x.id}`} />
-                <button className="min-h-10 rounded border px-3">회수 중으로</button>
+                <button className="min-h-11 rounded border px-3">회수 중으로</button>
               </form>
             )}
             {a.collected && (
               <form action={step("collected")}>
-                <button className="min-h-10 rounded border px-3" data-exchange-collected>회수 완료(입고 확인)</button>
+                <button className="min-h-11 rounded border px-3" data-exchange-collected>회수 완료(입고 확인)</button>
               </form>
             )}
             {a.fee && (
               <form action={exchangeFeeAction.bind(null, slug, x.id)} className="flex flex-wrap items-end gap-2" data-exchange-fee-form>
-                <label className="block text-xs text-gray-600">교환비(원)<input name="fee" defaultValue={x.fee} inputMode="numeric" className="mt-0.5 w-28 rounded border px-2 py-1.5 text-sm" /></label>
-                <button className="min-h-10 rounded border px-3">교환비 정하기</button>
+                <label className="block text-xs text-gray-600">교환비(원)<input name="fee" defaultValue={x.fee} inputMode="numeric" className="mt-0.5 w-28 min-h-11 rounded border px-2 py-1.5 text-sm" /></label>
+                <button className="min-h-11 rounded border px-3">교환비 정하기</button>
               </form>
             )}
             {a.feePaid && (
               <form action={exchangeFeePaidAction.bind(null, slug, x.id)}>
-                <button className="min-h-10 rounded bg-emerald-700 px-3 text-white" data-exchange-fee-paid>교환비 {formatWon(x.fee)} 입금 확인</button>
+                <button className="min-h-11 rounded bg-emerald-700 px-3 text-white" data-exchange-fee-paid>교환비 {formatWon(x.fee)} 입금 확인</button>
               </form>
             )}
             {a.reship && (
               <form action={step("reshipped")} className="flex flex-wrap items-end gap-2" data-exchange-reship>
                 <CourierFields listId={`mb-ex-r-${x.id}`} />
-                <button className="min-h-10 rounded bg-gray-900 px-3 text-white">새 상품 발송</button>
+                <button className="min-h-11 rounded bg-gray-900 px-3 text-white">새 상품 발송</button>
               </form>
             )}
             {a.reshipBlocked && <p className="text-xs text-amber-800" data-exchange-reship-blocked>{a.reshipBlocked}</p>}
             {a.done && (
               <form action={step("done")}>
-                <button className="min-h-10 rounded border px-3" data-exchange-done>교환 완료</button>
+                <button className="min-h-11 rounded border px-3" data-exchange-done>교환 완료</button>
               </form>
             )}
             {a.reject && (
               <details className="text-xs">
                 <summary className="cursor-pointer text-red-700">교환 거절</summary>
                 <form action={step("rejected")} className="mt-2 flex flex-wrap items-end gap-2" data-exchange-reject>
-                  <label className="block text-xs text-gray-600">거절 사유<input name="note" required maxLength={300} className="mt-0.5 w-64 rounded border px-2 py-1.5 text-sm" /></label>
-                  <button className="min-h-9 rounded border border-red-200 px-3 text-red-700">거절하기</button>
+                  <label className="block text-xs text-gray-600">거절 사유<input name="note" required maxLength={300} className="mt-0.5 w-64 min-h-11 rounded border px-2 py-1.5 text-sm" /></label>
+                  <button className="min-h-11 rounded border border-red-200 px-3 text-red-700">거절하기</button>
                 </form>
               </details>
             )}
@@ -214,7 +214,7 @@ function CustomerFeePay({ slug, orderId, x, st }: { slug: string; orderId: strin
       {st.kind !== "pay" && <p className={st.kind === "done" ? "text-emerald-800" : "text-amber-800"}>{st.customerText}</p>}
       {href && (
         <p className="mt-1">
-          <a href={href} className="inline-flex min-h-9 items-center rounded border border-blue-200 px-3 text-blue-800" data-exchange-card-pay>
+          <a href={href} className="inline-flex min-h-11 items-center rounded border border-blue-200 px-3 text-blue-800" data-exchange-card-pay>
             {st.kind === "failed" ? "카드로 다시 결제" : "교환비 카드로 결제"} ({formatWon(x.fee)})
           </a>
           {st.retryUnverified && <span className="mt-1 block text-gray-500" data-exfee-retry-unverified>{EXFEE_RETRY_UNVERIFIED_TEXT}</span>}
@@ -231,14 +231,14 @@ function StaffFeePay({ slug, x, pay, st }: { slug: string; x: ExchangeRow; pay: 
       {st.approvalRecorded && (
         <p data-exchange-card-approval>
           카드 결제 승인 기록: {formatWon(pay.amount)}{pay.approved_at && <> · {formatDateTime(pay.approved_at)}</>}
-          {pay.receipt_url.startsWith("https://") && <> · <a href={pay.receipt_url} target="_blank" rel="noreferrer" className="underline">영수증</a></>}
+          {pay.receipt_url.startsWith("https://") && <> · <a href={pay.receipt_url} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center underline" data-exchange-card-receipt>영수증</a></>}
         </p>
       )}
       <p data-exchange-card-now>지금 상태: <b>{st.staffText}</b></p>
       {pay.error && st.kind !== "done" && <p className="text-gray-600" data-exchange-card-reason>사유: {pay.error}</p>}
       {st.canRecheck && (
         <form action={exchangeFeeCardRecheckAction.bind(null, slug, x.id)}>
-          <button className="min-h-9 rounded border border-amber-300 bg-white px-3" data-exchange-card-recheck>카드 결제 다시 확인</button>
+          <button className="min-h-11 rounded border border-amber-300 bg-white px-3" data-exchange-card-recheck>카드 결제 다시 확인</button>
         </form>
       )}
     </div>

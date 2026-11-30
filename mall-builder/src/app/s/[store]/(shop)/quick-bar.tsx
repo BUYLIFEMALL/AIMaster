@@ -229,8 +229,14 @@ export default function QuickBar({ slug, base, cartCount }: QuickBarProps) {
     if (event.defaultPrevented || event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     const link = (event.target as Element).closest?.<HTMLAnchorElement>("a[href]");
     if (!link || link.hasAttribute("download") || (link.target && link.target !== "_self")) return;
+    // 같은 화면(경로·쿼리 같음, 해시만 다름 포함)이면 화면이 바뀌지 않아 숨겨진 링크의 초점이 body로 떨어진다 → Esc·닫기처럼 열기 단추로
+    const url = new URL(link.href, window.location.href);
+    const samePage = url.origin === window.location.origin && url.pathname === window.location.pathname && url.search === window.location.search;
     // 브라우저·Link가 먼저 이동을 시작하게 한 뒤 닫는다
-    setTimeout(() => setNarrowOpen(false), 0);
+    setTimeout(() => {
+      setNarrowOpen(false);
+      if (samePage) setFocusTo("opener");
+    }, 0);
   };
 
   const closeFromPanel = () => {

@@ -119,7 +119,7 @@ export function buildPalette(hex: string): Record<(typeof STEPS)[number], string
 
 // ── 단추 전용 색(FRONT-20261117-03) ──
 // 흰 글자 단추 바탕이 포인트색 그대로라 밝은 포인트색(에메랄드·코랄·오렌지 등)은 대비 4.5:1 미달.
-// 미달인 색만 같은 색상각으로 밝기를 조금씩 낮춰(색역 밖이면 채도도 줄임) 처음 4.5를 넘는 색을 단추 전용으로 쓴다.
+// 미달인 색만 같은 색상각으로 밝기를 조금씩 낮춰(색역 밖이면 채도도 줄임) 처음 4.55를 넘는 색을 단추 전용으로 쓴다(고칠 색 판정은 4.5 그대로).
 /** OKLCH → #rrggbb(8비트 반올림) */
 function oklchToHex(L: number, C: number, H: number): string {
   const a = C * Math.cos((H * Math.PI) / 180);
@@ -184,7 +184,7 @@ export function buttonColor(hex: string): string | null {
     let c = C;
     let out = oklchToHex(l, c, H);
     while (!out && c > 0) { c = Math.max(0, c - 0.002); out = oklchToHex(l, c, H); }
-    if (out && whiteContrast(out) >= 4.5) return out;
+    if (out && whiteContrast(out) >= 4.55) return out; // 4.55: 브라우저 8비트 반올림 뒤에도 4.5 아래로 안 떨어지게(navHoverColor와 같은 여유)
   }
   return "#000000";
 }
