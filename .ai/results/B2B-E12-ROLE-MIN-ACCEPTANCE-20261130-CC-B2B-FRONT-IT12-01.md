@@ -1,4 +1,4 @@
-# B2B E12 — 배포 뒤 역할 기반 최소 화면 시험(준비만) (2026-11-30, CC-B2B-FRONT-IT12-01)
+# B2B E12 — 배포 뒤 역할 기반 최소 화면 시험(A 7/7 통과, B 대기) (2026-11-30, CC-B2B-FRONT-IT12-01)
 
 - 배정: Master msg_4ec8934f52e5 「승인된 역할 기반 최소 시험만 준비하고 계정 비밀은 보내지 마세요」.
 - 이 문서는 **준비**다. 실행은 E12 판 배포 뒤 Master 배정이 있을 때만 한다. 권한·공개 상태 변경, 로그인 시도, 계정 조회는 0건이다.
@@ -53,7 +53,17 @@
 | # | 결과 | 근거 |
 |---|---|---|
 | A7 | **통과** | Master가 운영 플랫폼 `https://mall-builder.buylife.xyz/hq/templates`에 브라우저형 Accept로 비로그인 GET을 보냈다. 응답은 307이고 `https://www.buylife.xyz/login`으로 이동했다. 이용 권한 관문이 메인 로그인으로 보낸 것으로, 3-0절 기대와 같다(Master msg_88335d30fd03) |
-| A1~A6 | 대기 | 주인님 사용 승인(msg_aa9ff109ba05 전달). 신규 계정·권한 변경 없이, 기존 승인 시험 세션이나 적격 여부만 Master가 확인한 뒤 맥미니가 실행한다 |
+| A5 | **통과**(R1, 두 경로) | Master가 완료 근거를 유지한다고 확인(msg_6260f189e5ff) |
+| A6 | **통과**(R1, R2) | R1: Master 완료 근거 유지(msg_6260f189e5ff). R2: 플랫폼 `https://mall-builder.buylife.xyz/hq/templates`에서 HTTP 404, 관리 화면 안 보임(375·1280) |
+| A1 | **통과**(R2) | 샘플몰 `/admin/design/templates`에 기존 갤러리와 「레이아웃 33종 × 색 12가지 = 396가지 모양」이 보였다. 「🏢 본사 추천」 칸은 없었다(375·1280) |
+| A2 | **통과**(R2) | 샘플몰 `/admin/design?template=hq-nothing`에서 노란 안내 「본사 템플릿을 찾을 수 없습니다…」와 기존 초안이 보였다(375·1280) |
+| A3 | **통과**(R2) | 샘플몰 `/admin/design?template=clean-wellness`에서 「템플릿 미리보기 중: 클린 웰니스 & 테크 그린 스타일 · 기본 색」이 보였다(375·1280) |
+| A4 | **통과**(R2) | 샘플몰 `/admin/design?template=hq-BAD!`에서 안내 없이 기존 초안이 열렸다(375·1280) |
+
+- **A 결과: 7/7 통과.** 공개본 0개인 상태에서 역할별 최소 항목을 모두 확인했다. 완료 판정은 Master가 한다.
+- R2 실행: 주인님 지시로 맥미니에서 IT12 `Codex-it12test`(CX-QA-IT12-01)로 옮겼다(Master msg_59807e29bcd7). 2026-11-30 16:43~16:45 KST, 운영 v1.19, IT12 ego-lite에서 보기만 했다. 저장·게시·공개 조작은 없었다.
+- 시험 계정: 주인님이 지정했고, 로그인도 주인님이 직접 했다. 비관리자이고 관문은 유효하며, 샘플몰 직원은 0이었다. Master가 aimaster-b2b staff/home 1행만 한시로 줬다(msg_c111dcc63160). 16:45:58 KST에 회수했고 활성 권한 0을 확인했다(msg_a5626e5430bb). 계정 값은 이 문서에 싣지 않았다.
+- 원 기록: `.ai/results/B2B-E12-ROLE-R2-CX-QA-IT12-01.md`(sha256 5a822aada3bbb62a5d4c8461bfb9dcdc624f06d7e57e19272321da023073ecc5), 캡처 10장 `.ai/results/B2B-E12-ROLE-R2-CX-QA-IT12-01/`(목록 sha256 9a69b860aa5c5f4c28ffdf15a8533fe62b1efcad9dfdac79cddedaf407fa8a04). IT12-b2bfront가 두 지문을 다시 계산해 같음을 확인했다. 보고서의 이메일 표기는 0건이다.
 
 ## 4. B — 공개본 있을 때(운영 쓰기 승인·배정 뒤만, 최소 5항목)
 
