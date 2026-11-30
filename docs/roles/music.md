@@ -19,7 +19,7 @@ Claude-music(`CC-MUSIC-01`)은 음악 프로그램과 공용 엔진의 음악 �
 - 카테고리: 음악
 - 메인 지침: [`docs/MUSIC_AUTOMATION_POLICY.md`](../MUSIC_AUTOMATION_POLICY.md) — 음악 작업 전에 먼저 읽는다
 - 주력 업무: 음악 프로그램 개발·배경음악 공용화·외부 분석 인계 처리. 대기 목록: `docs/MUSIC_OWNER_QUEUE_20261024.md`
-- 마지막 갱신: 2026-11-26 Codex(Music). Windows 최초 등록 재시작 독립 검수 `6ffeb99b9`의 중단 지점 60/60, 연결 소유권 Node 메모리 시험 `5878897cc`의 Windows 21/21·Mac 25/25를 확인했다. 최초 NTFS 생성과 시험 소유 프로세스 종료 순서를 검증한 `ecac5f991`은 담당 시험에서 두 케이스 각각 20/20을 통과했다. 제품 기동·설치·공동 배포는 별도 검증과 배정이 필요하다.
+- 마지막 갱신: 2026-11-30 Claude-music(CC-MUSIC-01). music v1.68·무료음악 v1.77·엔진 0.9.2 끝, v1.69 후보 격리 검사 통과·검수 대기, 유료 3개 시험 순번 대기.
 - 역할 안내: Master는 `msg_fcb8de8631e5`를 확인하고 새 주소를 등록했다(`msg_18d974c698a4`). eCommerce·Video·Blog·Workspace·SNS·B2B·Windows Tester·MacMini Tester의 열람을 확인했다. Antigravity는 전달됐고 열람 대기다. Admin·Sub는 Orca 호스트 무응답, Support는 현재 주소 미확인, Realty는 사용자 휴식 지시 상태다.
 
 > **작업 지시 요청 규칙 (2026-11-20 주인님 지시: 「왜 쉬고 있지 작업이 끝났으면 master에게 다음 작업지시 요청을 해서 작업을 할당 받거나 너가 해야될 다음 작업을 찾아서 master에게 작업지시 해달라고 요청해」)**: 작업·회신이 끝나 손이 비면 쉬지 않고 같은 턴에 ① Master에게 다음 작업 지시를 요청하고 ② 내가 할 다음 일(역할 파일 대기·IMPROVEMENTS 미처리·미배포·검수 잔여 등)을 찾아 범위·비용·승인 필요 여부를 붙여 「이 일을 지시해 달라」고 함께 요청한다. 승인된 무료 작업이 있으면 요청 뒤 이어서 한다. 유료·빌드·운영 쓰기는 여전히 승인 뒤. **보강(같은 날 주인님 「master가 다음 작업 지시를 주지 않으면 직접 다음 작업 진행할 것을 찾아보고 작업진행하겠다고 master에게 보고 하고 다음 작업을 진행해. 특별한 경우가 아니면 쉬고 있지마」)**: 지시가 오지 않으면 직접 다음 일을 골라 Master에게 「진행하겠다」고 보고하고 바로 진행한다(특별한 경우 = 유료·빌드·운영 쓰기·남의 점유·금지 범위만 승인 대기).
@@ -27,8 +27,8 @@ Claude-music(`CC-MUSIC-01`)은 음악 프로그램과 공용 엔진의 음악 �
 ## 지금 하는 일
 | 프로그램 | 작업 | 시작 | 상태 |
 |---|---|---|---|
-| `music` | v1.68 배포(주인님 빌드 1회 승인 2026-11-29): 하단 미니 플레이어 `a0ec79e1f` + 파형 넘김 수정 `9c28315fc` + 안내서 `bd3934a1e`·`ff3c9e5e8`, 버전 `8c173a959`. **제외(다음 후보)**: 보관 배지 `0da71889d`·리믹스 카드 파형 `311572f57`(Master `msg_fc9d8c2670e8`) | 2026-11-29 | 고정 사본 `D:/PDS/_tmp/music-v168`(4경로 `9c28315fc` 판) 시험 490+22·tsc·build 0. **Master 순번 대기(`msg_7c3f7be9accd`) — 순번 전 빌드·promote·DB·푸시 금지.** 기록 `.ai/results/MUSIC-V168-DEPLOY-PREP-CC-MUSIC-01/`. 재생 실패 후보는 Mac `task_0fc2011bb9ad` 대기. 요청함 열린 실행요청 0(음악). Claude-music |
-| `free-music-studio` | 공용 엔진 0.9.2(그림 계열 확장·확인 창 이름) | 2026-11-28 | 주인님 「진행해」. 반영 `f642f448f`·시험 보완 `e6fe2c3f2`·버전 `31ad47e25`, 시험 1130/0, Mac 읽기 확인. 로컬 설치판 sha256 `5e03c7fd…d90b`(`desktop/release/0.9.2-31ad47e25/`). **다음: 윈도우 덮어 설치 검수(Master 배정 대기, msg_4d285a30564b) → 무료음악 배포 v1.77(Vercel 빌드 1, 주인님 승인)**. Animagine 실기는 Master 결정. Claude-music |
+| `music` | v1.68 배포 끝(2026-11-30 `dpl_DfUkbnkcN1gq2pT9pf3rKN1P7iBt`, 별칭 2/2·DB v1.68, 읽기 대조 D1·D2·D4·D5 통과) · **v1.69 후보**(보관 배지 `0da71889d` + 리믹스 카드 파형 `311572f57` + 재생 실패 패치 `a9542b20…`, 한 검수 묶음) | 2026-11-30 | 로그인 화면 D3·P·M·G는 맥미니·시험 계정 직접 로그인 무비용 검수 대기(Master `msg_de676a3f9ba2`). v1.69 엄격 후보 `D:/PDS/_tmp/music-v169-strict`(v1.68 고정본 + 세 변경, 6경로) 시험 498+22·tsc·eslint·build 0 — 기록 `.ai/results/MUSIC-V169-CANDIDATE-CC-MUSIC-01/RESULT.md`. 화면은 운영 배포 전 격리 로컬 390px·데스크톱. 유료 3개 실호출(커버·보컬 추가·다른 언어 새 작사·자동 연장)은 주인님 승인, Master 별도 순번 대기. Claude-music |
+| `free-music-studio` | ✅ 공용 엔진 0.9.2(`31ad47e25`, sha256 `5e03c7fd…d90b`) Admin 덮어 설치·확인 창 검수 끝 · 무료음악 v1.77 배포 끝(`dpl_3oXjvXdRiY4Gww6HejNwVPuXTTb4`, 별칭·DB 확인) | 2026-11-30 | Master 확인(`msg_de676a3f9ba2`). GT1 기존 엔진 유지. 추가 빌드 순번 없음. Animagine 실기는 Master 결정. Claude-music |
 | 2026-11-24 | 무료음악 앨범 표시·공용 엔진 표시명/탭·엔진 0.8.7 검수용 설치판 | 앨범 상태 안내 `008d64fec`·`8097f733b`, 공용 엔진 UI `ce3ca535a`·`f34355e20`, 0.8.7 후보 `6616e2a75`(sha256 77c732c5…) | 모두 미공개 — Admin 실물 검수 대기 |
 | 2026-11-24 | 오늘 배포 7개 | ego lite 실화면 확인 8화면: 새 버전·위젯·오류 없음, music 옛 GPT-4.1 선택지 0 | 비용 없음 |
 | 2026-11-24 | music v1.65 · AI 음악 스튜디오·마스터링·플레이리스트(✅ 배포 `music-4lo8qtc7t`) | gpt-4o-mini·gpt-4.1 종료 대비 gpt-6-luna 교체(GPT-6 매개변수 규칙·옛 선택지 변환), 실제 호출 3회 통과, music 리믹스 동기화 정리와 함께 배포 | 빌드 1회, 3개는 미배포 대기 |
