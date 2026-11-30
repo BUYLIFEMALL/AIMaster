@@ -6,8 +6,28 @@ import { buildTreemapView } from "@/lib/dashboard.mjs";
 import { syntheticMarket } from "@/data/synthetic.mjs";
 import "./treemap.css";
 
+type Days = Parameters<typeof buildTreemapView>[0]["days"];
+type Day = Days extends Map<string, infer D> ? D : never;
+
+/** synthetic.mjs는 타입이 Map<string, object>로만 추론돼(TS2322) 모양을 실제로 확인해 좁힌다(DraftsView와 같은 방식). 합성 자료는 모두 통과한다. */
+function isDay(value: object): value is Day {
+  return "date" in value && typeof value.date === "string"
+    && "source" in value && typeof value.source === "string"
+    && "sectors" in value && Array.isArray(value.sectors)
+    && value.sectors.every((s: unknown) => typeof s === "object" && s !== null
+      && "code" in s && typeof s.code === "string" && "name" in s && typeof s.name === "string"
+      && "weight" in s && typeof s.weight === "number" && "changePct" in s && typeof s.changePct === "number");
+}
+
+function typedDays(days: Map<string, object>): Days {
+  const out: Days = new Map();
+  for (const [date, day] of days) if (isDay(day)) out.set(date, day);
+  return out;
+}
+
 // 합성 자료: 11월 전체 + 12월 초. 11-20은 「수집 실패」처럼 비워 빈 상태를 확인할 수 있게 한다(원본과 같은 인수).
-const DATA = syntheticMarket({ from: "2026-11-01", to: "2026-12-04", missing: ["2026-11-20"] });
+const MARKET = syntheticMarket({ from: "2026-11-01", to: "2026-12-04", missing: ["2026-11-20"] });
+const DATA = { KR: typedDays(MARKET.KR), US: typedDays(MARKET.US) };
 
 type Market = "KR" | "US";
 type View = ReturnType<typeof buildTreemapView>;
