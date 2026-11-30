@@ -1,0 +1,78 @@
+diff --git a/ai-influencer-studio/src/app/api/library/route.ts b/ai-influencer-studio/src/app/api/library/route.ts
+index 17ebbd8..103de23 100644
+--- a/ai-influencer-studio/src/app/api/library/route.ts
++++ b/ai-influencer-studio/src/app/api/library/route.ts
+@@ -90,10 +90,14 @@ export async function POST(request: Request) {
+     const v = await saveVersioned(versionedDeps(access.user.id), body.value).catch(() => ({ status: 503, body: { error: "저장 결과를 확인하지 못했습니다.", status: "unknown" } }));
+     if (v) return NextResponse.json(v.body, { status: v.status });
+   }
+-  // read: 쓰기는 구형, 새 표에 행이 있는 항목의 수정은 거부(구형 사본이 생겨 숨겨지는 일 방지)
++  // read: 쓰기는 구형, 새 표에 행이 있는 항목의 수정은 거부(구형 사본이 생겨 숨겨지는 일 방지).
++  // 화면 buildSave는 새 표 항목 수정을 itemId(+baseRev)로, 구형 항목 수정을 id로 보낸다 — 둘 다 검사(맥 검수 msg_67c5a0ded8ae)
+   if (personaStoreMode(process.env) === "read") {
+-    const blocked = await readModeBlock(readRows(access.user.id).getItemRow, (body.value as { id?: unknown } | null)?.id);
+-    if (blocked) return NextResponse.json(blocked.body, { status: blocked.status });
++    const v = (body.value ?? {}) as { id?: unknown; itemId?: unknown };
++    for (const candidate of [v.id, v.itemId]) {
++      const blocked = await readModeBlock(readRows(access.user.id).getItemRow, candidate);
++      if (blocked) return NextResponse.json(blocked.body, { status: blocked.status });
++    }
+   }
+   const r = await saveLibrary(deps(access.user.id), body.value);
+   return NextResponse.json(r.body, { status: r.status });
+diff --git a/ai-influencer-studio/tests/libraryReadMode.test.mjs b/ai-influencer-studio/tests/libraryReadMode.test.mjs
+index 6d825ad..83fc80c 100644
+--- a/ai-influencer-studio/tests/libraryReadMode.test.mjs
++++ b/ai-influencer-studio/tests/libraryReadMode.test.mjs
+@@ -132,6 +132,51 @@ test("read 저장: 새로 만들기·구형 항목 수정은 구형 저장(요
+   });
+ });
+ 
++test("read 저장(맥 검수 msg_67c5a0ded8ae): 실제 화면 buildSave 요청 — 새 표 항목 수정(itemId·baseRev)은 409·구형 저장 0, 새로 만들기·구형 수정은 구형", async () => {
++  const { buildSave } = await import("../src/lib/library/clientRequest.ts");
++  let n = 0;
++  const newId = () => `dddddddd-dddd-4ddd-8ddd-${String(++n).padStart(12, "0")}`;
++  await withMode("read", async () => {
++    const calls = arrange({ rows: [v2Row] });
++    const edit = buildSave({ id: V2_ID, versioned: true, rev: 1, kind: "persona", name: "수정", note: "", look: {} }, null, newId).body;
++    assert.equal(edit.itemId, V2_ID, "실제 화면은 새 표 항목을 itemId로 보낸다");
++    assert.equal(edit.id, undefined);
++    const blocked = await route.POST(req("https://x/api/library", edit));
++    assert.equal(blocked.status, 409);
++    const fresh = buildSave({ kind: "persona", name: "새로", note: "", look: {} }, null, newId).body;
++    assert.equal((await route.POST(req("https://x/api/library", fresh))).status, 200);
++    const legacyEdit = buildSave({ id: OLD_ID, versioned: false, kind: "persona", name: "구형 수정", note: "", look: {} }, null, newId).body;
++    assert.equal((await route.POST(req("https://x/api/library", legacyEdit))).status, 200);
++    // id는 구형, itemId는 새 표 — 둘 중 하나라도 새 표면 거부
++    assert.equal((await route.POST(req("https://x/api/library", { id: OLD_ID, itemId: V2_ID, name: "x" }))).status, 409);
++    assert.deepEqual(globalThis.__legacy.filter((c) => c[0] === "save").map((c) => c[1]), [null, OLD_ID]);
++    assert.equal(calls.rpc, 0);
++  });
++});
++
++test("off·v2 기존 동작(buildSave 요청): off는 모두 구형 저장·새 표 조회 0, v2는 새 표 항목 수정이 새 방식(구형 저장 0)·구형 수정은 구형", async () => {
++  const { buildSave } = await import("../src/lib/library/clientRequest.ts");
++  let n = 0;
++  const newId = () => `eeeeeeee-eeee-4eee-8eee-${String(++n).padStart(12, "0")}`;
++  const editV2 = () => buildSave({ id: V2_ID, versioned: true, rev: 1, kind: "persona", name: "수정", note: "", look: {} }, null, newId).body;
++  const editOld = () => buildSave({ id: OLD_ID, versioned: false, kind: "persona", name: "구형 수정", note: "", look: {} }, null, newId).body;
++  await withMode(undefined, async () => {
++    const calls = arrange({ rows: [v2Row] });
++    assert.equal((await route.POST(req("https://x/api/library", editV2()))).status, 200);
++    assert.equal((await route.POST(req("https://x/api/library", editOld()))).status, 200);
++    assert.equal(calls.tableReads, 0);
++    assert.equal(calls.rpc, 0);
++    assert.equal(globalThis.__legacy.filter((c) => c[0] === "save").length, 2, "off는 지금처럼 구형 저장");
++  });
++  await withMode("v2", async () => {
++    arrange({ rows: [v2Row] });
++    await route.POST(req("https://x/api/library", editV2()));
++    assert.equal(globalThis.__legacy.filter((c) => c[0] === "save").length, 0, "v2 새 표 항목 수정은 구형으로 가지 않음");
++    assert.equal((await route.POST(req("https://x/api/library", editOld()))).status, 200);
++    assert.deepEqual(globalThis.__legacy.filter((c) => c[0] === "save").map((c) => c[1]), [OLD_ID]);
++  });
++});
++
+ test("read 저장: 지운 상태(deleted)인 새 표 행도 거부 — 구형 사본이 되살아나 숨겨지는 일 방지", async () => {
+   await withMode("read", async () => {
+     arrange({ rows: [{ ...v2Row, state: "deleted", current_json_path: null }] });
