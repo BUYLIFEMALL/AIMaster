@@ -64,3 +64,15 @@
 - 1 모바일 머리글: 「운영 v1.19 미반영 확인(2026-11-30, `mobile-shop-menu.tsx` 운영에 없음). 2번과 함께 4파일 후보 06d8da3e(기준 96513c49), Codex-it12test 독립 검수 통과(msg_40693df33e4a). 차기 프런트 후보로 등록됐고, 배포 뒤 샘플몰 S1~S3으로 확인한다. [인계](../../.ai/handoffs/B2B-FRONT-MOBILE-QUICKBAR-20261130/README.md)」
 - 2 태블릿 빠른 메뉴: 「1번과 같은 4파일 후보(1번이 `QuickBarOpener`를 불러와 함께 내야 함). 독립 검수 통과. 배포 뒤 샘플몰 S4로 확인한다.」
 - 5 프런트 묶음 반영: 「1·2번 4파일만 차기 프런트 후보로 등록(Master msg_d9ff8c42ad66). 홈 탭·대비·S70·교환·E11은 분리. 근거는 [미반영 목록](../../.ai/results/B2B-FRONT-UNDEPLOYED-INVENTORY-20261130-CC-B2B-FRONT-IT12-01.md)」
+
+## 버전 표시 세 가지 — 따로 기록(Master msg_d337c8af069d, 승인 전 변경 금지)
+
+| 구분 | 값 | 근거 |
+|---|---|---|
+| 운영 앱 화면 표시(고정 트리 96513c49의 `src/lib/version.ts`) | `v1.18` | 기준 트리 파일 원문 |
+| 운영 배포 이름 | v1.19 | 배포 `dpl_2FcYM6gC4qzMr4QnQPsRojh5JuGP`(mall-builder-aj6vea5ta) 승격 기록 |
+| 공유 저장소 HEAD 표시 | `v1.01
+v1.17` | HEAD의 `version.ts`(마지막 05890d1cf) |
+
+- 세 값이 서로 다르다. 다음 판 번호와 `programs.version`은 승인 때 Master가 정한다. 그 전에는 어느 것도 바꾸지 않는다.
+- 계획표 `PLAN_20261114_B2B_MASTER.md`의 미커밋 변경(+35/−1)은 작성자가 확정되지 않았다. 그래서 파일을 보존하고, 1·2·5번은 위 「계획표 정정 문구(대기)」로 추적한다(Master 결정).
