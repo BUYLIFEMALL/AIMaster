@@ -1,13 +1,23 @@
 # AI 주식분석 자동화 (`stock-market-dashboard`, slug `ai-stock-analysis`)
 
 업종 흐름과 관심종목 조건을 **사실만** 보여 주는 주식 시황 작업실이다. 매수·매도 판정, 목표가, 추천은 넣지 않는다.
-결정 근거: 루트 `docs/analysis-stock-20261128/PLAN_20261128_STOCK_PROGRAM.md` §0(D1~D9)·§8.
+결정 근거: 루트 `docs/analysis-stock-20261128/PLAN_20261128_STOCK_PROGRAM.md` §0(D1~D10)·§8.
 
-## 지금 상태 — 웹 뼈대 1단계 (v1.01, 후보)
+## 지금 상태 — v1.01, 합성 화면 3개 (2026-11-30, 미배포)
 
 - **독립 Next 앱**(루트 규칙 「Platform-hub」): 이 폴더가 앱 루트다. 기존 순수 계산(`src/lib/*.mjs`, `src/data/*.mjs`)과 시험(`tests/*.test.mjs`)을 같은 `src/`에 두고 그대로 쓰기 위해서다(`web/` 하위 폴더로 두면 `turbopack.root` 바깥 import가 된다).
-- 화면은 합성 안내 1개(`/dashboard`)뿐이다. 자료를 불러오지 않는다.
-- **합성 미리보기 `public/*.html`은 그대로 둔다.** `npm run preview`(127.0.0.1 전용)로 연다. 그 파일들은 `../src/lib/*.mjs`를 import하므로 Next 서버에서 직접 열면 동작하지 않는다. 앱 화면으로 옮기는 일은 별도 단계에서 한다.
+- 화면(모두 합성 데이터, 로그인·이용 권한 필요)
+
+  | 주소 | 화면 |
+  |---|---|
+  | `/dashboard` | 안내(안내 글은 화면 이전 전 문구가 남아 있음) |
+  | `/treemap` | 업종 트리맵 — 국내 업종·미국 섹터, 표 보기 |
+  | `/screener` | 관심종목 조건 검색 |
+  | `/drafts` | 시황 초안 — 카드뉴스·블로그 초안, 복사, 카드뉴스 파일(.json) 저장. 어디에도 보내거나 올리지 않음 |
+
+- **아직 확인하지 않은 것:** `npm install`, Next 빌드·라우팅, 로그인·권한 실화면. 화면 검수는 설치 없이 묶은 시험 페이지에서 했다. `TreemapView.tsx` 타입 오류(TS2322) 1건이 남아 있어 빌드 전에 고치기를 권한다.
+- **합성 미리보기 `public/*.html`은 그대로 둔다.** `npm run preview`(127.0.0.1 전용)로 연다. 그 파일들은 `../src/lib/*.mjs`를 import하므로 Next 서버에서 직접 열면 동작하지 않는다.
+- 시험: `node --test tests/*.test.mjs`(2026-11-30 93/93).
 - 고지(루트 0번 규칙): `NOTICE`, `public/ai.txt`, `public/robots.txt`.
 
 ## 재사용한 것
@@ -42,6 +52,7 @@
 
 ## 남은 일
 
-1. 합성 미리보기 세 화면(S3·S1·S4)을 앱 화면으로 옮기기(계산은 그대로 import)
+1. 설치·빌드·로그인·권한 확인(승인 뒤), 위 TS2322와 `/dashboard` 안내 글 정리
 2. `programs` 등록 SQL(`supabase/migrations/`), Vercel 프로젝트, 도메인
 3. 공용 공시 목록(D8, 운영자 키) · 회원 본인 키 연결 · 크롬 확장(D9, 상가·토지 확장 구조 복사)
+4. `/drafts` 실제 가져오기·발행 확인(카드뉴스 앱 시험 계정·공개 범위 확정 뒤)

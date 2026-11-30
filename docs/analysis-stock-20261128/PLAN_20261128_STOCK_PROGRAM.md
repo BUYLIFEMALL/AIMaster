@@ -1,6 +1,7 @@
 # 주식 카테고리 첫 프로그램 개발 계획 (S3 → S1 → S4) — 2026-11-28
 
 작성: Claude-substock(CC-STOCK-01), Sub PC. 폴더는 Master 지정 `stock-market-dashboard`(아래 이름 후보 표는 주인님 확정 전 제안). 진행(2026-11-29 갱신): **합성 단계 S3·S1·S4 모두 맥미니 통과(v0.4.0)** — S3 트리맵 `b54c17fc1`, S1 조건 레이더(Master `msg_93fb217b39b0`), S4 초안·카드뉴스 파일 저장(D7), 세 화면 메뉴 `93bf904c9`, 미리보기 정리(`npm run preview`) `84cc1313b`, S1 외국인·기관 순매수 조건 제외 `38e1b20fd`(Mac 93/93). 실제 데이터 연결은 §8-8 미정 항목이 정해진 뒤. 상태: **계획 + 착수**(Sub PC 코드 작성까지. 빌드·배포·DB 이주·프로그램 등록·운영 키 등록은 Master 순번·주인님 승인).
+진행(2026-11-30 갱신, 담당 Claude-devstock `CC-STOCK-01`·Dev PC): **합성 화면의 웹 앱 이전 완료(공유 로컬, 미배포)** — 뼈대 `c188a6c0b`, S3 `/treemap` `458466940`, S1 `0fc1775c1`→D10 「조건 검색」 `/screener` `a09b76f9c`, S4 「시황 초안」 `/drafts` `fdf1cd4d4`(맥미니 93/93·S4 11/11·64조합). 설치·Next 빌드·로그인·실제 데이터·실제 가져오기·발행은 미실행. 현재 할 일은 [역할 문서](../roles/stock.md).
 근거: [레퍼런스 분석](REF_ZTRADE_EXI_TERMINAL.md) · [S1~S4 데이터·조건 비교](COMPARE_S1_S4_DATA_TERMS.md).
 
 ## 0. 주인님 결정 (2026-11-28, 절대 지시)

@@ -1,13 +1,27 @@
-# stock-market-dashboard — 주식 시황 대시보드 (S3 업종·해외 트리맵 격리 후보)
+# stock-market-dashboard — AI 주식분석 자동화 (`ai-stock-analysis`)
 
-담당: [역할: stock] Claude-substock `CC-STOCK-01`(Sub PC). 승인: Master `msg_647afd4b9c8c`(2026-11-28).
+담당: [역할: stock] Claude-devstock `CC-STOCK-01`(Dev PC, 2026-11-30 Claude-substock에서 인수). 첫 승인: Master `msg_647afd4b9c8c`(2026-11-28).
+인수인계: [2026-11-30 Claude-devstock](../.ai/handoffs/HANDOFF_20261130_STOCK_CLAUDE_DEVSTOCK.md) · 현재 할 일: [역할 문서](../docs/roles/stock.md)
 계획: [`docs/analysis-stock-20261128/PLAN_20261128_STOCK_PROGRAM.md`](../docs/analysis-stock-20261128/PLAN_20261128_STOCK_PROGRAM.md) · 근거: [레퍼런스 분석](../docs/analysis-stock-20261128/REF_ZTRADE_EXI_TERMINAL.md) · [S1~S4 비교](../docs/analysis-stock-20261128/COMPARE_S1_S4_DATA_TERMS.md)
 
-## 지금 상태 — v0.4.0 (2026-11-28, S3·S1·S4 합성 미리보기 맥미니 통과)
+## 지금 상태 — 웹 앱 v1.01, 합성 화면 3개 (2026-11-30, 미배포)
 
-- **합성 데이터 전용 격리 후보.** 실제 시세·종목값, 회원 계정, 외부 API 호출, 키, 공용 DB, 빌드, 배포 **없음**.
-- 의존성 없는 순수 ES 모듈 + 정적 미리보기(`public/index.html`). 정식 앱(Next.js·Supabase)으로 옮길 때 `src/lib`를 그대로 가져간다.
-- 고지: `NOTICE` 있음(0번 규칙 확인 완료). 웹 앱 뼈대(`app/layout.tsx`)를 만들 때 `public/ai.txt`·`robots.txt`를 함께 넣는다.
+- **합성 데이터 전용.** 실제 시세·종목값, 외부 API 호출, 키, 공용 DB 연결, 빌드, 배포 **없음**. `npm install`·Next 빌드·로그인·권한 실화면도 확인 전이다.
+- 순수 계산(`src/lib/*.mjs`·`src/data/*.mjs`, 미리보기 계산 v0.4.0)을 Next 앱 화면이 그대로 쓴다. 정적 미리보기(`public/*.html`, `npm run preview`)도 남아 있다.
+- 고지: `NOTICE`, `public/ai.txt`, `public/robots.txt`(0번 규칙, 2026-11-30 `apply-source-notice.mjs --check` 통과).
+
+### 앱 화면 (`(workspace)` 아래, 권한 확인은 `layout.tsx`의 `requireProgramAccess()`)
+
+| 주소 · 메뉴 | 화면 파일 | 계산 | 반영 |
+|---|---|---|---|
+| `/dashboard` 「대시보드」 | `dashboard/page.tsx` | 없음(안내). 안내 글은 화면 이전 전 문구가 남아 있음 | `c188a6c0b` |
+| `/treemap` 「업종 트리맵」 | `components/stock/TreemapView.tsx`·`treemap.css` | `dashboard.mjs` | `458466940` |
+| `/screener` 「조건 검색」 | `ScreenerView.tsx`·`screener.css` | `radar.mjs` | `0fc1775c1`·`a09b76f9c` |
+| `/drafts` 「시황 초안」 | `DraftsView.tsx`·`drafts.css` | `drafts.mjs`(`draftGuard.mjs`) | `fdf1cd4d4` |
+
+- `/drafts`는 복사 3개와 이 PC에 파일 저장(`buildCardNewsExport`)만 한다. 서버 전송·게시 없음. 초안이 거부되면 저장 버튼이 꺼진다.
+- `/drafts` 카드는 4:5가 기본이고 글이 길면 늘어난다(옛 미리보기의 `overflow: hidden`은 앱 폭에서 글이 잘려 뺌).
+- 알려진 문제: `TreemapView.tsx(39,66)` TS2322 1건 / 거부 상태에서 복사 버튼이 빈 글을 복사(옛 동작).
 
 ## 구조
 
@@ -75,12 +89,13 @@ S3·S1 파일은 그대로 두고 새 파일만 추가했다. 인계 명세: [`d
 ## 웹 뼈대 1단계 (v1.01 후보, Master `STOCK-WEB-SCAFFOLD-LOCAL-CANDIDATE`)
 
 이 폴더를 독립 Next 앱 루트로 쓴다(이름 「AI 주식분석 자동화」, slug `ai-stock-analysis`, D9). 설계·재사용·환경변수·배포는 [`README.md`](README.md).
-- 화면: `/dashboard` 합성 안내 1개 + `/login`·`/setup`. 작업 영역 레이아웃이 `requireProgramAccess()`(캐시 금지 두 줄 포함).
-- 합성 미리보기 `public/*.html`·`npm run preview`는 그대로(앱으로 옮기기는 별도 단계). 계산 `src/lib/*.mjs`·`src/data/*.mjs`·시험은 바꾸지 않았다.
+- 뼈대 단계의 화면은 `/dashboard` 합성 안내 1개 + `/login`·`/setup`이었다(이후 추가한 화면은 위 「앱 화면」 표). 작업 영역 레이아웃이 `requireProgramAccess()`(캐시 금지 두 줄 포함).
+- 합성 미리보기 `public/*.html`·`npm run preview`는 그대로 둔다. 뼈대 단계에서 계산 `src/lib/*.mjs`·`src/data/*.mjs`·시험은 바꾸지 않았다.
 - 고지: `NOTICE`, `public/ai.txt`, `public/robots.txt`(루트 0번 규칙).
 - 설치·키·DB·Vercel·배포 없음. 의존성 설치(`npm install`)는 승인 뒤.
 
 ## 변경 기록
+- 2026-11-30 합성 화면 앱 이전: S3 `/treemap`(`458466940`), S1 `/radar`(`0fc1775c1`, 아래 D10으로 `/screener`), S4 `/drafts`(`fdf1cd4d4`, 맥미니 93/93·S4 11/11·64조합). 계산·자료·기존 시험 변경 0. 담당 Claude-substock → Claude-devstock. 미배포.
 - 2026-11-30 **D10** S1 이름 「레이더」→「검색」(주인님 원지시 「레이더 란 표현대신 검색으로 바꿔」, 이유 「명확하지 않아」). 회원에게 보이는 이름 「관심종목 조건 검색」, 메뉴 「조건 검색」, 앱 주소 `/screener`(`src/app/(workspace)/screener/page.tsx`·`src/components/stock/ScreenerView.tsx`·`screener.css`). 미리보기 파일 주소 `public/radar.html`과 계산 이름(`src/lib/radar.mjs`·`buildRadarView`·시험)은 회원에게 보이지 않아 그대로.
 - (후보, 2026-11-29) 웹 뼈대 1단계 v1.01: Next 앱 틀·권한 경계(`markdown-studio`)·로그인/셸/사이드바(`four-cut-comics`)·합성 안내 `/dashboard`·고지 파일. 기존 미리보기·계산·시험 그대로.
 - 2026-11-29 S1 외국인·기관 순매수 조건(`krx_flow`) 제외 — 공식 출처 없음. 조건 6개 → 5개, 점수 분모 4는 그대로(v0.4.0 유지).
