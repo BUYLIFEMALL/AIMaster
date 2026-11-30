@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>B2B-DESIGN-E14 아이콘·쿠폰 이미지 시안 프리뷰</title>
+  <style>
+    :root {
+      --brand: #2563eb;
+      --brand-dark: #1d4ed8;
+      --brand-soft: #eff6ff;
+      --brand-ink: #1e40af;
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-soft: #f1f5f9;
+      --border: #e2e8f0;
+      --ink: #0f172a;
+      --muted: #475569;
+      --radius: 12px;
+    }
+    [data-mode="dark"] {
+      --bg: #0b1120;
+      --surface: #121824;
+      --surface-soft: #1e293b;
+      --border: #263348;
+      --ink: #f8fafc;
+      --muted: #cbd5e1;
+      --brand-soft: #172554;
+      --brand-ink: #93c5fd;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Pretendard", "Malgun Gothic", -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.5;
+      transition: background 0.2s, color 0.2s;
+    }
+    .toolbar {
+      position: sticky; top: 0; z-index: 20;
+      display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
+      padding: 12px 20px; background: var(--surface); border-bottom: 1px solid var(--border);
+    }
+    .toolbar-group { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .btn {
+      min-height: 40px; padding: 6px 12px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--surface-soft); color: var(--ink); font-size: 13px; font-weight: 700; cursor: pointer;
+    }
+    .btn.active { background: var(--brand); color: #fff; border-color: var(--brand); }
+    .swatch {
+      width: 28px; height: 28px; border-radius: 999px; border: 2px solid var(--border); cursor: pointer;
+    }
+    .swatch.active { outline: 2px solid var(--ink); outline-offset: 2px; }
+    .wrap { max-width: 1120px; margin: 24px auto; padding: 0 16px 60px; transition: max-width 0.2s; }
+    .wrap.mobile { max-width: 375px; border-inline: 2px dashed var(--border); padding-inline: 12px; }
+    h1 { font-size: 22px; margin: 0 0 6px; font-weight: 900; }
+    h2 { font-size: 18px; margin: 28px 0 12px; font-weight: 900; display: flex; align-items: center; gap: 8px; }
+    h3 { font-size: 14px; margin: 0 0 10px; font-weight: 800; color: var(--muted); }
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+      padding: 16px; margin-bottom: 14px;
+    }
+    .grid-3 { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+    .wrap.mobile .grid-3 { grid-template-columns: 1fr; }
+    .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+
+    /* 상품 배지 */
+    .pbadge {
+      display: inline-flex; align-items: center; gap: 4px; font-weight: 800;
+      font-size: 11px; line-height: 1; white-space: nowrap;
+    }
+    .pbadge.neo { height: 22px; padding: 0 9px; border-radius: 999px; color: #fff; }
+    .pbadge.sharp { height: 20px; padding: 0 7px; border-radius: 3px; color: #fff; letter-spacing: 0.04em; font-size: 10px; }
+    .pbadge.soft { height: 22px; padding: 0 8px; border-radius: 8px; border: 1px solid currentColor; }
+
+    /* 회원 등급 배지 */
+    .gbadge {
+      display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 10px;
+      border-radius: 999px; font-size: 12px; font-weight: 800; border: 1px solid;
+    }
+
+    /* 평점 */
+    .rating { display: inline-flex; align-items: center; gap: 3px; font-variant-numeric: tabular-nums; }
+    .rating-score { font-size: 13px; font-weight: 800; margin-left: 4px; }
+    .rating-cnt { font-size: 12px; color: var(--muted); }
+
+    /* 쿠폰 공통 */
+    .coupon-meta { font-size: 11px; color: var(--muted); margin-top: 4px; }
+    .coupon-val { font-size: 24px; font-weight: 900; font-variant-numeric: tabular-nums; line-height: 1.15; }
+    .coupon-title { font-size: 13px; font-weight: 800; margin-top: 3px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .coupon-tag { display: inline-block; font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 999px; margin-bottom: 6px; }
+    .coupon-btn {
+      min-height: 44px; min-width: 76px; padding: 8px 12px; border-radius: 10px;
+      border: 0; font-size: 12px; font-weight: 800; cursor: pointer; white-space: nowrap;
+    }
+
+    /* 시안 1: 티켓 절취선형 */
+    .cp-ticket {
+      position: relative; display: flex; align-items: stretch; justify-content: space-between;
+      background: var(--surface); border: 1px solid var(--border); border-left: 6px solid var(--brand);
+      border-radius: 14px; overflow: hidden; min-height: 110px;
+    }
+    .cp-ticket-body { flex: 1; padding: 14px 14px 14px 16px; min-width: 0; }
+    .cp-ticket-stub {
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+      padding: 12px; border-left: 2px dashed var(--border); background: var(--surface-soft);
+      position: relative;
+    }
+    .cp-ticket-stub::before, .cp-ticket-stub::after {
+      content: ""; position: absolute; left: -9px; width: 16px; height: 16px; border-radius: 999px;
+      background: var(--bg); border: 1px solid var(--border);
+    }
+    .cp-ticket-stub::before { top: -9px; }
+    .cp-ticket-stub::after { bottom: -9px; }
+
+    /* 시안 2: 모던 그라데이션 카드형 */
+    .cp-grad {
+      position: relative; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 16px; border-radius: 16px; color: #fff; min-height: 110px; overflow: hidden;
+      background: linear-gradient(135deg, var(--brand), var(--brand-dark));
+    }
+    .cp-grad .coupon-meta { color: rgba(255,255,255,0.85); }
+    .cp-grad .coupon-tag { background: rgba(255,255,255,0.2); color: #fff; }
+
+    /* 시안 3: 미니멀 보더 바우처형 */
+    .cp-minimal {
+      display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
+      padding: 14px 16px; border-radius: 14px; background: var(--surface);
+      border: 2px solid var(--brand); min-height: 116px;
+    }
+    .cp-minimal-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .cp-minimal-foot {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      padding-top: 8px; border-top: 1px solid var(--border); font-size: 11px; color: var(--muted);
+    }
+    .is-expired { opacity: 0.58; filter: grayscale(0.6); }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <div class="toolbar-group">
+      <strong>B2B-DESIGN-E14 시안 프리뷰</strong>
+      <button class="btn active" id="btn-light" onclick="setMode('light')">☀️ 라이트</button>
+      <button class="btn" id="btn-dark" onclick="setMode('dark')">🌙 다크</button>
+      <button class="btn active" id="btn-pc" onclick="setWidth('pc')">🖥 PC (1120px)</button>
+      <button class="btn" id="btn-mo" onclick="setWidth('mo')">📱 모바일 (375px)</button>
+    </div>
+    <div class="toolbar-group" aria-label="포인트 색상 전환">
+      <span style="font-size:12px;font-weight:700;color:var(--muted)">포인트색:</span>
+      <button class="swatch active" style="background:#2563eb" onclick="setBrand('#2563eb','#1d4ed8',this)" title="네오 블루"></button>
+      <button class="swatch" style="background:#047857" onclick="setBrand('#047857','#065f46',this)" title="클린 에메랄드"></button>
+      <button class="swatch" style="background:#e11d48" onclick="setBrand('#e11d48','#be123c',this)" title="트렌디 로즈"></button>
+      <button class="swatch" style="background:#7c3aed" onclick="setBrand('#7c3aed','#6d28d9',this)" title="로열 퍼플"></button>
+      <button class="swatch" style="background:#ea580c" onclick="setBrand('#ea580c','#c2410c',this)" title="비비드 오렌지"></button>
+      <button class="swatch" style="background:#0f172a" onclick="setBrand('#0f172a','#334155',this)" title="럭셔리 차콜"></button>
+    </div>
+  </div>
+
+  <main class="wrap" id="wrap">
+    <h1>B2B몰 E14 — 상품·등급·평점 아이콘 &amp; 쿠폰 시안</h1>
+    <p style="margin:0 0 18px;font-size:13px;color:var(--muted)">
+      상단 도구막대에서 라이트/다크, 포인트색, 375px 모바일 폭을 전환해 대비와 줄바꿈을 바로 확인할 수 있습니다.
+    </p>
+
+    <h2>1. 상품 아이콘 배지 (8종 × 3시안)</h2>
+    <div class="grid-3">
+      <div class="card">
+        <h3>시안 A (추천) — 네오 모던 필</h3>
+        <div class="row">
+          <span class="pbadge neo" style="background:var(--brand)">★ NEW</span>
+          <span class="pbadge neo" style="background:#dc2626">● BEST</span>
+          <span class="pbadge neo" style="background:#ea580c">▲ HOT</span>
+          <span class="pbadge neo" style="background:#e11d48">% SALE</span>
+          <span class="pbadge neo" style="background:#059669">✓ 무료배송</span>
+          <span class="pbadge neo" style="background:#7c3aed">◆ 단독</span>
+          <span class="pbadge neo" style="background:#0f172a">✦ MD추천</span>
+          <span class="pbadge neo" style="background:#475569">품절</span>
+        </div>
+      </div>
+      <div class="card">
+        <h3>시안 B — 미니멀 각진 태그</h3>
+        <div class="row">
+          <span class="pbadge sharp" style="background:var(--brand)">NEW</span>
+          <span class="pbadge sharp" style="background:#dc2626">BEST</span>
+          <span class="pbadge sharp" style="background:#ea580c">HOT</span>
+          <span class="pbadge sharp" style="background:#e11d48">SALE</span>
+          <span class="pbadge sharp" style="background:#059669">무료배송</span>
+          <span class="pbadge sharp" style="background:#7c3aed">단독</span>
+          <span class="pbadge sharp" style="background:#0f172a">MD추천</span>
+          <span class="pbadge sharp" style="background:#475569">SOLD OUT</span>
+        </div>
+      </div>
+      <div class="card">
+        <h3>시안 C — 소프트 파스텔 칩</h3>
+        <div class="row">
+          <span class="pbadge soft" style="background:var(--brand-soft);color:var(--brand-ink)">NEW</span>
+          <span class="pbadge soft" style="background:#fef2f2;color:#b91c1c">BEST</span>
+          <span class="pbadge soft" style="background:#fff7ed;color:#c2410c">HOT</span>
+          <span class="pbadge soft" style="background:#fff1f2;color:#be123c">SALE</span>
+          <span class="pbadge soft" style="background:#ecfdf5;color:#047857">무료배송</span>
+          <span class="pbadge soft" style="background:#f5f3ff;color:#6d28d9">단독</span>
+          <span class="pbadge soft" style="background:#f1f5f9;color:#1e293b">MD추천</span>
+          <span class="pbadge soft" style="background:#f8fafc;color:#475569">품절</span>
+        </div>
+      </div>
+    </div>
+
+    <h2>2. 회원 등급 아이콘 배지 (5단계 SVG)</h2>
+    <div class="card">
+      <div class="row" style="gap:10px">
+        <span class="gbadge" style="background:#f1f5f9;color:#334155;border-color:#cbd5e1">
+          <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="8" cy="8" r="2" fill="currentColor"/></svg>
+          일반
+        </span>
+        <span class="gbadge" style="background:#f1f5f9;color:#475569;border-color:#94a3b8">
+          <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5L13 3.5V7.8C13 11 10.9 13.6 8 14.5C5.1 13.6 3 11 3 7.8V3.5L8 1.5Z" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+          실버
+        </span>
+        <span class="gbadge" style="background:#fef3c7;color:#92400e;border-color:#f59e0b">
+          <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.6L9.9 5.5L14.2 6.1L11.1 9.1L11.8 13.4L8 11.4L4.2 13.4L4.9 9.1L1.8 6.1L6.1 5.5L8 1.6Z" fill="currentColor"/></svg>
+          골드
+        </span>
+        <span class="gbadge" style="background:#ede9fe;color:#5b21b6;border-color:#8b5cf6">
+          <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 11.5L3.2 4.8L6.2 7.5L8 3.5L9.8 7.5L12.8 4.8L14 11.5H2ZM2.5 13H13.5V14.2H2.5V13Z" fill="currentColor"/></svg>
+          VIP
+        </span>
+        <span class="gbadge" style="background:#0f172a;color:#fde047;border-color:#ca8a04">
+          <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 2.5H11.5L14.5 6.5L8 14L1.5 6.5L4.5 2.5Z" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+          VVIP
+        </span>
+      </div>
+    </div>
+
+    <h2>3. 상품 평점 아이콘 (3스타일 · 4.5점 반별)</h2>
+    <div class="grid-3" id="ratings"></div>
+
+    <h2>4. 쿠폰 카드 디자인 (3대 시안 × 3상태)</h2>
+    <div class="grid-3">
+      <!-- 시안 1 -->
+      <div class="card">
+        <h3>시안 1 (추천) — 클래식 티켓 절취선형</h3>
+        <div class="cp-ticket">
+          <div class="cp-ticket-body">
+            <span class="coupon-tag" style="background:var(--brand-soft);color:var(--brand-ink)">전체 상품</span>
+            <div class="coupon-val" style="color:var(--brand)">15% OFF</div>
+            <div class="coupon-title">신규 회원 첫 구매 감사 할인 쿠폰</div>
+            <div class="coupon-meta">50,000원 이상 · 최대 15,000원 · ~12.31 (D-3)</div>
+          </div>
+          <div class="cp-ticket-stub">
+            <button class="coupon-btn" style="background:var(--brand);color:#fff">받기</button>
+          </div>
+        </div>
+      </div>
+      <!-- 시안 2 -->
+      <div class="card">
+        <h3>시안 2 — 모던 그라데이션 카드형</h3>
+        <div class="cp-grad">
+          <div style="min-width:0">
+            <span class="coupon-tag">VIP 전용</span>
+            <div class="coupon-val">10,000원</div>
+            <div class="coupon-title">이달의 B2B 대량 주문 추가 할인</div>
+            <div class="coupon-meta">100,000원 이상 구매 시 · ~12.31</div>
+          </div>
+          <button class="coupon-btn" style="background:#fff;color:var(--brand-dark)">발급 완료 ✓</button>
+        </div>
+      </div>
+      <!-- 시안 3 -->
+      <div class="card">
+        <h3>시안 3 — 미니멀 보더 바우처형 (만료 상태 예시)</h3>
+        <div class="cp-minimal is-expired">
+          <div class="cp-minimal-top">
+            <div style="min-width:0">
+              <span class="coupon-tag" style="background:var(--surface-soft);color:var(--muted)">카테고리 전용</span>
+              <div class="coupon-val">5,000원</div>
+              <div class="coupon-title">겨울 시즌 기획전 장바구니 쿠폰</div>
+            </div>
+            <button class="coupon-btn" disabled style="background:var(--surface-soft);color:var(--muted);cursor:not-allowed">기간 만료</button>
+          </div>
+          <div class="cp-minimal-foot">
+            <span>30,000원 이상 구매 시</span>
+            <span>2026.11.29 만료</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    function starSvg(kind, fill, empty) {
+      const fullPath = "M10 1.8l2.47 5.01 5.53.8-4 3.9.94 5.51L10 14.42l-4.94 2.6.94-5.51-4-3.9 5.53-.8L10 1.8z";
+      const halfPath = "M10 1.8v12.62l-4.94 2.6.94-5.51-4-3.9 5.53-.8L10 1.8z";
+      if (kind === "full") return `<svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><path d="${fullPath}" fill="${fill}"/></svg>`;
+      if (kind === "half") return `<svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><path d="${fullPath}" fill="${empty}"/><path d="${halfPath}" fill="${fill}"/></svg>`;
+      return `<svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><path d="${fullPath}" fill="${empty}"/></svg>`;
+    }
+    const styles = [
+      ["스타일 1 (추천) — 앰버 골드", "#f59e0b", "#cbd5e1"],
+      ["스타일 2 — 테마 포인트색 연동", "var(--brand)", "#cbd5e1"],
+      ["스타일 3 — 모노크롬 럭셔리", "var(--ink)", "#cbd5e1"],
+    ];
+    document.getElementById("ratings").innerHTML = styles.map(([name, fill, empty]) => `
+      <div class="card">
+        <h3>${name}</h3>
+        <div class="rating" role="img" aria-label="평점 4.5점 (5점 만점, 후기 128건)">
+          ${starSvg("full", fill, empty)}${starSvg("full", fill, empty)}${starSvg("full", fill, empty)}${starSvg("full", fill, empty)}${starSvg("half", fill, empty)}
+          <span class="rating-score">4.5</span>
+          <span class="rating-cnt">(128)</span>
+        </div>
+      </div>
+    `).join("");
+
+    function setMode(m) {
+      document.documentElement.dataset.mode = m === "dark" ? "dark" : "";
+      document.getElementById("btn-light").classList.toggle("active", m === "light");
+      document.getElementById("btn-dark").classList.toggle("active", m === "dark");
+    }
+    function setWidth(w) {
+      document.getElementById("wrap").classList.toggle("mobile", w === "mo");
+      document.getElementById("btn-pc").classList.toggle("active", w === "pc");
+      document.getElementById("btn-mo").classList.toggle("active", w === "mo");
+    }
+    function setBrand(c, d, el) {
+      document.documentElement.style.setProperty("--brand", c);
+      document.documentElement.style.setProperty("--brand-dark", d);
+      document.querySelectorAll(".swatch").forEach(s => s.classList.remove("active"));
+      el.classList.add("active");
+    }
+  </script>
+</body>
+</html>
