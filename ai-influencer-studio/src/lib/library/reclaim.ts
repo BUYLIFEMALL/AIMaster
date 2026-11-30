@@ -113,3 +113,25 @@ export async function runReclaim(d: ReclaimDeps, { timeBudgetMs = 280_000 }: { t
   d.log?.(`reclaim: candidates=${rep.candidates} removed=${rep.removed} done=${rep.done} kept=${rep.kept} skipped=${rep.skipped} failed=${rep.failed} unconfirmed=${rep.unconfirmed} notDone=${rep.notDone}`);
   return rep;
 }
+
+// ── R2 연결(2026-11-30, CC-SNS-01, 주인님 「4번 진행」) — 예약 라우트 /api/library/reclaim 이 부르는 처리 함수.
+// 스위치 AIF_LIBRARY_RECLAIM 은 정확히 "on"일 때만 켜짐(기본 꺼짐). 켜기 전 관문: Lab에서 remove(없는 객체)·list(search) 응답 모양 확인.
+export function reclaimEnabled(env: Record<string, string | undefined>): boolean {
+  return env.AIF_LIBRARY_RECLAIM === "on";
+}
+
+export type ReclaimResponse = { status: number; body: Record<string, unknown> };
+
+/** 인증 → 꺼짐이면 skipped(의존성 생성 0) → 켜짐이면 회수 1회. 응답은 개수만, 예외는 고정 문구. */
+export async function handleReclaimRequest(
+  { enabled, authorized, getDeps }: { enabled: boolean; authorized: boolean; getDeps: () => ReclaimDeps },
+): Promise<ReclaimResponse> {
+  if (!authorized) return { status: 401, body: { error: "unauthorized" } };
+  if (!enabled) return { status: 200, body: { ok: true, skipped: true } };
+  try {
+    const report = await runReclaim(getDeps());
+    return { status: 200, body: { ok: true, report } };
+  } catch {
+    return { status: 500, body: { ok: false, error: "reclaim_failed" } };
+  }
+}

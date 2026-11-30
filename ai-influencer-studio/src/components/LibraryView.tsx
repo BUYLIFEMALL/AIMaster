@@ -26,7 +26,7 @@ type Props = {
 type Draft = { id?: string; kind: LibraryKind; name: string; note: string; look: Look; /** 새 사진 / null = 빼기 / 없음 = 그대로 */ image?: string | null; preview?: string; /** 새 방식 항목의 버전 */ rev?: number; versioned?: boolean };
 type GenerationMode = "description" | "reference";
 /** 목록 항목(새 방식이면 rev·versioned가 붙어 온다) */
-type Listed = LibraryItem & { rev?: number; versioned?: boolean };
+type Listed = LibraryItem & { rev?: number; versioned?: boolean; /** read 모드에서 새 표 항목(수정·삭제 잠시 막힘) */ readOnly?: boolean };
 const newRequestId = () => crypto.randomUUID();
 
 const BUTTON = "inline-flex items-center justify-center gap-1.5 rounded-xl border border-if-border bg-if-raised px-3 py-2 text-xs font-bold text-if-text hover:border-pink-500/40 disabled:opacity-40 cursor-pointer";
@@ -537,8 +537,9 @@ export function LibraryView({ history, activeId, imageModel = DEFAULT_IMAGE_TIER
                     {item.id === activeId
                       ? <button type="button" onClick={onRelease} className={BUTTON}>사용 해제</button>
                       : <button type="button" data-library-use disabled={!!busy} onClick={() => void use(item)} className={PRIMARY}>불러와서 사용</button>}
-                    <button type="button" aria-label="수정" disabled={!!busy} onClick={() => edit({ id: item.id, kind: item.kind, name: item.name, note: item.note, look: item.look ?? {}, preview: item.imageUrl, rev: (item as Listed).rev, versioned: (item as Listed).versioned })} className={BUTTON}><Pencil className="h-4 w-4" /></button>
-                    <button type="button" aria-label="삭제" disabled={!!busy} onClick={() => setRemoveId(item.id)} className={BUTTON}><Trash2 className="h-4 w-4" /></button>
+                    {(item as Listed).readOnly ? null : <button type="button" aria-label="수정" disabled={!!busy} onClick={() => edit({ id: item.id, kind: item.kind, name: item.name, note: item.note, look: item.look ?? {}, preview: item.imageUrl, rev: (item as Listed).rev, versioned: (item as Listed).versioned })} className={BUTTON}><Pencil className="h-4 w-4" /></button>}
+                    {(item as Listed).readOnly ? null : <button type="button" aria-label="삭제" disabled={!!busy} onClick={() => setRemoveId(item.id)} className={BUTTON}><Trash2 className="h-4 w-4" /></button>}
+                    {(item as Listed).readOnly ? <p className="w-full text-[11px] text-if-muted">점검 중이라 수정·삭제를 잠시 막아 두었습니다. 불러와서 사용은 됩니다.</p> : null}
                   </div>
                 )}
               </div>

@@ -217,3 +217,42 @@ test("롤백 v2→read: v2에서 만든 항목이 목록·상세에 그대로 �
   const detail = await withMode("read", async () => { arrange({ rows }); return route.GET(req(`https://x/api/library?id=${V2_ID}`)); });
   assert.equal(detail.status, 200);
 });
+
+test("4-2 실제 GET(맥 검수 msg_e08053c25a61): read는 목록·한 건({item}) 모두 새 표 항목에만 readOnly, 구형 항목·v2·off는 표시 없음", async () => {
+  await withMode("read", async () => {
+    arrange({ rows: [v2Row] });
+    const list = await route.GET(req("https://x/api/library"));
+    assert.equal(list.body.items.find((i) => i.id === V2_ID).readOnly, true);
+    assert.equal(list.body.items.find((i) => i.id === OLD_ID).readOnly, undefined);
+    const one = await route.GET(req(`https://x/api/library?id=${V2_ID}`));
+    assert.equal(one.status, 200);
+    assert.equal(one.body.item.readOnly, true, "한 건 응답의 item에도 표시");
+    assert.equal("readOnly" in one.body, false, "최상위에는 붙이지 않음");
+    const old = await route.GET(req(`https://x/api/library?id=${OLD_ID}`));
+    assert.equal(old.body.item.readOnly, undefined);
+  });
+  for (const mode of ["v2", undefined]) {
+    await withMode(mode, async () => {
+      arrange({ rows: [v2Row] });
+      const list = await route.GET(req("https://x/api/library"));
+      assert.ok(list.body.items.every((i) => i.readOnly === undefined), `${mode} 목록`);
+      const one = await route.GET(req(`https://x/api/library?id=${mode ? V2_ID : OLD_ID}`));
+      assert.equal(one.body.item?.readOnly, undefined, `${mode} 한 건`);
+    });
+  }
+});
+test("4-2 실제 GET 오류 응답(맥 검수 msg_e08053c25a61·Master msg_455bd3c2f7eb): read에서 새 표 조회 실패·없는 id는 상태·본문 그대로, readOnly 없음", async () => {
+  await withMode("read", async () => {
+    arrange({ rows: [v2Row], rowsError: true });
+    const list = await route.GET(req("https://x/api/library"));
+    assert.notEqual(list.status, 200);
+    assert.equal(JSON.stringify(list.body).includes("readOnly"), false);
+    const one = await route.GET(req(`https://x/api/library?id=${V2_ID}`));
+    assert.notEqual(one.status, 200);
+    assert.equal(JSON.stringify(one.body).includes("readOnly"), false);
+    arrange({ rows: [] });
+    const missing = await route.GET(req("https://x/api/library?id=dddddddd-dddd-4ddd-8ddd-dddddddddddd"));
+    assert.equal(missing.status, 404);
+    assert.equal(JSON.stringify(missing.body).includes("readOnly"), false);
+  });
+});

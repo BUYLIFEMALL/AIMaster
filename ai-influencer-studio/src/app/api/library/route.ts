@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { checkProgramAccessApi } from "@/lib/access";
 import { BUCKET } from "@/lib/historyStore";
 import { deleteLibrary, getLibraryItem, listLibrary, saveLibrary } from "@/lib/library/store";
-import { deleteVersioned, getVersioned, listVersioned, personaStoreMode, readModeBlock, saveVersioned, versionedEnabled, type ItemRow, type VersionedDeps } from "@/lib/library/versioned";
+import { deleteVersioned, getVersioned, listVersioned, markReadOnly, personaStoreMode, readModeBlock, saveVersioned, versionedEnabled, type ItemRow, type VersionedDeps } from "@/lib/library/versioned";
 import { JSON_BODY_MAX_BYTES, readJsonBodyLimited } from "@/lib/referenceImage";
 import { checkStorageQuota } from "@/lib/storage/storageQuota";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -68,12 +68,14 @@ export async function GET(request: Request) {
   if (!access.allowed) return NextResponse.json({ error: access.error }, { status: access.status });
   const id = new URL(request.url).searchParams.get("id");
   // read·v2 모두 새 표+구형 합쳐 읽기(R1 — v2 → read 롤백 때 v2에서 만든 항목이 계속 보이게)
-  if (personaStoreMode(process.env) !== "off") {
+  const mode = personaStoreMode(process.env);
+  if (mode !== "off") {
     const userId = access.user.id;
     const legacy = { list: () => listLibrary(deps(userId)), get: (x: string) => getLibraryItem(deps(userId), x) };
     const rd = { ...versionedDeps(userId), ...readRows(userId) };
     const v = id ? await getVersioned(rd, legacy, id) : await listVersioned(rd, legacy);
-    return NextResponse.json(v.body, { status: v.status });
+    // read 모드: 새 표 항목은 화면에서 수정·삭제 버튼을 숨기도록 readOnly 표시(4-2). 서버 409 차단은 그대로.
+    return NextResponse.json(mode === "read" && v.status === 200 ? markReadOnly(v.body) : v.body, { status: v.status });
   }
   const r = id ? await getLibraryItem(deps(access.user.id), id) : await listLibrary(deps(access.user.id));
   return NextResponse.json(r.body, { status: r.status });

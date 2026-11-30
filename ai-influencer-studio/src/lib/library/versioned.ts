@@ -286,6 +286,17 @@ async function readCurrent(d: ReadDeps, row: ItemRow): Promise<{ row: ItemRow; j
   return j2 ? { row: again, json: j2 } : null;
 }
 
+/** read 모드 화면용(4-2, 2026-11-30) — 새 표 항목(versioned true)에 readOnly 표시. 실제 응답 모양 두 가지만: 목록 { items: [...] }, 한 건 { item, image }
+ *  (맥 검수 msg_e08053c25a61: 한 건은 item 안에 표시). 원본은 바꾸지 않음. 그 밖 값은 그대로. */
+export function markReadOnly(body: unknown): unknown {
+  const mark = (x: unknown) => x && typeof x === "object" && (x as { versioned?: unknown }).versioned === true ? { ...(x as object), readOnly: true } : x;
+  if (!body || typeof body !== "object" || Array.isArray(body)) return body;
+  const b = body as { items?: unknown; item?: unknown };
+  if (Array.isArray(b.items)) return { ...b, items: b.items.map(mark) };
+  if (b.item && typeof b.item === "object") return { ...b, item: mark(b.item) };
+  return body;
+}
+
 /** 목록: 새 표 active 행(세 종류, 현재 JSON) + 구형 목록. 같은 id는 새 표가 우선, 새 표에 행이 있는(지운 것 포함) id의 구형 사본은 숨김. */
 export async function listVersioned(d: ReadDeps, legacy: LegacyRead): Promise<Result> {
   let active: ItemRow[];
