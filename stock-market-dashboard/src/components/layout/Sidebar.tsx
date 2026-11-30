@@ -31,6 +31,7 @@ export function Sidebar({ userEmail, currentPath }: { userEmail?: string; curren
       <nav className="sidebar-nav" aria-label="프로그램 메뉴">
         <a className="nav-item" aria-current={currentPath === "/dashboard" ? "page" : undefined} href="/dashboard"><LayoutDashboard size={17} />대시보드</a>
         <a className="nav-item" aria-current={currentPath === "/treemap" ? "page" : undefined} href="/treemap"><LineChart size={17} />업종 트리맵</a>
+        <a className="nav-item" aria-current={currentPath === "/radar" ? "page" : undefined} href="/radar"><LayoutDashboard size={17} />조건 레이더</a>
       </nav>
       <div className="sidebar-account">
         <p title={userEmail}>{userEmail || "로그인 계정"}</p>
