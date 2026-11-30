@@ -95,5 +95,15 @@
 
 - INSTA: 집중 6/6, 전체 38/5(기존 5 동일, 후보 전용 0), tsc 0. 다른 세 앱 변경 없음.
 
+## v3 맥 재검수 통과
+- `msg_3bc8b64aa95e`: 누적 `12fa9853…`·증분 `9f24fb87…` 일치, INSTA 2경로만 변경, 다른 3앱 바이트 동일, 제출 6/6·독립 10/10, INSTA 32/5(기존 5 동명), tsc 0. 결과 `.ai/results/SNS-MARKPOSTED-STAGE2-V3-MAC-QA-CX-QA-01/RESULT.md`.
+
+## 읽기 근거 — 인플루언서 구글 블로그 사진(Master `msg_95b424aad956`, 이번 범위와 분리, 변경 0, 공용 HEAD `ac3d6f0e8`)
+- 저장: `ai-influencer-studio/src/lib/blog/blogPublish.ts` 125~134행 — 구글 블로그는 사진 올리기 API가 없어 공개 버킷 `insta-post-images`에 업로드(`upsert:false`, 초안 모드 제외) 후 공개 주소를 본문 맨 위에 넣는다. 경로 규칙 `platformPosts.ts` 60~63행 `{회원}/aif-blog/{게시 기록 id}.{jpg|png|webp}`. 업로드 직후 게시 기록 `media_paths`에 먼저 남긴다(133행).
+- 실패 처리: 140~141행 — 결과가 확실한 실패면 사진 삭제, `uncertain`이면 남긴다.
+- 보관: `platformPosts.ts` `postRowExpired` 69~76행 — `platform = blogger`이고 사진이 있으면 발행 시각(예약이면 예약 시각)+1년(`BLOG_PHOTO_KEEP_MS` 365일) 뒤 기록·사진 정리, 시각이 없으면 생성+30일. 실제 삭제는 `platformPostsStore.ts` 50~58행(회원별, `retention_exempt` 판정 뒤).
+- 표식: 이 사진은 `member_record_posted`로 기록되지 않는다(2단계 후보도 기록하지 않음).
+- 게이트와의 관계(사실만): 이 버킷 게이트를 켜면 중앙 정리가 표식 여부로 보관 기간을 나누므로, 표식 없는 `aif-blog/` 사진은 앱이 1년 두려는 것과 중앙 판정이 다를 수 있다. 처리 방식(표식 추가·예외 경로·현행 유지)은 활성화 전 별도 판정 항목.
+
 ## 다음(각각 판정 뒤)
 독립 검수 → 공용 반영 → 앱별 배포 4개(빌드 비용) → 웹툰·4컷 신규 업로드/게시 실제 기록 검증 → 백필 → 정리 목록 미리 보기 → 게이트 등록.
