@@ -1,0 +1,67 @@
+✔ 이동 없음: 같은 화면에서 #1이 끝나면 #2 자동 재생 (14.7711ms)
+✔ 메뉴 이동 뒤: 현재 곡은 그대로 이어서 재생(멈춤·주소 교체 없음) (2.3274ms)
+✖ 메뉴 이동 뒤: #1이 자연 종료되면 #2 자동 재생 (4.4257ms)
+✖ 메뉴 이동 뒤: 수동 다음·이전 버튼 (3.2848ms)
+✖ 목록 교체: 새 화면 카드가 등록돼도 지금 곡의 목록을 이어 가고, 새 화면에서 곡을 고르면 그 화면 목록으로 바뀜 (2.2739ms)
+✔ 원래 화면으로 돌아오면 지금 화면 목록(최신 순서)을 따름 (4.9849ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 3
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 508.7855
+
+✖ failing tests:
+
+test at tests\playerQueueAfterNav.test.mjs:98:1
+✖ 메뉴 이동 뒤: #1이 자연 종료되면 #2 자동 재생 (4.4257ms)
+  AssertionError [ERR_ASSERTION]: 떠난 화면의 다음 곡으로 넘어가야 함
+  
+  'c1' !== 'c2'
+  
+      at TestContext.<anonymous> (D:\PDS\_tmp\music-v169-nextqa\music\tests\playerQueueAfterNav.test.mjs:106:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'c1',
+    expected: 'c2',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\playerQueueAfterNav.test.mjs:115:1
+✖ 메뉴 이동 뒤: 수동 다음·이전 버튼 (3.2848ms)
+  AssertionError [ERR_ASSERTION]: 수동 다음
+  
+  'c1' !== 'c2'
+  
+      at TestContext.<anonymous> (D:\PDS\_tmp\music-v169-nextqa\music\tests\playerQueueAfterNav.test.mjs:123:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'c1',
+    expected: 'c2',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at tests\playerQueueAfterNav.test.mjs:129:1
+✖ 목록 교체: 새 화면 카드가 등록돼도 지금 곡의 목록을 이어 가고, 새 화면에서 곡을 고르면 그 화면 목록으로 바뀜 (2.2739ms)
+  AssertionError [ERR_ASSERTION]: 지금 곡이 없는 새 화면 목록이 아니라 원래 목록의 다음 곡
+  
+  't1' !== 'c2'
+  
+      at TestContext.<anonymous> (D:\PDS\_tmp\music-v169-nextqa\music\tests\playerQueueAfterNav.test.mjs:139:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 't1',
+    expected: 'c2',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
