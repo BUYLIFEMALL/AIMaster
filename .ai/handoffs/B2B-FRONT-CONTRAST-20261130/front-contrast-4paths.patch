@@ -1,0 +1,182 @@
+diff --git a/base/src/app/globals.css b/candidate4/src/app/globals.css
+index 61fd208a2d62abc1cbb78c87af5773b44fa0ab48..81b251e8d1ce72fdf65f435061114520b1b4b047 100644
+--- a/base/src/app/globals.css
++++ b/candidate4/src/app/globals.css
+@@ -19,7 +19,7 @@ input[type="submit"] {
+ }
+ 
+ .btn-3d-blue {
+-  background-color: var(--mall-primary-600, #2563eb);
++  background-color: var(--mall-primary-btn, var(--mall-primary-600, #2563eb)); /* 단추 전용 색은 흰 글자 대비 미달 포인트색일 때만 있음(theme.ts buttonColor) */
+   color: #ffffff;
+   border-radius: var(--mall-radius, 0.75rem);
+   font-weight: 600;
+@@ -146,12 +146,31 @@ input[type="submit"] {
+ [data-mall-mode="dark"] { color-scheme: dark; }
+ [data-mall-mode="dark"] .bg-white { background-color: var(--mall-surface); }
+ [data-mall-mode="dark"] .bg-white\/90 { background-color: color-mix(in oklab, var(--mall-surface) 90%, transparent); }
++/* 공통 머리글(shop-frame)·상세 탭·고정 띠의 bg-white/95도 같은 원칙 — 빠지면 흰 바탕에 뒤집힌 밝은 글자(상점 이름 1.02:1, FRONT-20261116-10) */
++[data-mall-mode="dark"] .bg-white\/95 { background-color: color-mix(in oklab, var(--mall-surface) 95%, transparent); }
+ [data-mall-mode="dark"] .hover\:bg-white:hover { background-color: var(--mall-surface); }
+ [data-mall-mode="dark"] .mall-html a[href] { color: var(--mall-primary-300, #93c5fd); }
+ [data-mall-mode="dark"] .mall-html blockquote { color: var(--color-slate-600); border-left-color: var(--color-slate-300); }
+ [data-mall-mode="dark"] .mall-html hr { border-color: var(--color-slate-200); }
+ /* 진한 회색 칩·단추(bg-slate-900 + text-white 등)는 어둡게에서 바탕이 밝게 뒤집히므로 글자를 진하게(2026-11-15 118 시험에서 발견 — 선택된 탭 글자 안 보임) */
+ [data-mall-mode="dark"] :is(.bg-slate-700, .bg-slate-800, .bg-slate-900, .bg-slate-950, .bg-gray-700, .bg-gray-800, .bg-gray-900, .bg-gray-950).text-white { color: var(--color-slate-50); }
++/* 파란 단추(bg-blue-600/700 + 흰 글자)는 어둡게에서 --color-blue-*가 옅은 단계로 뒤집혀 흰 글자가 안 보임(기본 파랑 2.63:1) — 뒤집지 않는 단추 색으로(밝게와 같은 대비, FRONT-20261117-02) */
++[data-mall-mode="dark"] :is(.bg-blue-600, .bg-blue-700).text-white { background-color: var(--mall-primary-btn, var(--mall-primary-600)); }
++/* 위 규칙이 hover:/group-hover: 바탕도 막아 어둡게에서 올림 변화가 없던 것(P3 일관성, FRONT-20261117-04) — Tailwind 원래 올림 색은 옅게 뒤집혀(흰 대비 1.6~2.5) 그대로 못 씀. 뒤집지 않는 진한 단추 색으로 */
++@media (hover: hover) {
++  [data-mall-mode="dark"] :is(.hover\:bg-blue-700:hover, .group:hover .group-hover\:bg-blue-700, .hover\:bg-blue-800:hover):is(.bg-blue-600, .bg-blue-700).text-white { background-color: var(--mall-primary-btn-hover, var(--mall-primary-700)); }
++}
++/* 흰 글자 대비 미달 포인트색(에메랄드·코랄·오렌지 등)의 평면 파란 단추 — 상점 바깥 상자 style에 단추 전용 색이 있을 때만(관리자·나머지 색은 변수 없음 = 그대로, FRONT-20261117-03)
++   Tailwind와 같은 utilities 층 + 특이성 0,1,0이라 hover:/group-hover: 바탕이 그대로 이긴다(QA022 P2). 그 마우스 올림 색도 단추 전용 진한 색으로. bg-blue-700은 원래 색으로 4.5 이상이라 대상 아님 */
++@layer utilities {
++  :where([style*="--mall-primary-btn"]) .bg-blue-600:where(.text-white) { background-color: var(--mall-primary-btn); }
++  @media (hover: hover) {
++    :where([style*="--mall-primary-btn"]) .hover\:bg-blue-700:hover:where(.bg-blue-600.text-white),
++    :where([style*="--mall-primary-btn"]) .group:hover .group-hover\:bg-blue-700:where(.bg-blue-600.text-white) { background-color: var(--mall-primary-btn-hover); }
++    /* 머리글 카테고리 탭·「전체」(hover:bg-slate-100 + hover:text-blue-600) 올림 글자 — 대비 미달 색만 theme.ts navHoverColor가 변수를 줌(FRONT-20261118-02) */
++    :where([style*="--mall-nav-hover"]) .hover\:text-blue-600:hover:where(.hover\:bg-slate-100) { color: var(--mall-nav-hover); }
++  }
++}
+ /* I27 바닥글은 원래 어두운 띠 — 어둡게 모드에서 뒤집힌 slate를 바닥글 안에서만 원래 값으로 되돌린다 */
+ [data-mall-mode="dark"] [data-footer-fixed] {
+   --color-slate-50: oklch(98.4% 0.003 247.858);
+diff --git a/base/src/app/s/[store]/(shop)/p/[id]/product-detail.tsx b/candidate4/src/app/s/[store]/(shop)/p/[id]/product-detail.tsx
+index 49dabf3e2e6f0bffc9ec4f6dc696f897154097e1..26b840f4bc355e068066c1ae685be88446d83c82 100644
+--- a/base/src/app/s/[store]/(shop)/p/[id]/product-detail.tsx
++++ b/candidate4/src/app/s/[store]/(shop)/p/[id]/product-detail.tsx
+@@ -193,7 +193,7 @@ export default function ProductDetail({
+                     </span>
+                   </div>
+                   {(graded || rate > 0) && (
+-                    <div className="mt-1.5 flex items-center gap-2 text-sm text-slate-400 line-through">
++                    <div className="mt-1.5 flex items-center gap-2 text-sm text-slate-600 line-through">
+                       {graded && <span>{(basePrice + (variant?.extra_price ?? 0)).toLocaleString("ko-KR")}원</span>}
+                       {rate > 0 && <span>{listPrice!.toLocaleString("ko-KR")}원</span>}
+                     </div>
+diff --git a/base/src/app/s/[store]/(shop)/product-card.tsx b/candidate4/src/app/s/[store]/(shop)/product-card.tsx
+index f2803aee9b648c9a445d7dd87147b16484acd7fd..dc26ad88c829cb32d4832ef6f4dce545cc632322 100644
+--- a/base/src/app/s/[store]/(shop)/product-card.tsx
++++ b/candidate4/src/app/s/[store]/(shop)/product-card.tsx
+@@ -75,7 +75,7 @@ export function ProductCard({ base, product, card }: { base: string; product: Sh
+               </span>
+             </div>
+             {showList && (graded || rate > 0) && (
+-              <div className="flex items-center gap-1.5 text-xs text-slate-400 line-through mt-0.5">
++              <div className="flex items-center gap-1.5 text-xs text-slate-600 line-through mt-0.5">
+                 {graded && <span>{product.base_price.toLocaleString("ko-KR")}원</span>}
+                 {rate > 0 && <span>{product.list_price!.toLocaleString("ko-KR")}원</span>}
+               </div>
+diff --git a/base/src/lib/theme.ts b/candidate4/src/lib/theme.ts
+index 2330b19589a3e95be9cdca53dcf896d5dbe93eb3..34478fd612498f5026ae083e762feb647624e5fb 100644
+--- a/base/src/lib/theme.ts
++++ b/candidate4/src/lib/theme.ts
+@@ -117,6 +117,90 @@ export function buildPalette(hex: string): Record<(typeof STEPS)[number], string
+   return out;
+ }
+ 
++// ── 단추 전용 색(FRONT-20261117-03) ──
++// 흰 글자 단추 바탕이 포인트색 그대로라 밝은 포인트색(에메랄드·코랄·오렌지 등)은 대비 4.5:1 미달.
++// 미달인 색만 같은 색상각으로 밝기를 조금씩 낮춰(색역 밖이면 채도도 줄임) 처음 4.5를 넘는 색을 단추 전용으로 쓴다.
++/** OKLCH → #rrggbb(8비트 반올림) */
++function oklchToHex(L: number, C: number, H: number): string {
++  const a = C * Math.cos((H * Math.PI) / 180);
++  const b = C * Math.sin((H * Math.PI) / 180);
++  const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;
++  const m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3;
++  const s = (L - 0.0894841775 * a - 1.291485548 * b) ** 3;
++  const lin = [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s, -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s];
++  if (lin.some((v) => v < -1e-4 || v > 1 + 1e-4)) return "";
++  return "#" + lin.map((v) => { const c = Math.min(1, Math.max(0, v)); const g = c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055; return Math.round(g * 255).toString(16).padStart(2, "0"); }).join("");
++}
++/** #rrggbb의 WCAG 상대 휘도 */
++function hexLuminance(hex: string): number {
++  const n = parseInt(hex.slice(1), 16);
++  return 0.2126 * toLinear(((n >> 16) & 255) / 255) + 0.7152 * toLinear(((n >> 8) & 255) / 255) + 0.0722 * toLinear((n & 255) / 255);
++}
++/** 흰 글자(#fff) 대비 — WCAG 상대 휘도 */
++export function whiteContrast(hex: string): number {
++  return 1.05 / (hexLuminance(hex) + 0.05);
++}
++/** CSS 「oklch(L% C H)」 문자열의 상대 휘도(브라우저처럼 색역 밖은 0~1로 자름) */
++function oklchLuminance(css: string): number {
++  const m = css.match(/oklch\(([\d.]+)% ([\d.]+) ([\d.]+)\)/);
++  if (!m) return 0;
++  const [L, C, H] = [Number(m[1]) / 100, Number(m[2]), Number(m[3])];
++  const a = C * Math.cos((H * Math.PI) / 180), b = C * Math.sin((H * Math.PI) / 180);
++  const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3, mm = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3, s = (L - 0.0894841775 * a - 1.291485548 * b) ** 3;
++  const lin = [4.0767416621 * l - 3.3077115913 * mm + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * mm - 0.3413193965 * s, -0.0041960863 * l - 0.7034186147 * mm + 1.707614701 * s].map((v) => Math.min(1, Math.max(0, v)));
++  return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2];
++}
++const ratio = (y1: number, y2: number) => (Math.max(y1, y2) + 0.05) / (Math.min(y1, y2) + 0.05);
++/**
++ * 상점 머리글 카테고리 탭 마우스 올림 글자 전용 색(FRONT-20261118-02).
++ * 올림 상태 = `hover:text-blue-600` on `hover:bg-slate-100` — 밝게: 포인트색 on slate-100, 어둡게: 뒤집힌 단계(팔레트 400) on 뒤집힌 slate-100(= slate-900 값).
++ * 대비 4.5 미만인 색만 같은 색상각으로 밝기를 옮겨(밝게는 어둡게·어둡게는 밝게, 색역 밖이면 채도 줄임) 처음 4.55를 넘는 #rrggbb, 아니면 null.
++ */
++export function navHoverColor(hex: string, mode: Mode): string | null {
++  const h = typeof hex === "string" ? hex.trim().toLowerCase() : "";
++  if (!HEX.test(h)) return null;
++  const dark = mode === "dark";
++  const p = buildPalette(h);
++  const text = dark ? p[400] : p[600];
++  const yBg = oklchLuminance(dark ? SLATE[STEPS.length - 2] : SLATE[1]);
++  if (ratio(oklchLuminance(text), yBg) >= 4.5) return null;
++  const [, C, H] = hexToOklch(h);
++  const L0 = Number(text.match(/oklch\(([\d.]+)%/)![1]) / 100;
++  const step = dark ? 0.001 : -0.001;
++  for (let l = L0 + step; l > 0.05 && l < 0.99; l += step) {
++    let c = Number(text.match(/oklch\([\d.]+% ([\d.]+)/)![1]) || C;
++    let out = oklchToHex(l, c, H);
++    while (!out && c > 0) { c = Math.max(0, c - 0.002); out = oklchToHex(l, c, H); }
++    if (out && ratio(hexLuminance(out), yBg) >= 4.55) return out; // 4.55: 브라우저가 바탕을 8비트로 반올림해도 4.5 아래로 안 떨어지게(네이비 어둡게 4.50 경계 실측)
++  }
++  return dark ? "#ffffff" : "#000000";
++}
++/** 흰 글자 대비가 4.5 미만인 포인트색만 단추 전용 색(#rrggbb), 괜찮거나 잘못된 색이면 null */
++export function buttonColor(hex: string): string | null {
++  const h = typeof hex === "string" ? hex.trim().toLowerCase() : "";
++  if (!HEX.test(h) || whiteContrast(h) >= 4.5) return null;
++  const [L, C, H] = hexToOklch(h);
++  for (let l = L - 0.001; l > 0.05; l -= 0.001) {
++    let c = C;
++    let out = oklchToHex(l, c, H);
++    while (!out && c > 0) { c = Math.max(0, c - 0.002); out = oklchToHex(l, c, H); }
++    if (out && whiteContrast(out) >= 4.5) return out;
++  }
++  return "#000000";
++}
++/** 단추 전용 색의 마우스 올림 색 — Tailwind 600→700 밝기 간격(0.058)만큼 더 진하게(대비는 더 커짐). 단추 전용 색이 없으면 null */
++export function buttonHoverColor(hex: string): string | null {
++  const btn = buttonColor(hex);
++  if (!btn) return null;
++  const [L, C, H] = hexToOklch(btn);
++  const l = L - (LADDER_L[ANCHOR] - LADDER_L[ANCHOR + 1]);
++  for (let c = C; c >= 0; c = c > 0 ? Math.max(0, c - 0.002) : -1) {
++    const out = oklchToHex(l, c, H);
++    if (out) return out;
++  }
++  return btn;
++}
++
+ // ── I23 어두운 테마 ──
+ // Tailwind v4 기본 회색 값(node_modules/tailwindcss/theme.css) — 어둡게면 50↔950처럼 뒤집어 넣는다
+ const SLATE = ["oklch(98.4% 0.003 247.858)", "oklch(96.8% 0.007 247.896)", "oklch(92.9% 0.013 255.508)", "oklch(86.9% 0.022 252.894)", "oklch(70.4% 0.04 256.788)", "oklch(55.4% 0.046 257.417)", "oklch(44.6% 0.043 257.281)", "oklch(37.2% 0.044 257.287)", "oklch(27.9% 0.041 260.031)", "oklch(20.8% 0.042 265.755)", "oklch(12.9% 0.042 264.695)"];
+@@ -156,6 +240,15 @@ export function themeStyle(theme: ShopTheme): Record<string, string> {
+     });
+     v["--mall-surface"] = DARK_SURFACE;
+   }
++  // 단추 전용 색 — 흰 글자 대비 미달 색만(나머지는 변수 없음 = 화면 그대로). globals.css가 이 변수가 있는 상자 안에서만 씀
++  const btn = buttonColor(theme.primary);
++  if (btn) {
++    v["--mall-primary-btn"] = btn;
++    v["--mall-primary-btn-hover"] = buttonHoverColor(theme.primary) ?? btn;
++  }
++  // 카테고리 탭 올림 글자 전용 색 — 대비 미달 색만(나머지는 변수 없음 = 화면 그대로)
++  const navHover = navHoverColor(theme.primary, theme.mode);
++  if (navHover) v["--mall-nav-hover"] = navHover;
+   if (theme.bg !== DEFAULT_THEME.bg) v["--mall-bg"] = theme.bg;
+   if (theme.radius !== DEFAULT_THEME.radius) v["--mall-radius"] = RADIUS_REM[theme.radius];
+   if (theme.button !== DEFAULT_THEME.button) v["--mall-btn-depth"] = "0px";

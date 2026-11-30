@@ -1,0 +1,203 @@
+(node:11632) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/PDS/_tmp/B2B-IT12-FRONT-CONTRAST/r-base/src/lib/theme.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\PDS\_tmp\B2B-IT12-FRONT-CONTRAST\r-base\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✖ 어두운 테마에서 흰 바탕 클래스(bg-white·/90·/95)는 모두 어두운 면(--mall-surface)으로 바뀐다 (1.3938ms)
+✖ 공통 머리글(shop-frame)이 쓰는 흰 바탕 클래스는 전부 어두운 테마 규칙이 있다 (1.1636ms)
+✖ 어두운 테마의 파란 단추 바탕은 단추 색(--mall-primary-600) — 어둡게 범위 안에서만, 흰 글자와 짝일 때만 (0.5094ms)
+✔ 색 12가지 모두 어두운 테마 파란 단추의 흰 글자 대비가 나빠지지 않는다(후 = 밝은 테마 단추와 같은 값) (88.8525ms)
+✖ 단추 전용 색 규칙은 상점 바깥 상자 style 표식 안에서만 걸린다(관리자·9색 영향 0) (9836.803ms)
+✖ 단추 전용 색(밝게)은 utilities 층·특이성 0,1,0 — hover/group-hover가 이기고, 올림 색은 --mall-primary-btn-hover (0.8201ms)
+✖ 어둡게 평면 단추 올림: hover 가능한 기기만, 어둡게 표식 안 실제 올림 클래스만, 뒤집지 않는 진한 단추 색 (0.736ms)
+✔ 어둡게 12색 모두 올림 색이 평상시보다 진하고 흰 글자 4.5 이상 (1090.1796ms)
+✖ 탭 올림 글자 규칙은 상점 표식(--mall-nav-hover) 안 hover:bg-slate-100 요소만 — 관리자·통과 색은 표식 없음 (0.8929ms)
+✖ 줄 그은 원래 가격(상품 카드·상세)은 text-slate-600 — 밝게·어둡게 모두 4.5 이상 (3.9075ms)
+(node:17528) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/PDS/_tmp/B2B-IT12-FRONT-CONTRAST/r-base/src/lib/theme.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\PDS\_tmp\B2B-IT12-FRONT-CONTRAST\r-base\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ 기본 테마는 CSS 변수를 하나도 내보내지 않는다(화면 변화 0) (13.7797ms)
+✔ 틀린 값은 기본값으로 읽는다 (0.8227ms)
+✔ 저장 전 검사는 한국어 오류를 돌려준다 (1.0153ms)
+✔ OKLCH 변환 — 흰색·검은색·파랑 (0.8373ms)
+✔ 팔레트 — 11단계, 600은 고른 색, 밝은 단계일수록 밝다 (1.039ms)
+✔ 다른 테마는 필요한 변수만 덮어쓴다 (0.6275ms)
+✔ 색 칸을 비우면 기본색으로(검사 통과, 읽으면 기본값) (0.3992ms)
+✔ 밝기: 기본은 밝게, 어둡게는 읽고 검사를 통과, 틀린 값은 오류 (0.62ms)
+✔ 어둡게: 회색 단계를 뒤집고(진한 글자 → 밝게), 포인트색 옅은 단계도 뒤집되 단추 색(--mall-primary)은 그대로 (1.156ms)
+✔ 색 대비 경고: 바탕 밝기와 밝기 칸이 어긋나면 알림 (1.0744ms)
+✖ 단추 전용 색: 흰 글자 4.5 미달 3색만 같은 색상각으로 보정, 나머지 9색·기본·잘못된 색은 변수 없음 (886.0554ms)
+✖ 탭 올림 글자 전용 색: 밝게 5색·어둡게 2색만, 같은 색상각으로 4.55 이상, 나머지·기본·잘못된 값은 변수 없음 (0.7374ms)
+(node:10264) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/PDS/_tmp/B2B-IT12-FRONT-CONTRAST/r-base/src/lib/theme.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to \\?\D:\PDS\_tmp\B2B-IT12-FRONT-CONTRAST\r-base\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ 원인 확인: 어둡게 테마는 slate 변수를 뒤집지만 white·rose는 건드리지 않는다 (5.4193ms)
+✔ 어두운 띠 쪽 클래스는 뒤집히는 색 계열(slate·gray·blue)을 쓰지 않고 고정 바탕색을 쓴다 (2.3887ms)
+✔ 빨간 테두리(rose): 밝은 테마 색은 그대로, 몰 테마 「어둡게」일 때만 바탕·제목·설명·남은 시간·카운트다운을 보정 (2.0255ms)
+✔ 어두운 띠 글자색은 바탕 #0f172a 위에서 대비 4.5 이상(제목·설명·남은 시간·카운트다운) (1.0511ms)
+✔ 어둡게 + 빨간 테두리: 보정 글자색이 어두운 바탕 위에서 대비 4.5 이상 (0.5717ms)
+ℹ tests 27
+ℹ suites 0
+ℹ pass 17
+ℹ fail 10
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 11201.8513
+
+✖ failing tests:
+
+test at tests\dark-header.test.mjs:16:1
+✖ 어두운 테마에서 흰 바탕 클래스(bg-white·/90·/95)는 모두 어두운 면(--mall-surface)으로 바뀐다 (1.3938ms)
+  AssertionError [ERR_ASSERTION]: bg-white/95
+      at TestContext.<anonymous> (file:///D:/PDS/_tmp/B2B-IT12-FRONT-CONTRAST/r-base/tests/dark-header.test.mjs:17:72)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: '',
+    expected: /var\(--mall-surface\)/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at tests\dark-header.test.mjs:22:1
+✖ 공통 머리글(shop-frame)이 쓰는 흰 바탕 클래스는 전부 어두운 테마 규칙이 있다 (1.1636ms)
+  AssertionError [ERR_ASSERTION]: 규칙 없음: bg-white/95
+      at TestContext.<anonymous> (file:///D:/PDS/_tmp/B2B-IT12-FRONT-CONTRAST/r-base/tests/dark-header.test.mjs:25:34)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: null,
+    operator: 'notStrictEqual',
+    diff: 'simple'
+  }
+
+test at tests\dark-header.test.mjs:30:1
+✖ 어두운 테마의 파란 단추 바탕은 단추 색(--mall-primary-600) — 어둡게 범위 안에서만, 흰 글자와 짝일 때만 (0.5094ms)
+  AssertionError [ERR_ASSERTION]: 규칙 없음 또는 선택자가 바뀜
+      at TestContext.<anonymous> (file:///D:/PDS/_tmp/B2B-IT12-FRONT-CONTRAST/r-base/tests/dark-header.test.mjs:32:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at tests\dark-header.test.mjs:61:1
+✖ 단추 전용 색 규칙은 상점 바깥 상자 style 표식 안에서만 걸린다(관리자·9색 영향 0) (9836.803ms)
+  AssertionError [ERR_ASSERTION]: 입체 단추는 변수가 없으면 원래 값
+      at TestContext.<anonymous> (file:///D:/PDS/_tmp/B2B-IT12-FRONT-CONTRAST/r-base/tests/dark-header.test.mjs:66:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at tests\dark-header.test.mjs:82:1
+✖ 단추 전용 색(밝게)은 utilities 층·특이성 0,1,0 — hover/group-hover가 이기고, 올림 색은 --mall-primary-btn-hover (0.8201ms)
+  AssertionError [ERR_ASSERTION]: utilities 층 블록 없음
+      at TestContext.<anonymous> (file:///D:/PDS/_tmp/B2B-IT12-FRONT-CONTRAST/r-base/tests/dark-header.test.mjs:84:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at tests\dark-header.test.mjs:104:1
+✖ 어둡게 평면 단추 올림: hover 가능한 기기만, 어둡게 표식 안 실제 올림 클래스만, 뒤집지 않는 진한 단추 색 (0.736ms)
+  AssertionError [ERR_ASSERTION]: 어둡게 기본 규칙은 그대로(제거 금지)
+      at TestContext.<anonymous> (file:///D:/PDS/_tmp/B2B-IT12-FRONT-CONTRAST/r-base/tests/dark-header.test.mjs:108:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at tests\dark-header.test.mjs:137:1
+✖ 탭 올림 글자 규칙은 상점 표식(--mall-nav-hover) 안 hover:bg-slate-100 요소만 — 관리자·통과 색은 표식 없음 (0.8929ms)
+  AssertionError [ERR_ASSERTION]: utilities 층 hover 기기 블록 안
+      at TestContext.<anonymous> (file:///D:/PDS/_tmp/B2B-IT12-FRONT-CONTRAST/r-base/tests/dark-header.test.mjs:141:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at tests\dark-header.test.mjs:159:1
+✖ 줄 그은 원래 가격(상품 카드·상세)은 text-slate-600 — 밝게·어둡게 모두 4.5 이상 (3.9075ms)
+  AssertionError [ERR_ASSERTION]: ../src/app/s/[store]/(shop)/product-card.tsx
+      at TestContext.<anonymous> (file:///D:/PDS/_tmp/B2B-IT12-FRONT-CONTRAST/r-base/tests/dark-header.test.mjs:164:12)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: '              <div className="flex items-center gap-1.5 text-xs text-slate-400 line-through mt-0.5">',
+    expected: /\btext-slate-600\b/,
+    operator: 'match',
+    diff: 'simple'
+  }
+
+test at tests\theme.test.mjs:104:1
+✖ 단추 전용 색: 흰 글자 4.5 미달 3색만 같은 색상각으로 보정, 나머지 9색·기본·잘못된 색은 변수 없음 (886.0554ms)
+  TypeError [Error]: buttonColor is not a function
+      at TestContext.<anonymous> (file:///D:/PDS/_tmp/B2B-IT12-FRONT-CONTRAST/r-base/tests/theme.test.mjs:110:17)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+test at tests\theme.test.mjs:141:1
+✖ 탭 올림 글자 전용 색: 밝게 5색·어둡게 2색만, 같은 색상각으로 4.55 이상, 나머지·기본·잘못된 값은 변수 없음 (0.7374ms)
+  TypeError [Error]: navHoverColor is not a function
+      at file:///D:/PDS/_tmp/B2B-IT12-FRONT-CONTRAST/r-base/tests/theme.test.mjs:151:45
+      at Array.filter (<anonymous>)
+      at TestContext.<anonymous> (file:///D:/PDS/_tmp/B2B-IT12-FRONT-CONTRAST/r-base/tests/theme.test.mjs:151:31)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
