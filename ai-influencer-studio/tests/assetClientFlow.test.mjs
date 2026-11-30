@@ -848,7 +848,8 @@ test("화면 소스 형태(실행이 아니라 글자 확인): 기존 경로 호
   assert.equal(/localStorage\.setItem|sessionStorage/.test(studio), false);
   // 히스토리·캡션은 같은 호출을 쓴다
   assert.equal(studio.split("saveToHistory(").length - 1, 1, "기존 흐름의 호출 한 곳 그대로");
-  assert.equal(studio.split("saveHistoryJpeg(done.historyImage, done.captions, configToSubmit, session)").length - 1, 1, "새 흐름은 독립 축소본으로만 기록한다");
+  // 2026-11-29 SNS-AIF-UNSAVED-CURRENT-NOTICE: 마지막 인자 done.imageUrl(화면에 보인 사진 — 늦은 저장 완료가 같은 사진에만 번호를 채우게)
+  assert.equal(studio.split("saveHistoryJpeg(done.historyImage, done.captions, configToSubmit, session, done.imageUrl)").length - 1, 1, "새 흐름은 독립 축소본으로만 기록한다");
   assert.match(studio, /if \(done\.historyImage\) saveHistoryJpeg\(/);
   // 계정·모드 교체: 앞 결과·로딩·다시 불러오기 상태와 참고 사진을 지운다(첫 마운트 제외)
   assert.match(studio, /if \(hadSessionRef\.current\) \{\s*setResult\(\{ imageUrl: null, captions: \[\], loading: false, error: null \}\);\s*setIsReloadingAsset\(false\);\s*setConfig\(\(prev\) => \(\{ \.\.\.prev, personImage: undefined, placeImage: undefined, productImages: \[\], lastResultImage: undefined, feedback: undefined \}\)\);/);

@@ -47,6 +47,21 @@ function defaultLocal(): string {
   return new Date(Date.now() + 60 * 60 * 1000 + 9 * 60 * 60 * 1000).toISOString().slice(0, 16);
 }
 
+// 2026-11-29 CC-SNS-01: 지금 사진이 작업 갤러리에 저장됐다고 확인되지 않았으면 게시 전에 알린다(막지 않음).
+// 확인된 번호 = 서버가 돌려준 갤러리 번호. 화면 임시 번호(hist_)·번호 없음(저장 중·실패·결과 불명)은 저장 확인이 아니다.
+export const UNSAVED_CURRENT_NOTICE = "이 사진은 아직 작업 갤러리에 저장되지 않았습니다. 게시 후 원본이 남지 않을 수 있으니 먼저 내려받아 두세요.";
+export function isConfirmedSavedId(id: unknown): boolean {
+  return typeof id === "string" && id.trim() !== "" && !id.startsWith("hist_");
+}
+/** 고른 사진에 「지금 사진」이 있고 그 사진의 저장 번호가 확인되지 않았으면 안내한다 */
+export function showUnsavedNotice(picked: readonly string[], currentHistoryId: unknown): boolean {
+  return picked.includes("current") && !isConfirmedSavedId(currentHistoryId);
+}
+export function UnsavedCurrentNotice({ show }: { show: boolean }) {
+  if (!show) return null;
+  return <p role="status" data-unsaved-current className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-2.5 py-1.5 text-[11px] text-amber-200">⚠️ {UNSAVED_CURRENT_NOTICE}</p>;
+}
+
 /** 게시용 JPEG로. feed = 인스타 피드 비율로 자름, original = 자르지 않음(쓰레드: 가로 1440까지) */
 export async function toFeedJpeg(url: string, shape: "feed" | "original" = "feed"): Promise<Blob> {
   // 히스토리 주소는 1시간이면 만료된다 — 새 주소까지 시도해 받는다(2026-11-23)
@@ -80,7 +95,7 @@ export async function toFeedJpeg(url: string, shape: "feed" | "original" = "feed
   );
 }
 
-export function InstagramPublishPanel({ currentImage, caption, history, onOpenSettings, currentPersonaId }: { currentImage: string; caption: string; history: HistoryItem[]; onOpenSettings?: () => void; /** 지금 사진을 만든 페르소나 */ currentPersonaId?: string }) {
+export function InstagramPublishPanel({ currentImage, caption, history, onOpenSettings, currentPersonaId, currentHistoryId }: { currentImage: string; caption: string; history: HistoryItem[]; onOpenSettings?: () => void; /** 지금 사진을 만든 페르소나 */ currentPersonaId?: string; /** 지금 사진의 확인된 갤러리 번호(없으면 저장 확인 전) */ currentHistoryId?: string }) {
   const [status, setStatus] = useState<Status | null>(null);
   const [text, setText] = useState(caption);
   const [picked, setPicked] = useState<string[]>(["current"]);
@@ -213,6 +228,7 @@ export function InstagramPublishPanel({ currentImage, caption, history, onOpenSe
               })}
             </div>
           </div>
+          <UnsavedCurrentNotice show={showUnsavedNotice(picked, currentHistoryId)} />
 
           <div className="grid grid-cols-2 gap-1 rounded-lg border border-if-border bg-if-surface p-1" role="group" aria-label="게시 방식">
             {([["now", "지금 게시", Send], ["schedule", "예약 게시", CalendarClock]] as const).map(([v, label, Icon]) => (

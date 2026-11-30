@@ -9,12 +9,12 @@ import { MAX_INSTA_PHOTOS, togglePick } from "@/lib/instagram/feedImage";
 import { THREADS_MAX_TEXT, threadsTextLength } from "@/lib/threads/text";
 import type { HistoryItem } from "@/types/influencer";
 import { sharedPersona } from "@/lib/personaGroups";
-import { toFeedJpeg } from "./InstagramPublishPanel";
+import { UnsavedCurrentNotice, showUnsavedNotice, toFeedJpeg } from "./InstagramPublishPanel";
 import { DailyThreadsSchedule } from "./DailyThreadsSchedule";
 
-type Props = { currentImage: string; caption: string; history: HistoryItem[]; onOpenSettings?: () => void; /** 지금 사진의 페르소나(게시 기록용) */ currentPersonaId?: string };
+type Props = { currentImage: string; caption: string; history: HistoryItem[]; onOpenSettings?: () => void; /** 지금 사진의 페르소나(게시 기록용) */ currentPersonaId?: string; /** 지금 사진의 확인된 갤러리 번호(없으면 저장 확인 전) */ currentHistoryId?: string };
 
-export function ThreadsPublishPanel({ currentImage, caption, history, onOpenSettings, currentPersonaId }: Props) {
+export function ThreadsPublishPanel({ currentImage, caption, history, onOpenSettings, currentPersonaId, currentHistoryId }: Props) {
   const [account, setAccount] = useState<Connection | null>(null);
   const [text, setText] = useState(caption);
   const [picked, setPicked] = useState<string[]>(["current"]);
@@ -119,6 +119,7 @@ export function ThreadsPublishPanel({ currentImage, caption, history, onOpenSett
               );
             })}
           </div>
+          <UnsavedCurrentNotice show={showUnsavedNotice(picked, currentHistoryId)} />
           <textarea value={text} onChange={(e) => { setText(e.target.value); setConfirmed(false); }} rows={5} disabled={!!busy} aria-label="쓰레드 글"
             className="w-full bg-if-surface border border-if-border rounded-lg px-3 py-2 text-xs text-if-text" />
           <p className={`text-[11px] ${length > THREADS_MAX_TEXT ? "text-red-400" : "text-if-muted"}`}>

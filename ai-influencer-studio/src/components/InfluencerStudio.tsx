@@ -614,7 +614,8 @@ export function InfluencerStudio({ userEmail, routineScheduleEnabled = false, as
     }
     if (session.busy) return;   // 이미 진행 중 — 두 번 보내지 않는다
 
-    setResult((prev) => ({ ...prev, loading: true, error: null, imageUrl: null, captions: [], captionNotice: null, assetNotice: null, assetId: null, needsReload: false, reloadMessage: null, fileExt: undefined }));
+    // historyId도 비운다(2026-11-29): 실패 뒤 [다시 불러오기]로 받은 새 사진에 앞 사진의 갤러리 번호가 남지 않게
+    setResult((prev) => ({ ...prev, loading: true, error: null, imageUrl: null, historyId: undefined, captions: [], captionNotice: null, assetNotice: null, assetId: null, needsReload: false, reloadMessage: null, fileExt: undefined }));
     let flowCaptionNotice: string | null = null;   // 캡션 사유(R2 3단계) — 공용 흐름 모듈은 캡션 배열만 받으므로 여기서 따로 들고 있는다
     const done = await runViewGeneration(session, configToSubmit as unknown as Record<string, unknown>, {
       // 캡션: 기존과 같은 호출. 캡션은 사진을 쓰지 않으므로 글자 설정만 보낸다
@@ -663,11 +664,12 @@ export function InfluencerStudio({ userEmail, routineScheduleEnabled = false, as
     // 직전 결과 칸: 응답에 실린 이미지(data URL)는 기존처럼 둔다. 메모리 사본(blob:)은 설정에 넣지 않는다 — 보정 때 세션에서 꺼낸다
     setConfig((prev) => ({ ...prev, lastResultImage: done.lastResultImage, feedback: undefined }));
     // 히스토리: 독립 축소본으로만 기록한다(목록의 항목이 임시 주소를 참조하지 않는다). 축소본을 만들지 못했으면 기록하지 않는다
-    if (done.historyImage) saveHistoryJpeg(done.historyImage, done.captions, configToSubmit, session);
+    if (done.historyImage) saveHistoryJpeg(done.historyImage, done.captions, configToSubmit, session, done.imageUrl);
   };
 
   // 히스토리 기록(자산 번호 흐름): 이미 줄인 JPEG를 목록에 넣고 같은 호출(/api/history)로 저장한다. 세션이 바뀌었으면 서버 응답을 목록에 적용하지 않는다
-  const saveHistoryJpeg = (jpeg: string, captions: string[], usedConfig: InfluencerConfig, session: AssetFlowSession) => {
+  // shown = 화면에 보인 그 사진 주소. 저장이 늦게 끝나도 지금 화면이 같은 사진(또는 그 목록 항목)일 때만 갤러리 번호를 채운다(2026-11-29)
+  const saveHistoryJpeg = (jpeg: string, captions: string[], usedConfig: InfluencerConfig, session: AssetFlowSession, shown: string | null) => {
     const newItem: HistoryItem = {
       id: "hist_" + Date.now(),
       timestamp: new Date().toLocaleString("ko-KR", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }),
@@ -679,7 +681,11 @@ export function InfluencerStudio({ userEmail, routineScheduleEnabled = false, as
     if (!alive()) return;
     setHistoryItems((cur) => [newItem, ...cur.slice(0, 29)]);
     void postHistoryJpeg(jpeg, captions, usedConfig, newItem.summary, () => { if (alive() && sessionRef.current === session) setResult((prev) => ({ ...prev, historyNotice: HISTORY_TOO_LARGE_NOTICE })); })
-      .then((saved) => { if (saved && alive() && sessionRef.current === session) setHistoryItems((cur) => cur.map((h) => (h.id === newItem.id ? saved : h))); })
+      .then((saved) => {
+        if (saved && alive() && sessionRef.current === session) setHistoryItems((cur) => cur.map((h) => (h.id === newItem.id ? saved : h)));
+        // 서버 번호가 확인됐을 때만(임시 hist_ 번호는 저장 확인이 아니다), 지금 화면이 같은 사진(또는 그 목록 항목)이면 갤러리 번호를 채운다
+        if (saved && alive() && sessionRef.current === session && saved.id && !saved.id.startsWith("hist_")) setResult((prev) => (prev.imageUrl && (prev.imageUrl === shown || prev.imageUrl === jpeg) ? { ...prev, historyId: saved.id } : prev));
+      })
       .catch((e) => console.warn("히스토리 저장 실패:", e));
   };
 

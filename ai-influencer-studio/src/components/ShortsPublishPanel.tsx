@@ -14,6 +14,7 @@ import { VIDEO_MERGE_URL, youtubeTitle } from "@/lib/platformPosts";
 import { videoMergeHref } from "@/lib/video/videoLibrary";
 import { youtubePublishAt } from "@/lib/youtube/schedule";
 import type { HistoryItem } from "@/types/influencer";
+import { UnsavedCurrentNotice, showUnsavedNotice } from "./InstagramPublishPanel";
 
 type Props = { currentImage: string; caption: string; history: HistoryItem[]; onOpenSettings?: () => void; /** 만들어 둔 유튜브 제목 */ title?: string; /** 지금 사진의 갤러리 번호 */ currentHistoryId?: string; /** 지금 사진의 페르소나 */ currentPersonaId?: string };
 type Privacy = "private" | "unlisted" | "public";
@@ -179,6 +180,7 @@ export function ShortsPublishPanel({ currentImage, caption, history, onOpenSetti
           );
         })}
       </div>
+      <UnsavedCurrentNotice show={showUnsavedNotice(picked, currentHistoryId)} />
       <label className="flex flex-wrap items-center gap-2 text-[11px] text-if-text">
         사진 한 장당
         <select value={seconds} disabled={!!busy} onChange={(e) => { setSeconds(Number(e.target.value)); resetVideo(); }} className="rounded-lg border border-if-border bg-if-surface px-2 py-1">

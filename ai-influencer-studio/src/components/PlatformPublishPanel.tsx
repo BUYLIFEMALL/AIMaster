@@ -48,8 +48,8 @@ export function PlatformPublishPanel({ scene, currentHistoryId, ...props }: Prop
           </button>
         ))}
       </div>
-      <div hidden={target !== "instagram"}><InstagramPublishPanel {...props} /></div>
-      {threadsOpened && <div hidden={target !== "threads"}><ThreadsPublishPanel {...props} caption={texts?.threads ?? props.caption} /></div>}
+      <div hidden={target !== "instagram"}><InstagramPublishPanel {...props} currentHistoryId={currentHistoryId} /></div>
+      {threadsOpened && <div hidden={target !== "threads"}><ThreadsPublishPanel {...props} currentHistoryId={currentHistoryId} caption={texts?.threads ?? props.caption} /></div>}
       {shortsOpened && <div hidden={target !== "shorts"}><ShortsPublishPanel {...props} currentHistoryId={currentHistoryId} caption={texts?.youtubeDescription ?? props.caption} title={texts?.youtubeTitle} /></div>}
     </section>
   );
