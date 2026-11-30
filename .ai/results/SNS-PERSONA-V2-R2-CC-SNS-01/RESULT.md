@@ -1,0 +1,89 @@
+# 캐릭터 저장 v2 — R2 회수 연결(스위치 꺼짐) + 4-2 read 모드 버튼 숨김 + 3·5번 빌드 입력 (CC-SNS-01, 2026-11-30)
+
+- 지시: 주인님 채팅 「4번 진행」「4-2 진행」「4-1 진행」「3진행」「5진행」「7번 진행」(2026-11-30). Master 보고 `msg_4796c2992b40`, Master 답 `msg_cf86e533b085`(4·4-2 격리만 계속, 3·5 입력 등록, 실행은 GT1 순번).
+- 지킨 것: 공용 작업본·운영 DB 쓰기·환경변수·배포·푸시 0. 운영 DB는 읽기 3회(칸 구성·백필 집계·게이트/시험 계정). 비용 0.
+- 격리 `D:\PDS\_tmp\sns-persona-r2`(기준 공용 HEAD `f6b3c5941`의 `ai-influencer-studio`). 격리 사본이 CRLF로 풀려, 고칠 파일은 먼저 LF로 맞춰 **공용 blob과 같음을 확인한 뒤**(reclaim.ts `db403736`, versioned.ts `4db43af5`, library route `9283a8b5`, LibraryView `64222e6c`) 그 위에 변경을 커밋했다.
+
+## 1. R2 — 회수 예약 라우트 + 스위치 `AIF_LIBRARY_RECLAIM`(기본 꺼짐)
+
+| 경로(`ai-influencer-studio/`) | 새 blob | 변경 |
+|---|---|---|
+| `src/lib/library/reclaim.ts` | `d6f3e89c` | `reclaimEnabled`(정확히 `"on"`만 켜짐) · `handleReclaimRequest`(인증 실패 401 → 꺼짐이면 `{ok,skipped}`·의존성 생성 0 → 켜짐이면 `runReclaim` 1회, 응답은 개수만, 예외는 500 `reclaim_failed` 고정 문구) |
+| `src/app/api/library/reclaim/route.ts` | 새 `41c80d6b` | GET, `Authorization: Bearer <CRON_SECRET>`(기존 `bearerOk` 재사용, 주소 비밀값 받지 않음), `force-dynamic`·`force-no-store`, `maxDuration 300`, 관리자 클라이언트는 켜졌을 때만 생성 |
+| `tests/libraryReclaimRoute.test.mjs` | 새 `225a2474` | 6개 — 스위치 값 8종, 401(의존성 0), 꺼짐(의존성 0), 켜짐(회수 1회·응답에 경로·번호 0), 예외 500, 라우트 소스·`vercel.json` 예약 미등록 |
+
+- **예약 실행(vercel.json crons)은 등록하지 않음.** 켜기 전 관문: Lab에서 Supabase `remove`(없는 객체)·`list(search)` 응답 모양 확인(Lab 재개 필요 — 4-1, 주인님 대시보드 몫) → 운영 스위치 `on` + 예약 등록은 별도 승인.
+- 시험: 구현 전 5/6 실패(함수 없음) 확인 → 구현 뒤 새 6 + 기존 회수 11 = 17/17.
+
+## 2. 4-2 — read 모드에서 새 표 항목 수정·삭제 버튼 숨김
+
+| 경로 | 새 blob | 변경 |
+|---|---|---|
+| `src/lib/library/versioned.ts` | `9eb549eb` | `markReadOnly(body)` — `versioned: true` 항목에만 `readOnly: true`(목록 `{items}`·한 건 모두, 원본 불변, 그 밖 값 그대로) |
+| `src/app/api/library/route.ts` | `fcce2b07` | GET: `mode === "read" && v.status === 200`일 때만 `markReadOnly` 적용(v2·off 그대로, 서버 409 차단 그대로) |
+| `src/components/LibraryView.tsx` | `9c8c0b3e` | `readOnly` 항목은 수정·삭제 버튼 대신 「점검 중이라 수정·삭제를 잠시 막아 두었습니다. 불러와서 사용은 됩니다.」 — Fragment를 쓰지 않음(기존 `characterCreation` 시험의 가짜 jsx-runtime에 Fragment 없음, 첫 시도에서 그 시험이 통째로 깨져 버튼별 조건으로 고침) |
+| `tests/libraryReadOnlyUi.test.mjs` | 새 `a84d8acc` | 5개 — 목록·한 건·이상한 값·라우트 소스·화면 소스 |
+
+- 시험: 구현 전 5/5 실패 → 구현 뒤 관련 8개 파일 118/118, `characterCreation`+새 시험 47/47.
+
+## 3. 검증(전체 회귀, 기준본과 비교)
+
+| 단계 | 기준 | 후보 | 후보 전용 실패 | tsc |
+|---|---|---|---|---|
+| R2 | 1319/16 (140 파일) | 1325/16 (141) | 0 | 0/0 |
+| 4-2(기준 = R2 반영본) | 1325/16 (141) | 1330/16 (142) | 0 | 0/0 |
+
+기존 실패 16은 기준·후보 동일(`tests/sql/*` 격리 Postgres 없음 등, 이번 변경 무관).
+
+## 4. 제출물
+
+| 파일 | 내용 | SHA256 |
+|---|---|---|
+| `sns_persona_v2_r2.patch` | R2, 3파일 +140 (공용 `f6b3c5941`에 `git apply --check` 0) | `063235985B535666B6C2C086C8901C521BBAE13D4CCE88D0BED7B6861AB2695E` |
+| `sns_persona_v2_4-2.patch` | 4-2, 4파일 +60/-6 (R2와 겹치는 파일 0, 공용에 단독 `apply --check` 0) | `D372B98D56876F9470621EEF7A167430B60A387DD1AB9E41814CECAF5BE54492` |
+| `regression-cand-tap.txt` | 4-2 후보 전체 시험 TAP 로그 | `B2A386E1AF9B9BA43ACE464481650AAA9EC16F4E9D35226B4D01F2FFC3846884` |
+
+## 5. 3·5번 빌드 입력 (Master `msg_cf86e533b085` 요청, 실행은 GT1 순번)
+
+### 5-1. 현재 운영 배포(2026-11-30 읽기, `vercel api /v6/deployments`)
+
+| 앱 | 운영 배포 ID | 만든 시각 |
+|---|---|---|
+| ai-influencer-studio | `dpl_AZqBtUzyANrgTuiwW8ufafcgnMJv` | 11-30 19:56 (오늘 — 포함 커밋은 GT1이 대조 필요) |
+| ai-webtoon-studio | `dpl_A5pSoQCW94D34jCqCP3ffpZPZHWJ` | 11-28 15:58 |
+| four-cut-comics | `dpl_59hWVRQSL9AwpddWVZ1Vs3RnjHkZ` | 11-23 20:13 |
+| insta_auto_poster | `dpl_4qEdgGT8NF2uxabmANgUhKUZQFoH` | 11-28 17:04 |
+
+### 5-2. 「포스팅됨」 2단계 경로(공용 `d8be0a963`, 15경로) — 그 뒤 이 경로 변경 커밋 0, 미커밋 0
+앱별 `src/lib/instagram/posting.ts`·`src/app/api/instagram/publish/route.ts`·시험 2개(인플루언서·웹툰·4컷) + INSTA `src/lib/posts/publish-core.ts`·`recordPosted.ts`·시험. 누적 지문 `12FA9853…`(SNS-MARKPOSTED-STAGE2 RESULT).
+
+### 5-3. 백필 사전 집계(운영 읽기, `insta-post-images`)
+
+| 앱(표) | 상태 | 글 | 첫 사진 남음 | 백필 대상(기록 없음) |
+|---|---|---|---|---|
+| 인플루언서 `aif_insta_posts` | published | 1 | 1 | **1** |
+| 웹툰 `wts_insta_posts` | — | 0 | 0 | 0 |
+| 4컷 `fcc_insta_posts` | — | 0 | 0 | 0 |
+| INSTA `insta_posts` | published 3 · draft 11 | 14 | 0 | 0 |
+
+- `member_posted_assets`(insta-post-images) 기록 0건, 버킷 파일 58개. 백필 대상 합계 **1건**.
+
+### 5-4. 게이트 조건(제안)
+- 지금 `storage_posting_tracked_buckets` 0행(게이트 꺼짐).
+- 순서: 앱 배포 → 신규 게시 1건에서 `member_posted_assets` 행 생성 확인(앱별) → 백필 1건 → 정리 목록 미리 보기(게이트 켠 뒤 지워질 파일 수 = 기록 없는 파일, 회원별 보관 예외 제외) → 미리 보기 0건 이상 여부 확인 후 게이트 등록.
+- 등록 전 판정 필요: 구글 블로그 사진 `{회원}/aif-blog/`(앱 1년 보관·표식 없음)이 게이트 뒤 중앙 판정과 달라지는 문제(2단계 RESULT §사실).
+
+### 5-5. 틱톡 샌드박스 변수(ai-influencer-studio 운영 환경변수, 주인님 「5진행」 승인)
+
+| 변수 | 값 | 범위 |
+|---|---|---|
+| `AIF_TIKTOK_MODE` | `sandbox` | 이 값일 때만 틱톡 연결 경로가 판정을 시작(`src/lib/tiktok/config.ts` `resolveTikTokMode`) |
+| `AIF_TIKTOK_TEST_MEMBER_IDS` | `4a82ff77-97f7-474d-866e-8e9431858ed3` (시험 계정 `buylifemall@naver.com`) | 쉼표 목록에 든 회원만 sandbox, 그 밖 모든 회원은 `null`(지금과 같음) |
+
+- 콜백 `https://ai-influencer.buylife.xyz/api/tiktok/callback`, 범위 `user.info.basic`·`video.upload`(포털 확인 완료).
+- **되돌리기:** 두 변수 삭제(또는 `AIF_TIKTOK_MODE` 제거) 뒤 재배포 1회 → 모든 회원 `null`. 코드 변경 0.
+- 묶음 빌드 제안(Master 수락): 인플루언서 1회 = R1 `f84b6555f` + 포스팅됨 2단계 + 틱톡 변수, `AIF_PERSONA_STORE` off 유지. R2·4-2 패치는 검수·공용 반영 전이라 이 빌드에 넣지 않음(R2는 스위치 꺼짐이라 넣어도 동작 변화 0이지만 검수 순서를 지킴).
+
+## 6. 남은 일
+- Mac 독립 검수(R2·4-2) → 공용 반영. R2 켜기는 Lab 응답 모양 확인 뒤 별도 승인. R3(이관)은 중앙 예외 선행으로 보류.
+- 4-1 Lab 재개: 이 세션의 두 Supabase 연결 모두 `rjjtjakljjxsgjelqgek` 권한 없음 → 주인님 대시보드 Restore.
