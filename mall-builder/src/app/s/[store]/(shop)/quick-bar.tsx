@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import Link from "next/link";
 import {
   getRecentProducts,
@@ -169,6 +169,8 @@ export default function QuickBar({ slug, base, cartCount }: QuickBarProps) {
     const mode = window.matchMedia(QUICKBAR_WIDE_QUERY);
     let wasWide = mode.matches;
     let focused: Element | null = null;
+    // CSS가 폭 전환으로 컨트롤을 숨기면 change보다 먼저 blur가 올 수 있어, 바로 잃은 컨트롤을 잠깐 기억한다(운영 v1.20 S4: 1380→1379 초점 body)
+    let lost: { el: Element; at: number } | null = null;
 
     const trackFocus = (target: EventTarget | null) => {
       focused = target instanceof HTMLElement &&
@@ -177,17 +179,27 @@ export default function QuickBar({ slug, base, cartCount }: QuickBarProps) {
     const onFocusIn = (event: FocusEvent) => trackFocus(event.target);
     const onFocusOut = (event: FocusEvent) => {
       // 폭 전환으로 CSS가 컨트롤을 숨기면 change보다 먼저 blur가 올 수 있다.
-      if (event.target === focused && (event.relatedTarget || mode.matches === wasWide)) focused = null;
+      if (!focused || event.target !== focused) return;
+      if (!event.relatedTarget) lost = { el: focused, at: performance.now() };
+      focused = null;
     };
     const onModeChange = () => {
       wasWide = mode.matches;
-      if (!focused || isVisible(focused)) return;
-      const active = document.activeElement;
-      const lostFocus = !active || active === document.body || active === focused;
+      const candidate = focused ?? (lost && performance.now() - lost.at < 1000 ? lost.el : null);
       focused = null;
-      if (!lostFocus) return;
-      const target = mode.matches ? wideToggleRef.current : visibleOpener();
-      if (target && isVisible(target)) target.focus();
+      lost = null;
+      if (!candidate) return;
+      // 바로 옮기고, change 시점에 보일 단추가 아직 숨김이면 새 레이아웃이 반영된 다음 프레임에 한 번 더 본다
+      const restore = () => {
+        if (isVisible(candidate)) return true;
+        const active = document.activeElement;
+        if (active && active !== document.body && active !== candidate) return true;
+        const target = mode.matches ? wideToggleRef.current : visibleOpener();
+        if (!target || !isVisible(target)) return false;
+        target.focus();
+        return true;
+      };
+      if (!restore()) window.requestAnimationFrame?.(() => { restore(); });
     };
 
     trackFocus(document.activeElement);
@@ -210,6 +222,16 @@ export default function QuickBar({ slug, base, cartCount }: QuickBarProps) {
     }
     setFocusTo(null);
   }, [focusTo]);
+
+  // 1379px 이하 패널 안 링크(장바구니·최근 본 상품)로 같은 탭 이동하면 패널을 닫는다. 빠른 메뉴는 레이아웃에 남아 있어 저절로 닫히지 않는다(운영 v1.20 S2)
+  const closeNarrowOnNavigation = (event: MouseEvent<HTMLElement>) => {
+    if (!narrowOpenRef.current || window.matchMedia(QUICKBAR_WIDE_QUERY).matches) return;
+    if (event.defaultPrevented || event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const link = (event.target as Element).closest?.<HTMLAnchorElement>("a[href]");
+    if (!link || link.hasAttribute("download") || (link.target && link.target !== "_self")) return;
+    // 브라우저·Link가 먼저 이동을 시작하게 한 뒤 닫는다
+    setTimeout(() => setNarrowOpen(false), 0);
+  };
 
   const closeFromPanel = () => {
     setNarrowOpen(false);
@@ -265,6 +287,7 @@ export default function QuickBar({ slug, base, cartCount }: QuickBarProps) {
 
   return (
     <aside
+      onClick={closeNarrowOnNavigation}
       ref={asideRef}
       aria-label="쇼핑 편의 퀵바"
       className="fixed right-2.5 top-1/2 -translate-y-1/2 z-40 select-none transition-all duration-300 ease-in-out"
