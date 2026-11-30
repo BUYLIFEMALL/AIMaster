@@ -7,7 +7,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { nextRepeat, pickNext, pickPrev, type RepeatMode } from "@/lib/playerOrder";
 
-export interface Track { key: string; url: string; title: string; subtitle: string }
+/** list: 이 곡을 올린 화면 목록의 이름(카드가 있는 화면 주소). 같은 곡이 다른 화면 목록에도 있을 수 있다. */
+export interface Track { key: string; url: string; title: string; subtitle: string; list?: string }
 
 interface PlayerValue {
   current: Track | null;
@@ -18,7 +19,8 @@ interface PlayerValue {
   shuffle: boolean;
   cycleRepeat: () => void;
   toggleShuffle: () => void;
-  toggle: (t: Track) => void;
+  /** pick: 곡 카드에서 직접 누름(그 화면 목록을 고름). 미니 플레이어의 재생·일시정지는 pick 없이 불러 목록을 바꾸지 않는다. */
+  toggle: (t: Track, pick?: boolean) => void;
   register: (t: Track) => () => void;
   next: () => void;
   prev: () => void;
@@ -42,6 +44,14 @@ function pausePageAudios() {
 export function PlayerProvider({ children }: { children: React.ReactNode }) {
   const audio = useRef<HTMLAudioElement | null>(null);
   const tracks = useRef<Track[]>([]);
+  // 2026-11-30 메뉴 이동 뒤 다음 곡: 재생을 시작한(또는 직접 고른) 화면 목록의 이름과 그때 순서를 기억한다.
+  // 다른 메뉴로 옮겨도(같은 곡이 다른 화면 목록에 있어도) 그 목록으로 다음·이전을 이어 가고,
+  // 다른 화면에서 곡을 직접 고르면 그 화면 목록으로 바뀌며, 원래 화면으로 돌아오면 그 화면의 최신 순서를 따른다.
+  const queue = useRef<{ list: string | undefined; tracks: Track[] }>({ list: undefined, tracks: [] });
+  const adopt = useCallback((t: Track) => {
+    const own = tracks.current.filter((x) => x.list === t.list);
+    if (own.some((x) => x.key === t.key)) queue.current = { list: t.list, tracks: own };
+  }, []);
   const [current, setCurrent] = useState<Track | null>(null);
   const [playing, setPlaying] = useState(false);
   const [time, setTime] = useState(0);
@@ -81,17 +91,21 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
   const start = useCallback((t: Track, from?: Track | null) => {
     const a = audio.current ?? (audio.current = new Audio());
     if (from && from.key !== t.key) history.current = [...history.current, from.key].slice(-50);
+    adopt(t);
     if (a.src !== t.url) { a.src = t.url; setTime(0); setDuration(0); }
     else a.currentTime = 0; // 한 곡 반복·같은 곡 다시
     setCurrent(t);
     pausePageAudios();
     playLatest(a);
-  }, [playLatest]);
+  }, [playLatest, adopt]);
 
   const step = useCallback((dir: 1 | -1, ended = false) => {
-    const list = tracks.current;
-    const keys = list.map((t) => t.key);
     const key = current?.key ?? null;
+    const q = queue.current;
+    const has = (l: Track[]) => key != null && l.some((t) => t.key === key);
+    const live = tracks.current.filter((t) => t.list === q.list);
+    const list = has(live) ? live : has(q.tracks) ? q.tracks : tracks.current;
+    const keys = list.map((t) => t.key);
     let n: number | null;
     if (dir === 1) n = pickNext(keys, key, { repeat, shuffle, ended });
     else {
@@ -129,17 +143,19 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
   // 고정 함수(음악 쪽 변경): 재생 시간이 바뀔 때마다 새 함수가 되면 곡 카드가 빠졌다 맨 뒤로 다시 들어가 화면 순서가 깨진다.
   const register = useCallback((t: Track) => {
     // 이미 있으면 그 자리에서 바꾼다(주소가 새로 서명돼도 화면 순서 유지)
-    tracks.current = tracks.current.some((x) => x.key === t.key) ? tracks.current.map((x) => (x.key === t.key ? t : x)) : [...tracks.current, t];
-    return () => { tracks.current = tracks.current.filter((x) => x.key !== t.key); };
+    const same = (x: Track) => x.key === t.key && x.list === t.list;
+    tracks.current = tracks.current.some(same) ? tracks.current.map((x) => (same(x) ? t : x)) : [...tracks.current, t];
+    return () => { tracks.current = tracks.current.filter((x) => !same(x)); };
   }, []);
 
   const value = useMemo<PlayerValue>(() => ({
     current, playing, time, duration, repeat, shuffle,
     cycleRepeat: () => setRepeat((m) => nextRepeat(m)),
     toggleShuffle: () => setShuffle((v) => !v),
-    toggle: (t) => {
+    toggle: (t, pick = false) => {
       const a = audio.current;
       if (current?.key === t.key && a) {
+        if (pick) adopt(t); // 카드에서 같은 곡을 직접 누를 때만 그 화면 목록으로(미니 플레이어 재생·일시정지는 목록 그대로)
         // 실패 뒤에는 paused가 false로 남으므로 error가 있으면 다시 재생을 시도한다
         if (a.paused || a.error) { pausePageAudios(); playLatest(a); } else a.pause();
         return;
@@ -151,7 +167,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     prev: () => step(-1),
     seek: (s) => { if (audio.current) audio.current.currentTime = s; },
     close: () => { audio.current?.pause(); setCurrent(null); },
-  }), [current, playing, time, duration, repeat, shuffle, start, step, register, playLatest]);
+  }), [current, playing, time, duration, repeat, shuffle, start, step, register, playLatest, adopt]);
 
   return <PlayerContext.Provider value={value}>{children}</PlayerContext.Provider>;
 }

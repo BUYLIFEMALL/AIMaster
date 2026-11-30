@@ -7,6 +7,7 @@
 // 미니 플레이어가 이 곡을 재생 중이면 파형 진행·막대 이동도 미니 플레이어를 따른다. 공급자가 없으면 예전 그대로.
 // 막대를 누르면 그 위치로 이동. 파형 값은 이 탭 메모리 + sessionStorage에만(서버 저장 없음), 실패하면 장식 막대 유지.
 import { useEffect, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
 import { Headphones } from "lucide-react";
 import { peaksFromChannels, peakToHeight } from "@/lib/peaks";
 import { usePlayer } from "@/components/player/PlayerProvider";
@@ -133,10 +134,12 @@ export function WaveformAudio({
   const register = player?.register;
   const title = track?.title;
   const subtitle = track?.subtitle;
+  // 2026-11-30 목록 이름 = 이 카드가 있는 화면 주소(같은 매시업 변주가 두 원곡 상세에 함께 나와도 목록을 구분)
+  const list = usePathname() ?? undefined;
   useEffect(() => {
     if (!register || title == null) return;
-    return register({ key: peaksKey, url: src, title, subtitle: subtitle ?? "" });
-  }, [register, peaksKey, src, title, subtitle]);
+    return register({ key: peaksKey, url: src, title, subtitle: subtitle ?? "", list });
+  }, [register, peaksKey, src, title, subtitle, list]);
   const [owner, setOwner] = useState<WaveOwner>("player");
   const inPlayer = Boolean(player && player.current?.key === peaksKey);
   const playerPlaying = Boolean(inPlayer && player?.playing);
@@ -215,7 +218,7 @@ export function WaveformAudio({
           type="button"
           onClick={() => {
             setOwner(nextWaveOwner("player-play"));
-            player.toggle({ key: peaksKey, url: src, title: track.title, subtitle: track.subtitle });
+            player.toggle({ key: peaksKey, url: src, title: track.title, subtitle: track.subtitle, list }, true);
           }}
           aria-pressed={inPlayer && player.playing}
           title="화면 아래 플레이어로 듣기 — 끝나면 화면의 다음 곡으로 넘어가고, 다른 메뉴로 옮겨도 계속 재생됩니다"
