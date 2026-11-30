@@ -1,0 +1,269 @@
+diff --git a/ai-influencer-studio/src/app/api/library/route.ts b/ai-influencer-studio/src/app/api/library/route.ts
+index 1ec03c1..17ebbd8 100644
+--- a/ai-influencer-studio/src/app/api/library/route.ts
++++ b/ai-influencer-studio/src/app/api/library/route.ts
+@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
+ import { checkProgramAccessApi } from "@/lib/access";
+ import { BUCKET } from "@/lib/historyStore";
+ import { deleteLibrary, getLibraryItem, listLibrary, saveLibrary } from "@/lib/library/store";
+-import { deleteVersioned, getVersioned, listVersioned, saveVersioned, versionedEnabled, type ItemRow, type VersionedDeps } from "@/lib/library/versioned";
++import { deleteVersioned, getVersioned, listVersioned, personaStoreMode, readModeBlock, saveVersioned, versionedEnabled, type ItemRow, type VersionedDeps } from "@/lib/library/versioned";
+ import { JSON_BODY_MAX_BYTES, readJsonBodyLimited } from "@/lib/referenceImage";
+ import { checkStorageQuota } from "@/lib/storage/storageQuota";
+ import { createAdminClient } from "@/lib/supabase/admin";
+@@ -67,7 +67,8 @@ export async function GET(request: Request) {
+   const access = await checkProgramAccessApi();
+   if (!access.allowed) return NextResponse.json({ error: access.error }, { status: access.status });
+   const id = new URL(request.url).searchParams.get("id");
+-  if (versionedEnabled(process.env)) {
++  // read·v2 모두 새 표+구형 합쳐 읽기(R1 — v2 → read 롤백 때 v2에서 만든 항목이 계속 보이게)
++  if (personaStoreMode(process.env) !== "off") {
+     const userId = access.user.id;
+     const legacy = { list: () => listLibrary(deps(userId)), get: (x: string) => getLibraryItem(deps(userId), x) };
+     const rd = { ...versionedDeps(userId), ...readRows(userId) };
+@@ -89,6 +90,11 @@ export async function POST(request: Request) {
+     const v = await saveVersioned(versionedDeps(access.user.id), body.value).catch(() => ({ status: 503, body: { error: "저장 결과를 확인하지 못했습니다.", status: "unknown" } }));
+     if (v) return NextResponse.json(v.body, { status: v.status });
+   }
++  // read: 쓰기는 구형, 새 표에 행이 있는 항목의 수정은 거부(구형 사본이 생겨 숨겨지는 일 방지)
++  if (personaStoreMode(process.env) === "read") {
++    const blocked = await readModeBlock(readRows(access.user.id).getItemRow, (body.value as { id?: unknown } | null)?.id);
++    if (blocked) return NextResponse.json(blocked.body, { status: blocked.status });
++  }
+   const r = await saveLibrary(deps(access.user.id), body.value);
+   return NextResponse.json(r.body, { status: r.status });
+ }
+@@ -103,6 +109,10 @@ export async function DELETE(request: Request) {
+       .catch(() => ({ status: 503, body: { error: "삭제 결과를 확인하지 못했습니다.", status: "unknown" } }));
+     return NextResponse.json(v.body, { status: v.status });
+   }
++  if (personaStoreMode(process.env) === "read") {
++    const blocked = await readModeBlock(readRows(access.user.id).getItemRow, q.get("id"));
++    if (blocked) return NextResponse.json(blocked.body, { status: blocked.status });
++  }
+   const r = await deleteLibrary(deps(access.user.id), q.get("id"));
+   return NextResponse.json(r.body, { status: r.status });
+ }
+diff --git a/ai-influencer-studio/src/lib/library/versioned.ts b/ai-influencer-studio/src/lib/library/versioned.ts
+index 03d6989..6ab2a34 100644
+--- a/ai-influencer-studio/src/lib/library/versioned.ts
++++ b/ai-influencer-studio/src/lib/library/versioned.ts
+@@ -1,7 +1,8 @@
+ // 페르소나 버전 저장 — 로컬 연동 1단계(2026-11-25, CC-SNS-01, Master AIF-PERSONA-APP-LOCAL msg_e02cbaacbd4f).
+ // 설계 docs/DESIGN_20261125_PERSONA_RETENTION.md §8-9·§8-10, DB 함수 supabase/migrations/20261125120000_aif_library_items.sql(66da40065, Mac PASS).
+-// ★ 스위치 AIF_PERSONA_STORE=v2일 때만 라우트가 부른다(기본 꺼짐). 꺼져 있으면 store.ts 그대로. place·prompt는 여기로 오지 않는다(null → 기존 저장).
+-// ★ 아직 목록·한 건 보기는 새 표를 읽지 않는다 — 다음 단계 전까지 스위치를 켜지 않는다(부분 공개 금지).
++// ★ 스위치 AIF_PERSONA_STORE(기본 off, 2026-11-30 R1 Master msg_388633d9e980): off = store.ts만 / read = 목록·한 건 보기는 새 표+구형 합쳐 읽고
++//   쓰기는 store.ts(새 표에 행이 있는 항목의 수정·삭제는 거부 — readModeBlock) / v2 = 읽기·쓰기 모두 새 방식. 롤백은 v2 → read(v2에서 만든 항목이 계속 보임).
++//   place·prompt는 v2에서도 여기로 오지 않는다(null → 기존 저장).
+ // 흐름: 준비(prepare) → 경로마다 started 표시가 적용된 것만 업로드(upsert false) → finished|failed 표시 → 커밋. 같은 요청 재문의는 DB 결과를 재사용.
+ import { createHash } from "node:crypto";
+ import { checkLibraryInput, type LibraryInput } from "./model";
+@@ -33,8 +34,26 @@ type Photo = { mode: "none" | "keep" | "remove" | "new"; bytes?: Buffer; mime?:
+ 
+ const fail = (status: number, error: string, extra: Record<string, unknown> = {}): Result => ({ status, body: { error, ...extra } });
+ 
++export type PersonaStoreMode = "off" | "read" | "v2";
++
++/** 정확히 "v2"·"read"만 인정하고 그 밖(없음·오타·대문자·공백)은 off */
++export function personaStoreMode(env: Record<string, string | undefined>): PersonaStoreMode {
++  const v = env.AIF_PERSONA_STORE;
++  return v === "v2" ? "v2" : v === "read" ? "read" : "off";
++}
++
++/** 쓰기를 새 방식으로 하는가 — v2일 때만(read는 쓰기 구형) */
+ export function versionedEnabled(env: Record<string, string | undefined>): boolean {
+-  return env.AIF_PERSONA_STORE === "v2";
++  return personaStoreMode(env) === "v2";
++}
++
++/** read 모드 쓰기 차단 — 세션 회원+id의 새 표 행이 있으면(상태 무관) 구형 저장·삭제를 막는다.
++ *  행 조회가 실패하면 저장하지 않고 503(확인 못 한 채 구형 사본을 만들지 않음). 막을 일이 없으면 null */
++export async function readModeBlock(getItemRow: (id: string) => Promise<ItemRow | null>, id: unknown): Promise<Result | null> {
++  if (typeof id !== "string" || !UUID.test(id)) return null;
++  let row: ItemRow | null;
++  try { row = await getItemRow(id); } catch { return fail(503, "저장 상태를 확인하지 못했습니다. 잠시 뒤 다시 시도해 주세요."); }
++  return row ? fail(409, "이 항목은 새 저장 방식으로 만들어져 지금은 수정·삭제할 수 없습니다. 잠시 뒤 다시 시도해 주세요.") : null;
+ }
+ 
+ /** 요청 지문 — op·항목·기준 버전·정규화한 입력·사진(내용 해시 또는 방식). 같은 요청 번호에 다른 내용이 오면 DB가 거절한다. */
+diff --git a/ai-influencer-studio/tests/libraryReadMode.test.mjs b/ai-influencer-studio/tests/libraryReadMode.test.mjs
+new file mode 100644
+index 0000000..6d825ad
+--- /dev/null
++++ b/ai-influencer-studio/tests/libraryReadMode.test.mjs
+@@ -0,0 +1,174 @@
++// 캐릭터 저장 R1 — AIF_PERSONA_STORE off/read/v2 모드 라우트 시험(2026-11-30, CC-SNS-01, Master msg_388633d9e980).
++// read: 새 표+구형 합쳐 읽기, 쓰기는 구형, 새 표에 행이 있는 항목의 수정·삭제는 거부. v2→read 롤백 때 v2에서 만든 항목이 목록·상세에 남는다.
++// 실제 versioned.ts(합치기·한 건 보기)를 쓰고 DB·저장소·구형 store만 가짜. 실제 DB·저장소 0.
++import test from "node:test";
++import assert from "node:assert/strict";
++import { register } from "node:module";
++
++const SRC = new URL("../src/", import.meta.url).href;
++const stub = (code) => "data:text/javascript," + encodeURIComponent(code);
++const STUBS = {
++  "next/server": stub("export const NextResponse = { json: (body, init) => ({ body, status: init?.status ?? 200 }) };"),
++  "@/lib/access": stub("export const checkProgramAccessApi = async () => ({ allowed: true, user: { id: globalThis.__uid } });"),
++  "@/lib/historyStore": stub("export const BUCKET = 'aif-history';"),
++  "@/lib/referenceImage": stub("export const JSON_BODY_MAX_BYTES = 1e6; export const readJsonBodyLimited = async (req) => ({ ok: true, value: await req.json() });"),
++  "@/lib/storage/storageQuota": stub("export const checkStorageQuota = async () => ({ allowed: true, message: null });"),
++  "@/lib/supabase/admin": stub("export const createAdminClient = () => globalThis.__admin;"),
++  "@/lib/library/store": stub(`
++    const log = (...a) => globalThis.__legacy.push(a);
++    export const listLibrary = async () => { log('list'); return { status: 200, body: { items: globalThis.__legacyItems } }; };
++    export const getLibraryItem = async (_d, id) => { log('get', id); const it = globalThis.__legacyItems.find((i) => i.id === id); return it ? { status: 200, body: { item: it, image: null } } : { status: 404, body: { error: 'x' } }; };
++    export const saveLibrary = async (_d, body) => { log('save', body?.id ?? null); return { status: 200, body: { ok: true, item: { id: body?.id ?? 'new-legacy' } } }; };
++    export const deleteLibrary = async (_d, id) => { log('delete', id); return { status: 200, body: { ok: true } }; };`),
++};
++register(stub(`
++const SRC = ${JSON.stringify(SRC)}; const STUBS = ${JSON.stringify(STUBS)};
++export async function resolve(s, c, n) {
++  if (STUBS[s]) return { url: STUBS[s], shortCircuit: true };
++  if (s === "server-only") return { url: "data:text/javascript,", shortCircuit: true };
++  if (s.startsWith("@/")) return n(SRC + s.slice(2) + ".ts", c);
++  try { return await n(s, c); } catch (e) { if (s.startsWith(".") && !/\\.[a-z]+$/.test(s)) return n(s + ".ts", c); throw e; }
++}`));
++
++const route = await import("../src/app/api/library/route.ts");
++
++const USER = "77777777-7777-4777-8777-777777777777";
++const V2_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"; // v2에서 만든 항목(새 표 행)
++const OLD_ID = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"; // 구형만 있는 항목
++const DUP_ID = "cccccccc-cccc-4ccc-8ccc-cccccccccccc"; // 새 표에도 있는 구형 사본(숨겨져야 함)
++
++/** 새 표 행·저장소·RPC를 흉내 낸다. rowsError면 aif_library_items 조회가 실패한다 */
++function arrange({ rows = [], rowsError = false } = {}) {
++  globalThis.__uid = USER;
++  globalThis.__legacy = [];
++  globalThis.__legacyItems = [
++    { id: OLD_ID, kind: "persona", name: "구형 캐릭터", updatedAt: 1 },
++    { id: DUP_ID, kind: "persona", name: "구형 사본", updatedAt: 2 },
++  ];
++  const calls = { tableReads: 0, rpc: 0 };
++  const files = new Map(rows.filter((r) => r.current_json_path).map((r) => [r.current_json_path, { name: `새 표 ${r.id.slice(0, 4)}`, kind: r.kind, updatedAt: 9 }]));
++  const bucket = {
++    download: async (p) => files.has(p) ? { data: { text: async () => JSON.stringify(files.get(p)), arrayBuffer: async () => new ArrayBuffer(1) }, error: null } : { data: null, error: { message: "없음" } },
++    createSignedUrls: async (paths) => ({ data: paths.map((p) => ({ path: p, signedUrl: `https://signed/${p}` })) }),
++  };
++  globalThis.__admin = {
++    storage: { from: () => bucket },
++    rpc: async () => { calls.rpc++; return { data: {}, error: null }; },
++    from(table) {
++      const f = [];
++      const b = {
++        select: () => b, limit: () => b,
++        eq: (k, v) => { f.push((r) => r[k] === v); return b; },
++        in: (k, vs) => { f.push((r) => vs.includes(r[k])); return b; },
++        maybeSingle: async () => { calls.tableReads++; if (rowsError) return { data: null, error: { message: "db" } }; return { data: rows.filter((r) => f.every((x) => x(r)))[0] ?? null, error: null }; },
++        then: (res, rej) => { calls.tableReads++; const out = rowsError ? { data: null, error: { message: "db" } } : { data: table === "aif_library_items" ? rows.filter((r) => f.every((x) => x(r))) : [], error: null }; return Promise.resolve(out).then(res, rej); },
++      };
++      return b;
++    },
++  };
++  return calls;
++}
++const v2Row = { id: V2_ID, user_id: USER, kind: "persona", rev: 1, state: "active", current_json_path: `${USER}/library/persona/${V2_ID}/r1.json`, current_photo_path: null };
++const dupRow = { id: DUP_ID, user_id: USER, kind: "persona", rev: 2, state: "active", current_json_path: `${USER}/library/persona/${DUP_ID}/r2.json`, current_photo_path: null };
++const req = (url, body) => ({ url, json: async () => body });
++const withMode = async (mode, fn) => { const saved = process.env.AIF_PERSONA_STORE; if (mode === undefined) delete process.env.AIF_PERSONA_STORE; else process.env.AIF_PERSONA_STORE = mode; try { return await fn(); } finally { if (saved === undefined) delete process.env.AIF_PERSONA_STORE; else process.env.AIF_PERSONA_STORE = saved; } };
++
++test("personaStoreMode: v2·read만 인정, 그 밖(없음·오타·대문자)은 off", async () => {
++  const { personaStoreMode, versionedEnabled } = await import("../src/lib/library/versioned.ts");
++  assert.equal(personaStoreMode({ AIF_PERSONA_STORE: "v2" }), "v2");
++  assert.equal(personaStoreMode({ AIF_PERSONA_STORE: "read" }), "read");
++  for (const v of [undefined, "", "on", "V2", "READ", " read"]) assert.equal(personaStoreMode({ AIF_PERSONA_STORE: v }), "off", String(v));
++  assert.equal(versionedEnabled({ AIF_PERSONA_STORE: "read" }), false, "read는 쓰기 새 방식 아님");
++  assert.equal(versionedEnabled({ AIF_PERSONA_STORE: "v2" }), true);
++});
++
++test("off 회귀: 목록·한 건·저장·삭제 모두 구형만, 새 표 조회 0", async () => {
++  await withMode(undefined, async () => {
++    const calls = arrange({ rows: [v2Row] });
++    assert.equal((await route.GET(req("https://x/api/library"))).status, 200);
++    await route.GET(req(`https://x/api/library?id=${OLD_ID}`));
++    await route.POST(req("https://x/api/library", { id: V2_ID, requestId: "r1" }));
++    await route.DELETE(req(`https://x/api/library?id=${V2_ID}&requestId=r2&baseRev=1`));
++    assert.equal(calls.tableReads, 0);
++    assert.equal(calls.rpc, 0);
++    assert.deepEqual(globalThis.__legacy.map((c) => c[0]), ["list", "get", "save", "delete"]);
++  });
++});
++
++test("read 목록: v2에서 만든 항목 + 구형 항목이 함께, 새 표에 있는 구형 사본은 숨김", async () => {
++  await withMode("read", async () => {
++    arrange({ rows: [v2Row, dupRow] });
++    const res = await route.GET(req("https://x/api/library"));
++    assert.equal(res.status, 200);
++    const ids = res.body.items.map((i) => i.id).sort();
++    assert.deepEqual(ids, [V2_ID, OLD_ID, DUP_ID].sort());
++    assert.equal(res.body.items.find((i) => i.id === DUP_ID).versioned, true, "같은 id는 새 표가 우선");
++    assert.equal(res.body.items.find((i) => i.id === OLD_ID).name, "구형 캐릭터");
++  });
++});
++
++test("read 상세: v2 항목은 새 표에서, 구형 항목은 구형에서", async () => {
++  await withMode("read", async () => {
++    arrange({ rows: [v2Row] });
++    const a = await route.GET(req(`https://x/api/library?id=${V2_ID}`));
++    assert.equal(a.status, 200);
++    assert.equal(a.body.item.versioned, true);
++    const b = await route.GET(req(`https://x/api/library?id=${OLD_ID}`));
++    assert.equal(b.status, 200);
++    assert.equal(b.body.item.name, "구형 캐릭터");
++  });
++});
++
++test("read 저장: 새로 만들기·구형 항목 수정은 구형 저장(요청 번호가 와도), 새 표 항목 수정은 409·구형 저장 0·RPC 0", async () => {
++  await withMode("read", async () => {
++    const calls = arrange({ rows: [v2Row] });
++    assert.equal((await route.POST(req("https://x/api/library", { name: "새로", requestId: "q1" }))).status, 200);
++    assert.equal((await route.POST(req("https://x/api/library", { id: OLD_ID, name: "수정", requestId: "q2" }))).status, 200);
++    const blocked = await route.POST(req("https://x/api/library", { id: V2_ID, name: "수정", requestId: "q3" }));
++    assert.equal(blocked.status, 409);
++    assert.match(blocked.body.error, /새 저장 방식/);
++    assert.deepEqual(globalThis.__legacy.filter((c) => c[0] === "save").map((c) => c[1]), [null, OLD_ID]);
++    assert.equal(calls.rpc, 0);
++  });
++});
++
++test("read 저장: 지운 상태(deleted)인 새 표 행도 거부 — 구형 사본이 되살아나 숨겨지는 일 방지", async () => {
++  await withMode("read", async () => {
++    arrange({ rows: [{ ...v2Row, state: "deleted", current_json_path: null }] });
++    const r = await route.POST(req("https://x/api/library", { id: V2_ID, name: "x" }));
++    assert.equal(r.status, 409);
++    assert.equal(globalThis.__legacy.filter((c) => c[0] === "save").length, 0);
++  });
++});
++
++test("read 삭제: 새 표 항목은 409·구형 삭제 0, 구형 항목은 구형 삭제", async () => {
++  await withMode("read", async () => {
++    const calls = arrange({ rows: [v2Row] });
++    const blocked = await route.DELETE(req(`https://x/api/library?id=${V2_ID}&requestId=d1&baseRev=1`));
++    assert.equal(blocked.status, 409);
++    const ok = await route.DELETE(req(`https://x/api/library?id=${OLD_ID}`));
++    assert.equal(ok.status, 200);
++    assert.deepEqual(globalThis.__legacy.filter((c) => c[0] === "delete").map((c) => c[1]), [OLD_ID]);
++    assert.equal(calls.rpc, 0);
++  });
++});
++
++test("read: 새 표 조회 실패면 저장·삭제하지 않고 503", async () => {
++  await withMode("read", async () => {
++    arrange({ rows: [v2Row], rowsError: true });
++    assert.equal((await route.POST(req("https://x/api/library", { id: OLD_ID, name: "x" }))).status, 503);
++    assert.equal((await route.DELETE(req(`https://x/api/library?id=${OLD_ID}`))).status, 503);
++    assert.equal(globalThis.__legacy.filter((c) => c[0] === "save" || c[0] === "delete").length, 0);
++  });
++});
++
++test("롤백 v2→read: v2에서 만든 항목이 목록·상세에 그대로 보인다", async () => {
++  const rows = [v2Row];
++  const inV2 = await withMode("v2", async () => { arrange({ rows }); return route.GET(req("https://x/api/library")); });
++  const inRead = await withMode("read", async () => { arrange({ rows }); return route.GET(req("https://x/api/library")); });
++  const idsOf = (r) => r.body.items.map((i) => i.id).sort();
++  assert.deepEqual(idsOf(inRead), idsOf(inV2));
++  assert.ok(idsOf(inRead).includes(V2_ID));
++  const detail = await withMode("read", async () => { arrange({ rows }); return route.GET(req(`https://x/api/library?id=${V2_ID}`)); });
++  assert.equal(detail.status, 200);
++});
