@@ -15,4 +15,5 @@ export const PROVIDER_LABELS: Record<ApiKeyProvider, string> = {
   apify: "Apify API 토큰 (인기 게시물 수집 — 해시태그·다른 계정)",
   pixabay: "Pixabay API 키 (카드뉴스 배경 무료 사진)",
   pexels: "Pexels API 키 (카드뉴스 배경 무료 사진)",
+  meta_login_config_id: "Meta 로그인 구성 ID (통합 로그인 방식)",
 };

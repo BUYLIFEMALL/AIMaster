@@ -24,3 +24,6 @@ export function INSTAGRAM_REDIRECT_OLD(): string {
 export function INSTAGRAM_REDIRECT_FOR(mode: CallbackMode): string {
   return mode === "new" ? INSTAGRAM_REDIRECT_NEW : INSTAGRAM_REDIRECT_OLD();
 }
+
+// 통합 로그인(Unified login, 2026-12-02 새 Meta 앱 권장) — 새로 만든 기능이라 새 주소 하나만(옛 주소 없음)
+export const UNIFIED_REDIRECT = `${SITE_ORIGIN}/api/instagram/callback/unified`;

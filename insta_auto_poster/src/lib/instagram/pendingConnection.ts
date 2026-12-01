@@ -10,3 +10,4 @@ export interface PendingInstagramConnection {
   expiresInSeconds: number;
   candidates: InstagramBusinessAccount[];
 }
+// 통합 로그인(2026-12-02)은 이 일반 JSON 쿠키를 쓰지 않는다 — 봉인 쿠키(unifiedSeal.ts PENDING_COOKIE)만 신뢰.

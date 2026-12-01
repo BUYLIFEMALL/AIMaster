@@ -1,5 +1,13 @@
 import "server-only";
 import type { InstagramAuthMethod } from "@/types/database.types";
+import {
+  grantedScopesFromDebugToken,
+  instagramIdsFromDebugToken,
+  parseAssignedInstagramAccounts,
+  parseClientBusinessId,
+  publishTargetsFromDebugToken,
+  type UnifiedInstagramAccount,
+} from "./unifiedLogin";
 
 // 이 모듈은 서버 코드에서만 import 해야 한다. Access Token이 브라우저로 전달되지 않도록
 // 여기서만 Instagram/Facebook Graph API(Meta)를 호출한다.
@@ -124,6 +132,74 @@ export async function findInstagramBusinessAccounts(userAccessToken: string): Pr
     );
   }
   return results;
+}
+
+// ─────────────────────────────────────────────────────────────
+// 1-2) 통합 로그인(Unified login, 2026-12-02) — 새 Meta 앱의 권장 방식. 순수 함수·설명은 ./unifiedLogin.ts
+//      저장은 facebook_login(graph.facebook.com 게시 경로 동일)·page_id 없음·만료 없음 → 다른 프로그램 읽기 호환.
+// ─────────────────────────────────────────────────────────────
+
+/** 통합 로그인 코드 → 토큰. 시스템 사용자 토큰은 expires_in이 0이거나 없다(만료 없음) */
+export async function exchangeUnifiedCode(code: string, appId: string, appSecret: string, redirectUri: string): Promise<{ accessToken: string; expiresIn?: number }> {
+  const params = new URLSearchParams({ client_id: appId, client_secret: appSecret, redirect_uri: redirectUri, code });
+  const response = await fetch(`${FACEBOOK_GRAPH_BASE}/oauth/access_token?${params.toString()}`);
+  const data = await parseGraphResponse<{ access_token: string; expires_in?: number }>(response);
+  return { accessToken: data.access_token, expiresIn: data.expires_in };
+}
+
+/** 통합 로그인 토큰의 회원 비즈니스 포트폴리오 ID(공식 Step 6: GET /me?fields=client_business_id). 못 읽으면 null */
+export async function getClientBusinessId(accessToken: string): Promise<string | null> {
+  try {
+    const r = await fetch(`${FACEBOOK_GRAPH_BASE}/me?fields=client_business_id&access_token=${encodeURIComponent(accessToken)}`);
+    return parseClientBusinessId(await r.json().catch(() => null));
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * 통합 로그인 토큰으로 회원이 공유한 인스타 계정 찾기.
+ * ① /me/assigned_instagram_accounts → ② 비었으면 debug_token의 instagram_* 대상 번호(이름은 /{id}?fields=username)
+ * → ③ 그래도 없으면 페이지에 연결된 계정(findInstagramBusinessAccounts). 받은 권한 목록도 함께 돌려준다.
+ */
+export async function findUnifiedInstagramAccounts(accessToken: string, appId: string, appSecret: string): Promise<{ accounts: UnifiedInstagramAccount[]; grantedScopes: string[]; publishTargets: string[] }> {
+  const token = encodeURIComponent(accessToken);
+  let accounts: UnifiedInstagramAccount[] = [];
+  try {
+    const r = await fetch(`${FACEBOOK_GRAPH_BASE}/me/assigned_instagram_accounts?fields=id,username&access_token=${token}`);
+    accounts = parseAssignedInstagramAccounts(await r.json().catch(() => null));
+  } catch {
+    accounts = [];
+  }
+  let grantedScopes: string[] = [];
+  let publishTargets: string[] = [];
+  try {
+    const appToken = encodeURIComponent(`${appId}|${appSecret}`);
+    const r = await fetch(`${FACEBOOK_GRAPH_BASE}/debug_token?input_token=${token}&access_token=${appToken}`);
+    const dbg = await r.json().catch(() => null);
+    grantedScopes = grantedScopesFromDebugToken(dbg);
+    publishTargets = publishTargetsFromDebugToken(dbg);
+    if (accounts.length === 0) {
+      for (const id of instagramIdsFromDebugToken(dbg)) {
+        const u = await fetch(`${FACEBOOK_GRAPH_BASE}/${encodeURIComponent(id)}?fields=username&access_token=${token}`);
+        const j = (await u.json().catch(() => ({}))) as { username?: string };
+        accounts.push({ igUserId: id, igUsername: typeof j.username === "string" ? j.username : "" });
+      }
+    }
+  } catch {
+    /* 토큰 정보를 못 읽어도 ①·③으로 찾는다 */
+  }
+  if (accounts.length === 0) {
+    try {
+      accounts = (await findInstagramBusinessAccounts(accessToken)).map((a) => ({ igUserId: a.igUserId, igUsername: a.igUsername }));
+    } catch {
+      /* 아래 안내로 */
+    }
+  }
+  if (accounts.length === 0) {
+    throw new Error("unified_no_account");
+  }
+  return { accounts, grantedScopes, publishTargets };
 }
 
 // ─────────────────────────────────────────────────────────────

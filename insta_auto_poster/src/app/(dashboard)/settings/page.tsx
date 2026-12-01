@@ -9,7 +9,7 @@ import { CopyAddress } from "@/components/settings/CopyAddress";
 import { Button } from "@/components/ui/Button";
 import { connectInstagramAccountAction, disconnectInstagramAccountAction } from "@/lib/actions/accounts";
 import type { ApiKeyProvider } from "@/types/database.types";
-import { FACEBOOK_REDIRECT_NEW, FACEBOOK_REDIRECT_OLD, INSTAGRAM_REDIRECT_NEW, INSTAGRAM_REDIRECT_OLD, SITE_ORIGIN } from "@/lib/oauthRedirect";
+import { FACEBOOK_REDIRECT_NEW, FACEBOOK_REDIRECT_OLD, INSTAGRAM_REDIRECT_NEW, INSTAGRAM_REDIRECT_OLD, SITE_ORIGIN, UNIFIED_REDIRECT } from "@/lib/oauthRedirect";
 import { IS_STANDALONE } from "@/lib/deployment";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -116,6 +116,10 @@ export default async function SettingsPage({
   const hasMetaKeys =
     (keyMap.has("meta_app_id") && keyMap.has("meta_app_secret")) ||
     (keyMap.has("facebook_app_id") && keyMap.has("facebook_app_secret"));
+  // 2026-12-02 통합 로그인(새 Meta 앱 권장): Facebook 앱 ID·시크릿(또는 기존 칸) + 구성 ID
+  const hasUnifiedKeys = hasMetaKeys && keyMap.has("meta_login_config_id");
+  // 통합 로그인 연결 = facebook_login 저장 + 페이지 없음
+  const isUnifiedAccount = !!account && account.auth_method === "facebook_login" && !account.page_id;
   // 예전부터 연결 중인 회원의 옛 주소(환경변수 콜백의 호스트) — 새 주소와 같으면 표시하지 않음
   const fbOldHost = new URL(FACEBOOK_REDIRECT_OLD()).host;
   const oldHost = fbOldHost.endsWith("buylife.xyz") ? null : fbOldHost;
@@ -151,6 +155,25 @@ export default async function SettingsPage({
       )}
 
       <div className="space-y-5">
+        {/* 🆕 2026-12-02 새 Meta 앱 안내 — 10월 말 이후 만든 앱엔 「Instagram 로그인이 포함된 API 설정」이 없다 */}
+        {!IS_STANDALONE && (
+          <div className="rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-5 text-xs leading-relaxed text-emerald-100" data-new-meta-app-guide>
+            <h2 className="text-sm font-bold text-emerald-300">🆕 2026년 10월 말 이후에 Meta 앱을 새로 만드셨나요?</h2>
+            <p className="mt-1.5">
+              새로 만든 Meta 앱에는 <b>「Instagram 로그인이 포함된 API 설정」 메뉴가 없습니다</b>(Meta 변경). 대신 아래 두 방식 중 하나로 연결하세요.
+            </p>
+            <ul className="mt-2 list-disc space-y-1 pl-4">
+              <li>
+                <b>통합 로그인(추천)</b> — Meta 앱 › 이용 사례 › <b>Instagram에서 메시지 및 콘텐츠 관리</b> › 맞춤 설정 › <b>API setup with Unified login</b>에서 「새로운 구성 만들기」로 구성을 만들고, 리디렉션 URL에 아래 ⑥ 주소를 저장한 뒤 <b>구성 ID</b>를 아래 「Meta 로그인 구성 ID」 칸에 넣고 「통합 로그인으로 연결하기」. Facebook 페이지 연결이 필요 없지만 앱이 <b>비즈니스 포트폴리오</b>에 연결돼 있어야 합니다.
+              </li>
+              <li>
+                <b>Facebook 페이지 방식(파란 버튼)</b> — 인스타 계정이 Facebook 페이지에 연결돼 있으면 「Facebook 로그인이 포함된 API 설정」으로 지금 바로 연결할 수 있습니다(Meta가 「옛 방식」으로 표시).
+              </li>
+            </ul>
+            <p className="mt-2 text-emerald-300/80">예전에 만든 앱(초록 버튼 Instagram 로그인 방식으로 이미 연결)은 그대로 쓰시면 됩니다.</p>
+          </div>
+        )}
+
         {/* 내 Meta 앱에 등록할 주소 한눈에 보기 카드 */}
         <div className="rounded-2xl border border-blue-500/30 bg-blue-500/10 p-5 shadow-xs">
           <h2 className="text-sm font-bold text-blue-300 flex items-center gap-1.5">
@@ -177,7 +200,7 @@ export default async function SettingsPage({
             </li>
             <li className="space-y-1.5 bg-[#0d0f17]/70 p-3 rounded-xl border border-[#262c3d]">
               <p className="font-semibold text-emerald-300">
-                ③ Instagram 로그인 방식: 이용 사례 › 맞춤 설정 › Instagram 로그인이 포함된 API 설정 › 4. Instagram 비즈니스 로그인 설정 › OAuth 리디렉션 URI
+                ③ Instagram 로그인 방식(예전에 만든 앱만): 이용 사례 › 맞춤 설정 › Instagram 로그인이 포함된 API 설정 › 4. Instagram 비즈니스 로그인 설정 › OAuth 리디렉션 URI
               </p>
               <CopyAddress value={INSTAGRAM_REDIRECT_NEW} />
               {INSTAGRAM_REDIRECT_OLD() !== INSTAGRAM_REDIRECT_NEW && <CopyAddress value={INSTAGRAM_REDIRECT_OLD()} />}
@@ -186,7 +209,17 @@ export default async function SettingsPage({
               <p className="font-semibold text-slate-200">④ 이 화면에 넣을 앱 ID</p>
               <p className="text-slate-400">· Facebook 페이지 방식: 앱 설정 › 기본 설정 맨 위 <b>앱 ID·앱 시크릿 코드</b> → 아래 &quot;📘 Facebook 페이지 방식용&quot; 칸</p>
               <p className="text-slate-400">· Instagram 로그인 방식: ③ 화면 맨 위 <b>Instagram 앱 ID·시크릿 코드</b> → 아래 &quot;Instagram 앱 ID&quot; 칸</p>
+              <p className="text-slate-400">· 통합 로그인: 앱 설정 › 기본 설정의 <b>앱 ID·앱 시크릿 코드</b>(Facebook 칸과 같음) + 아래 ⑥ 화면에서 만든 <b>구성 ID</b> → &quot;Meta 로그인 구성 ID&quot; 칸</p>
             </li>
+            {!IS_STANDALONE && (
+              <li className="space-y-1.5 bg-[#0d0f17]/70 p-3 rounded-xl border border-emerald-500/30">
+                <p className="font-semibold text-emerald-300">
+                  ⑥ 통합 로그인(새 앱 추천): 이용 사례 › Instagram에서 메시지 및 콘텐츠 관리 › 맞춤 설정 › API setup with Unified login › 1. 앱 구성 › 새 리디렉션 URL 등록
+                </p>
+                <CopyAddress value={UNIFIED_REDIRECT} />
+                <p className="text-[11px] text-slate-400">「새로운 구성 만들기」 → 구성에 Instagram 계정 자산과 instagram_basic·instagram_content_publish 권한이 들어 있는지 확인 → 이 주소 저장 → 비즈니스용 Facebook 로그인 › 구성에서 그 구성의 <b>ID</b>를 복사합니다.</p>
+              </li>
+            )}
             <li className="bg-[#0d0f17]/70 p-3 rounded-xl border border-[#262c3d]">
               <p className="font-semibold text-slate-200">⑤ 앱 역할 › 역할(또는 테스터)에 본인 인스타그램·Facebook 계정 추가</p>
               <p className="text-slate-400 mt-0.5">앱이 개발 모드이면 등록된 계정만 연결할 수 있습니다.</p>
@@ -232,6 +265,7 @@ export default async function SettingsPage({
         <div className="rounded-2xl border border-[#262c3d] bg-[#161922] p-5 shadow-xs">
           <div className="mb-3.5">
             <h2 className="text-sm font-bold text-slate-100">🔑 API 키 등록 및 연동 (Meta Graph API)</h2>
+            <p className="text-[11px] font-semibold text-amber-300 mt-0.5">※ 아래 Instagram 앱 ID 칸은 「Instagram 로그인이 포함된 API 설정」 메뉴가 있는 예전에 만든 앱에서만 씁니다. 새 앱은 맨 위 안내대로 통합 로그인 또는 Facebook 페이지 방식을 쓰세요.</p>
             <p className="text-xs text-slate-400 mt-0.5">
               아래 &quot;연동 계정&quot;의 기본(Facebook) 방식으로 연결이 안 될 때 쓰는 대체 연결 방법입니다. 본인 소유의 Meta 개발자 센터 &quot;Instagram API 맞춤 설정&quot; 화면에 있는 &quot;Instagram 앱 ID&quot; 및 &quot;Instagram 앱 시크릿 코드&quot;를 등록한 뒤, 아래 &quot;API 키 방식으로 연결하기&quot;를 눌러주세요.
             </p>
@@ -296,6 +330,24 @@ export default async function SettingsPage({
               />
             ))}
           </div>
+
+          {!IS_STANDALONE && (
+            <div className="mt-5 space-y-3 border-t border-[#262c3d] pt-4">
+              <div>
+                <h3 className="text-xs font-bold text-emerald-300">🆕 통합 로그인용 (새 Meta 앱 추천)</h3>
+                <p className="text-xs text-slate-400 mt-0.5">
+                  위 &quot;Facebook 앱 ID / 시크릿&quot; 칸(앱 설정 › 기본 설정의 맨 위 값)과 함께 씁니다. 구성 ID는 숫자로만 된 값이며, 시크릿처럼 서버에만 보관합니다.
+                </p>
+              </div>
+              <ApiKeyRow
+                provider="meta_login_config_id"
+                label={PROVIDER_LABELS.meta_login_config_id}
+                maskedValue={keyMap.has("meta_login_config_id") ? maskApiKey(keyMap.get("meta_login_config_id")!) : null}
+                helpUrl="https://developers.facebook.com/apps"
+                helpLabel="Meta App Dashboard에서 구성 만들기"
+              />
+            </div>
+          )}
         </div>
 
         {/* 📷 연동 계정 그룹 */}
@@ -314,23 +366,31 @@ export default async function SettingsPage({
                   @{account.ig_username ?? account.ig_user_id}
                 </p>
                 <p className="mt-1 text-xs text-slate-400">
-                  연결 방식: {AUTH_METHOD_LABELS[account.auth_method] ?? account.auth_method}
+                  연결 방식: {isUnifiedAccount ? "통합 로그인 (Facebook 페이지 없음)" : AUTH_METHOD_LABELS[account.auth_method] ?? account.auth_method}
                 </p>
                 {account.shared_id && account.connected_via !== "auto-instagram-posting" && (
                   <p className="mt-1 text-xs text-emerald-300">다른 Instagram 프로그램에서 연결한 계정을 함께 쓰고 있어요.</p>
                 )}
                 <p className="mt-1 text-xs text-slate-500">연결을 해제하면 이 계정을 함께 쓰는 다른 Instagram 프로그램에서도 해제됩니다.</p>
-                {account.token_expires_at && (
+                {account.token_expires_at ? (
                   <p className="mt-1 text-xs text-slate-400">
                     토큰 만료: {new Date(account.token_expires_at).toLocaleString("ko-KR", { timeZone: "Asia/Seoul" })}
                   </p>
-                )}
+                ) : isUnifiedAccount ? (
+                  <p className="mt-1 text-xs text-slate-400">토큰 만료: 응답에 만료 정보 없음(Meta 통합 로그인 구성 설정을 따릅니다)</p>
+                ) : null}
                 <form action={disconnectInstagramAccountAction} className="mt-4">
                   <Button type="submit" variant="danger">
                     연결 해제
                   </Button>
                 </form>
                 <div className="mt-3">
+                  {!IS_STANDALONE && hasUnifiedKeys && (
+                    <form action={connectInstagramAccountAction} className="mb-2">
+                      <input type="hidden" name="method" value="unified_login" />
+                      <Button type="submit">통합 로그인으로 다시 연결</Button>
+                    </form>
+                  )}
                   {FACEBOOK_REDIRECT_OLD() !== FACEBOOK_REDIRECT_NEW && (
                     <div className="flex flex-wrap gap-2">
                       <form action={connectInstagramAccountAction}>
@@ -355,6 +415,16 @@ export default async function SettingsPage({
                 </p>
                 {hasMetaKeys ? (
                   <div className="space-y-3">
+                    {!IS_STANDALONE && (
+                      hasUnifiedKeys ? (
+                        <form action={connectInstagramAccountAction}>
+                          <input type="hidden" name="method" value="unified_login" />
+                          <Button type="submit">🆕 통합 로그인으로 연결하기 (새 앱 추천)</Button>
+                        </form>
+                      ) : (
+                        <p className="text-[11px] text-emerald-300">새로 만든 Meta 앱이면 위 &quot;Meta 로그인 구성 ID&quot;를 등록하면 「통합 로그인으로 연결하기」 버튼이 나타납니다.</p>
+                      )
+                    )}
                     <form action={connectInstagramAccountAction}>
                       <input type="hidden" name="method" value="facebook_login" />
                       <Button type="submit" variant="facebook">Facebook 페이지로 연결하기</Button>
@@ -367,7 +437,7 @@ export default async function SettingsPage({
                     <form action={connectInstagramAccountAction}>
                       <input type="hidden" name="method" value="instagram_login" />
                       <Button type="submit" variant="instagram">
-                        Instagram 로그인 방식으로 연결하기
+                        Instagram 로그인 방식으로 연결하기 (예전에 만든 앱만)
                       </Button>
                     </form>
                     {FACEBOOK_REDIRECT_OLD() !== FACEBOOK_REDIRECT_NEW && (
