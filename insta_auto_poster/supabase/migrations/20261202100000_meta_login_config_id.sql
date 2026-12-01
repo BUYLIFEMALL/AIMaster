@@ -23,23 +23,33 @@ declare
     'vworld_api_key','vworld_domain','xai','youtube_api_key'
   ];
   def text;
+  m text[];
   cur text[];
+  target text[];
 begin
-  if array_length(base, 1) <> 67 then raise exception '기준 목록이 67종이 아닙니다(%)', array_length(base, 1); end if;
+  if array_length(base, 1) <> 67 or (select count(distinct x) from unnest(base) x) <> 67 then
+    raise exception '기준 목록이 67종(중복 없음)이 아닙니다 — 중단';
+  end if;
   select pg_get_constraintdef(c.oid) into def
     from pg_constraint c where c.conname = 'user_api_keys_provider_check' and c.conrelid = 'public.user_api_keys'::regclass;
   if def is null then raise exception 'user_api_keys_provider_check 제약이 없습니다 — 중단'; end if;
-  select array_agg(m[1] order by m[1]) into cur from regexp_matches(def, '''([^'']+)''', 'g') as m;
+  -- 판독(2026-12-02 보완): 운영 표기 '{a,b,…}'::text[] 와 합성 표기 ARRAY['a'::text, …] 둘만 인정.
+  -- 제약 문장 전체가 이 모양과 정확히 같고 값이 소문자·숫자·밑줄뿐일 때만, 그 배열식을 DB가 직접 계산한다. 그 밖은 중단(fail closed).
+  m := regexp_match(def, '^CHECK \(\(provider = ANY \((ARRAY\[''[a-z0-9_]+''::text(, ''[a-z0-9_]+''::text)*\]|''\{[a-z0-9_]+(,[a-z0-9_]+)*\}''::text\[\])\)\)\)$');
+  if m is null then raise exception '제약 표기를 알 수 없습니다 — 중단'; end if;
+  execute 'select (' || m[1] || ')::text[]' into cur;
+  if cur is null or array_length(cur, 1) is null then raise exception '허용값을 읽지 못했습니다 — 중단'; end if;
+  if array_length(cur, 1) <> (select count(distinct x) from unnest(cur) x) then raise exception '허용값에 중복이 있습니다 — 중단'; end if;
   if cur @> array['meta_login_config_id'] then raise exception '이미 적용됨(meta_login_config_id 있음) — 중단'; end if;
-  if not (cur @> base and base @> cur) then
-    raise exception '운영 허용값이 기준 67종과 다릅니다(현재 %종) — 다른 변경이 있었으니 최신 목록으로 SQL을 다시 만드세요', coalesce(array_length(cur, 1), 0);
+  if not (array_length(cur, 1) = 67 and cur @> base and base @> cur) then
+    raise exception '운영 허용값이 기준 67종과 다릅니다(현재 %종) — 다른 변경이 있었으니 최신 목록으로 SQL을 다시 만드세요', array_length(cur, 1);
   end if;
 
+  target := base || array['meta_login_config_id'];
   alter table public.user_api_keys drop constraint user_api_keys_provider_check;
-  -- 운영과 같은 ARRAY['…'::text, …] 모양으로(한 덩어리 문자열 '{…}' 금지 — 다음 점검이 값을 못 읽음)
-  execute 'alter table public.user_api_keys add constraint user_api_keys_provider_check check (provider = any (array['
-    || (select string_agg(quote_literal(v), ',') from unnest(base || array['meta_login_config_id']) as v)
-    || ']::text[]))';
+  -- 운영과 같은 표기('{…}'::text[])로 다시 만든다 — 위 판독이 그대로 읽을 수 있는 모양
+  execute format('alter table public.user_api_keys add constraint user_api_keys_provider_check check (provider = any (%L::text[]))',
+    '{' || array_to_string(target, ',') || '}');
 end $$;
 
 commit;
@@ -69,19 +79,29 @@ commit;
 --     'vworld_api_key','vworld_domain','xai','youtube_api_key'
 --   ];
 --   def text;
+--   m text[];
 --   cur text[];
 -- begin
+--   if array_length(base, 1) <> 67 or (select count(distinct x) from unnest(base) x) <> 67 then
+--     raise exception '기준 목록이 67종(중복 없음)이 아닙니다 — 중단';
+--   end if;
 --   if exists (select 1 from public.user_api_keys where provider = 'meta_login_config_id') then
 --     raise exception '회원이 등록한 구성 ID가 있어 원복하지 않습니다 — 주인님 확인 필요';
 --   end if;
 --   select pg_get_constraintdef(c.oid) into def from pg_constraint c
 --     where c.conname = 'user_api_keys_provider_check' and c.conrelid = 'public.user_api_keys'::regclass;
---   select array_agg(m[1]) into cur from regexp_matches(def, '''([^'']+)''', 'g') as m;
---   if not (cur @> (base || array['meta_login_config_id']) and (base || array['meta_login_config_id']) @> cur) then
+--   if def is null then raise exception 'user_api_keys_provider_check 제약이 없습니다 — 중단'; end if;
+--   -- 판독: 운영 표기 '{…}'::text[] 와 합성 ARRAY[…] 표기만 인정, 그 밖은 중단(적용 SQL과 같은 규칙)
+--   m := regexp_match(def, '^CHECK \(\(provider = ANY \((ARRAY\[''[a-z0-9_]+''::text(, ''[a-z0-9_]+''::text)*\]|''\{[a-z0-9_]+(,[a-z0-9_]+)*\}''::text\[\])\)\)\)$');
+--   if m is null then raise exception '제약 표기를 알 수 없습니다 — 원복 중단'; end if;
+--   execute 'select (' || m[1] || ')::text[]' into cur;
+--   if cur is null or array_length(cur, 1) is null then raise exception '허용값을 읽지 못했습니다 — 원복 중단'; end if;
+--   if array_length(cur, 1) <> (select count(distinct x) from unnest(cur) x) then raise exception '허용값에 중복이 있습니다 — 원복 중단'; end if;
+--   if not (array_length(cur, 1) = 68 and cur @> (base || array['meta_login_config_id']) and (base || array['meta_login_config_id']) @> cur) then
 --     raise exception '운영 허용값이 적용 직후 상태와 다릅니다 — 원복 중단';
 --   end if;
 --   alter table public.user_api_keys drop constraint user_api_keys_provider_check;
---   execute 'alter table public.user_api_keys add constraint user_api_keys_provider_check check (provider = any (array['
---     || (select string_agg(quote_literal(v), ',') from unnest(base) as v) || ']::text[]))';
+--   execute format('alter table public.user_api_keys add constraint user_api_keys_provider_check check (provider = any (%L::text[]))',
+--     '{' || array_to_string(base, ',') || '}');
 -- end $$;
 -- commit;
