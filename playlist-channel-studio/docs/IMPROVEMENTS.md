@@ -31,7 +31,7 @@
 |---|---|---|---|---|---|---|
 | IMP-PLS-001 | 디자인/사용성 | 텍스트 줄글형 `/guide`를 사이버 네온 다크 콘솔 스타일 비주얼 가이드북으로 전면 개편 | P1 (필수) | **진행 중 (v1.08 반영)** | 2026-10-16 (agy) | `src/app/(dashboard)/guide/page.tsx` |
 | IMP-PLS-002 | UI/UX | 사이드바 유틸리티 `📖 연동 & 사용 매뉴얼` 표준화 및 계정 블록 12px 밀착 정렬 | P2 (높음) | **진행 중 (v1.08 반영)** | 2026-10-16 (agy) | `src/components/layout/Sidebar.tsx` |
-| IMP-PLS-003 | 기능/편의성 | 생성된 썸네일과 트랙리스트 타임라인을 원클릭으로 텍스트 파일(.txt) 일괄 내보내기 | P2 (높음) | 제안/대기 | 2026-10-16 (agy) | `src/components/studio/` |
+| IMP-PLS-003 | 기능/편의성 | 생성된 썸네일과 트랙리스트 타임라인을 원클릭으로 텍스트 파일(.txt) 일괄 내보내기 | P3 (보통) | **부분 반영** — 「타임라인 복사」(곡별 시작 시각·총 길이를 클립보드로, `src/components/video/MediaCenter.tsx` `handleCopyTimeline`)와 유튜브 업로드 설명 자동 챕터(`YoutubeUploadCard.tsx`)가 이미 있음. 남은 것은 .txt 파일 내려받기 버튼뿐(가치 낮음, 2026-12-03 Claude-music 확인) | 2026-10-16 (agy) | `src/components/video/MediaCenter.tsx` |
 | IMP-PLS-004 | 기능 | Suno AI 프롬프트 생성 시 Suno v3.5 vs v4.0 vs v5.0 엔진별 최적화 프리셋 토글 지원 | P2 (높음) | 제안/대기 | 2026-10-16 (agy) | `src/lib/playlist/prompts.ts` |
 | IMP-PLS-006 | 기능/품질 | MP4 내보내기의 스펙트럼이 실제 소리가 아니라 sin/cos로 만든 가짜 값(`dummyFreq`) — 미리보기(실제 분석)와 결과가 다름. 디코딩한 소리에서 프레임마다 FFT로 계산(가사영상 `lyric-video-studio/src/lib/render/spectrum.ts` 방식) 권장 | P2 (높음) | **완료 (v1.18)** — 브라우저 분석기와 같은 계산(`audio-spectrum.ts`) + 저음 효과·밝기·필터도 결과에 반영 | 2026-10-21 (Claude Code) | `src/lib/render/video-exporter.ts`·`audio-spectrum.ts` |
 | IMP-PLS-011 | 기능/연계 | 커버 배경 「앨범 커버」 스타일(제목·채널명) | P3 | **완료 (v1.22)** | 2026-10-21 (Claude Code) | `SunoImportPanel.tsx` |
