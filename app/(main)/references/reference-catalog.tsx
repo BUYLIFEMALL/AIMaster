@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Search } from "lucide-react";
 
@@ -10,7 +11,7 @@ const references = [
     category: "교육 · 부동산",
     keywords: "신화AI shinhwa ai 부동산 공인중개사 중개실무 교육 강의 자료",
     description: "공인중개사를 위한 AI 실무 강의와 업무 자료를 제공하는 교육 사이트입니다.",
-    href: "https://shinhwa-ai.vercel.app/",
+    href: "https://shinhwa.xyz/",
     image: "/references/shinhwa-ai.png",
     imageAlt: "햇빛이 드는 상담실 책상 위 아파트 모형과 설계 도면",
   },
@@ -29,35 +30,20 @@ export default function ReferenceCatalog() {
     });
   }, [category, query]);
 
-  const featured = references[0];
-
   return (
     <div className="min-h-[calc(100vh-5rem)] bg-dark text-white">
       <section className="mx-auto max-w-6xl px-4 pt-14 sm:px-6 md:pt-20">
-        <div className="mx-auto max-w-3xl text-center">
+        <div className="mx-auto max-w-4xl text-center">
           <p className="mb-4 text-sm font-semibold text-gold-light">레퍼런스</p>
-          <h1 className="text-4xl font-black leading-tight tracking-tight sm:text-5xl md:text-6xl">
-            만든 경험을<br />직접 확인하세요
+          <h1 className="break-keep text-4xl font-black leading-tight tracking-tight sm:text-5xl md:text-6xl">
+            AI 자동화로 구축되는 나만의 비즈니스 사이트를 경험해 보세요
           </h1>
-          <p className="mt-4 text-base leading-7 text-gray-300">
-            분야별 프로젝트와 실제 공개 사이트를 소개합니다.
+          <p className="mx-auto mt-4 max-w-2xl break-keep text-base leading-7 text-gray-300">
+            기획부터 디자인·운영 자동화까지, 실제 구축되어 운영 중인 레퍼런스 사이트를 직접 둘러보세요.
           </p>
-        </div>
-        <div className="relative isolate mt-9 flex min-h-[17rem] items-end overflow-hidden rounded-2xl border border-white/10 sm:min-h-[22rem] sm:items-center md:mt-11">
-          <Image
-            src={featured.image}
-            alt={featured.imageAlt}
-            fill
-            priority
-            sizes="(max-width: 1152px) 100vw, 1104px"
-            className="object-cover object-[center_58%]"
-          />
-          <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-black via-black/60 to-black/10 sm:bg-gradient-to-r sm:from-black/95 sm:via-black/55 sm:to-transparent" />
-          <div className="relative px-6 pb-7 sm:p-10 md:p-14">
-            <p className="mb-2 text-sm font-semibold text-gold-light">대표 프로젝트</p>
-            <h2 className="text-2xl font-bold sm:text-4xl">{featured.name}</h2>
-            <p className="mt-2 text-sm text-gray-200">{featured.category}</p>
-          </div>
+          <Link href="/custom" className="mt-6 inline-flex min-h-11 max-w-full items-center justify-center gap-2 rounded-lg border border-gold/40 px-4 py-2 text-sm font-semibold text-gold-light transition hover:bg-gold/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-light">
+            내 사이트 제작 의뢰하기 <span aria-hidden="true">→</span>
+          </Link>
         </div>
       </section>
 
@@ -83,18 +69,26 @@ export default function ReferenceCatalog() {
         </div>
 
         {filtered.length ? (
-          <div>
+          <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {filtered.map((item) => (
-              <article key={item.href} className="grid grid-cols-[5rem_minmax(0,1fr)] items-start gap-x-3 gap-y-2 border-b border-white/10 py-5 sm:grid-cols-[9rem_minmax(0,1fr)_auto] sm:items-center sm:gap-x-5">
-                <Image src={item.image} alt={item.imageAlt} width={1536} height={1024} sizes="(min-width: 640px) 144px, 80px" className="aspect-[4/3] w-full rounded-lg object-cover" />
-                <div>
+              <article key={item.href} className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-white/10 bg-surface">
+                <div className="relative aspect-[3/2] w-full">
+                  <Image
+                    src={item.image}
+                    alt={item.imageAlt}
+                    fill
+                    sizes="(min-width: 1152px) 352px, (min-width: 1024px) 31vw, (min-width: 640px) 46vw, calc(100vw - 2rem)"
+                    className="object-cover"
+                  />
+                </div>
+                <div className="flex flex-1 flex-col items-start px-5 pb-5 pt-4">
                   <p className="text-xs font-semibold text-gold-light">{item.category}</p>
                   <h3 className="mt-1 text-lg font-bold sm:text-xl">{item.name}</h3>
-                  <p className="mt-1 text-sm leading-6 text-gray-300">{item.description}</p>
+                  <p className="mb-4 mt-2 flex-1 text-sm leading-6 text-gray-300">{item.description}</p>
+                  <a href={item.href} target="_blank" rel="noopener noreferrer" aria-label={`${item.name} 실제운영 사이트`} className="inline-flex min-h-11 max-w-full items-center gap-2 rounded-lg border border-gold/40 px-3 text-sm font-semibold text-gold-light transition hover:bg-gold/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-light">
+                    실제운영 사이트<span aria-hidden="true">↗</span>
+                  </a>
                 </div>
-                <a href={item.href} target="_blank" rel="noopener noreferrer" aria-label={`${item.name} 공개 사이트 보기`} className="col-start-2 inline-flex min-h-11 w-fit items-center gap-2 rounded-lg border border-gold/40 px-3 text-sm font-semibold text-gold-light transition hover:bg-gold/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-light sm:col-start-3">
-                  공개 사이트 보기<span aria-hidden="true">↗</span>
-                </a>
               </article>
             ))}
           </div>
