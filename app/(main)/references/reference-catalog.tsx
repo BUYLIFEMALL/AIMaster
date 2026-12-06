@@ -6,14 +6,15 @@ import { useMemo, useState } from "react";
 import { Search } from "lucide-react";
 
 import { defaultReferenceLayout, referenceSites, type ReferenceLayout } from "@/lib/references/catalog";
+import { SHINHWA_DEMO_ENTRY } from "@/lib/references/demoAccess";
 
 const sitesBySlug = new Map(referenceSites.map((item) => [item.slug, item]));
 
 const siteActionClass =
   "inline-flex min-h-11 w-full min-w-0 items-center justify-center gap-1 rounded-lg border px-2 py-2 text-center text-sm font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-light";
 
-export default function ReferenceCatalog({ canOpenRestore = false, layout = defaultReferenceLayout }: {
-  canOpenRestore?: boolean;
+export default function ReferenceCatalog({ canOpenDemo = false, layout = defaultReferenceLayout }: {
+  canOpenDemo?: boolean;
   layout?: ReferenceLayout;
 }) {
   const [query, setQuery] = useState("");
@@ -92,7 +93,7 @@ export default function ReferenceCatalog({ canOpenRestore = false, layout = defa
                   <p className="text-xs font-semibold text-gold-light">{item.categoryName}</p>
                   <h3 className="mt-1 text-lg font-bold sm:text-xl">{item.name}</h3>
                   <p className="mb-4 mt-2 flex-1 text-sm leading-6 text-gray-300">{item.description}</p>
-                  <div className={`grid w-full gap-2 ${canOpenRestore === true && item.slug === "shinhwa-ai" ? "grid-cols-2" : "grid-cols-1"}`}>
+                  <div className={`grid w-full gap-2 ${canOpenDemo === true && item.slug === "shinhwa-ai" ? "grid-cols-2" : "grid-cols-1"}`}>
                     <a
                       href={item.href}
                       target="_blank"
@@ -102,16 +103,16 @@ export default function ReferenceCatalog({ canOpenRestore = false, layout = defa
                     >
                       <span>운영 사이트</span><span aria-hidden="true">↗</span>
                     </a>
-                    {canOpenRestore === true && item.slug === "shinhwa-ai" && (
-                      <form action="/references/restore/shinhwa-ai" method="post" className="min-w-0">
-                        <button
-                          type="submit"
-                          aria-label={`${item.name} 체험 사이트`}
-                          className={`${siteActionClass} border-gold bg-gold text-dark hover:bg-gold-light`}
-                        >
-                          <span>체험 사이트</span><span aria-hidden="true">🔒</span>
-                        </button>
-                      </form>
+                    {canOpenDemo === true && item.slug === "shinhwa-ai" && (
+                      <a
+                        href={SHINHWA_DEMO_ENTRY}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={`${item.name} 체험 사이트`}
+                        className={`${siteActionClass} border-gold bg-gold text-dark hover:bg-gold-light`}
+                      >
+                        <span>체험 사이트</span><span aria-hidden="true">↗</span>
+                      </a>
                     )}
                   </div>
                 </div>
