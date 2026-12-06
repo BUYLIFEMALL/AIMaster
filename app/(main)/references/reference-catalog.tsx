@@ -5,30 +5,37 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Search } from "lucide-react";
 
-const references = [
-  {
-    name: "신화AI 중개실무",
-    category: "교육 · 부동산",
-    keywords: "신화AI shinhwa ai 부동산 공인중개사 중개실무 교육 강의 자료",
-    description: "공인중개사를 위한 AI 실무 강의와 업무 자료를 제공하는 교육 사이트입니다.",
-    href: "https://shinhwa.xyz/",
-    image: "/references/shinhwa-ai.png",
-    imageAlt: "햇빛이 드는 상담실 책상 위 아파트 모형과 설계 도면",
-  },
-];
+import { defaultReferenceLayout, referenceSites, type ReferenceLayout } from "@/lib/references/catalog";
 
-export default function ReferenceCatalog() {
+const sitesBySlug = new Map(referenceSites.map((item) => [item.slug, item]));
+
+const siteActionClass =
+  "inline-flex min-h-11 w-full min-w-0 items-center justify-center gap-1 rounded-lg border px-2 py-2 text-center text-sm font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-light";
+
+export default function ReferenceCatalog({ canOpenRestore = false, layout = defaultReferenceLayout }: {
+  canOpenRestore?: boolean;
+  layout?: ReferenceLayout;
+}) {
   const [query, setQuery] = useState("");
-  const [category, setCategory] = useState("전체");
-  const categories = ["전체", ...new Set(references.map((item) => item.category))];
+  const [category, setCategory] = useState("");
+  const categories = [
+    { id: "", name: "전체" },
+    ...layout.categories,
+    ...(layout.cards.some((card) => card.categoryId === null) ? [{ id: "_uncategorized", name: "미분류" }] : []),
+  ];
+  const selectedCategory = categories.some((item) => item.id === category) ? category : "";
   const filtered = useMemo(() => {
+    const names = new Map(layout.categories.map((item) => [item.id, item.name]));
     const normalized = query.trim().toLocaleLowerCase();
-    return references.filter((item) => {
-      const categoryMatches = category === "전체" || item.category === category;
-      const queryMatches = !normalized || `${item.name} ${item.category} ${item.keywords} ${item.description}`.toLocaleLowerCase().includes(normalized);
-      return categoryMatches && queryMatches;
+    return layout.cards.flatMap(({ slug, categoryId, href }) => {
+      const item = sitesBySlug.get(slug);
+      const categoryFilter = categoryId ?? "_uncategorized";
+      if (!item || (selectedCategory && selectedCategory !== categoryFilter)) return [];
+      const categoryName = (categoryId && names.get(categoryId)) || "미분류";
+      const search = `${item.name} ${categoryName} ${item.keywords} ${item.description}`.toLocaleLowerCase();
+      return !normalized || search.includes(normalized) ? [{ ...item, href: href ?? item.href, categoryName }] : [];
     });
-  }, [category, query]);
+  }, [layout, selectedCategory, query]);
 
   return (
     <div className="min-h-[calc(100vh-5rem)] bg-dark text-white">
@@ -60,8 +67,8 @@ export default function ReferenceCatalog() {
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
           <div className="flex flex-wrap gap-2" aria-label="사이트 분류">
             {categories.map((item) => (
-              <button key={item} type="button" onClick={() => setCategory(item)} aria-pressed={category === item} className={`min-h-11 rounded-full border px-4 text-sm transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-light ${category === item ? "border-gold/60 bg-gold/10 text-gold-light" : "border-white/20 text-gray-300 hover:border-gold/60"}`}>
-                {item}
+              <button key={item.id} type="button" onClick={() => setCategory(item.id)} aria-pressed={selectedCategory === item.id} className={`min-h-11 rounded-full border px-4 text-sm transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-light ${selectedCategory === item.id ? "border-gold/60 bg-gold/10 text-gold-light" : "border-white/20 text-gray-300 hover:border-gold/60"}`}>
+                {item.name}
               </button>
             ))}
           </div>
@@ -71,7 +78,7 @@ export default function ReferenceCatalog() {
         {filtered.length ? (
           <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {filtered.map((item) => (
-              <article key={item.href} className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-white/10 bg-surface">
+              <article key={item.slug} className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-white/10 bg-surface">
                 <div className="relative aspect-[3/2] w-full">
                   <Image
                     src={item.image}
@@ -82,12 +89,31 @@ export default function ReferenceCatalog() {
                   />
                 </div>
                 <div className="flex flex-1 flex-col items-start px-5 pb-5 pt-4">
-                  <p className="text-xs font-semibold text-gold-light">{item.category}</p>
+                  <p className="text-xs font-semibold text-gold-light">{item.categoryName}</p>
                   <h3 className="mt-1 text-lg font-bold sm:text-xl">{item.name}</h3>
                   <p className="mb-4 mt-2 flex-1 text-sm leading-6 text-gray-300">{item.description}</p>
-                  <a href={item.href} target="_blank" rel="noopener noreferrer" aria-label={`${item.name} 실제운영 사이트`} className="inline-flex min-h-11 max-w-full items-center gap-2 rounded-lg border border-gold/40 px-3 text-sm font-semibold text-gold-light transition hover:bg-gold/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-light">
-                    실제운영 사이트<span aria-hidden="true">↗</span>
-                  </a>
+                  <div className={`grid w-full gap-2 ${canOpenRestore === true && item.slug === "shinhwa-ai" ? "grid-cols-2" : "grid-cols-1"}`}>
+                    <a
+                      href={item.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`${item.name} 운영 사이트`}
+                      className={`${siteActionClass} border-gold/50 text-gold-light hover:bg-gold/10`}
+                    >
+                      <span>운영 사이트</span><span aria-hidden="true">↗</span>
+                    </a>
+                    {canOpenRestore === true && item.slug === "shinhwa-ai" && (
+                      <form action="/references/restore/shinhwa-ai" method="post" className="min-w-0">
+                        <button
+                          type="submit"
+                          aria-label={`${item.name} 체험 사이트`}
+                          className={`${siteActionClass} border-gold bg-gold text-dark hover:bg-gold-light`}
+                        >
+                          <span>체험 사이트</span><span aria-hidden="true">🔒</span>
+                        </button>
+                      </form>
+                    )}
+                  </div>
                 </div>
               </article>
             ))}

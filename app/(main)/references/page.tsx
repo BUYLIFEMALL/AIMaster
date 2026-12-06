@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { defaultReferenceLayout } from "@/lib/references/catalog";
+import { readReferenceSettings } from "@/lib/references/settings";
 import ReferenceCatalog from "./reference-catalog";
 
 export const metadata: Metadata = {
@@ -11,6 +13,9 @@ export const metadata: Metadata = {
   },
 };
 
-export default function ReferencesPage() {
-  return <ReferenceCatalog />;
+export const dynamic = "force-dynamic";
+
+export default async function ReferencesPage() {
+  const settings = await readReferenceSettings().catch(() => null);
+  return <ReferenceCatalog layout={settings?.layout ?? defaultReferenceLayout} />;
 }
