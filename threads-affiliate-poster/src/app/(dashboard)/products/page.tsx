@@ -24,8 +24,8 @@ export default async function ProductsPage({
   return (
     <div className="mx-auto max-w-2xl space-y-8">
       <div>
-        <h1 className="mb-2 text-2xl font-semibold text-neutral-900">상품 관리</h1>
-        <p className="text-sm text-neutral-600">
+        <h1 className="mb-2 text-3xl font-bold tracking-tight text-white">상품 관리</h1>
+        <p className="text-base leading-relaxed text-neutral-200">
           플랫폼을 고르고 상품을 등록하면, 게시글 작성 화면에서 이 상품을 골라 제휴 링크가 포함된
           캡션을 자동으로 만들 수 있습니다.
         </p>
@@ -52,16 +52,16 @@ export default async function ProductsPage({
       {/* 검색/등록 블록과 등록된 상품 목록 블록을 뚜렷한 박스(border-2 + shadow, 다른
           서브프로젝트 설정 페이지와 동일한 블록 구분 스타일)로 분리해 두 영역을 한눈에
           구분할 수 있게 한다(2026-09-12). */}
-      <section className="rounded-2xl border-2 border-neutral-300 bg-neutral-100 p-5 shadow-sm">
+      <section className="rounded-2xl border-2 border-neutral-300 bg-neutral-100 p-5 text-neutral-900 shadow-sm">
         <h2 className="mb-3 text-sm font-bold text-neutral-900">🔎 상품 검색·등록</h2>
-        <div className="rounded-lg border border-neutral-200 bg-white p-4">
+        <div className="rounded-lg border border-neutral-200 bg-white p-4 text-neutral-900">
           <PlatformTabs initialKeyword={keyword} />
         </div>
       </section>
 
-      <section className="rounded-2xl border-2 border-neutral-300 bg-neutral-100 p-5 shadow-sm">
+      <section className="rounded-2xl border-2 border-neutral-300 bg-neutral-100 p-5 text-neutral-900 shadow-sm">
         <h2 className="mb-3 text-sm font-bold text-neutral-900">📦 등록된 상품</h2>
-        <div className="rounded-lg border border-neutral-200 bg-white">
+        <div className="rounded-lg border border-neutral-200 bg-white text-neutral-900">
           <ProductList products={products ?? []} />
         </div>
       </section>
