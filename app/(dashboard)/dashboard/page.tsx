@@ -36,13 +36,13 @@ export default async function DashboardPage({ searchParams }: { searchParams?: {
       .single(),
     supabase
       .from("subscriptions")
-      .select("*, program:programs(name, slug, thumbnail_url, app_url), pricing_plan:pricing_plans(name, billing_type, price)")
+      .select("*, program:programs(name, slug, thumbnail_url, app_url, category:categories(slug)), pricing_plan:pricing_plans(name, billing_type, price)")
       .eq("user_id", user.id)
       .order("created_at", { ascending: false }),
     // 내 쿠폰 조회 (assigned_user_id가 나인 미사용 쿠폰)
     supabase
       .from("coupons")
-      .select("*, programs(name)")
+      .select("*, programs(name, category:categories(slug))")
       .eq("assigned_user_id", user.id)
       .eq("is_active", true)
       .order("created_at", { ascending: false }),
@@ -68,9 +68,16 @@ export default async function DashboardPage({ searchParams }: { searchParams?: {
   const subscriptions = (allSubscriptions ?? []).filter(
     (s) => s.status === "active" && !isDateExpired(s.expires_at)
   );
+  const programCategory = (prog: unknown) => {
+    const p = Array.isArray(prog) ? prog[0] : prog;
+    return (p as { category?: { slug?: string | null } | { slug?: string | null }[] | null } | null | undefined)?.category;
+  };
+  // 2026-12-07 주인님 지시: 레퍼런스 체험 프로그램은 /references 메뉴에만 — 만료 이력에도 이름·링크를 보이지 않는다
   const expiredSubscriptions = (allSubscriptions ?? []).filter(
-    (s) => s.status !== "active" || isDateExpired(s.expires_at)
+    (s) => (s.status !== "active" || isDateExpired(s.expires_at)) && !isCatalogExcludedCategory(programCategory(s.program))
   );
+  // 레퍼런스 체험 프로그램 지정 쿠폰은 내 쿠폰 목록에서 뺀다(일반·전체 쿠폰은 그대로)
+  const visibleCoupons = (myCoupons ?? []).filter((c) => !isCatalogExcludedCategory(programCategory(c.programs)));
 
   // 이용 가능한 프로그램 계산: 판정 규칙은 lib/access/checkProgramAccess.ts의
   // evaluateProgramAccess()로 통일(구독 -> 개별부여 -> 등급, /programs/[slug]·blog와 동일
@@ -170,14 +177,14 @@ export default async function DashboardPage({ searchParams }: { searchParams?: {
       </div>
 
       {/* My Coupons */}
-      {myCoupons && myCoupons.length > 0 && (
+      {visibleCoupons.length > 0 && (
         <div className="mb-8">
           <h2 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
             <Ticket size={18} className="text-gold" />
             내 쿠폰
           </h2>
           <div className="grid md:grid-cols-2 gap-3">
-            {myCoupons.map((coupon) => {
+            {visibleCoupons.map((coupon) => {
               const isExpired = coupon.expires_at && new Date(coupon.expires_at) < new Date();
               const isUsedUp = coupon.max_uses != null && coupon.current_uses >= coupon.max_uses;
               const isUsable = !isExpired && !isUsedUp;
