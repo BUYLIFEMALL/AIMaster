@@ -204,14 +204,37 @@ const PERPLEXITY_SYSTEM_PROMPT = `당신은 최근 72시간 이내 한국어권�
 - 왜 지금 화제인지
 를 정리해서 알려주세요. 확인되지 않은 내용을 지어내지 마세요.`;
 
+// 옛 /chat/completions 방식은 2026-09-27 지원 종료 → 공식 Agent API(/v1/agent)로 호출한다.
+// 본 앱 threads/src/lib/ai/collector.ts 와 같은 요청: effort "fast", 출력 상한 2000, temperature 없음.
+const PERPLEXITY_AGENT_OUTPUT_CAP = 2000;
+
+type AgentOutputItem = { type?: unknown; content?: { type?: unknown; text?: unknown }[] };
+type AgentResponse = { status?: unknown; output?: AgentOutputItem[] };
+
+function readAgentText(data: AgentResponse | null | undefined): string {
+  if (data?.status === "failed") throw new Error("Perplexity가 답변을 만들지 못했습니다. 잠시 뒤 다시 시도해 주세요.");
+  if (data?.status === "incomplete") throw new Error("Perplexity 답변이 길이 제한에 걸려 끝까지 만들어지지 않았습니다. 주제를 더 좁혀 다시 시도해 주세요.");
+  const texts: string[] = [];
+  for (const item of Array.isArray(data?.output) ? data.output : []) {
+    if (item?.type !== "message" || !Array.isArray(item.content)) continue;
+    for (const part of item.content) {
+      if (part?.type === "output_text" && typeof part.text === "string") texts.push(part.text);
+    }
+  }
+  const content = texts.join("\n").trim();
+  if (content && data?.status !== "completed") throw new Error("Perplexity 답변이 완료 상태로 오지 않았습니다. 잠시 뒤 다시 시도해 주세요.");
+  return content;
+}
+
 export async function searchPerplexityTrending(topic: string, apiKey: string): Promise<string> {
-  const response = await fetch("https://api.perplexity.ai/chat/completions", {
+  const response = await fetch("https://api.perplexity.ai/v1/agent", {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
     body: JSON.stringify({
-      model: "sonar-pro",
-      messages: [{ role: "system", content: withYearRule(PERPLEXITY_SYSTEM_PROMPT) }, { role: "user", content: `주제: ${topic}` }],
-      temperature: 0.3,
+      effort: "fast",
+      instructions: withYearRule(PERPLEXITY_SYSTEM_PROMPT),
+      input: `주제: ${topic}`,
+      max_output_tokens: PERPLEXITY_AGENT_OUTPUT_CAP,
     }),
     cache: "no-store",
     signal: AbortSignal.timeout(60_000),
@@ -221,8 +244,7 @@ export async function searchPerplexityTrending(topic: string, apiKey: string): P
     if (response.status === 429) throw new Error("Perplexity 요청 한도에 도달했습니다. 잠시 뒤 다시 시도해 주세요.");
     throw new Error(`Perplexity 검색 요청이 실패했습니다. (${response.status})`);
   }
-  const data = (await response.json()) as { choices?: { message?: { content?: string } }[] };
-  const content = data.choices?.[0]?.message?.content?.trim();
+  const content = readAgentText((await response.json()) as AgentResponse);
   if (!content) throw new Error("Perplexity가 빈 응답을 반환했습니다. 다른 주제로 다시 시도해 주세요.");
   return content;
 }
