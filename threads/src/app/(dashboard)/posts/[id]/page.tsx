@@ -5,8 +5,9 @@ import { getThreadsAccountForUser } from "@/lib/threads/memberAccount";
 import { createClient } from "@/lib/supabase/server";
 import { StatusBadge } from "@/components/posts/StatusBadge";
 import { Button } from "@/components/ui/Button";
-import { deletePostAction, publishNowAction } from "@/lib/actions/posts";
+import { confirmPublishingAction, deletePostAction, publishNowAction } from "@/lib/actions/posts";
 import { DeleteButton } from "@/components/posts/DeleteButton";
+import { canConfirmNotPublished } from "@/lib/posts/publish-core";
 
 export default async function PostDetailPage({
   params,
@@ -17,6 +18,7 @@ export default async function PostDetailPage({
   const user = await requireUser();
   const supabase = await createClient();
 
+  // v1.42: 이 화면은 읽기만 한다(렌더 중 DB 쓰기 없음). 게시 중 글의 상태는 회원이 아래 확인 버튼으로만 바꾼다.
   const [{ data: post }, account] = await Promise.all([
     supabase.from("posts").select("*").eq("id", id).eq("user_id", user.id).maybeSingle(),
     getThreadsAccountForUser(user.id),
@@ -24,14 +26,13 @@ export default async function PostDetailPage({
 
   if (!post) notFound();
 
-  // "publishing"은 정상적으로는 몇 초 안에 published/failed로 넘어가지만,
-  // 서버가 처리 도중 죽는 등의 이유로 그 상태에 영영 멈춰 재시도할 방법이
-  // 없어지는 경우를 막기 위해 재시도 가능한 상태로 취급한다.
+  // v1.42: "publishing"은 Threads에 이미 올라갔을 수 있는 상태라 「지금 게시하기」·수정을 보이지 않는다
+  // (예전에는 재시도용으로 열어 두어 같은 글이 두 번 올라갈 수 있었다). 시간이 지나도 자동으로 실패로 바꾸지 않는다.
   const isEditable =
     post.status === "draft" ||
     post.status === "scheduled" ||
-    post.status === "failed" ||
-    post.status === "publishing";
+    post.status === "failed";
+  const notPublishedAllowed = post.status === "publishing" && canConfirmNotPublished(post.updated_at);
 
   return (
     <div className="mx-auto max-w-2xl">
@@ -44,6 +45,47 @@ export default async function PostDetailPage({
         <div className="mb-6 rounded-lg border border-red-300 bg-red-50 p-4 text-sm text-red-700">
           <p className="font-medium">게시 실패 사유</p>
           <p className="mt-1">{post.error_message}</p>
+        </div>
+      )}
+
+      {post.status === "publishing" && (
+        <div className="mb-6 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-800">
+          <p className="font-medium">게시 확인 중</p>
+          <p className="mt-1">
+            {post.error_message ??
+              "Threads에 게시하고 있습니다. 잠시 뒤 새로고침해 결과를 확인해 주세요. 두 번 올라가지 않도록 게시 중에는 다시 게시할 수 없습니다."}
+          </p>
+          <p className="mt-2">
+            Threads 앱이나 프로필에서 이 글이 올라갔는지 먼저 확인해 주세요. 확인한 결과를 아래에서 골라 주시면 상태가 바뀝니다.
+            두 번 올라가지 않도록 자동으로 실패 처리하거나 다시 게시하지 않습니다.
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <form action={confirmPublishingAction}>
+              <input type="hidden" name="postId" value={post.id} />
+              <input type="hidden" name="choice" value="published" />
+              <Button type="submit" variant="secondary">
+                올라가 있어요(게시됨으로 표시)
+              </Button>
+            </form>
+            <form action={confirmPublishingAction}>
+              <input type="hidden" name="postId" value={post.id} />
+              <input type="hidden" name="choice" value="not_published" />
+              <Button type="submit" variant="secondary" disabled={!notPublishedAllowed}>
+                안 올라갔어요(다시 게시할 수 있게)
+              </Button>
+            </form>
+          </div>
+          {!notPublishedAllowed && (
+            <p className="mt-2 text-xs text-amber-700">
+              게시 응답을 기다리는 중일 수 있어 「안 올라갔어요」는 마지막 게시 시도 2분 뒤부터 고를 수 있습니다. 잠시 뒤 새로고침해 주세요.
+            </p>
+          )}
+        </div>
+      )}
+
+      {post.status === "published" && !post.threads_permalink && (
+        <div className="mb-6 rounded-lg border border-green-300 bg-green-50 p-4 text-sm text-green-800">
+          <p className="font-medium">Threads에 게시된 글로 표시되어 있습니다.</p>
         </div>
       )}
 

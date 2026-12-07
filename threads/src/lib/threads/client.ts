@@ -25,6 +25,15 @@ const AUTHORIZE_BASE = "https://threads.net/oauth/authorize";
 
 const THREADS_SCOPES = ["threads_basic", "threads_content_publish"].join(",");
 
+/** 게시 요청은 보냈지만 Threads에 올라갔는지 알 수 없을 때(v1.42). publish-core가 outcomeUnknown으로 구분한다. */
+export class ThreadsPublishOutcomeUnknownError extends Error {
+  readonly outcomeUnknown = true;
+  constructor(detail: string) {
+    super(`게시 결과를 확인하지 못했습니다(${detail}).`);
+    this.name = "ThreadsPublishOutcomeUnknownError";
+  }
+}
+
 async function parseThreadsResponse<T>(response: Response): Promise<T> {
   const body = await response.json();
   if (!response.ok) {
@@ -219,13 +228,36 @@ async function publishThreadsContainer(params: {
     creation_id: creationId,
   });
 
-  const response = await fetch(`${GRAPH_BASE}/v1.0/${threadsUserId}/threads_publish`, {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: body.toString(),
-  });
+  // v1.42 중복 게시 방지: 게시 요청을 보낸 뒤 응답을 확실히 받지 못하면(네트워크 끊김·시간 초과·
+  // 서버 오류·응답 해석 실패) Threads에 이미 올라갔을 수 있다. 이때는 "결과 불명"으로 알려
+  // 호출하는 쪽이 실패로 되돌리거나 자동 재시도하지 않게 한다. Threads가 4xx로 명확히 거절한 경우만 확실한 실패다.
+  let response: Response;
+  try {
+    response = await fetch(`${GRAPH_BASE}/v1.0/${threadsUserId}/threads_publish`, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: body.toString(),
+    });
+  } catch (err) {
+    throw new ThreadsPublishOutcomeUnknownError(err instanceof Error ? err.message : String(err));
+  }
 
-  const result = await parseThreadsResponse<ThreadsPublishResponse>(response);
+  if (response.status >= 500) {
+    throw new ThreadsPublishOutcomeUnknownError(`Threads 서버 오류 (${response.status})`);
+  }
+
+  let result: ThreadsPublishResponse;
+  try {
+    result = await parseThreadsResponse<ThreadsPublishResponse>(response);
+  } catch (err) {
+    if (response.ok) {
+      throw new ThreadsPublishOutcomeUnknownError(err instanceof Error ? err.message : String(err));
+    }
+    throw err;
+  }
+  if (!result?.id) {
+    throw new ThreadsPublishOutcomeUnknownError("게시 응답에 글 번호가 없습니다.");
+  }
   return result.id;
 }
 
@@ -344,7 +376,8 @@ export async function publishThreadsPost(
     creationId,
   });
 
-  const permalink = await getThreadsPostPermalink({ accessToken, threadsPostId });
+  // 이미 게시된 뒤라 주소 조회 실패는 게시 실패가 아니다(실패로 처리하면 다시 눌러 두 번 올라갈 수 있음).
+  const permalink = await getThreadsPostPermalink({ accessToken, threadsPostId }).catch(() => null);
 
   return { threadsPostId, permalink: permalink ?? undefined };
 }
