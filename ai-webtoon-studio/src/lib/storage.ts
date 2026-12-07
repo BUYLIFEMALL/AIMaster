@@ -105,60 +105,119 @@ export function saveStoredSettings(settings: AppSettings): void {
   }
 }
 
-export function getStoredProject(): WebtoonProject {
-  if (typeof window === "undefined") return DEFAULT_PROJECT;
+// ── 원고 저장 키(2026-12-07 R4, Master msg_c895ee462e63): 회원별 키가 우선 ──
+// 회원별 키 `ai_webtoon_studio_project_v1:<회원 ID>`에만 읽고 쓴다. 예전 단일 키(PROJECT_KEY)는
+// 소유(projectOwner)가 지금 회원과 같을 때만 읽고 회원 키로 복사(이전)한다. 단일 키 자체는 지우거나 고치지 않는다
+// (다른 탭의 예전 버전 화면이 아직 읽을 수 있고, 지운 값은 되돌릴 수 없기 때문 — 이전 뒤에는 회원 키가 항상 먼저라 다시 쓰이지 않는다).
+// 다른 회원 소유·소유 불명·손상된 단일 키 값은 읽지도(작업 화면)·내보내지도·지우지도 않고 그대로 보존한다.
+// 계정 미확인(회원 ID 없음·무효화) 동안에는 원고를 읽지 않고(기본 작품) 저장도 쓰지 않는다.
+export const projectKeyFor = (accountId: string) => `${PROJECT_KEY}:${accountId}`;
+
+function readItem(key: string): string | null {
   try {
-    const raw = localStorage.getItem(PROJECT_KEY);
-    if (!raw) return DEFAULT_PROJECT;
-    const parsed = JSON.parse(raw);
-    // 상황판 보완(2026-12-07): 깨지거나 옛 형식인 저장값은 기본 작품으로 보여 주고(저장값은 그대로 둠), 상황판이 복구 안내를 띄운다
-    if (!isPlainObject(parsed)) return DEFAULT_PROJECT;
-    const { projectOwner: _owner, ...rest } = parsed as Record<string, unknown>;
-    void _owner;
-    const project: WebtoonProject = { ...DEFAULT_PROJECT, ...(rest as Partial<WebtoonProject>) };
-    if (!Array.isArray(project.characters)) project.characters = DEFAULT_PROJECT.characters;
-    if (!Array.isArray(project.cuts)) project.cuts = [];
-    const character = Array.isArray(project.characters) ? project.characters[0] : undefined;
-    const starterFields: (keyof WebtoonProject)[] = [
-      "id", "title", "author", "synopsis", "artStyle", "layout", "balloonStyle",
-      "includeCover", "chapterCount", "cutCount", "storyPrompt",
-    ];
-    // Clear only the untouched legacy starter, preserving authored characters and artwork.
-    if (
-      character && project.characters.length === 1 &&
-      character.id === DEFAULT_PROJECT.characters[0].id && character.name === "강민우" &&
-      character.description === DEFAULT_PROJECT.characters[0].description &&
-      !character.referenceImageUrl && !character.characterSheetUrl &&
-      !project.coverImageUrl && !project.scriptText && project.cuts?.length === 0 &&
-      starterFields.every((field) => project[field] === DEFAULT_PROJECT[field])
-    ) {
-      return { ...project, characters: [{ ...character, name: "" }] };
-    }
-    return project;
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+/** 저장 원문 → 작품(깨졌거나 옛 형식이면 null) */
+function projectFromRaw(raw: string | null): WebtoonProject | null {
+  if (!raw) return null;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  // 상황판 보완(2026-12-07): 깨지거나 옛 형식인 저장값은 기본 작품으로 보여 주고(저장값은 그대로 둠), 상황판이 복구 안내를 띄운다
+  if (!isPlainObject(parsed)) return null;
+  const { projectOwner: _owner, ...rest } = parsed as Record<string, unknown>;
+  void _owner;
+  const project: WebtoonProject = { ...DEFAULT_PROJECT, ...(rest as Partial<WebtoonProject>) };
+  if (!Array.isArray(project.characters)) project.characters = DEFAULT_PROJECT.characters;
+  if (!Array.isArray(project.cuts)) project.cuts = [];
+  const character = Array.isArray(project.characters) ? project.characters[0] : undefined;
+  const starterFields: (keyof WebtoonProject)[] = [
+    "id", "title", "author", "synopsis", "artStyle", "layout", "balloonStyle",
+    "includeCover", "chapterCount", "cutCount", "storyPrompt",
+  ];
+  // Clear only the untouched legacy starter, preserving authored characters and artwork.
+  if (
+    character && project.characters.length === 1 &&
+    character.id === DEFAULT_PROJECT.characters[0].id && character.name === "강민우" &&
+    character.description === DEFAULT_PROJECT.characters[0].description &&
+    !character.referenceImageUrl && !character.characterSheetUrl &&
+    !project.coverImageUrl && !project.scriptText && project.cuts?.length === 0 &&
+    starterFields.every((field) => project[field] === DEFAULT_PROJECT[field])
+  ) {
+    return { ...project, characters: [{ ...character, name: "" }] };
+  }
+  return project;
+}
+
+/** 예전 단일 키 값의 소유자(정상 JSON이고 정규 회원 ID일 때만, 아니면 null) */
+function legacyOwner(raw: string | null): string | null {
+  const m = parseStoredProjectMeta(raw);
+  return m.stored && !m.corrupt ? m.owner : null;
+}
+
+/**
+ * 예전 단일 키 → 회원 키 이전. 단일 키 소유가 지금 회원과 같고 회원 키가 아직 비어 있을 때만 원문 그대로 복사한다.
+ * 단일 키는 그대로 둔다. 이전했으면 true.
+ */
+export function migrateLegacyProjectForAccount(): boolean {
+  if (typeof window === "undefined" || !currentAccountId) return false;
+  try {
+    const own = projectKeyFor(currentAccountId);
+    if (localStorage.getItem(own) !== null) return false;
+    const legacy = localStorage.getItem(PROJECT_KEY);
+    if (!legacy || legacyOwner(legacy) !== currentAccountId) return false;
+    localStorage.setItem(own, legacy);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function getStoredProject(): WebtoonProject {
+  if (typeof window === "undefined" || !currentAccountId) return DEFAULT_PROJECT;
+  try {
+    const own = readItem(projectKeyFor(currentAccountId));
+    if (own !== null) return projectFromRaw(own) ?? DEFAULT_PROJECT;
+    // 회원 키가 없으면: 예전 단일 키가 지금 회원 소유일 때만(이전이 막혔을 때 대비)
+    const legacy = readItem(PROJECT_KEY);
+    if (legacy && legacyOwner(legacy) === currentAccountId) return projectFromRaw(legacy) ?? DEFAULT_PROJECT;
+    return DEFAULT_PROJECT;
   } catch (e) {
     console.warn("Failed to load project:", e);
     return DEFAULT_PROJECT;
   }
 }
 
-/** 이 브라우저에 저장된 작품이 있는지(상황판 v1.38 — 없으면 「새 웹툰 시작하기」, 기본 예시 작품을 진행 중으로 세지 않음) */
+/** 이 브라우저에 지금 회원의 저장 작품이 있는지(상황판 v1.38 — 없으면 「새 웹툰 시작하기」, 기본 예시 작품을 진행 중으로 세지 않음) */
 export function hasStoredProject(): boolean {
-  if (typeof window === "undefined") return false;
-  try {
-    return Boolean(localStorage.getItem(PROJECT_KEY));
-  } catch {
-    return false;
-  }
+  const m = readStoredProjectMeta();
+  return m.source === "account" || (m.source === "legacy" && !!currentAccountId && m.owner === currentAccountId);
 }
 
 const isPlainObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 
 /**
- * 이 브라우저 저장 작품의 상태(상황판 보완 2026-12-07, Master msg_9fee4afe5dbb·msg_48a4819592da).
+ * 이 브라우저 저장 작품의 상태(상황판 보완 2026-12-07, Master msg_9fee4afe5dbb·msg_48a4819592da·msg_c895ee462e63).
  * stored = 저장값 있음, corrupt = 읽을 수 없음(깨진 JSON·옛 형식), owner = 저장한 회원 ID(소유 표시 없는 옛 저장값은 null),
  * updatedAt = 저장값의 마지막 수정 시각. 저장할 때마다 다시 읽어 상황판이 새로고침 없이 맞춘다.
+ * source(R4) = account(지금 회원 키) / legacy(예전 단일 키) / null(없음). corrupt는 회원 키(소유 확인됨)일 때만 true —
+ * 단일 키의 손상값은 소유를 확인할 수 없어 corrupt=false·owner=null·unreadable=true(중립 안내, 내보내기·삭제 불가).
  */
-export type StoredProjectMeta = { stored: boolean; corrupt: boolean; owner: string | null; updatedAt: string | null };
+export type StoredProjectMeta = {
+  stored: boolean;
+  corrupt: boolean;
+  owner: string | null;
+  updatedAt: string | null;
+  source?: "account" | "legacy" | null;
+  unreadable?: boolean;
+};
 
 /** 저장 원문 → 상태(순수 함수, 시험 대상) */
 export function parseStoredProjectMeta(raw: string | null): StoredProjectMeta {
@@ -181,45 +240,53 @@ export function parseStoredProjectMeta(raw: string | null): StoredProjectMeta {
   return { stored: true, corrupt: false, owner, updatedAt };
 }
 
+/** 회원 키 원문·단일 키 원문 → 상황판 상태(순수 함수, 시험 대상) */
+export function scopedProjectMeta(ownRaw: string | null, legacyRaw: string | null, accountId: string | null): StoredProjectMeta {
+  if (accountId && ownRaw !== null) {
+    const m = parseStoredProjectMeta(ownRaw);
+    // 회원 키 = 지금 회원 것(손상값도 본인 것으로 확인됨)
+    return { ...m, owner: accountId, source: "account" };
+  }
+  const l = parseStoredProjectMeta(legacyRaw);
+  if (!l.stored) return { ...l, source: null };
+  if (l.corrupt) return { stored: true, corrupt: false, owner: null, updatedAt: null, source: "legacy", unreadable: true };
+  // 지금 회원 소유가 아니면 수정 시각도 넘기지 않는다
+  return { ...l, updatedAt: accountId && l.owner === accountId ? l.updatedAt : null, source: "legacy" };
+}
+
 export function readStoredProjectMeta(): StoredProjectMeta {
   if (typeof window === "undefined") return parseStoredProjectMeta(null);
-  try {
-    return parseStoredProjectMeta(localStorage.getItem(PROJECT_KEY));
-  } catch {
-    return { stored: false, corrupt: false, owner: null, updatedAt: null };
-  }
+  return scopedProjectMeta(currentAccountId ? readItem(projectKeyFor(currentAccountId)) : null, readItem(PROJECT_KEY), currentAccountId);
 }
 
-/** 저장 원문 그대로(깨진 저장값 백업 내려받기용) */
+/** 지금 회원 키의 원문 그대로(손상 저장값 백업 내려받기용) — 소유를 확인할 수 있을 때(회원 키)만, 단일 키는 돌려주지 않는다 */
 export function readRawStoredProject(): string | null {
-  if (typeof window === "undefined") return null;
-  try {
-    return localStorage.getItem(PROJECT_KEY);
-  } catch {
-    return null;
-  }
+  if (typeof window === "undefined" || !currentAccountId) return null;
+  return readItem(projectKeyFor(currentAccountId));
 }
 
-/** 저장 작품 지우기 — 회원이 「새로 시작」을 확인했을 때만 부른다(자동으로 부르지 않음) */
+/** 지금 회원 키의 작품 지우기 — 회원이 「새로 시작」을 확인했을 때만 부른다. 단일 키·다른 회원 키는 지우지 않는다 */
 export function discardStoredProject(): boolean {
-  if (typeof window === "undefined") return false;
+  if (typeof window === "undefined" || !currentAccountId) return false;
   try {
-    localStorage.removeItem(PROJECT_KEY);
+    localStorage.removeItem(projectKeyFor(currentAccountId));
     return true;
   } catch {
     return false;
   }
 }
 
-/** 원고를 이 브라우저에 저장한다. 성공 true, 실패(저장 공간 가득 참 등) false — 2026-11-24부터 화면이 실패를 회원에게 알린다 */
+/**
+ * 원고를 지금 회원 키에 저장한다. 성공 true, 실패(저장 공간 가득 참 등) false — 2026-11-24부터 화면이 실패를 회원에게 알린다.
+ * R4: 계정 미확인이면 쓰지 않는다(true — 실패 안내 대신 작업 화면이 계정 확인 안내를 띄움). 단일 키·다른 회원 키는 건드리지 않는다.
+ */
 export function saveStoredProject(project: WebtoonProject): boolean {
-  if (typeof window === "undefined") return true;
+  if (typeof window === "undefined" || !currentAccountId) return true;
   try {
-    // 2026-12-07: 저장한 회원(projectOwner)을 함께 기록 — 같은 브라우저에서 계정을 바꾸면 상황판이 다른 계정 작품의 제목·시각을 보이지 않는다(계정 미확인이면 null)
     const { projectOwner: _prev, ...rest } = project as WebtoonProject & { projectOwner?: unknown };
     void _prev;
     const toSave = { ...rest, updatedAt: new Date().toISOString(), projectOwner: currentAccountId };
-    localStorage.setItem(PROJECT_KEY, JSON.stringify(toSave));
+    localStorage.setItem(projectKeyFor(currentAccountId), JSON.stringify(toSave));
     return true;
   } catch (e) {
     console.error("Failed to save project:", e);

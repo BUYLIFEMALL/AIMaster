@@ -23,6 +23,7 @@ import {
   getCurrentAccountId,
   readStoredProjectMeta,
   readRawStoredProject,
+  migrateLegacyProjectForAccount,
   discardStoredProject,
   type StoredProjectMeta,
 } from "@/lib/storage";
@@ -41,17 +42,26 @@ interface StudioWorkspaceProps {
 export default function StudioWorkspace({ userEmail, userId }: StudioWorkspaceProps) {
   // 설정을 읽는 효과보다 먼저 현재 계정을 등록한다(렌더마다 같은 값, 메모리에만). 화면을 떠나면 계정 미확인으로 되돌린다.
   setCurrentAccountId(userId);
-  useEffect(() => () => setCurrentAccountId(null), []);
+  // R4: 효과 안에서도 다시 등록한다(개발 모드의 이중 실행·재마운트 때 정리 함수가 계정을 지운 뒤 원고 불러오기가 계정 미확인으로 도는 것을 막음)
+  useEffect(() => {
+    setCurrentAccountId(userId);
+    return () => setCurrentAccountId(null);
+  }, [userId]);
   // v3(Master msg_17220537c65d): 인증 이벤트·탭 복귀는 이 화면 계정을 **무효화**할 때만 쓴다(허용·등록에는 쓰지 않음).
   //   다른 탭 로그아웃(SIGNED_OUT)·다른 사용자 세션 → 무효화. 탭으로 돌아올 때 인증 서버(getUser)가 같은 사용자가 아니면 무효화.
   //   외부 전송 허용은 여전히 전송 직전 getUser 확인(imageGen → aiModels.verifyExternalNow)으로만.
   // 계정 무효화 뒤 상황판이 다시 그려지도록(다른 계정 작품의 제목·시각을 계속 보이지 않게)
   const [, setAuthTick] = useState(0);
+  // R4: 계정이 무효화되면 화면 원고를 기본 상태로 되돌리고(다른 회원 원고를 메모리에 남기지 않음) 저장·내보내기를 멈춘다
+  const [accountLost, setAccountLost] = useState(false);
   useEffect(() => {
     const supabase = createClient();
     const revoke = () => {
       revokeCurrentAccount(userId ?? null);
       setAuthTick((n) => n + 1);
+      setAccountLost(true);
+      setProject(DEFAULT_PROJECT);
+      setProjectMeta(readStoredProjectMeta());
     };
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === "SIGNED_OUT" || (session?.user?.id && session.user.id !== userId)) revoke();
@@ -93,6 +103,8 @@ export default function StudioWorkspace({ userEmail, userId }: StudioWorkspacePr
   useEffect(() => {
     const localSettings = getStoredSettings();
     setSettings(localSettings);
+    // R4: 회원별 키 우선. 예전 단일 키는 소유가 지금 회원일 때만 회원 키로 복사(단일 키는 그대로 둠)
+    migrateLegacyProjectForAccount();
     setProject(getStoredProject());
     setProjectMeta(readStoredProjectMeta());
 
@@ -123,8 +135,16 @@ export default function StudioWorkspace({ userEmail, userId }: StudioWorkspacePr
     });
   };
 
+  // R4: 화면 원고는 지금 회원 것 또는 기본 작품만 담기지만, 내보내기(JSON·ZIP·JPG)는 계정 확인이 살아 있을 때만 한 번 더 확인한다
+  const canExport = () => {
+    if (getCurrentAccountId()) return true;
+    alert("로그인 계정을 확인할 수 없어 내려받기를 멈췄습니다. 페이지를 새로 열어 다시 로그인해 주세요.");
+    return false;
+  };
+
   // Export JSON
   const handleExportProject = () => {
+    if (!canExport()) return;
     exportProjectToJson(project);
   };
 
@@ -178,7 +198,9 @@ export default function StudioWorkspace({ userEmail, userId }: StudioWorkspacePr
 
   // 깨진 저장값: 원문 백업 내려받기 / 회원이 확인했을 때만 지우고 새로 시작
   const handleDownloadRaw = () => {
-    const raw = readRawStoredProject() ?? "";
+    // R4: 지금 회원 키의 원문만(소유 확인된 손상값). 없으면 내려받지 않는다
+    const raw = readRawStoredProject();
+    if (raw === null) return;
     const a = document.createElement("a");
     a.href = `data:text/plain;charset=utf-8,${encodeURIComponent(raw)}`;
     a.download = "webtoon_saved_backup.txt";
@@ -187,6 +209,7 @@ export default function StudioWorkspace({ userEmail, userId }: StudioWorkspacePr
     a.remove();
   };
   const handleDiscardCorrupt = () => {
+    if (!getCurrentAccountId()) return;
     if (!window.confirm("이 브라우저에 저장된(읽을 수 없는) 작품을 지우고 새로 시작할까요? 지운 저장값은 되돌릴 수 없습니다. 먼저 「저장값 백업 내려받기」를 권합니다.")) return;
     discardStoredProject();
     setProject(DEFAULT_PROJECT);
@@ -195,6 +218,7 @@ export default function StudioWorkspace({ userEmail, userId }: StudioWorkspacePr
 
   // Header quick downloads
   const handleHeaderDownloadZip = () => {
+    if (!canExport()) return;
     downloadAllImagesAsZip(
       project.cuts || [],
       project.includeCover ? project.coverImageUrl : undefined,
@@ -204,6 +228,7 @@ export default function StudioWorkspace({ userEmail, userId }: StudioWorkspacePr
   };
 
   const handleHeaderDownloadMergedJpg = () => {
+    if (!canExport()) return;
     mergeAndDownloadLongScrollJpg(
       project.cuts || [],
       project.includeCover ? project.coverImageUrl : undefined,
@@ -249,6 +274,11 @@ export default function StudioWorkspace({ userEmail, userId }: StudioWorkspacePr
         <main id="studio-main" tabIndex={-1} className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 outline-none">
           {/* v1.24 메인 사이트 공지 중 이 프로그램이 연결된 최근 공지 1건 */}
           <ProgramNoticeBanner programSlug="ai-webtoon-studio" />
+          {accountLost && (
+            <div role="alert" data-account-lost className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">
+              ⚠️ 로그인 계정이 바뀌었거나 로그아웃되어 화면의 원고를 닫았습니다. 이 상태에서는 저장·내려받기를 하지 않습니다. 페이지를 새로 열어 다시 로그인해 주세요.
+            </div>
+          )}
           {saveFailed && (
             <div role="alert" data-save-failed className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">
               <span>

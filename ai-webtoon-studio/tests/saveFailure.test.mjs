@@ -19,8 +19,10 @@ function fakeStorage({ full = false } = {}) {
 }
 
 test("저장 성공은 true, 저장 공간 가득 참은 false(예외를 밖으로 던지지 않음)", async () => {
-  const { saveStoredProject, DEFAULT_PROJECT } = await import("../src/lib/storage.ts");
+  const { saveStoredProject, DEFAULT_PROJECT, setCurrentAccountId } = await import("../src/lib/storage.ts");
   const origErr = console.error; console.error = () => {};
+  // R4(2026-12-07): 원고는 확인된 회원 키에만 저장하므로 시험도 회원을 먼저 등록한다
+  setCurrentAccountId("11111111-1111-4111-8111-111111111111");
   try {
     globalThis.window = {};
     globalThis.localStorage = fakeStorage();
@@ -30,6 +32,7 @@ test("저장 성공은 true, 저장 공간 가득 참은 false(예외를 밖으�
     assert.equal(saveStoredProject(DEFAULT_PROJECT), false);
   } finally {
     console.error = origErr; delete globalThis.window; delete globalThis.localStorage;
+    setCurrentAccountId(null);
   }
 });
 

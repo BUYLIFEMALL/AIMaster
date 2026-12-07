@@ -26,46 +26,60 @@ test("저장값 상태 판정: 없음·정상·깨진 JSON·옛 형식·소유 �
   assert.equal(parseStoredProjectMeta(JSON.stringify({ title: "t", projectOwner: "admin" })).owner, null, "정규 회원 ID가 아니면 무시");
 });
 
-test("저장: 지금 계정을 소유로 기록, 계정 미확인이면 null, 다른 계정이 열기만 하면 소유가 바뀌지 않음", async () => {
+test("저장(R4): 지금 회원 키에만 기록, 계정 미확인이면 쓰지 않음, 단일 키는 건드리지 않음", async () => {
   const s = await import("../src/lib/storage.ts");
   globalThis.window = {};
   globalThis.localStorage = fakeStorage();
   try {
     s.setCurrentAccountId(A);
-    assert.equal(s.saveStoredProject({ ...s.DEFAULT_PROJECT, title: "A의 작품" }), true);
+    assert.equal(s.saveStoredProject({ ...s.DEFAULT_PROJECT, title: "A의 작품", projectOwner: B }), true);
+    assert.deepEqual([...globalThis.localStorage.data.keys()], [`${KEY}:${A}`], "회원 키 하나만");
+    assert.equal(JSON.parse(globalThis.localStorage.getItem(`${KEY}:${A}`)).projectOwner, A, "넘겨받은 projectOwner는 무시");
     assert.equal(s.readStoredProjectMeta().owner, A);
-    // 계정 B로 바꿔 읽기만 하면 저장값·소유는 그대로(자동 귀속 없음), 불러온 작품 객체에는 소유 칸이 없다
-    s.setCurrentAccountId(B);
     const loaded = s.getStoredProject();
     assert.equal(loaded.title, "A의 작품");
     assert.equal("projectOwner" in loaded, false);
-    assert.equal(s.readStoredProjectMeta().owner, A);
     s.setCurrentAccountId(null);
-    s.saveStoredProject({ ...loaded, projectOwner: A });
-    assert.equal(s.readStoredProjectMeta().owner, null, "계정 미확인 저장은 소유 없음(넘겨받은 projectOwner는 무시)");
+    const before = new Map(globalThis.localStorage.data);
+    assert.equal(s.saveStoredProject({ ...s.DEFAULT_PROJECT, title: "미확인" }), true);
+    assert.deepEqual(globalThis.localStorage.data, before, "계정 미확인이면 아무것도 쓰지 않음");
+    assert.equal(s.getStoredProject(), s.DEFAULT_PROJECT, "계정 미확인이면 원고를 읽지 않음");
   } finally {
     s.setCurrentAccountId(null);
     delete globalThis.window; delete globalThis.localStorage;
   }
 });
 
-test("깨진 저장값: 기본 작품으로 열리고 원문은 지우지 않음, 지우기는 discardStoredProject를 불렀을 때만", async () => {
+test("손상값(R4): 회원 키 손상값은 본인 것 — 원문 내보내기·삭제 가능, 단일 키 손상값은 소유 확인 불가 — 막고 보존", async () => {
   const s = await import("../src/lib/storage.ts");
   globalThis.window = {};
   globalThis.localStorage = fakeStorage();
   const warn = console.warn; console.warn = () => {};
   try {
+    s.setCurrentAccountId(A);
     for (const raw of ["{broken", "[]", '{"characters":"x","cuts":"y","title":"옛"}']) {
-      globalThis.localStorage.setItem(KEY, raw);
+      globalThis.localStorage.setItem(`${KEY}:${A}`, raw);
       const p = s.getStoredProject();
       assert.ok(Array.isArray(p.characters) && Array.isArray(p.cuts), raw);
-      assert.equal(s.readStoredProjectMeta().corrupt, true);
-      assert.equal(s.readRawStoredProject(), raw, "원문 보존");
+      const m = s.readStoredProjectMeta();
+      assert.equal(m.corrupt, true);
+      assert.equal(m.source, "account");
+      assert.equal(s.readRawStoredProject(), raw, "원문 보존·본인 것이라 내보내기 가능");
     }
     assert.equal(s.discardStoredProject(), true);
-    assert.equal(s.readStoredProjectMeta().stored, false);
+    assert.equal(globalThis.localStorage.getItem(`${KEY}:${A}`), null);
+    // 단일 키 손상값
+    globalThis.localStorage.setItem(KEY, "{legacy-broken");
+    const m = s.readStoredProjectMeta();
+    assert.deepEqual([m.corrupt, m.owner, m.source, m.unreadable], [false, null, "legacy", true], "소유 확인 불가 → 복구 카드 아님(중립)");
+    assert.equal(s.readRawStoredProject(), null, "단일 키 원문은 내보내지 않음");
+    assert.equal(s.discardStoredProject(), true, "회원 키만 지움(없음)");
+    assert.equal(globalThis.localStorage.getItem(KEY), "{legacy-broken", "단일 키 손상값은 그대로");
+    assert.equal(s.migrateLegacyProjectForAccount(), false);
+    assert.equal(s.getStoredProject(), s.DEFAULT_PROJECT);
   } finally {
     console.warn = warn;
+    s.setCurrentAccountId(null);
     delete globalThis.window; delete globalThis.localStorage;
   }
 });

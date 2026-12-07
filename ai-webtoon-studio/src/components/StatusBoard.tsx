@@ -158,12 +158,19 @@ export function StatusBoard({
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between" data-board-neutral={access}>
             <div>
               <p className="text-base font-bold text-white">
-                {access === "other" ? "이 브라우저에 다른 계정으로 저장된 작업이 있습니다" : "이 브라우저에 저장된 작업이 있습니다(계정 확인 전)"}
+                {access === "other"
+                  ? "이 브라우저에 다른 계정으로 저장된 작업이 보관돼 있습니다"
+                  : meta?.unreadable
+                    ? "이 브라우저에 읽을 수 없는 예전 저장값이 보관돼 있습니다(계정 확인 전)"
+                    : "이 브라우저에 저장된 작업이 있습니다(계정 확인 전)"}
               </p>
-              <p className="mt-1 text-xs text-slate-400">지금 계정에서 저장한 작품이 아니어서 제목·수정 시각·진행 숫자는 보여 드리지 않아요. 작업 화면에서 열어 확인할 수 있고, 저장값은 지우거나 옮기지 않습니다.</p>
+              <p className="mt-1 text-xs text-slate-400">
+                지금 계정에서 저장한 작품이 아니어서 열기·내려받기를 막았고, 저장값은 지우거나 옮기지 않고 그대로 보관합니다. 새 작품은 이 계정에만 저장됩니다.
+                {access === "unverified" ? " 예전에 내보낸 프로젝트 JSON이 있으면 「프로젝트 불러오기」로 이어서 작업할 수 있어요." : ""}
+              </p>
             </div>
-            <button type="button" onClick={() => onGoToStep("concept")} className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-xl border border-indigo-500/40 bg-indigo-500/10 px-5 text-sm font-bold text-indigo-100 hover:bg-indigo-500/20">
-              작업 화면에서 열기 <ArrowRight className="h-4 w-4" />
+            <button type="button" onClick={() => onGoToStep("concept")} className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-5 text-sm font-bold text-white hover:from-indigo-500 hover:to-violet-500">
+              <PlusCircle className="h-4 w-4" /> 새 웹툰 시작하기
             </button>
           </div>
         ) : access === "none" ? (
