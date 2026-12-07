@@ -121,7 +121,7 @@ export async function publishPost(params: PublishPostParams): Promise<PublishPos
     try {
       await releaseClaimAsFailed(supabase, { postId, userId, errorMessage });
     } catch {
-      // 되돌리기 실패면 publishing으로 남고, 30분 뒤 실패로 표시된다.
+      // 되돌리기 실패면 publishing으로 남는다. 시간이 지나도 자동으로 실패로 바꾸지 않으며, 회원이 상세 화면에서 직접 확인(「올라가 있어요」/「안 올라갔어요」)한다.
     }
     return { success: false, result: "failed", errorMessage };
   }
@@ -180,7 +180,7 @@ export async function publishPostNow(params: {
     try {
       await releaseClaimAsFailed(supabase, { postId, userId, errorMessage });
     } catch {
-      // 되돌리기 실패면 30분 뒤 실패로 표시된다.
+      // 되돌리기 실패면 publishing으로 남는다. 자동 실패 전환은 없고, 회원이 상세 화면에서 직접 확인한다.
     }
     return { claimed: true, success: false, result: "failed", errorMessage };
   }
