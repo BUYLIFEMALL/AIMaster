@@ -10,12 +10,18 @@ export const DREAM_DEMO_PROGRAM_SLUG = "dream-ai-demo";
 export const DREAM_DEMO_HOST = "dream-demo.buylife.xyz";
 export const DREAM_DEMO_ENTRY = `https://${DREAM_DEMO_HOST}/cloud/projects`;
 
+// 에드워드 체험(가칭 주소·slug — 운영 등록은 별도 승인).
+export const EDWARD_DEMO_PROGRAM_SLUG = "edward-parts-demo";
+export const EDWARD_DEMO_HOST = "edward-demo.buylife.xyz";
+export const EDWARD_DEMO_ENTRY = `https://${EDWARD_DEMO_HOST}/products`;
+
 type DemoSite = { host: string; entry: string; returns: ReadonlySet<string> };
 // 로그인 뒤 돌아갈 수 있는 체험 주소 = 사이트마다 이 고정 문자열 그대로만(주소 정리 결과로 비교하지 않음).
 const fixed = (host: string, paths: string[]) => new Set(paths.map((path) => `https://${host}${path}`));
 const DEMO_SITES: readonly DemoSite[] = [
   { host: SHINHWA_DEMO_HOST, entry: SHINHWA_DEMO_ENTRY, returns: fixed(SHINHWA_DEMO_HOST, ["/products", "/my", "/manage", "/consent"]) },
   { host: DREAM_DEMO_HOST, entry: DREAM_DEMO_ENTRY, returns: fixed(DREAM_DEMO_HOST, ["/cloud/projects", "/cloud/manage"]) },
+  { host: EDWARD_DEMO_HOST, entry: EDWARD_DEMO_ENTRY, returns: fixed(EDWARD_DEMO_HOST, ["/products", "/mypage/quotes", "/mypage/orders", "/admin/quotes", "/admin/orders"]) },
 ];
 
 // 로그인 화면 주소. 복귀 값은 브라우저가 이 화면에서 해석하는 것과 똑같이 이 주소 기준으로 읽는다.

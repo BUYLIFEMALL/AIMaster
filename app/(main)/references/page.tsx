@@ -18,14 +18,14 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 export const fetchCache = "force-no-store";
 
-// 체험 버튼은 체험 프로그램(신화AI·드림AI) 사용 권한이 있는 회원에게만 보인다(공용 판정, 프로그램마다).
+// 체험 버튼은 체험 프로그램(신화AI·드림AI·에드워드) 사용 권한이 있는 회원에게만 보인다(공용 판정, 프로그램마다).
 // 공개 화면이므로 이 조회는 공통 마감 3초 안에서만 — 지연·실패하면 버튼만 숨기고 카드는 그대로 그린다.
 async function demoButtons(): Promise<DemoButtons> {
   try {
     const supabase = await createClient({ requestTimeoutMs: DEMO_BUTTON_TIMEOUT_MS });
     return await canShowDemoButtons(supabase);
   } catch {
-    return { shinhwa: false, dream: false };
+    return { shinhwa: false, dream: false, edward: false };
   }
 }
 
@@ -34,5 +34,5 @@ export default async function ReferencesPage() {
     readReferenceSettings().catch(() => null),
     demoButtons(),
   ]);
-  return <ReferenceCatalog canOpenDemo={demo.shinhwa} canOpenDreamDemo={demo.dream} layout={settings?.layout ?? defaultReferenceLayout} />;
+  return <ReferenceCatalog canOpenDemo={demo.shinhwa} canOpenDreamDemo={demo.dream} canOpenEdwardDemo={demo.edward} layout={settings?.layout ?? defaultReferenceLayout} />;
 }
