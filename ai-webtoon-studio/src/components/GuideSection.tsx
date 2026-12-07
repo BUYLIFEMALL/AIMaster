@@ -47,6 +47,9 @@ export function GuideSection({ onGoToStep, onOpenSettings }: GuideSectionProps) 
               아이디어 한 줄만 입력하면 시놉시스 확장, 캐릭터 일관성 시트, 컷별 콘티 분할, 
               그리고 나노바나나 2.1 고화질 렌더링과 롱스크롤 JPG 합성까지 원스톱으로 지원합니다.
             </p>
+            <p className="text-xs text-indigo-200/90 leading-relaxed" data-guide-board>
+              📋 접속하면 먼저 보이는 「상황판」(좌측 「대시보드 메인 · 상황판」)에서 STEP 진행·캐릭터 시트와 컷 그림 완성 수·예약 대기·키와 인스타 연결 상태를 한눈에 보고, 「다음 할 일」 버튼으로 바로 이어서 작업할 수 있습니다.
+            </p>
           </div>
 
           <div className="flex flex-col sm:flex-row gap-3 shrink-0">

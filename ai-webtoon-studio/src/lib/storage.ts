@@ -135,6 +135,16 @@ export function getStoredProject(): WebtoonProject {
   }
 }
 
+/** 이 브라우저에 저장된 작품이 있는지(상황판 v1.38 — 없으면 「새 웹툰 시작하기」, 기본 예시 작품을 진행 중으로 세지 않음) */
+export function hasStoredProject(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    return Boolean(localStorage.getItem(PROJECT_KEY));
+  } catch {
+    return false;
+  }
+}
+
 /** 원고를 이 브라우저에 저장한다. 성공 true, 실패(저장 공간 가득 참 등) false — 2026-11-24부터 화면이 실패를 회원에게 알린다 */
 export function saveStoredProject(project: WebtoonProject): boolean {
   if (typeof window === "undefined") return true;

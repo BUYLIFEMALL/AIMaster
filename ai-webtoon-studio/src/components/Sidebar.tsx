@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 import { APP_NAME, APP_VERSION } from "@/lib/version";
 
-export type ActiveTab = "concept" | "character" | "script" | "canvas" | "guide";
+export type ActiveTab = "board" | "concept" | "character" | "script" | "canvas" | "guide";
 
 interface SidebarProps {
   activeTab: ActiveTab;
@@ -93,7 +93,7 @@ export function Sidebar({
             <Link
               href="/"
               onClick={() => {
-                onSelectTab("concept");
+                onSelectTab("board");
                 window.scrollTo({ top: 0, behavior: "smooth" });
                 if (onCloseMobile) onCloseMobile();
               }}
@@ -146,18 +146,18 @@ export function Sidebar({
           <button
             type="button"
             onClick={() => {
-              onSelectTab("concept");
+              onSelectTab("board");
               window.scrollTo({ top: 0, behavior: "smooth" });
               if (onCloseMobile) onCloseMobile();
             }}
             className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-bold transition-colors cursor-pointer ${
-              activeTab === "concept"
+              activeTab === "board"
                 ? "bg-indigo-600/20 text-indigo-300 border border-indigo-500/30"
                 : "text-slate-300 hover:bg-[#181d2a]"
             }`}
           >
             <LayoutDashboard className="h-4 w-4 text-indigo-400" />
-            <span>대시보드 메인</span>
+            <span>대시보드 메인 · 상황판</span>
           </button>
 
           {/* 📖 연동 & 사용 매뉴얼 (신설 메뉴) */}

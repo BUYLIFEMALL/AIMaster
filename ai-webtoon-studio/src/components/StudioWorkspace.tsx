@@ -7,8 +7,7 @@ import { ProjectSection } from "@/components/ProjectSection";
 import { CharacterSection } from "@/components/CharacterSection";
 import { ScriptEditorSection } from "@/components/ScriptEditorSection";
 import { WebtoonCanvasSection } from "@/components/WebtoonCanvasSection";
-import { ScheduledSummary } from "@/components/ScheduledSummary";
-import { InstaWeekPosts } from "@/components/weekChart/InstaWeekPosts";
+import { StatusBoard } from "@/components/StatusBoard";
 import { GuideSection } from "@/components/GuideSection";
 import { SettingsModal } from "@/components/SettingsModal";
 import {
@@ -59,7 +58,7 @@ export default function StudioWorkspace({ userEmail, userId }: StudioWorkspacePr
       document.removeEventListener("visibilitychange", onVisible);
     };
   }, [userId]);
-  const [activeTab, setActiveTab] = useState<ActiveTab>("concept");
+  const [activeTab, setActiveTab] = useState<ActiveTab>("board"); // v1.38: 접속하면 상황판
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   // 브라우저 저장 실패(저장 공간 가득 참 등) 안내 — 2026-11-24. 다음 저장이 성공하면 사라진다
@@ -90,7 +89,7 @@ export default function StudioWorkspace({ userEmail, userId }: StudioWorkspacePr
     if (typeof window !== "undefined") {
       const sp = new URLSearchParams(window.location.search);
       const stepParam = sp.get("step") as ActiveTab;
-      if (["concept", "character", "script", "canvas", "guide"].includes(stepParam)) {
+      if (["board", "concept", "character", "script", "canvas", "guide"].includes(stepParam)) {
         setActiveTab(stepParam);
       }
       if (sp.get("modal") === "settings") {
@@ -137,6 +136,12 @@ export default function StudioWorkspace({ userEmail, userId }: StudioWorkspacePr
     };
     reader.readAsText(file);
     e.target.value = "";
+  };
+
+  // STEP 4 아래 게시 칸(게시 기록·예약)으로 이동 — 게시 칸은 페이지 맨 아래라 위쪽 맞춤이 안 되고, 부드러운 이동은 다시 그려지는 중에 끊긴다 → 바로 이동해 칸 아래쪽을 화면 아래에 맞춘다
+  const openInstaPublish = () => {
+    setActiveTab("canvas");
+    setTimeout(() => document.getElementById("insta-publish")?.scrollIntoView({ block: "end" }), 400);
   };
 
   // Header quick downloads
@@ -205,27 +210,21 @@ export default function StudioWorkspace({ userEmail, userId }: StudioWorkspacePr
               </button>
             </div>
           )}
-          {/* STEP 1: 기획 & 시놉시스 */}
-          {/* v1.17 인스타 예약 대기 요약 — 컷이 없는 새 원고에서도 지난 예약을 알아볼 수 있게 */}
-          {activeTab === "concept" && (
-            <ScheduledSummary
-              onOpen={() => {
-                setActiveTab("canvas");
-                // 게시 칸은 페이지 맨 아래라 위쪽 맞춤이 안 되고, 부드러운 이동은 다시 그려지는 중에 끊긴다 → 바로 이동해 칸 아래쪽(게시 기록)을 화면 아래에 맞춘다
-                setTimeout(() => document.getElementById("insta-publish")?.scrollIntoView({ block: "end" }), 400);
+          {/* v1.38 상황판(첫 화면) — 작품 진행·숫자·준비 상태·최근 7일 게시·예약·최근 게시. 예전 STEP 1 위의 예약 요약·7일 게시 줄은 여기로 옮김 */}
+          {activeTab === "board" && (
+            <StatusBoard
+              project={project}
+              hasKey={hasKey}
+              onGoToStep={(step) => {
+                setActiveTab(step);
+                window.scrollTo({ top: 0, behavior: "smooth" });
               }}
+              onOpenSettings={() => setIsSettingsOpen(true)}
+              onOpenSchedule={openInstaPublish}
             />
           )}
 
-          {/* 2026-10-22 최근 7일 게시(공용 기준 코드 `insta-week-posts`, 접힌 한 줄 → 펼치기) */}
-          {activeTab === "concept" && (
-            <InstaWeekPosts
-              postsUrl="/api/instagram/posts"
-              cardClassName="rounded-2xl border border-[#232b3e] bg-[#121620] px-4 py-3 text-slate-100"
-              classes={{ border: "border-[#232b3e]", item: "bg-[#0a0d14]", muted: "text-slate-400", danger: "text-red-400" }}
-            />
-          )}
-
+          {/* STEP 1: 기획 & 시놉시스 */}
           {activeTab === "concept" && (
             <ProjectSection
               project={project}
