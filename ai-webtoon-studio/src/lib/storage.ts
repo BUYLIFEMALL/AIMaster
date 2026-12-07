@@ -111,7 +111,13 @@ export function getStoredProject(): WebtoonProject {
     const raw = localStorage.getItem(PROJECT_KEY);
     if (!raw) return DEFAULT_PROJECT;
     const parsed = JSON.parse(raw);
-    const project: WebtoonProject = { ...DEFAULT_PROJECT, ...parsed };
+    // 상황판 보완(2026-12-07): 깨지거나 옛 형식인 저장값은 기본 작품으로 보여 주고(저장값은 그대로 둠), 상황판이 복구 안내를 띄운다
+    if (!isPlainObject(parsed)) return DEFAULT_PROJECT;
+    const { projectOwner: _owner, ...rest } = parsed as Record<string, unknown>;
+    void _owner;
+    const project: WebtoonProject = { ...DEFAULT_PROJECT, ...(rest as Partial<WebtoonProject>) };
+    if (!Array.isArray(project.characters)) project.characters = DEFAULT_PROJECT.characters;
+    if (!Array.isArray(project.cuts)) project.cuts = [];
     const character = Array.isArray(project.characters) ? project.characters[0] : undefined;
     const starterFields: (keyof WebtoonProject)[] = [
       "id", "title", "author", "synopsis", "artStyle", "layout", "balloonStyle",
@@ -145,11 +151,74 @@ export function hasStoredProject(): boolean {
   }
 }
 
+const isPlainObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+
+/**
+ * 이 브라우저 저장 작품의 상태(상황판 보완 2026-12-07, Master msg_9fee4afe5dbb·msg_48a4819592da).
+ * stored = 저장값 있음, corrupt = 읽을 수 없음(깨진 JSON·옛 형식), owner = 저장한 회원 ID(소유 표시 없는 옛 저장값은 null),
+ * updatedAt = 저장값의 마지막 수정 시각. 저장할 때마다 다시 읽어 상황판이 새로고침 없이 맞춘다.
+ */
+export type StoredProjectMeta = { stored: boolean; corrupt: boolean; owner: string | null; updatedAt: string | null };
+
+/** 저장 원문 → 상태(순수 함수, 시험 대상) */
+export function parseStoredProjectMeta(raw: string | null): StoredProjectMeta {
+  if (!raw) return { stored: false, corrupt: false, owner: null, updatedAt: null };
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return { stored: true, corrupt: true, owner: null, updatedAt: null };
+  }
+  const bad =
+    !isPlainObject(parsed) ||
+    ("characters" in parsed && !Array.isArray(parsed.characters)) ||
+    ("cuts" in parsed && !Array.isArray(parsed.cuts)) ||
+    ("title" in parsed && parsed.title != null && typeof parsed.title !== "string");
+  if (bad) return { stored: true, corrupt: true, owner: null, updatedAt: null };
+  const obj = parsed as Record<string, unknown>;
+  const owner = typeof obj.projectOwner === "string" && ACCOUNT_ID.test(obj.projectOwner) ? obj.projectOwner : null;
+  const updatedAt = typeof obj.updatedAt === "string" && !Number.isNaN(Date.parse(obj.updatedAt)) ? obj.updatedAt : null;
+  return { stored: true, corrupt: false, owner, updatedAt };
+}
+
+export function readStoredProjectMeta(): StoredProjectMeta {
+  if (typeof window === "undefined") return parseStoredProjectMeta(null);
+  try {
+    return parseStoredProjectMeta(localStorage.getItem(PROJECT_KEY));
+  } catch {
+    return { stored: false, corrupt: false, owner: null, updatedAt: null };
+  }
+}
+
+/** 저장 원문 그대로(깨진 저장값 백업 내려받기용) */
+export function readRawStoredProject(): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    return localStorage.getItem(PROJECT_KEY);
+  } catch {
+    return null;
+  }
+}
+
+/** 저장 작품 지우기 — 회원이 「새로 시작」을 확인했을 때만 부른다(자동으로 부르지 않음) */
+export function discardStoredProject(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    localStorage.removeItem(PROJECT_KEY);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** 원고를 이 브라우저에 저장한다. 성공 true, 실패(저장 공간 가득 참 등) false — 2026-11-24부터 화면이 실패를 회원에게 알린다 */
 export function saveStoredProject(project: WebtoonProject): boolean {
   if (typeof window === "undefined") return true;
   try {
-    const toSave = { ...project, updatedAt: new Date().toISOString() };
+    // 2026-12-07: 저장한 회원(projectOwner)을 함께 기록 — 같은 브라우저에서 계정을 바꾸면 상황판이 다른 계정 작품의 제목·시각을 보이지 않는다(계정 미확인이면 null)
+    const { projectOwner: _prev, ...rest } = project as WebtoonProject & { projectOwner?: unknown };
+    void _prev;
+    const toSave = { ...rest, updatedAt: new Date().toISOString(), projectOwner: currentAccountId };
     localStorage.setItem(PROJECT_KEY, JSON.stringify(toSave));
     return true;
   } catch (e) {
@@ -159,8 +228,11 @@ export function saveStoredProject(project: WebtoonProject): boolean {
 }
 
 export function exportProjectToJson(project: WebtoonProject): void {
+  // 내보내는 파일에는 회원 ID(projectOwner)를 넣지 않는다
+  const { projectOwner: _owner, ...exported } = project as WebtoonProject & { projectOwner?: unknown };
+  void _owner;
   const jsonString = `data:text/json;charset=utf-8,${encodeURIComponent(
-    JSON.stringify(project, null, 2)
+    JSON.stringify(exported, null, 2)
   )}`;
   const downloadAnchor = document.createElement("a");
   downloadAnchor.setAttribute("href", jsonString);

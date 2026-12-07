@@ -150,6 +150,7 @@ export function Sidebar({
               window.scrollTo({ top: 0, behavior: "smooth" });
               if (onCloseMobile) onCloseMobile();
             }}
+            aria-current={activeTab === "board" ? "page" : undefined}
             className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-bold transition-colors cursor-pointer ${
               activeTab === "board"
                 ? "bg-indigo-600/20 text-indigo-300 border border-indigo-500/30"
@@ -158,27 +159,6 @@ export function Sidebar({
           >
             <LayoutDashboard className="h-4 w-4 text-indigo-400" />
             <span>대시보드 메인 · 상황판</span>
-          </button>
-
-          {/* 📖 연동 & 사용 매뉴얼 (신설 메뉴) */}
-          <button
-            type="button"
-            onClick={() => {
-              onSelectTab("guide");
-              window.scrollTo({ top: 0, behavior: "smooth" });
-              if (onCloseMobile) onCloseMobile();
-            }}
-            className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-bold transition-colors cursor-pointer ${
-              activeTab === "guide"
-                ? "bg-gradient-to-r from-indigo-500/20 to-purple-500/20 text-indigo-300 border border-indigo-500/40 shadow-xs"
-                : "text-slate-300 hover:bg-[#181d2a]"
-            }`}
-          >
-            <BookOpen className="h-4 w-4 text-amber-400" />
-            <span>연동 & 사용 매뉴얼</span>
-            <span className="ml-auto text-[9px] px-1.5 py-0.2 rounded font-black bg-amber-400/20 text-amber-300 border border-amber-400/30">
-              가이드
-            </span>
           </button>
 
           {/* 스텝퍼 섹션 라벨 */}
@@ -199,6 +179,7 @@ export function Sidebar({
                 <button
                   key={item.id}
                   type="button"
+                  aria-current={isActive ? "page" : undefined}
                   onClick={() => {
                     onSelectTab(item.id);
                     if (onCloseMobile) onCloseMobile();
@@ -249,11 +230,11 @@ export function Sidebar({
           </nav>
         </div>
 
-        {/* 3. 구분선 및 유틸리티 항목 */}
+        {/* 3. 구분선 및 프로젝트 관리 */}
         <div className="mt-4 border-t border-[#232b3e] pt-3 space-y-1">
           <div className="px-1 pb-1">
             <span className="text-[10px] font-black uppercase tracking-wider text-slate-500">
-              프로젝트 & 연동
+              프로젝트 관리
             </span>
           </div>
 
@@ -292,6 +273,15 @@ export function Sidebar({
               가져오기
             </span>
           </button>
+        </div>
+
+        {/* 3-2. 구분선 및 도움말 & 설정 */}
+        <div className="mt-3 border-t border-[#232b3e] pt-3 space-y-1">
+          <div className="px-1 pb-1">
+            <span className="text-[10px] font-black uppercase tracking-wider text-slate-500">
+              도움말 &amp; 설정
+            </span>
+          </div>
 
           {/* 🔑 API키등록·플랫폼연동 */}
           <button
@@ -304,6 +294,28 @@ export function Sidebar({
           >
             <KeyRound className="h-4 w-4 text-amber-400" />
             <span>API키등록·플랫폼연동</span>
+          </button>
+
+          {/* 📖 연동 & 사용 매뉴얼 (맨 하단 표준 위치) */}
+          <button
+            type="button"
+            onClick={() => {
+              onSelectTab("guide");
+              window.scrollTo({ top: 0, behavior: "smooth" });
+              if (onCloseMobile) onCloseMobile();
+            }}
+            aria-current={activeTab === "guide" ? "page" : undefined}
+            className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-bold transition-colors cursor-pointer ${
+              activeTab === "guide"
+                ? "bg-gradient-to-r from-indigo-500/20 to-purple-500/20 text-indigo-300 border border-indigo-500/40 shadow-xs"
+                : "text-slate-300 hover:bg-[#181d2a]"
+            }`}
+          >
+            <BookOpen className="h-4 w-4 text-amber-400" />
+            <span>연동 & 사용 매뉴얼</span>
+            <span className="ml-auto text-[9px] px-1.5 py-0.2 rounded font-black bg-amber-400/20 text-amber-300 border border-amber-400/30">
+              가이드
+            </span>
           </button>
         </div>
       </div>

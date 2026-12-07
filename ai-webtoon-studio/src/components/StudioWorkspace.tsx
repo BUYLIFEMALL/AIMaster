@@ -20,6 +20,11 @@ import {
   getStoredProject,
   saveStoredProject,
   exportProjectToJson,
+  getCurrentAccountId,
+  readStoredProjectMeta,
+  readRawStoredProject,
+  discardStoredProject,
+  type StoredProjectMeta,
 } from "@/lib/storage";
 import { WebtoonProject } from "@/lib/types";
 import { mergeAndDownloadLongScrollJpg, downloadAllImagesAsZip } from "@/lib/canvasMerge";
@@ -40,9 +45,14 @@ export default function StudioWorkspace({ userEmail, userId }: StudioWorkspacePr
   // v3(Master msg_17220537c65d): 인증 이벤트·탭 복귀는 이 화면 계정을 **무효화**할 때만 쓴다(허용·등록에는 쓰지 않음).
   //   다른 탭 로그아웃(SIGNED_OUT)·다른 사용자 세션 → 무효화. 탭으로 돌아올 때 인증 서버(getUser)가 같은 사용자가 아니면 무효화.
   //   외부 전송 허용은 여전히 전송 직전 getUser 확인(imageGen → aiModels.verifyExternalNow)으로만.
+  // 계정 무효화 뒤 상황판이 다시 그려지도록(다른 계정 작품의 제목·시각을 계속 보이지 않게)
+  const [, setAuthTick] = useState(0);
   useEffect(() => {
     const supabase = createClient();
-    const revoke = () => revokeCurrentAccount(userId ?? null);
+    const revoke = () => {
+      revokeCurrentAccount(userId ?? null);
+      setAuthTick((n) => n + 1);
+    };
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === "SIGNED_OUT" || (session?.user?.id && session.user.id !== userId)) revoke();
     });
@@ -63,9 +73,14 @@ export default function StudioWorkspace({ userEmail, userId }: StudioWorkspacePr
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   // 브라우저 저장 실패(저장 공간 가득 참 등) 안내 — 2026-11-24. 다음 저장이 성공하면 사라진다
   const [saveFailed, setSaveFailed] = useState(false);
+  // 이 브라우저 저장값 상태(있음·깨짐·소유 계정·마지막 수정) — 저장할 때마다 다시 읽어 상황판이 새로고침 없이 맞춘다(2026-12-07)
+  const [projectMeta, setProjectMeta] = useState<StoredProjectMeta | null>(null);
+  // 설정 창을 닫거나 키를 저장하면 상황판 준비 상태를 다시 읽는다
+  const [readyRefresh, setReadyRefresh] = useState(0);
   const saveAndReport = (p: WebtoonProject) => {
     const ok = saveStoredProject(p);
     queueMicrotask(() => setSaveFailed(!ok));
+    queueMicrotask(() => setProjectMeta(readStoredProjectMeta()));
   };
 
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS);
@@ -79,6 +94,7 @@ export default function StudioWorkspace({ userEmail, userId }: StudioWorkspacePr
     const localSettings = getStoredSettings();
     setSettings(localSettings);
     setProject(getStoredProject());
+    setProjectMeta(readStoredProjectMeta());
 
     // 키 등록 여부만 서버에 묻는다(v1.27 — 키 원문은 브라우저로 받지 않고, AI 호출은 서버가 본인 키로 한다)
     fetch("/api/user/key")
@@ -138,10 +154,43 @@ export default function StudioWorkspace({ userEmail, userId }: StudioWorkspacePr
     e.target.value = "";
   };
 
+  // 화면 전환 뒤 목적지로 키보드 포커스를 옮긴다(2026-12-07, 화면 읽기 프로그램·키보드 사용자). 포커스만 옮기고 스크롤은 각 동작이 맡는다
+  const focusTarget = (id: string) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (!el.hasAttribute("tabindex")) el.setAttribute("tabindex", "-1");
+    el.focus({ preventScroll: true });
+  };
+  const goToStep = (step: ActiveTab) => {
+    setActiveTab(step);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    setTimeout(() => focusTarget("studio-main"), 50);
+  };
+
   // STEP 4 아래 게시 칸(게시 기록·예약)으로 이동 — 게시 칸은 페이지 맨 아래라 위쪽 맞춤이 안 되고, 부드러운 이동은 다시 그려지는 중에 끊긴다 → 바로 이동해 칸 아래쪽을 화면 아래에 맞춘다
   const openInstaPublish = () => {
     setActiveTab("canvas");
-    setTimeout(() => document.getElementById("insta-publish")?.scrollIntoView({ block: "end" }), 400);
+    setTimeout(() => {
+      document.getElementById("insta-publish")?.scrollIntoView({ block: "end" });
+      focusTarget("insta-publish");
+    }, 400);
+  };
+
+  // 깨진 저장값: 원문 백업 내려받기 / 회원이 확인했을 때만 지우고 새로 시작
+  const handleDownloadRaw = () => {
+    const raw = readRawStoredProject() ?? "";
+    const a = document.createElement("a");
+    a.href = `data:text/plain;charset=utf-8,${encodeURIComponent(raw)}`;
+    a.download = "webtoon_saved_backup.txt";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  };
+  const handleDiscardCorrupt = () => {
+    if (!window.confirm("이 브라우저에 저장된(읽을 수 없는) 작품을 지우고 새로 시작할까요? 지운 저장값은 되돌릴 수 없습니다. 먼저 「저장값 백업 내려받기」를 권합니다.")) return;
+    discardStoredProject();
+    setProject(DEFAULT_PROJECT);
+    setProjectMeta(readStoredProjectMeta());
   };
 
   // Header quick downloads
@@ -197,7 +246,7 @@ export default function StudioWorkspace({ userEmail, userId }: StudioWorkspacePr
         />
 
         {/* 본문 메인 컨텐츠 */}
-        <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+        <main id="studio-main" tabIndex={-1} className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 outline-none">
           {/* v1.24 메인 사이트 공지 중 이 프로그램이 연결된 최근 공지 1건 */}
           <ProgramNoticeBanner programSlug="ai-webtoon-studio" />
           {saveFailed && (
@@ -214,13 +263,16 @@ export default function StudioWorkspace({ userEmail, userId }: StudioWorkspacePr
           {activeTab === "board" && (
             <StatusBoard
               project={project}
+              meta={projectMeta}
+              accountId={getCurrentAccountId()}
               hasKey={hasKey}
-              onGoToStep={(step) => {
-                setActiveTab(step);
-                window.scrollTo({ top: 0, behavior: "smooth" });
-              }}
+              refreshKey={readyRefresh}
+              onGoToStep={goToStep}
               onOpenSettings={() => setIsSettingsOpen(true)}
               onOpenSchedule={openInstaPublish}
+              onImportProject={() => importFileRef.current?.click()}
+              onDownloadRaw={handleDownloadRaw}
+              onDiscardCorrupt={handleDiscardCorrupt}
             />
           )}
 
@@ -293,11 +345,17 @@ export default function StudioWorkspace({ userEmail, userId }: StudioWorkspacePr
       {/* API 키 설정 모달 */}
       <SettingsModal
         isOpen={isSettingsOpen}
-        onClose={() => setIsSettingsOpen(false)}
+        onClose={() => {
+          setIsSettingsOpen(false);
+          setReadyRefresh((n) => n + 1);
+        }}
         settings={settings}
         hasKey={hasKey}
         onSaveSettings={setSettings}
-        onKeySaved={() => setHasKey(true)}
+        onKeySaved={() => {
+          setHasKey(true);
+          setReadyRefresh((n) => n + 1);
+        }}
       />
     </div>
   );

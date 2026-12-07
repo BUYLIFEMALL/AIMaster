@@ -26,6 +26,23 @@ const STEP_LABELS: { id: BoardStepId; label: string }[] = [
 ];
 
 const has = (s: unknown) => typeof s === "string" && s.trim().length > 0;
+/** 옛 형식·깨진 값이 섞여도 멈추지 않게: 배열이 아니면 빈 배열, 배열 안의 객체 아닌 값은 뺀다 */
+const arr = <T,>(v: T[] | undefined | null | unknown): T[] => (Array.isArray(v) ? (v.filter((x) => typeof x === "object" && x !== null) as T[]) : []);
+
+// ── 계정 범위(2026-12-07 보완, Master msg_9fee4afe5dbb) ──
+/**
+ * 이 브라우저 저장 작품을 상황판이 어떻게 보일지.
+ * none = 저장값 없음 / corrupt = 읽을 수 없음(복구 안내) / mine = 지금 회원이 저장한 작품(제목·시각 표시) /
+ * unverified = 소유 표시 없는 옛 저장값이거나 지금 계정을 아직 확인하지 못함 / other = 다른 회원이 저장한 작품.
+ * unverified·other는 제목·시각·진행 숫자를 보이지 않고 중립 문구만(자료를 지우거나 지금 회원에게 넘기지 않음).
+ */
+export type ProjectAccess = "none" | "corrupt" | "mine" | "unverified" | "other";
+export function projectAccess(meta: { stored: boolean; corrupt: boolean; owner: string | null } | null, currentAccount: string | null): ProjectAccess {
+  if (!meta || !meta.stored) return "none";
+  if (meta.corrupt) return "corrupt";
+  if (!currentAccount || !meta.owner) return "unverified";
+  return meta.owner === currentAccount ? "mine" : "other";
+}
 
 /**
  * STEP 1~4 진행 판정. 이 브라우저에 저장된 작품이 없으면(stored=false) 모두 「안 끝남」.
@@ -33,8 +50,8 @@ const has = (s: unknown) => typeof s === "string" && s.trim().length > 0;
  */
 export function stepProgress(project: BoardProject | null, stored: boolean): BoardStep[] {
   const p = stored && project ? project : null;
-  const chars = p?.characters ?? [];
-  const cuts = p?.cuts ?? [];
+  const chars = arr<BoardCharacter>(p?.characters);
+  const cuts = arr<BoardCut>(p?.cuts);
   const done: Record<BoardStepId, boolean> = {
     concept: !!p && has(p.title) && has(p.synopsis),
     character: chars.length > 0 && chars.every((c) => has(c.characterSheetUrl)),
@@ -51,14 +68,14 @@ export function nextStep(steps: BoardStep[]): BoardStep | null {
 
 /** 캐릭터 시트 완성 수 — 캐릭터가 없으면 null */
 export function characterSheetCount(project: BoardProject | null, stored: boolean): { done: number; total: number } | null {
-  const chars = stored ? project?.characters ?? [] : [];
+  const chars = stored ? arr<BoardCharacter>(project?.characters) : [];
   if (chars.length === 0) return null;
   return { done: chars.filter((c) => has(c.characterSheetUrl)).length, total: chars.length };
 }
 
 /** 컷 그림 완성 수와 오류 컷 수 — 컷이 없으면 null */
 export function cutImageCount(project: BoardProject | null, stored: boolean): { done: number; total: number; errors: number } | null {
-  const cuts = stored ? project?.cuts ?? [] : [];
+  const cuts = stored ? arr<BoardCut>(project?.cuts) : [];
   if (cuts.length === 0) return null;
   return {
     done: cuts.filter((c) => has(c.imageUrl)).length,
@@ -83,14 +100,16 @@ export type BoardPost = {
   permalink?: string | null;
   error_message?: string | null;
   created_at: string;
+  /** 상황판 전용 API(/api/instagram/board)가 돌려준다 — 최근 실패 정렬 기준 */
+  updated_at?: string | null;
 };
 
 const t = (iso: string | null | undefined) => (iso ? Date.parse(iso) : NaN);
 
-/** 예약 대기(가까운 순) — 최대 limit건과 전체 수, 다음 게시 시각 */
-export function upcomingScheduled(posts: BoardPost[], limit = 5): { count: number; nextAt: string | null; items: BoardPost[] } {
+/** 예약 대기(가까운 순) — 최대 limit건과 전체 수, 다음 게시 시각. 예약 시각이 이미 지난 줄은 뺀다(2026-12-07) */
+export function upcomingScheduled(posts: BoardPost[], limit = 5, now = Date.now()): { count: number; nextAt: string | null; items: BoardPost[] } {
   const pending = posts
-    .filter((p) => p.status === "scheduled" && !Number.isNaN(t(p.scheduled_at)))
+    .filter((p) => p.status === "scheduled" && !Number.isNaN(t(p.scheduled_at)) && t(p.scheduled_at) >= now)
     .sort((a, b) => t(a.scheduled_at) - t(b.scheduled_at));
   return { count: pending.length, nextAt: pending[0]?.scheduled_at ?? null, items: pending.slice(0, limit) };
 }
@@ -115,17 +134,30 @@ export function oneLine(text: string | null | undefined, max = 80): string {
   return s.length > max ? `${s.slice(0, max - 1)}…` : s;
 }
 
-/** 가장 최근 실패 한 건(사유가 있는 것) — 없으면 null */
+/**
+ * 서버가 준 예약 구역(본인·예약·지금 이후, 가까운 순 limit건 + 전체 수)을 화면 시각에 맞춘다.
+ * 화면을 연 뒤 시각이 지난 줄은 빼고 그만큼 전체 수도 줄인다. 구역을 못 받았으면 null.
+ */
+export function boardUpcoming(section: { count: number; items: BoardPost[] } | null | undefined, limit = 5, now = Date.now()): { count: number; nextAt: string | null; items: BoardPost[] } | null {
+  if (!section || !Array.isArray(section.items)) return null;
+  const local = upcomingScheduled(section.items, section.items.length, now);
+  const passed = section.items.length - local.count;
+  const count = Math.max(local.count, (Number.isFinite(section.count) ? section.count : section.items.length) - passed);
+  return { count, nextAt: local.nextAt, items: local.items.slice(0, limit) };
+}
+
+/** 가장 최근 실패 한 건(사유가 있는 것) — 없으면 null. 기준은 마지막 변경 시각(updated_at), 없으면 예약·게시·등록 시각 중 가장 늦은 것 */
 export function latestFailure(posts: BoardPost[]): { post: BoardPost; reason: string } | null {
-  const when = (p: BoardPost) => Math.max(...[p.scheduled_at, p.published_at, p.created_at].map(t).filter((n) => !Number.isNaN(n)), -Infinity);
+  const when = (p: BoardPost) =>
+    !Number.isNaN(t(p.updated_at)) ? t(p.updated_at) : Math.max(...[p.scheduled_at, p.published_at, p.created_at].map(t).filter((n) => !Number.isNaN(n)), -Infinity);
   const failed = posts.filter((p) => p.status === "failed" && has(p.error_message)).sort((a, b) => when(b) - when(a));
   return failed[0] ? { post: failed[0], reason: oneLine(failed[0].error_message) } : null;
 }
 
-/** 최근 게시(주소가 있는 것, 최신순) */
+/** 최근 게시(게시 완료, 최신순) — 주소(permalink)가 없는 성공 기록도 남긴다(화면은 링크 없이 표시, 2026-12-07) */
 export function recentPublished(posts: BoardPost[], limit = 3): BoardPost[] {
   return posts
-    .filter((p) => p.status === "published" && has(p.permalink) && !Number.isNaN(t(p.published_at)))
+    .filter((p) => p.status === "published" && !Number.isNaN(t(p.published_at)))
     .sort((a, b) => t(b.published_at) - t(a.published_at))
     .slice(0, limit);
 }
@@ -136,6 +168,24 @@ export type ReadyTone = "wait" | "ok" | "warn";
 export function schedulerTone(state: string | null | undefined): ReadyTone {
   if (!state) return "wait";
   return state === "platform" || state === "running" || state === "idle" ? "ok" : "warn";
+}
+
+/**
+ * 예약 실행 줄의 버튼(2026-12-07): 재개해도 게시되지 않는 상태(키 없음·사이트 호출 꺼짐)에서는 재개 대신 설정 안내.
+ * memberSchedulerState는 일시정지를 방식·키보다 먼저 판정하므로 paused에서도 방식·키·사이트 호출을 함께 본다.
+ */
+export type SchedulerFix = { kind: "resume" } | { kind: "settings"; reason: string } | null;
+export function schedulerFix(info: { state?: string; mode?: string; hasKey?: boolean; platformAvailable?: boolean } | null | undefined): SchedulerFix {
+  if (!info?.state) return null;
+  const blocked =
+    info.mode === "cronjob" && info.hasKey === false
+      ? "「내 cron-job.org」 키가 없어 재개해도 게시되지 않아요. 설정에서 키를 등록하거나 AIMaster 기본(Vercel)을 선택해 주세요."
+      : info.mode !== "cronjob" && info.platformAvailable === false
+        ? "사이트 예약 호출이 꺼져 있어 재개해도 게시되지 않아요. 설정에서 「내 cron-job.org」를 선택하고 키를 등록해 주세요."
+        : null;
+  if (info.state === "paused") return blocked ? { kind: "settings", reason: blocked } : { kind: "resume" };
+  if (info.state === "no-key" || info.state === "platform-off") return { kind: "settings", reason: blocked ?? "예약 실행 방식을 설정해 주세요." };
+  return null;
 }
 
 /** 마지막 수정 시각 문구 — 저장된 작품이 없거나 시각이 없으면 null */
