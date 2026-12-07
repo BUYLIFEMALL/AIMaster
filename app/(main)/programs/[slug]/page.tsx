@@ -1,4 +1,5 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
+import { isCatalogExcludedCategory } from "@/lib/programs/visibleCategories";
 import Image from "next/image";
 import { ArrowLeft, Play, Lock, CheckCircle2, HelpCircle, ArrowRight, BookOpen, Megaphone } from "lucide-react";
 import { formatDate } from "@/lib/utils/format";
@@ -24,10 +25,11 @@ export async function generateMetadata({ params }: PageProps) {
   const supabase = await createClient();
   const { data } = await supabase
     .from("programs")
-    .select("name, short_desc, thumbnail_url, category:categories(is_public)")
+    .select("name, short_desc, thumbnail_url, category:categories(is_public, slug)")
     .eq("slug", slug)
     .single();
   if (!data) return { title: "Not Found" };
+  if (isCatalogExcludedCategory(data.category)) return { title: "레퍼런스", robots: { index: false, follow: false } };
   // 비공개(내부, 예: REA) 카테고리 프로그램은 이름도 내보내지 않고 검색 노출을 막는다(docs/REA_CATEGORY_POLICY.md)
   if (isInternalCategory(data.category)) {
     if (!(await canViewInternalForCurrentUser(supabase))) return { title: "Not Found", robots: { index: false, follow: false } };
@@ -60,6 +62,8 @@ export default async function ProgramDetailPage({ params }: PageProps) {
     .single();
 
   if (!program) notFound();
+  // 2026-12-07 주인님 지시: 레퍼런스 사이트는 프로그램 카테고리에 노출하지 않고 /references 메뉴에만 둔다
+  if (isCatalogExcludedCategory(program.category)) redirect("/references");
   // 비공개(내부) 카테고리 프로그램은 관리자·내부 열람 계정이 아니면 「없는 페이지」로 보인다
   if (isInternalCategory(program.category) && !(await canViewInternalForCurrentUser(supabase))) notFound();
   const sections = parseDetailSections(program.detail_sections);
