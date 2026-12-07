@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { createServiceClient } from "@/lib/supabase/service";
 import { hideInternalByJoinedCategory } from "@/lib/programs/internalCategories";
+import { isCatalogExcludedCategory } from "@/lib/programs/visibleCategories";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = "https://www.buylife.xyz";
@@ -29,16 +30,18 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // 2. 활성화된 모든 프로그램 상세 페이지 (/programs/[slug])
     const { data: programs } = await supabase
       .from("programs")
-      .select("slug, updated_at, category:categories(is_public)")
+      .select("slug, updated_at, category:categories(is_public, slug)")
       .eq("is_active", true);
 
-    // 비공개(내부, 예: REA) 카테고리 프로그램은 검색엔진에 알리지 않는다(docs/REA_CATEGORY_POLICY.md)
-    const programPages: MetadataRoute.Sitemap = hideInternalByJoinedCategory(programs ?? [], false).map((p) => ({
-      url: `${baseUrl}/programs/${p.slug}`,
-      lastModified: p.updated_at ? new Date(p.updated_at) : now,
-      changeFrequency: "weekly",
-      priority: 0.8,
-    }));
+    // 비공개(내부, 예: REA) 및 레퍼런스 전용(reference) 카테고리는 일반 프로그램 목록에서 제외
+    const programPages: MetadataRoute.Sitemap = hideInternalByJoinedCategory(programs ?? [], false)
+      .filter((p) => !isCatalogExcludedCategory(p.category))
+      .map((p) => ({
+        url: `${baseUrl}/programs/${p.slug}`,
+        lastModified: p.updated_at ? new Date(p.updated_at) : now,
+        changeFrequency: "weekly",
+        priority: 0.8,
+      }));
 
     // 3. 활성화된 모든 이용 가이드 상세 페이지 (/guides/[id])
     const { data: guides } = await supabase
