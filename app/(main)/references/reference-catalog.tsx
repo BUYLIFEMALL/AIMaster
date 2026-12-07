@@ -6,15 +6,27 @@ import { useMemo, useState } from "react";
 import { Search } from "lucide-react";
 
 import { defaultReferenceLayout, referenceSites, type ReferenceLayout } from "@/lib/references/catalog";
-import { SHINHWA_DEMO_ENTRY } from "@/lib/references/demoAccess";
+import { DREAM_DEMO_ENTRY, SHINHWA_DEMO_ENTRY } from "@/lib/references/demoAccess";
 
 const sitesBySlug = new Map(referenceSites.map((item) => [item.slug, item]));
 
 const siteActionClass =
   "inline-flex min-h-11 w-full min-w-0 items-center justify-center gap-1 rounded-lg border px-2 py-2 text-center text-sm font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-light";
 
-export default function ReferenceCatalog({ canOpenDemo = false, layout = defaultReferenceLayout }: {
+// 체험 프로그램이 있는 카드. 권한이 없으면 「체험 문의」(제작 의뢰 화면)로 바꿔 보여 준다(운영지침 2절, 2026-12-06 주인님 결정).
+const DEMO_CARD_SLUGS = new Set(["shinhwa-ai", "dream-ai-studio"]);
+const DEMO_INQUIRY_HREF = "/custom";
+
+// 카드별 체험 주소: 권한 판정이 true인 체험만(주소는 고정값, 요청값으로 만들지 않음).
+function demoHref(slug: string, shinhwa: boolean, dream: boolean): string | null {
+  if (shinhwa === true && slug === "shinhwa-ai") return SHINHWA_DEMO_ENTRY;
+  if (dream === true && slug === "dream-ai-studio") return DREAM_DEMO_ENTRY;
+  return null;
+}
+
+export default function ReferenceCatalog({ canOpenDemo = false, canOpenDreamDemo = false, layout = defaultReferenceLayout }: {
   canOpenDemo?: boolean;
+  canOpenDreamDemo?: boolean;
   layout?: ReferenceLayout;
 }) {
   const [query, setQuery] = useState("");
@@ -93,7 +105,7 @@ export default function ReferenceCatalog({ canOpenDemo = false, layout = default
                   <p className="text-xs font-semibold text-gold-light">{item.categoryName}</p>
                   <h3 className="mt-1 text-lg font-bold sm:text-xl">{item.name}</h3>
                   <p className="mb-4 mt-2 flex-1 text-sm leading-6 text-gray-300">{item.description}</p>
-                  <div className={`grid w-full gap-2 ${canOpenDemo === true && item.slug === "shinhwa-ai" ? "grid-cols-2" : "grid-cols-1"}`}>
+                  <div className={`grid w-full gap-2 ${DEMO_CARD_SLUGS.has(item.slug) ? "grid-cols-2" : "grid-cols-1"}`}>
                     <a
                       href={item.href}
                       target="_blank"
@@ -103,9 +115,9 @@ export default function ReferenceCatalog({ canOpenDemo = false, layout = default
                     >
                       <span>운영 사이트</span><span aria-hidden="true">↗</span>
                     </a>
-                    {canOpenDemo === true && item.slug === "shinhwa-ai" && (
+                    {demoHref(item.slug, canOpenDemo, canOpenDreamDemo) ? (
                       <a
-                        href={SHINHWA_DEMO_ENTRY}
+                        href={demoHref(item.slug, canOpenDemo, canOpenDreamDemo)!}
                         target="_blank"
                         rel="noopener noreferrer"
                         aria-label={`${item.name} 체험 사이트`}
@@ -113,7 +125,15 @@ export default function ReferenceCatalog({ canOpenDemo = false, layout = default
                       >
                         <span>체험 사이트</span><span aria-hidden="true">↗</span>
                       </a>
-                    )}
+                    ) : DEMO_CARD_SLUGS.has(item.slug) ? (
+                      <Link
+                        href={DEMO_INQUIRY_HREF}
+                        aria-label={`${item.name} 체험 문의`}
+                        className={`${siteActionClass} border-white/20 text-gray-200 hover:bg-white/10`}
+                      >
+                        <span>체험 문의</span>
+                      </Link>
+                    ) : null}
                   </div>
                 </div>
               </article>
