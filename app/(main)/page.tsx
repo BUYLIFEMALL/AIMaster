@@ -31,6 +31,7 @@ import { createServiceClient } from "@/lib/supabase/service";
 import { evaluateProgramAccess } from "@/lib/access/checkProgramAccess";
 import { getProgramAccessMap } from "@/lib/access/getProgramAccessMap";
 import { canViewInternalCategories, hideInternalByJoinedCategory } from "@/lib/programs/internalCategories";
+import { isCatalogExcludedCategory } from "@/lib/programs/visibleCategories";
 import { sortByLikes } from "@/lib/programs/likes";
 import { daysRemaining } from "@/lib/utils/format";
 
@@ -66,9 +67,14 @@ async function getHomeData() {
     ]);
 
     // 비공개(내부, 예: REA) 카테고리와 그 프로그램은 관리자·내부 열람 계정에게만(docs/REA_CATEGORY_POLICY.md)
+    // 레퍼런스 싸이트(reference)는 별도 /references 메뉴 전용이므로 메인 홈에서 제외(2026-12-07 주인님 지시)
     const canViewInternal = await canViewInternalCategories(supabase, user?.id);
-    const programs = hideInternalByJoinedCategory(allPrograms ?? [], canViewInternal);
-    const categories = (allCategories ?? []).filter((c) => canViewInternal || c.is_public !== false);
+    const programs = hideInternalByJoinedCategory(allPrograms ?? [], canViewInternal).filter(
+      (p) => !isCatalogExcludedCategory(p.category)
+    );
+    const categories = (allCategories ?? []).filter(
+      (c) => (canViewInternal || c.is_public !== false) && !isCatalogExcludedCategory(c)
+    );
 
     // 로그인한 회원에게만 "내가 이용 가능한 프로그램 수 / 가장 빠른 만료일"을 보여준다.
     // 판정 규칙은 반드시 lib/access/checkProgramAccess.ts의 evaluateProgramAccess()를
