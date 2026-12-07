@@ -112,6 +112,11 @@ export function saveStoredSettings(settings: AppSettings): void {
 // 다른 회원 소유·소유 불명·손상된 단일 키 값은 읽지도(작업 화면)·내보내지도·지우지도 않고 그대로 보존한다.
 // 계정 미확인(회원 ID 없음·무효화) 동안에는 원고를 읽지 않고(기본 작품) 저장도 쓰지 않는다.
 export const projectKeyFor = (accountId: string) => `${PROJECT_KEY}:${accountId}`;
+// R6(2026-12-07 주인님 결정 「예전 작품 인정」, Master msg_e086effc24b9): 소유 표시 칸이 아예 없는 v1.37 형식 단일 키 작품은
+// 이 브라우저에서 처음 확인된 계정 한 곳만 한 번 자기 것으로 가져간다. 가져간 계정을 이 표시에 남기고(단일 키는 그대로 둠),
+// 탭 사이 잠금(Web Locks) 안에서만 가져가 서로 다른 계정의 동시 탭에서도 한 번만 인정된다.
+export const LEGACY_CLAIM_KEY = `${PROJECT_KEY}:legacyClaimedBy`;
+export const LEGACY_CLAIM_LOCK = "ai_webtoon_studio_legacy_claim";
 
 function readItem(key: string): string | null {
   try {
@@ -180,6 +185,82 @@ export function migrateLegacyProjectForAccount(): boolean {
   }
 }
 
+/** 소유 표시 없는 예전 작품을 가져간 계정(정규 회원 ID일 때만, 아니면 null) */
+function legacyClaimer(): string | null {
+  const v = readItem(LEGACY_CLAIM_KEY);
+  return v && ACCOUNT_ID.test(v) ? v : null;
+}
+
+/**
+ * R6: 인정 대상인 v1.37 형식인가(순수 함수, 시험 대상). v1.37은 작품 전체 + updatedAt만 저장했다.
+ * projectOwner 칸이 아예 없어야 하고(잘못된 값·null·다른 형식이 들어 있으면 대상 아님), id·title 문자열,
+ * characters·cuts 배열, updatedAt 유효 시각이 모두 있어야 한다. 그 밖의 일반 JSON 객체·손상값은 대상이 아니다.
+ */
+export function isOwnerlessLegacyProject(raw: string | null): boolean {
+  if (!raw) return false;
+  let o: unknown;
+  try {
+    o = JSON.parse(raw);
+  } catch {
+    return false;
+  }
+  if (!isPlainObject(o) || Object.prototype.hasOwnProperty.call(o, "projectOwner")) return false;
+  return (
+    typeof o.id === "string" && typeof o.title === "string" &&
+    Array.isArray(o.characters) && Array.isArray(o.cuts) &&
+    typeof o.updatedAt === "string" && !Number.isNaN(Date.parse(o.updatedAt))
+  );
+}
+
+type LockManagerLike = { request: (name: string, options: { mode: "exclusive" }, callback: () => unknown) => Promise<unknown> };
+
+/**
+ * R6: 소유 표시 없는 예전 작품을 지금 회원이 한 번 가져간다. 가져갔으면 true.
+ * 탭 사이 잠금 안에서 다시 확인한다 — 계정이 그대로이고, 회원 키가 비어 있고, 아직 아무도 가져가지 않았고, 단일 키가 인정 대상 형식일 때만.
+ * 가져간 표시를 먼저 쓰고 원문을 그대로 회원 키에 복사한다. 복사가 실패하면(저장 공간 등) 표시를 되돌려 다음에 다시 시도한다.
+ * 한 번 가져간 뒤에는(그 회원이 「새로 시작」으로 지웠더라도) 어느 계정도 다시 가져가지 않는다. 단일 키는 쓰거나 지우지 않는다.
+ * onClaimed는 잠금 안에서 복사 직후 부른다(화면이 회원의 다음 편집보다 먼저 가져간 원고를 담도록).
+ * 탭 사이 잠금이 없는 브라우저는 가져가지 않고 그대로 보존한다(동시 탭 중복 인정 방지).
+ */
+export async function claimOwnerlessLegacyProject(onClaimed?: () => void, locks?: LockManagerLike | null): Promise<boolean> {
+  if (typeof window === "undefined") return false;
+  const account = currentAccountId;
+  if (!account) return false;
+  const lm =
+    locks !== undefined
+      ? locks
+      : typeof navigator !== "undefined"
+        ? ((navigator as Navigator & { locks?: LockManagerLike }).locks ?? null)
+        : null;
+  if (!lm || typeof lm.request !== "function") return false;
+  try {
+    const result = await lm.request(LEGACY_CLAIM_LOCK, { mode: "exclusive" }, () => {
+      if (currentAccountId !== account) return false;
+      const own = projectKeyFor(account);
+      if (localStorage.getItem(own) !== null) return false;
+      if (localStorage.getItem(LEGACY_CLAIM_KEY) !== null) return false;
+      const legacy = localStorage.getItem(PROJECT_KEY);
+      if (legacy === null || !isOwnerlessLegacyProject(legacy)) return false;
+      localStorage.setItem(LEGACY_CLAIM_KEY, account);
+      try {
+        localStorage.setItem(own, legacy);
+      } catch {
+        try {
+          localStorage.removeItem(LEGACY_CLAIM_KEY);
+        } catch {
+          // 되돌리기 실패면 표시만 남고 원본(단일 키)은 그대로다
+        }
+        return false;
+      }
+      onClaimed?.();
+      return true;
+    });
+    return result === true;
+  } catch {
+    return false;
+  }
+}
+
 export function getStoredProject(): WebtoonProject {
   if (typeof window === "undefined" || !currentAccountId) return DEFAULT_PROJECT;
   try {
@@ -240,8 +321,17 @@ export function parseStoredProjectMeta(raw: string | null): StoredProjectMeta {
   return { stored: true, corrupt: false, owner, updatedAt };
 }
 
-/** 회원 키 원문·단일 키 원문 → 상황판 상태(순수 함수, 시험 대상) */
-export function scopedProjectMeta(ownRaw: string | null, legacyRaw: string | null, accountId: string | null): StoredProjectMeta {
+/**
+ * 회원 키 원문·단일 키 원문 → 상황판 상태(순수 함수, 시험 대상).
+ * R6: claimedBy = 소유 표시 없는 예전 작품을 가져간 계정. 단일 키가 인정 대상 형식일 때만 적용한다 —
+ * 다른 계정에는 「다른 계정 작업」, 가져간 회원에게는 「없음」(사본은 회원 키에 있고, 지웠다면 다시 세지 않음).
+ */
+export function scopedProjectMeta(
+  ownRaw: string | null,
+  legacyRaw: string | null,
+  accountId: string | null,
+  claimedBy: string | null = null,
+): StoredProjectMeta {
   if (accountId && ownRaw !== null) {
     const m = parseStoredProjectMeta(ownRaw);
     // 회원 키 = 지금 회원 것(손상값도 본인 것으로 확인됨)
@@ -250,13 +340,16 @@ export function scopedProjectMeta(ownRaw: string | null, legacyRaw: string | nul
   const l = parseStoredProjectMeta(legacyRaw);
   if (!l.stored) return { ...l, source: null };
   if (l.corrupt) return { stored: true, corrupt: false, owner: null, updatedAt: null, source: "legacy", unreadable: true };
+  const claimed = claimedBy !== null && isOwnerlessLegacyProject(legacyRaw) ? claimedBy : null;
+  if (claimed && accountId && claimed === accountId) return { stored: false, corrupt: false, owner: null, updatedAt: null, source: null };
+  const owner = l.owner ?? claimed;
   // 지금 회원 소유가 아니면 수정 시각도 넘기지 않는다
-  return { ...l, updatedAt: accountId && l.owner === accountId ? l.updatedAt : null, source: "legacy" };
+  return { ...l, owner, updatedAt: accountId && owner === accountId ? l.updatedAt : null, source: "legacy" };
 }
 
 export function readStoredProjectMeta(): StoredProjectMeta {
   if (typeof window === "undefined") return parseStoredProjectMeta(null);
-  return scopedProjectMeta(currentAccountId ? readItem(projectKeyFor(currentAccountId)) : null, readItem(PROJECT_KEY), currentAccountId);
+  return scopedProjectMeta(currentAccountId ? readItem(projectKeyFor(currentAccountId)) : null, readItem(PROJECT_KEY), currentAccountId, legacyClaimer());
 }
 
 /** 지금 회원 키의 원문 그대로(손상 저장값 백업 내려받기용) — 소유를 확인할 수 있을 때(회원 키)만, 단일 키는 돌려주지 않는다 */

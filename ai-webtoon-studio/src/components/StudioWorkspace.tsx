@@ -24,6 +24,7 @@ import {
   readStoredProjectMeta,
   readRawStoredProject,
   migrateLegacyProjectForAccount,
+  claimOwnerlessLegacyProject,
   discardStoredProject,
   type StoredProjectMeta,
 } from "@/lib/storage";
@@ -107,6 +108,11 @@ export default function StudioWorkspace({ userEmail, userId }: StudioWorkspacePr
     migrateLegacyProjectForAccount();
     setProject(getStoredProject());
     setProjectMeta(readStoredProjectMeta());
+    // R6: 소유 표시 없는 v1.37 원고는 탭 사이 잠금 안에서 이 계정이 한 번 가져간다(가져가면 잠금 안에서 화면에 바로 담음)
+    void claimOwnerlessLegacyProject(() => {
+      setProject(getStoredProject());
+      setProjectMeta(readStoredProjectMeta());
+    });
 
     // 키 등록 여부만 서버에 묻는다(v1.27 — 키 원문은 브라우저로 받지 않고, AI 호출은 서버가 본인 키로 한다)
     fetch("/api/user/key")
