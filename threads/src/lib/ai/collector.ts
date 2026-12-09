@@ -312,15 +312,106 @@ function requestPerplexity(path: string, apiKey: string, body: unknown) {
   });
 }
 
-function requestSonar(topic: string, apiKey: string) {
-  return requestPerplexity("/chat/completions", apiKey, {
-    model: "sonar-pro",
-    messages: [
-      { role: "system", content: PERPLEXITY_SYSTEM_PROMPT },
-      { role: "user", content: `주제: ${topic}` },
-    ],
-    temperature: 0.3,
+// 2026-12-06 Master msg_2292cbc43918: 기본(sonar) 수동 수집만 공식 Agent API로 옮긴다(옛 /chat/completions sonar-pro는 403).
+// 근거: https://docs.perplexity.ai/docs/agent-api/migrate-from-sonar/overview — Sonar Chat Completions 지원 종료(2026-09-27).
+// 공식 매핑 sonar-pro → effort "fast", system → instructions, user → input, max_tokens → max_output_tokens.
+// ai-auto-blog utils/ai/collector.ts 기본 분기와 같은 요청·중단 동작(회원 본인 키 1회, 자동 재호출 없음).
+/** Agent API 실행 전체 출력 상한(회원 본인 키 비용 상한, 블로그와 같은 값). */
+export const PERPLEXITY_AGENT_OUTPUT_CAP = 2000;
+/** 상한 등으로 끝까지 만들어지지 않은 답변(status "incomplete")은 정리·저장하지 않는다. */
+export const PERPLEXITY_TRUNCATED_MESSAGE =
+  "Perplexity 답변이 길이 제한에 걸려 끝까지 만들어지지 않았습니다. 끊긴 답변은 게시글 후보로 정리·저장하지 않았습니다. 주제를 더 좁혀 다시 시도해 주세요.";
+/** 명시적인 status "completed"가 아닌 답변(진행 중·알 수 없는 값·상태 없음)은 글이 있어도 정리·저장하지 않는다. */
+export const PERPLEXITY_NOT_COMPLETED_MESSAGE =
+  "Perplexity 답변이 완료 상태로 오지 않아 게시글 후보로 정리·저장하지 않았습니다. 잠시 뒤 다시 시도해 주세요.";
+
+function requestAgent(topic: string, apiKey: string) {
+  // temperature는 보내지 않는다(Agent API는 모델에 따라 무시, 블로그 기본 분기와 같음).
+  return requestPerplexity("/v1/agent", apiKey, {
+    effort: "fast",
+    instructions: PERPLEXITY_SYSTEM_PROMPT,
+    input: `주제: ${topic}`,
+    max_output_tokens: PERPLEXITY_AGENT_OUTPUT_CAP,
   });
+}
+
+type AgentOutputItem = {
+  type?: unknown;
+  content?: { type?: unknown; text?: unknown; annotations?: { url?: unknown }[] }[];
+  results?: { id?: unknown; url?: unknown }[];
+};
+type AgentResponse = { status?: unknown; output?: AgentOutputItem[] };
+
+/** 출처로 쓸 수 있는 주소만: http/https이고 호스트가 있어야 한다. */
+function toWebUrl(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const raw = value.trim();
+  if (!/^https?:\/\//i.test(raw)) return null;
+  try {
+    const u = new URL(raw);
+    return (u.protocol === "http:" || u.protocol === "https:") && u.hostname ? raw : null;
+  } catch {
+    return null;
+  }
+}
+
+/** 제공자가 붙인 출처 번호(양의 정수)만 인정한다. */
+function toCitationId(value: unknown): number | null {
+  const n = typeof value === "number" ? value : typeof value === "string" && /^\d+$/.test(value.trim()) ? Number(value.trim()) : NaN;
+  return Number.isSafeInteger(n) && n > 0 ? n : null;
+}
+
+/**
+ * Agent API 응답 → 정리용 원문(답변 글 + 출처 주소 최대 10개).
+ * 완료(status "completed")가 아닌 답변·실패·끊김·빈 답변은 오류로 멈춘다(정리·저장 전, 자동 재호출 없음).
+ */
+export function readAgentReportText(data: AgentResponse | null | undefined): string {
+  const context: PerplexityErrorContext = "sonar";
+  if (data?.status === "failed") {
+    throw emptyManualResponse("Perplexity가 답변을 만들지 못했습니다. 잠시 뒤 다시 시도해 주세요.", context);
+  }
+  if (data?.status === "incomplete") throw emptyManualResponse(PERPLEXITY_TRUNCATED_MESSAGE, context);
+  const items = Array.isArray(data?.output) ? data.output : [];
+  const texts: string[] = [];
+  const annotationUrls: string[] = [];
+  const results: { id: number | null; url: string }[] = [];
+  for (const item of items) {
+    if (item?.type === "message" && Array.isArray(item.content)) {
+      for (const part of item.content) {
+        if (part?.type === "output_text" && typeof part.text === "string") texts.push(part.text);
+        for (const a of Array.isArray(part?.annotations) ? part.annotations : []) {
+          const url = toWebUrl(a?.url);
+          if (url) annotationUrls.push(url);
+        }
+      }
+    } else if (item?.type === "search_results" && Array.isArray(item.results)) {
+      for (const r of item.results) {
+        const url = toWebUrl(r?.url);
+        if (url) results.push({ id: toCitationId(r?.id), url });
+      }
+    }
+  }
+  const content = texts.join("\n").trim();
+  if (!content) throw emptyManualResponse("Perplexity가 빈 응답을 반환했습니다. 다른 주제로 다시 시도해 주세요.", context);
+  if (data?.status !== "completed") throw emptyManualResponse(PERPLEXITY_NOT_COMPLETED_MESSAGE, context);
+  const seen = new Set<string>();
+  const kept = (results.length ? results : annotationUrls.map((url) => ({ id: null as number | null, url })))
+    .filter((s) => (seen.has(s.url) ? false : (seen.add(s.url), true)))
+    .slice(0, 10);
+  // 답변의 [n]은 search_results id n과 짝이다. 명시 번호를 먼저 지키고, 없거나 겹치면 안 쓴 가장 작은 번호를 준다.
+  const used = new Set<number>();
+  const explicit = kept.map((s) => (s.id !== null && !used.has(s.id) ? (used.add(s.id), s.id) : null));
+  let next = 1;
+  const sources = kept.map((s, i) => {
+    let label = explicit[i];
+    if (label === null) {
+      while (used.has(next)) next++;
+      label = next;
+      used.add(label);
+    }
+    return { label, url: s.url };
+  });
+  return sources.length ? `${content}\n\n출처:\n${sources.map((s) => `[${s.label}] ${s.url}`).join("\n")}` : content;
 }
 
 type ManualSetting = { mode: "sonar" | "search" } | { mode: "search_model"; model: string };
@@ -373,24 +464,22 @@ export async function searchPerplexityTrending(
 ): Promise<string> {
   if (!apiKey) throw new Error("Perplexity API 키가 없습니다. 설정 > API 키 설정에서 본인의 Perplexity API 키를 등록해주세요.");
   if (setting.mode === "search") return manualSources(topic, apiKey);
-  let response: Promise<Response>;
-  let context: PerplexityErrorContext = "sonar";
-  if (setting.mode === "search_model") {
-    const model = validatePerplexityModel(setting.model);
-    if (!model.ok) throw perplexitySettingError(model.error);
-    const sources = await manualSources(topic, apiKey);
-    context = "orchestrator";
-    response = requestPerplexity("/orchestrator/v1/chat/completions", apiKey, {
-      model: setting.model.trim(),
-      messages: [
-        { role: "system", content: PERPLEXITY_SYSTEM_PROMPT },
-        { role: "user", content: `${sources}\n\n위 검색 자료만 근거로 정리하세요.` },
-      ],
-      temperature: 0.3,
-    });
-  } else {
-    response = requestSonar(topic, apiKey);
+  if (setting.mode !== "search_model") {
+    // 저장 설정이 없거나 기본(설정값 "sonar")이면 공식 Agent API 1회(회원 본인 키, 자동 재호출 없음).
+    return readAgentReportText(await manualResponse<AgentResponse>(requestAgent(topic, apiKey), "sonar"));
   }
+  const model = validatePerplexityModel(setting.model);
+  if (!model.ok) throw perplexitySettingError(model.error);
+  const sources = await manualSources(topic, apiKey);
+  const context: PerplexityErrorContext = "orchestrator";
+  const response = requestPerplexity("/orchestrator/v1/chat/completions", apiKey, {
+    model: setting.model.trim(),
+    messages: [
+      { role: "system", content: PERPLEXITY_SYSTEM_PROMPT },
+      { role: "user", content: `${sources}\n\n위 검색 자료만 근거로 정리하세요.` },
+    ],
+    temperature: 0.3,
+  });
   const data = await manualResponse<Completion>(response, context);
   const content = data?.choices?.[0]?.message?.content;
   if (typeof content !== "string" || !content.trim()) {

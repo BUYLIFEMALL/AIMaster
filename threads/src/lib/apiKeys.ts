@@ -6,7 +6,7 @@ export const PROVIDER_LABELS: Record<ApiKeyProvider, string> = {
   openai: "OpenAI (GPT — 게시글 생성)",
   gemini: "Google (Gemini — 카드뉴스 이미지 생성)",
   perplexity: "Perplexity (실시간 주제 수집)",
-  threads_app_id: "Threads 앱 ID (Meta 앱 설정 > 기본 설정 하단의 Threads 앱 ID — 맨 위 '앱 ID' 아님)",
+  threads_app_id: "Threads 앱 ID (기본 설정 하단의 Threads 앱 ID · 맨 위 앱 ID 아님)",
   threads_app_secret: "Threads 앱 시크릿 코드 (기본 설정 하단의 Threads 앱 시크릿 코드)",
   cronjob_org_api_key: "cron-job.org API 키 (예약 발행 — 「내 cron-job.org」 방식에서만 필요)",
   pixabay: "Pixabay API 키 (글 첨부 무료 사진)",

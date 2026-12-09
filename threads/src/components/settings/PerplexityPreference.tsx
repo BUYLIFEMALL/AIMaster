@@ -8,7 +8,6 @@ import { usePerplexityMember } from '@/lib/usePerplexityMember'
 import { EXPECTED_MEMBER_HEADER } from '@/lib/expectedMember'
 import {
   PERPLEXITY_ACCESS_NOTICE,
-  PERPLEXITY_MODE_INFO,
   PERPLEXITY_MODELS_CHECKED,
   PERPLEXITY_MODES,
   findPerplexityModel,
@@ -17,6 +16,7 @@ import {
   validatePerplexitySetting,
   type PerplexityMode,
 } from '@/lib/perplexityModels'
+import { PERPLEXITY_MODE_INFO } from '@/lib/perplexityModeInfo'
 import { readSavedPerplexitySetting, savePerplexitySetting, type PerplexitySettingSaveResult } from '@/lib/perplexitySetting'
 
 type CheckState =

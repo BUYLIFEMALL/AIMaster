@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requireProgramAccess } from "@/lib/access";
 import { postFormSchema } from "@/lib/validation";
-import { publishPost } from "@/lib/posts/publish-core";
+import { confirmPublishingPost, publishPostNow } from "@/lib/posts/publish-core";
 import { dispatchScheduledPostsForUser } from "@/lib/posts/dispatch";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getThreadsAccountForUser } from "@/lib/threads/memberAccount";
@@ -26,6 +26,27 @@ async function getThreadsAccountOrError(
     throw new Error("먼저 Threads 계정을 연결해주세요.");
   }
   return data;
+}
+
+/**
+ * 즉시 게시(v1.42): 조건부 선점 → 게시. 결과는 글 상태로 남으므로(실패·게시 확인 중·게시 완료) 여기서는 상태를 다시 쓰지 않는다.
+ * 예전처럼 오류마다 failed로 덮어쓰면 다른 요청이 게시 중이거나 이미 게시된 글을 실패로 바꿔 다시 게시할 수 있었다.
+ */
+async function publishNowSafely(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  postId: string,
+  userId: string,
+): Promise<void> {
+  try {
+    await publishPostNow({
+      supabase,
+      postId,
+      userId,
+      getAccount: () => getThreadsAccountOrError(supabase, userId),
+    });
+  } catch (err) {
+    console.error("[threads] 즉시 게시 처리 중 예외", err instanceof Error ? err.message : err);
+  }
 }
 
 function parsePostForm(formData: FormData) {
@@ -106,21 +127,7 @@ export async function createPostAction(
   }
 
   if (publishMode === "now") {
-    try {
-      const account = await getThreadsAccountOrError(supabase, user.id);
-      await publishPost({
-        supabase,
-        postId: inserted.id,
-        userId: user.id,
-        content,
-        imageUrl: imageUrl || null,
-        threadsUserId: account.threads_user_id,
-        accessToken: account.access_token,
-      });
-    } catch (err) {
-      const message = err instanceof Error ? err.message : "게시에 실패했습니다.";
-      await supabase.from("posts").update({ status: "failed", error_message: message }).eq("id", inserted.id);
-    }
+    await publishNowSafely(supabase, inserted.id, user.id);
   }
 
   revalidatePath("/posts");
@@ -156,7 +163,8 @@ export async function updatePostAction(
   const schedule = publishMode === "schedule" ? await checkScheduleReady(user.id) : null;
   if (schedule?.error) return { error: schedule.error };
 
-  const { error } = await supabase
+  // v1.42: 읽은 뒤 그사이 게시가 시작됐으면 덮어쓰지 않도록, 게시 전 상태일 때만 고친다.
+  const { data: updated, error } = await supabase
     .from("posts")
     .update({
       content,
@@ -166,10 +174,16 @@ export async function updatePostAction(
       scheduled_at: publishMode === "schedule" ? scheduledAt : null,
     })
     .eq("id", postId)
-    .eq("user_id", user.id);
+    .eq("user_id", user.id)
+    .in("status", ["draft", "failed", "scheduled"])
+    .select("id")
+    .maybeSingle();
 
   if (error) {
     return { error: error.message };
+  }
+  if (!updated) {
+    return { error: "게시 완료되었거나 게시 중인 글은 수정할 수 없습니다." };
   }
 
   if (schedule) {
@@ -178,21 +192,7 @@ export async function updatePostAction(
   }
 
   if (publishMode === "now") {
-    try {
-      const account = await getThreadsAccountOrError(supabase, user.id);
-      await publishPost({
-        supabase,
-        postId,
-        userId: user.id,
-        content,
-        imageUrl: imageUrl || null,
-        threadsUserId: account.threads_user_id,
-        accessToken: account.access_token,
-      });
-    } catch (err) {
-      const message = err instanceof Error ? err.message : "게시에 실패했습니다.";
-      await supabase.from("posts").update({ status: "failed", error_message: message }).eq("id", postId);
-    }
+    await publishNowSafely(supabase, postId, user.id);
   }
 
   revalidatePath("/posts");
@@ -218,30 +218,35 @@ export async function publishNowAction(formData: FormData) {
 
   const { data: post } = await supabase
     .from("posts")
-    .select("*")
+    .select("id")
     .eq("id", postId)
     .eq("user_id", user.id)
-    .single();
+    .maybeSingle();
 
   if (!post) {
     redirect("/posts");
   }
 
-  try {
-    const account = await getThreadsAccountOrError(supabase, user.id);
-    await publishPost({
-      supabase,
-      postId: post.id,
-      userId: user.id,
-      content: post.content,
-      imageUrl: post.image_url,
-      threadsUserId: account.threads_user_id,
-      accessToken: account.access_token,
-    });
-  } catch (err) {
-    const message = err instanceof Error ? err.message : "게시에 실패했습니다.";
-    await supabase.from("posts").update({ status: "failed", error_message: message }).eq("id", postId);
-  }
+  // v1.42: draft·failed일 때 먼저 선점한 요청만 게시한다(두 번 눌러도 Threads에는 1번만).
+  await publishNowSafely(supabase, postId, user.id);
+
+  revalidatePath("/posts");
+  revalidatePath(`/posts/${postId}`);
+  redirect(`/posts/${postId}`);
+}
+
+/**
+ * 「게시 확인 중」 글에 회원이 Threads에서 직접 확인한 결과를 남긴다(v1.42).
+ * choice=published → 게시됨으로 표시, choice=not_published → 실패로 표시(다시 게시 가능, 마지막 시도 2분 뒤부터).
+ * 본인 글·status=publishing일 때만 바뀐다. 자동으로는 절대 호출하지 않는다.
+ */
+export async function confirmPublishingAction(formData: FormData) {
+  const postId = String(formData.get("postId"));
+  const choice = formData.get("choice") === "published" ? "published" : "not_published";
+  const user = await requireProgramAccess();
+  const supabase = await createClient();
+
+  await confirmPublishingPost(supabase, { postId, userId: user.id, choice });
 
   revalidatePath("/posts");
   revalidatePath(`/posts/${postId}`);

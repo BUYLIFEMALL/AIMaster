@@ -91,6 +91,12 @@ test("Perplexity 403 says the key's Perplexity API project lacks permission/sett
   assert.ok(!res.error.includes(RAW_MARKER));
 });
 
+// 2026-12-06: 기본 수집은 Agent API(/v1/agent) 응답 모양을 쓴다(완료 상태만 정리 단계로 넘어감).
+const AGENT_COMPLETED = {
+  status: "completed",
+  output: [{ type: "message", content: [{ type: "output_text", text: "트렌드 요약 본문" }] }],
+};
+
 test("Perplexity 200 -> OpenAI structure 401/403 returns OpenAI key guidance (not Perplexity) without raw body", async () => {
   for (const status of [401, 403]) {
     let callIdx = 0;
@@ -98,7 +104,7 @@ test("Perplexity 200 -> OpenAI structure 401/403 returns OpenAI key guidance (no
       callIdx += 1;
       if (String(url).includes("perplexity.ai")) {
         return new Response(
-          JSON.stringify({ choices: [{ message: { content: "트렌드 요약 본문" } }] }),
+          JSON.stringify(AGENT_COMPLETED),
           { status: 200, headers: { "Content-Type": "application/json" } },
         );
       }
@@ -135,7 +141,7 @@ test("OpenAI structure 429/503 preserves rate-limit/server guidance without leak
     const res = await runWithMockFetch(async (url) => {
       if (String(url).includes("perplexity.ai")) {
         return new Response(
-          JSON.stringify({ choices: [{ message: { content: "트렌드 요약 본문" } }] }),
+          JSON.stringify(AGENT_COMPLETED),
           { status: 200, headers: { "Content-Type": "application/json" } },
         );
       }

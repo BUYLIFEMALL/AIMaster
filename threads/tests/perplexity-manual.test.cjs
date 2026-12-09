@@ -8,23 +8,25 @@ const src = path.resolve(__dirname, "../src");
 const topic = "전기차 보조금";
 const model = "openai/gpt-5.4-mini";
 const headers = { "x-expected-member": "member-b" };
+// 2026-12-06: 기본 수집은 공식 Agent API(/v1/agent)로 보낸다(옛 /chat/completions sonar-pro는 403).
 const expectedBody = {
-  model: "sonar-pro",
-  messages: [
-    {
-      role: "system",
-      content: `당신은 최근 72시간 이내 한국어권에서 화제가 되고 있는 이슈를 찾는 리서처입니다.
+  effort: "fast",
+  instructions: `당신은 최근 72시간 이내 한국어권에서 화제가 되고 있는 이슈를 찾는 리서처입니다.
 주어진 주제와 관련해서 현재 가장 주목받고 있는 앵글(관점)을 최대 5개 찾아서, 각각에 대해
 - 핵심 이슈 요약
 - 출처(가능하면 URL)
 - 왜 지금 화제인지
 를 정리해서 알려주세요. 확인되지 않은 내용을 지어내지 마세요.`,
-    },
-    { role: "user", content: "주제: " + topic },
-  ],
-  temperature: 0.3,
+  input: "주제: " + topic,
+  max_output_tokens: 2000,
 };
-const completion = () => Response.json({ choices: [{ message: { content: " 원문 " } }] });
+const agentReply = (status = "completed", text = " 원문 ") => Response.json({
+  ...(status === null ? {} : { status }),
+  output: [{ type: "message", content: [{ type: "output_text", text }] }],
+});
+const completion = (route) => route === "/v1/agent"
+  ? agentReply()
+  : Response.json({ choices: [{ message: { content: " 원문 " } }] });
 
 function setup(respond = completion) {
   const effects = { keys: [], fetch: [], structure: [], inserts: [], revalidated: [] };
@@ -94,7 +96,7 @@ function setup(respond = completion) {
 
 function assertOriginalSonarRequest(effects) {
   assert.equal(effects.fetch.length, 1);
-  assert.equal(effects.fetch[0].url, "https://api.perplexity.ai/chat/completions");
+  assert.equal(effects.fetch[0].url, "https://api.perplexity.ai/v1/agent");
   assert.deepEqual(effects.fetch[0].init, {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: "Bearer test-perplexity" },
@@ -189,4 +191,45 @@ test("model GET requires the expected member before keys and uses private respon
   assert.equal(response.headers.get("cache-control"), "private, no-store");
   assert.deepEqual(await response.json(), { models: [model] });
   assert.deepEqual(effects.keys, [["member-b", "perplexity"]]);
+});
+
+// 2026-12-06 Master msg_2292cbc43918: 운영 신고(기본 Sonar Pro 403) 회귀 시험.
+test("default collection no longer calls the legacy Sonar route that now answers 403", async () => {
+  for (const saved of [undefined, JSON.stringify({ mode: "sonar" })]) {
+    const { collect, effects } = setup((route) => route === "/chat/completions"
+      ? new Response("legacy sonar refused", { status: 403 })
+      : agentReply());
+    assert.deepEqual(await collect("member-b", saved), { success: true, count: 1 });
+    assert.deepEqual(effects.fetch.map(({ url }) => new URL(url).pathname), ["/v1/agent"]);
+    assert.equal(JSON.parse(effects.fetch[0].init.body).temperature, undefined);
+    assert.deepEqual(effects.structure, [{ rawText: "원문", maxItems: 5, apiKey: "test-openai" }]);
+    assert.equal(effects.inserts.length, 1);
+  }
+});
+
+test("only a completed Agent answer is structured and saved, once, without retry", async () => {
+  for (const status of ["incomplete", "in_progress", "failed", "queued", null]) {
+    const { collect, effects } = setup(() => agentReply(status));
+    const result = await collect("member-b");
+    assert.ok(result.error, `status ${status} must stop`);
+    assert.doesNotMatch(result.error, /test-perplexity/);
+    assert.equal(effects.fetch.length, 1, `status ${status} must not retry`);
+    assert.equal(effects.structure.length, 0);
+    assert.equal(effects.inserts.length, 0);
+  }
+  const empty = setup(() => agentReply("completed", "   "));
+  assert.match((await empty.collect("member-b")).error, /빈 응답/);
+  assert.equal(empty.effects.inserts.length, 0);
+});
+
+test("completed Agent answer keeps provider sources for the structuring step", async () => {
+  const { collect, effects } = setup(() => Response.json({
+    status: "completed",
+    output: [
+      { type: "search_results", results: [{ id: 1, url: "https://a.example.invalid/1" }, { id: 1, url: "https://b.example.invalid/2" }, { url: "javascript:alert(1)" }] },
+      { type: "message", content: [{ type: "output_text", text: "요약 [1]" }] },
+    ],
+  }));
+  assert.deepEqual(await collect("member-b"), { success: true, count: 1 });
+  assert.equal(effects.structure[0].rawText, "요약 [1]\n\n출처:\n[1] https://a.example.invalid/1\n[2] https://b.example.invalid/2");
 });
