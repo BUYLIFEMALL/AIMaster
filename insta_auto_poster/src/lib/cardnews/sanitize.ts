@@ -5,6 +5,7 @@ import { COMPOSITIONS, DISPLAY_STYLES, FONTS, MOODS, PAGE_COUNTS, PLACEMENTS, RA
 import { ICON_PATHS } from "./iconData";
 import type { AngleId, CardPage, CardStyle, ProjectData, TextStyle } from "./types";
 import { parseRemakeAnalysis } from "./ai/remakePrompts";
+import { SOURCE_TEXT_MAX, normalizeHashtags, normalizeKeywords } from "./candidateSource";
 
 const rec = (v: unknown): Record<string, unknown> => (v && typeof v === "object" ? (v as Record<string, unknown>) : {});
 const str = (v: unknown, max: number, fallback = ""): string => (typeof v === "string" ? v.slice(0, max) : fallback);
@@ -120,7 +121,11 @@ export function sanitizeProject(
     cta: str(rawCaption.cta, 300),
     hashtags: Array.isArray(rawCaption.hashtags) ? rawCaption.hashtags.filter((h): h is string => typeof h === "string").slice(0, 35) : [],
     fullCaption: str(rawCaption.fullCaption, 2500),
+    ...(rawCaption.edited === true ? { edited: true } : {}),
   } : undefined;
+
+  // 💾 임시저장 표시(v1.87): 올바른 ISO 시각만 남긴다
+  const readyAt = typeof r.readyAt === "string" && r.readyAt.length <= 40 && Number.isFinite(Date.parse(r.readyAt)) ? new Date(r.readyAt).toISOString() : undefined;
 
   // 🔥 떡상 리메이크(v1.16): 원문·주소·분석 결과·고른 관점만 보관(이미지는 저장하지 않음)
   const rr = r.remake && typeof r.remake === "object" ? rec(r.remake) : null;
@@ -134,12 +139,28 @@ export function sanitizeProject(
       }
     : undefined;
 
+  // 📥 수집 주제로(v1.79 후보): 고른 수집 글의 id·제목·본문만 보관
+  const rs = r.source && typeof r.source === "object" && !Array.isArray(r.source) ? rec(r.source) : null;
+  const source = rs && typeof rs.text === "string" && rs.text.trim()
+    ? {
+        candidateId: str(rs.candidateId, 64),
+        title: str(rs.title, 200),
+        text: str(rs.text, SOURCE_TEXT_MAX),
+        sourceType: str(rs.sourceType, 20),
+        // 데이터 전달 보완(2026-12-03): 키워드 10·해시태그 30·출처 500자
+        keywords: normalizeKeywords(rs.keywords),
+        hashtags: normalizeHashtags(rs.hashtags),
+        origin: str(rs.origin, 500),
+      }
+    : undefined;
+
   return {
     ok: true,
     data: {
       title: str(r.title, 80, fb.title).trim() || fb.title,
-      startMode: r.startMode === "remake" ? "remake" : "topic",
+      startMode: r.startMode === "remake" ? "remake" : r.startMode === "source" && source ? "source" : "topic",
       ...(remake ? { remake } : {}),
+      ...(source ? { source } : {}),
       plan: {
         category: str(plan.category, 40, fb.plan.category) || fb.plan.category,
         topic: str(plan.topic, 200),
@@ -152,6 +173,7 @@ export function sanitizeProject(
       engine: { provider, model: str(engine.model, 80, fb.engine.model) },
       imageModel: str(r.imageModel, 60, fb.imageModel),
       caption: cleanCaption,
+      ...(readyAt ? { readyAt } : {}),
     },
   };
 }

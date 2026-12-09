@@ -76,7 +76,7 @@ export default function GuidePage() {
               </p>
             </div>
             <div className="mt-3 pt-2 border-t border-[#1f2433] text-[11px] text-purple-400 font-medium">
-              👉 메뉴: 기획 (`/cardnews/plan`)
+              👉 메뉴: 기획 (/cardnews/plan)
             </div>
           </div>
 
@@ -95,7 +95,7 @@ export default function GuidePage() {
               </p>
             </div>
             <div className="mt-3 pt-2 border-t border-[#1f2433] text-[11px] text-pink-400 font-medium">
-              👉 메뉴: 문구 (`/cardnews/copy`)
+              👉 메뉴: 문구 (/cardnews/copy)
             </div>
           </div>
 
@@ -114,7 +114,7 @@ export default function GuidePage() {
               </p>
             </div>
             <div className="mt-3 pt-2 border-t border-[#1f2433] text-[11px] text-blue-400 font-medium">
-              👉 메뉴: 디자인 (`/cardnews/design`)
+              👉 메뉴: 디자인 (/cardnews/design)
             </div>
           </div>
 
@@ -133,7 +133,7 @@ export default function GuidePage() {
               </p>
             </div>
             <div className="mt-3 pt-2 border-t border-[#1f2433] text-[11px] text-emerald-400 font-medium">
-              👉 메뉴: 배경 생성 (`/cardnews/background`)
+              👉 메뉴: 배경 생성 (/cardnews/background)
             </div>
           </div>
 
@@ -148,11 +148,11 @@ export default function GuidePage() {
               </div>
               <h3 className="font-bold text-slate-100 text-sm mb-1.5">저장 & 인스타 게시</h3>
               <p className="text-xs text-slate-400 leading-relaxed">
-                완성된 카드를 한 장씩 또는 ZIP으로 한 번에 내려받고, AI가 만든 캡션과 해시태그(20~25개)를 복사합니다. 같은 화면의 인스타그램 게시 칸에서 연결된 내 인스타 계정으로 바로 게시하거나 예약할 수 있습니다.
+                맨 위 미리보기로 올릴 카드를 확인하고, 캡션 한 칸(AI로 만들기·직접 고치기·복사)을 정한 뒤 게시 방식 셋 중 하나를 고릅니다 — 💾 임시저장(보관함에 「게시 전」으로 두기) / ⚡ 지금 게시 / 📅 예약 게시. 파일로 받아 직접 올리려면 맨 아래 「직접 올리기(파일 받기)」를 펼치세요.
               </p>
             </div>
             <div className="mt-3 pt-2 border-t border-[#1f2433] text-[11px] text-purple-400 font-medium">
-              👉 메뉴: 저장·인스타 게시 (`/cardnews/export`)
+              👉 메뉴: 저장·인스타 게시 (/cardnews/export)
             </div>
           </div>
         </div>
@@ -265,6 +265,41 @@ export default function GuidePage() {
             </p>
             <p className="text-xs text-slate-400 leading-relaxed">
               🎬 <b className="text-slate-200">릴스는 영상 파일을 올리면 됩니다.</b> 저장해 둔 릴스(mp4·mov·webm)를 「릴스 영상 올리기」에 넣으면 이 브라우저 안에서 장면 4장과 소리(최대 3분)만 뽑아 분석합니다. 영상 파일은 어디에도 올리거나 저장하지 않습니다. 분석 AI가 Gemini이면 말한 내용까지 받아써서 분석에 넣고, 다른 AI이면 장면만 분석합니다. 이때 카드 화면 캡처는 2장까지 함께 넣을 수 있습니다.
+            </p>
+          </div>
+
+          <div className="rounded-xl bg-[#161922] p-4 sm:p-5 border border-purple-500/30 space-y-2 md:col-span-2">
+            <p className="text-sm font-bold text-slate-200 flex items-center gap-2">
+              <span className="text-purple-400">Q.</span>
+              🗂 만든 카드뉴스는 어디서 관리하고, 나중에 어떻게 올리나요?
+            </p>
+            <p className="text-xs text-slate-400 leading-relaxed">
+              카드뉴스 홈의 <b className="text-slate-200">「내 프로젝트 보관함」</b>이 출발점입니다. 카드마다 지금 상태와 그 상태에서 할 일 버튼이 하나씩 있습니다.
+            </p>
+            <ul className="space-y-1 text-xs text-slate-400 leading-relaxed">
+              <li>1. <b className="text-slate-200">작성 중</b> → 「이어서 만들기」(아직 안 끝난 단계로 이동)</li>
+              <li>2. <b className="text-slate-200">게시 전</b>(임시저장) → 「게시하기」(5단계 게시 칸으로 바로 이동)</li>
+              <li>3. <b className="text-slate-200">예약됨</b> → 「시간 변경·예약 취소」(가장 이른 예약 시각과 건수 표시)</li>
+              <li>4. <b className="text-slate-200">게시됨</b> → 「게시물 보기」·「다시 게시」</li>
+              <li>5. <b className="text-slate-200">실패</b> → 「다시 시도」(실패 사유 표시)</li>
+            </ul>
+            <p className="text-xs text-slate-400 leading-relaxed">
+              위쪽 상태별 숫자를 누르면 그 상태만 모아 봅니다. 왼쪽 메뉴의 1~5단계에는 끝낸 단계에 ✓가 붙습니다.
+            </p>
+          </div>
+
+          <div className="rounded-xl bg-[#161922] p-4 sm:p-5 border border-purple-500/30 space-y-2 md:col-span-2">
+            <p className="text-sm font-bold text-slate-200 flex items-center gap-2">
+              <span className="text-purple-400">Q.</span>
+              💾 임시저장 · ⚡ 지금 게시 · 📅 예약 게시는 어떻게 다른가요?
+            </p>
+            <ul className="space-y-1 text-xs text-slate-400 leading-relaxed">
+              <li>1. <b className="text-slate-200">임시저장</b>: 인스타에는 아무것도 올리지 않고 보관함에 「게시 전」으로 둡니다. 저장이 실제로 끝난 것을 확인한 뒤에만 「저장됨」이 표시되고, 이미 게시·예약된 카드의 상태는 바꾸지 않습니다.</li>
+              <li>2. <b className="text-slate-200">지금 게시</b>: 연결된 내 인스타 계정에 바로 올립니다. 올리기 전에 먼저 저장하고, 저장이 안 되면 올리지 않습니다. 같은 카드뉴스를 동시에 두 번 눌러도 한 번만 올라갑니다.</li>
+              <li>3. <b className="text-slate-200">예약 게시</b>: 한국 시간 기준 10분 뒤~60일 안으로 예약합니다. 예약한 뒤에도 게시 기록의 「시간 변경」으로 시각을 바꾸거나 「예약 취소」할 수 있습니다. 한 번 실패해 10분 뒤 자동으로 다시 시도하는 예약은 중복 게시를 막기 위해 시간을 바꿀 수 없습니다.</li>
+            </ul>
+            <p className="text-xs text-slate-400 leading-relaxed">
+              이미 올린 카드뉴스를 <b className="text-slate-200">다시 게시</b>하면 마지막 게시 시각을 보여 주고 한 번 더 확인한 뒤 새 게시물로 올립니다. 예전 게시 기록은 그대로 남습니다.
             </p>
           </div>
 

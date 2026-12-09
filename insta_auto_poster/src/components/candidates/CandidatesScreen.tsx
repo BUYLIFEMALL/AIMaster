@@ -113,15 +113,16 @@ function CandidatesContent({ revision }: { revision: string }) {
       </div>
 
       {missingProviders.length > 0 && (
-        <div className="mb-6 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-800">
-          <span className="font-medium">{missingProviders.map((provider) => PROVIDER_LABELS[provider]).join(", ")}</span> API 키가 등록되어 있지 않습니다. 이 페이지의 AI 생성
+        <div className="mb-6 rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm text-amber-200">
+          <span className="font-semibold text-amber-100">{missingProviders.map((provider) => PROVIDER_LABELS[provider]).join(", ")}</span> API 키가 등록되어 있지 않습니다. 이 페이지의 AI 생성
           기능을 쓰려면 본인의 API 키를 먼저 등록해야 합니다.{" "}
-          <Link href="/settings" className="font-medium underline">API 키 설정하러 가기</Link>
+          <Link href="/settings" className="font-semibold text-amber-300 underline hover:text-amber-100">API 키 설정하러 가기</Link>
         </div>
       )}
 
       <div className="mb-8">
         <CandidateCollector
+          hasYoutubeKey={snapshot.hasYoutubeKey}
           newsblurConnected={newsblur.username !== null}
           newsblurUsername={newsblur.username}
           newsblurFeeds={newsblur.feeds}
@@ -129,7 +130,15 @@ function CandidatesContent({ revision }: { revision: string }) {
         />
       </div>
 
-      <h2 className="mb-3 text-lg font-medium text-neutral-900">수집된 게시글 주제</h2>
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <h2 className="flex items-center gap-2 text-lg font-extrabold text-white">
+          <span className="inline-block h-4 w-1 rounded-full bg-pink-500" aria-hidden="true" />
+          수집된 게시글 주제
+        </h2>
+        <span className="rounded-full border border-[#3b4b66] bg-[#1e293b] px-2.5 py-0.5 text-xs font-bold text-pink-300">
+          총 {candidates.length}건
+        </span>
+      </div>
       {feedback}
       <CandidateList candidates={candidates} />
     </>

@@ -31,6 +31,9 @@ const DICT: Record<string, string> = {
   아파트: "apartment", 주택: "house", 입주: "moving in", 이주: "moving", 이사: "moving", 매물: "house for sale", 매수: "buying house",
   거래: "deal", 수요: "market", 시장: "market", 은행: "bank", 금융권: "bank", 대출: "loan", 보험: "insurance", 세금: "tax",
   반도체: "semiconductor", 해킹: "cyber security", 보안: "security", 데이터: "data", 자동화: "automation", 로봇: "robot",
+  트렌드: "trend", 트랜드: "trend", 생성형: "generative", 에이전트: "agent", 콘텐츠: "content", 포스팅: "social media",
+  스레드: "social media", 생산성: "productivity", 디자인: "design", 개발: "developer", 프로그래밍: "programming",
+  하이퍼오토메이션: "hyperautomation", 워크플로우: "workflow", 노코드: "software", 챗봇: "chatbot",
   브랜드: "brand", 고객: "customer", 신차: "new car", 부품: "parts", 공장: "factory",
   미용: "beauty salon", 미용실: "hair salon", 헤어: "hair", 네일: "nail art", 피부: "skincare", 메이크업: "makeup",
   반려동물용품: "pet supplies", 용품: "supplies", 소품: "decor", 인테리어소품: "home decor", 가구: "furniture", 꽃집: "flower shop",
@@ -61,10 +64,13 @@ function lookup(word: string): string | undefined {
   return undefined;
 }
 
-/** 한국어 문장을 사진 검색용 영어 키워드(최대 4개)로. 영어 단어는 그대로 둔다. 못 찾으면 "" */
+/** 한국어 문장을 사진 검색용 영어 키워드(최대 4개)로. 영어 단어는 그대로 두고 한영 혼합어(예: AI자동화)도 분리한다. 못 찾으면 "" */
 export function toEnglishKeywords(text: string): string {
+  const normalized = text
+    .replace(/([a-zA-Z0-9])([가-힣])/g, "$1 $2")
+    .replace(/([가-힣])([a-zA-Z0-9])/g, "$1 $2");
   const out: string[] = [];
-  for (const raw of text.split(/[\s,.!?·/()[\]「」『』"'~…-]+/)) {
+  for (const raw of normalized.split(/[\s,.!?·/()[\]「」『』"'~…-]+/)) {
     const word = raw.trim();
     if (!word) continue;
     const english = /^[a-z0-9 ]+$/i.test(word) ? word.toLowerCase() : lookup(word);

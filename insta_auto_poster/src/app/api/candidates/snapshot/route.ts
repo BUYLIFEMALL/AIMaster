@@ -13,6 +13,7 @@ type Candidate = Database["public"]["Tables"]["insta_candidates"]["Row"];
 export type CandidateSnapshot = {
   candidates: Candidate[];
   missingProviders: ApiKeyProvider[];
+  hasYoutubeKey: boolean;
   newsblur: { username: string | null; feeds: NewsblurFeedSummary[]; error: string | null };
 };
 
@@ -64,6 +65,7 @@ export async function GET(request: NextRequest) {
     const snapshot: CandidateSnapshot = {
       candidates: candidateResult.data ?? [],
       missingProviders: REQUIRED_PROVIDERS.filter((provider) => !providers.has(provider)),
+      hasYoutubeKey: providers.has("youtube_api_key"),
       newsblur,
     };
     return NextResponse.json(snapshot, { headers: RESPONSE_HEADERS });

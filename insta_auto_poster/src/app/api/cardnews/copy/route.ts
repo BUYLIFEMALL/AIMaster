@@ -7,6 +7,7 @@ import type { AngleId } from "@/lib/cardnews/types";
 import { COPY_WORDS, copiedPhrases } from "@/lib/cardnews/referenceCopy";
 import { pageTexts, remakeGuardText } from "@/lib/cardnews/collect";
 import { PAGE_COUNTS, TONES, type ToneId } from "@/lib/cardnews/presets";
+import { SOURCE_TEXT_MAX, normalizeKeywords } from "@/lib/cardnews/candidateSource";
 
 export const dynamic = "force-dynamic";
 export const fetchCache = "force-no-store";
@@ -35,13 +36,16 @@ export async function POST(request: Request) {
     const analysis = remake?.analysis ? parseRemakeAnalysis(JSON.stringify(remake.analysis)) : null;
     const angleId = VIRAL_ANGLES.some((a) => a.id === remake?.angleId) ? (remake!.angleId as AngleId) : null;
     const isRemake = !!(analysis && angleId);
+    // 📥 수집 주제로(v1.79 후보): 회원이 「게시글 주제 수집」에서 고른 글(제목+본문)을 참고 자료로
+    const src = (body.source && typeof body.source === "object" ? body.source : null) as Record<string, unknown> | null;
+    const collected = !isRemake && typeof src?.text === "string" ? src.text.slice(0, SOURCE_TEXT_MAX).trim() : "";
     const prompt = isRemake
       ? buildRemakeCopyPrompt({ category, topic, tone, pageCount, analysis: analysis!, angleId: angleId! })
-      : buildCopyPrompt({ category, topic, tone, pageCount });
-    // v1.57 리메이크 원문(수집 캡션·받아쓰기·붙여 넣은 글) 베끼기 방지 — 공용 reference-copy-guard(연속 6어절 겹침)
-    const sourceText = isRemake && typeof remake?.sourceText === "string" ? remake.sourceText.slice(0, 12000) : "";
+      : buildCopyPrompt({ category, topic, tone, pageCount, ...(collected ? { sourceText: collected, keywords: normalizeKeywords(src?.keywords) } : {}) });
+    // v1.57 리메이크 원문(수집 캡션·받아쓰기·붙여 넣은 글) 베끼기 방지 — 공용 reference-copy-guard(연속 6어절 겹침). 수집 주제 본문도 같은 검사.
+    const sourceText = isRemake && typeof remake?.sourceText === "string" ? remake.sourceText.slice(0, 12000) : collected;
     const ref = remakeGuardText(sourceText);
-    const rule = ref ? `\n\n[원본 문장 사용 규칙] 원본 게시물의 사실·항목은 빠짐없이 쓰되, 문장은 완전히 새로 쓰세요. 원본과 연속 ${COPY_WORDS}어절 이상 같은 표현을 쓰지 마세요(숫자·고유명사는 그대로 써도 됩니다).` : "";
+    const rule = ref ? `\n\n[원본 문장 사용 규칙] 원본 글의 사실·항목은 빠짐없이 쓰되, 문장은 완전히 새로 쓰세요. 원본과 연속 ${COPY_WORDS}어절 이상 같은 표현을 쓰지 마세요(숫자·고유명사는 그대로 써도 됩니다).` : "";
     const ask = async (extra = "") => {
       const text = await callLlm({ provider: engine.provider, model: engine.model, apiKey: key.apiKey, system: prompt.system, user: prompt.user + rule + extra, json: true });
       return isRemake ? parseRemakeCopy(text, pageCount) : parseCopy(text, pageCount);

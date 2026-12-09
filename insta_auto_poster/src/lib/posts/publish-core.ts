@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, InstagramAuthMethod } from "@/types/database.types";
 import { publishInstagramPost, publishInstagramCarousel, graphBaseFor } from "@/lib/instagram/client";
 import { recordPostedInstaUrls } from "./recordPosted";
+import { RETIRED_AUTH_MESSAGE, isRetiredAuthMethod } from "@/lib/instagram/retiredAuth";
 
 interface PublishPostParams {
   supabase: SupabaseClient<Database>;
@@ -42,6 +43,9 @@ export async function publishPost(params: PublishPostParams): Promise<PublishPos
     .eq("user_id", userId);
 
   try {
+    // 2026-12-02 예전 Instagram 로그인 방식은 지원 종료 — 남은 연결로는 게시하지 않고 실패로 남겨 재연결을 안내한다(즉시·예약 공통)
+    if (isRetiredAuthMethod(authMethod)) throw new Error(RETIRED_AUTH_MESSAGE);
+
     const { data: slides, error: slidesError } = await supabase
       .from("insta_post_slides")
       .select("image_url")

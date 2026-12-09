@@ -274,7 +274,7 @@ export function RemakePanel() {
         <div className="space-y-4 border-t border-[#262c3d] pt-4">
           <div className="grid gap-3 md:grid-cols-2">
             <div className="rounded-xl border border-[#262c3d] bg-[#0d0f17] p-3">
-              <p className="text-xs font-bold text-slate-300">① 원문 핵심</p>
+              <p className="text-xs font-bold text-slate-300">1. 원문 핵심</p>
               <p className="mt-1 text-xs text-slate-300">{analysis.summary}</p>
               {analysis.keyFacts.length > 0 && (
                 <details className="mt-2 text-[11px] text-slate-400">
@@ -284,11 +284,11 @@ export function RemakePanel() {
               )}
             </div>
             <div className="rounded-xl border border-[#262c3d] bg-[#0d0f17] p-3">
-              <p className="text-xs font-bold text-slate-300">② 떡상 이유 {analysis.trigger && <span className="ml-1 rounded-full bg-orange-500/15 px-2 py-0.5 text-[10px] text-orange-300">{analysis.trigger}</span>}</p>
+              <p className="text-xs font-bold text-slate-300">2. 떡상 이유 {analysis.trigger && <span className="ml-1 rounded-full bg-orange-500/15 px-2 py-0.5 text-[10px] text-orange-300">{analysis.trigger}</span>}</p>
               <p className="mt-1 text-xs text-slate-300">{analysis.viralReason}</p>
             </div>
             <div className="rounded-xl border border-[#262c3d] bg-[#0d0f17] p-3 md:col-span-2">
-              <p className="text-xs font-bold text-slate-300">③ 차별화 전략</p>
+              <p className="text-xs font-bold text-slate-300">3. 차별화 전략</p>
               {analysis.weakness && <p className="mt-1 text-[11px] text-slate-400">원본의 아쉬운 점: {analysis.weakness}</p>}
               <p className="mt-1 text-xs text-slate-300">{analysis.strategy}</p>
               <p className="mt-2 text-[11px] text-slate-400">원본 목록 항목 {analysis.itemCount}개 → 빠짐없이 담으려면 <b className="text-slate-200">{analysis.recommendedPages}장</b> 추천</p>
@@ -296,7 +296,7 @@ export function RemakePanel() {
           </div>
 
           <div>
-            <p className="mb-2 text-xs font-bold text-slate-300">④ 추천 관점 TOP {analysis.angles.length} — 하나를 고르면 주제·장수가 채워집니다</p>
+            <p className="mb-2 text-xs font-bold text-slate-300">4. 추천 관점 TOP {analysis.angles.length} — 하나를 고르면 주제·장수가 채워집니다</p>
             <div className="grid gap-3 lg:grid-cols-3">
               {analysis.angles.map((a, i) => {
                 const meta = VIRAL_ANGLES.find((v) => v.id === a.id);

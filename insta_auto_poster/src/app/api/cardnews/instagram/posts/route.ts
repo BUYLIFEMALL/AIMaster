@@ -3,6 +3,8 @@ import { authorize } from "@/lib/cardnews/apiGuard";
 import { createAdminClient } from "@/lib/cardnews/supabase/admin";
 import { getMemberInstagramAccount, INSTA_CONNECT_URL } from "@/lib/cardnews/instagram/memberAccount";
 import { insertPost, ownProjectId, removeImages, validPaths } from "@/lib/cardnews/instagram/posts";
+import { rescheduleScheduledPost } from "@/lib/cardnews/instagram/reschedule";
+import { loadPostSummaries, parseProjectIds } from "@/lib/cardnews/instagram/postSummaries";
 import { MAX_PENDING_PER_USER, validateScheduleTime } from "@/lib/cardnews/schedule";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { weekStartIso } from "@/lib/weekChart/bucket";
@@ -28,11 +30,17 @@ export const fetchCache = "force-no-store";
 
 const COLUMNS = "id, project_id, title, caption, image_paths, page_count, status, scheduled_at, published_at, permalink, ig_username, error_message, created_at";
 
-/** GET — 내 인스타 게시 기록(최근 30일, 최신순 30건). ?projectId= 이면 그 카드뉴스 기록만. ?week=1 이면 최근 7일 게시 완료만(게시 시각순, 최대 500건 — 7일 그래프용) */
+/** GET — 내 인스타 게시 기록(최근 30일, 최신순 30건). ?projectId= 이면 그 카드뉴스 기록만. ?week=1 이면 최근 7일 게시 완료만(게시 시각순, 최대 500건 — 7일 그래프용)
+ *  ?summary=1&projectIds=a,b 이면 보관함 카드 상태용 프로젝트별 요약(v1.87 — 대기 예약은 건수 제한 없이 따로 읽음) */
 export async function GET(request: Request) {
   const gate = await authorize();
   if (!gate.ok) return gate.response;
   const url = new URL(request.url);
+  if (url.searchParams.get("summary") === "1") {
+    const summaries = await loadPostSummaries(createAdminClient(), gate.auth.user.id, parseProjectIds(url.searchParams.get("projectIds")));
+    if (!summaries) return NextResponse.json({ error: "게시 상태를 불러오지 못했습니다." }, { status: 500 });
+    return NextResponse.json({ summaries });
+  }
   const projectId = url.searchParams.get("projectId");
   const base = createAdminClient().from("cns_insta_posts").select(COLUMNS).eq("user_id", gate.auth.user.id);
   let q =
@@ -103,4 +111,18 @@ export async function DELETE(request: Request) {
   if (!data) return NextResponse.json({ error: "이미 게시 중이거나 끝난 예약이라 취소할 수 없습니다." }, { status: 409 });
   await removeImages(data.image_paths ?? []);
   return NextResponse.json({ success: true });
+}
+
+/** PATCH — 예약 시간 변경(아직 게시 전인 내 예약만, 자동 재시도 대기 건은 거부). 본문 { id, scheduledAt } (v1.87) */
+export async function PATCH(request: Request) {
+  const gate = await authorize();
+  if (!gate.ok) return gate.response;
+  const body = (await request.json().catch(() => ({}))) as { id?: unknown; scheduledAt?: unknown };
+  const id = typeof body.id === "string" ? body.id : "";
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return NextResponse.json({ error: "시간을 바꿀 예약을 찾지 못했습니다." }, { status: 400 });
+  const when = validateScheduleTime(body.scheduledAt);
+  if (!when.ok) return NextResponse.json({ error: when.error }, { status: 400 });
+  const out = await rescheduleScheduledPost(createAdminClient(), { userId: gate.auth.user.id, id, scheduledAtIso: when.at.toISOString() });
+  if (!out.ok) return NextResponse.json({ error: out.error, retryPending: out.retryPending ?? false, retryable: out.retryable ?? false }, { status: out.status });
+  return NextResponse.json({ success: true, scheduledAt: out.scheduledAt });
 }

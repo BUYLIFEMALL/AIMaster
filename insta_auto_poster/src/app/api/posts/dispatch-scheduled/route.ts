@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { dispatchAllScheduledPosts } from "@/lib/posts/dispatch";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { membersExcludedFromPlatform, platformSchedulerEnabled } from "@/lib/posts/memberScheduler";
+import { purgeExpiredUnifiedFlows } from "@/lib/instagram/unifiedFlowStore";
 
 export const dynamic = "force-dynamic";
 export const fetchCache = "force-no-store";
@@ -32,7 +33,10 @@ async function handleDispatch(request: NextRequest) {
     failWithMessage: platformSchedulerEnabled() ? undefined : "이 사이트는 Vercel 예약 호출이 꺼져 있어 올리지 않았습니다. 설정 → ⏰ 예약 발행에서 「내 cron-job.org」를 선택하고 키를 등록한 뒤 다시 예약해 주세요.",
   });
 
-  return NextResponse.json({ processed: results.length, results });
+  // 2026-12-02 통합 로그인 연결 대기 행 중 만료된 것 정리(재접속하지 않은 회원 포함, 실패해도 게시와 무관)
+  const purgedFlows = await purgeExpiredUnifiedFlows();
+
+  return NextResponse.json({ processed: results.length, results, purgedFlows });
 }
 
 export async function GET(request: NextRequest) {

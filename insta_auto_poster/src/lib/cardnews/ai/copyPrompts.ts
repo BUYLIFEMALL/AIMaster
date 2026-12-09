@@ -2,6 +2,7 @@
 // 지어낸 수치·출처를 막으며, 사용자 입력은 <data> 태그 안의 "데이터"로만 취급하게 한다(프롬프트 인젝션 완화).
 import { TONES, type ToneId } from "../presets";
 import { ICON_PATHS } from "../iconData";
+import { mergeHashtags, normalizeHashtags, normalizeKeywords } from "../candidateSource";
 
 /** 한국 시간 기준 현재 연·월 지침(계절 착오 방지, docs/ERROR_LESSONS.md 2026-10-14). 서버가 UTC여도 한국 날짜를 쓴다. */
 function koreaNowRule(now: Date = new Date()): string {
@@ -14,7 +15,14 @@ export interface CopyRequest {
   topic: string;
   tone: ToneId;
   pageCount: number;
+  /** 📥 수집 주제로(v1.79 후보): 회원이 수집한 글(제목+본문). 있으면 그 사실을 카드에 나눠 담는다. */
+  sourceText?: string;
+  /** 데이터 전달 보완(2026-12-03): 수집 글의 키워드 — 참고 자료가 있을 때만 데이터 블록에 넣는다 */
+  keywords?: string[];
 }
+
+/** 참고 자료를 <data> 안에 넣을 수 있게 정리(꺾쇠 제거, 줄바꿈은 유지) */
+const cleanSource = (s: string, max: number) => s.replace(/[<>]/g, " ").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim().slice(0, max);
 
 export interface CopyPage {
   headline: string;
@@ -38,10 +46,14 @@ function baseSystem(year: number, role: string): string {
 export function buildCopyPrompt(req: CopyRequest, year = new Date().getFullYear()): { system: string; user: string } {
   const tone = TONES.find((t) => t.value === req.tone) ?? TONES[0];
   const n = req.pageCount;
+  const source = req.sourceText ? cleanSource(req.sourceText, 6000) : "";
   const system = [
     baseSystem(year, "인스타그램 카드뉴스 전문 카피라이터"),
     "규칙:",
     `- 카드 ${n}장 분량의 문구를 씁니다. 1장은 시선을 끄는 표지(강한 한 줄 후킹), ${n}장은 저장·공유·팔로우를 유도하는 마무리, 가운데 장은 한 장에 핵심 한 가지씩.`,
+    ...(source
+      ? ["- 참고 자료가 주어지면 그 안의 사실·항목·숫자를 가운데 장에 빠짐없이 나눠 담으세요. 참고 자료에 없는 사실은 새로 지어내지 말고, 문장은 카드뉴스에 맞게 완전히 새로 쓰세요."]
+      : []),
     "- 각 장은 headline(제목, 한국어 기준 공백 포함 18자 이내, 줄바꿈이 필요하면 \\n)과 sub(보조 문구, 70자 이내)로 구성합니다.",
     "- 사실처럼 보이는 구체적인 수치·통계·출처·인용·인물 발언을 지어내지 마세요. 확실하지 않은 수치는 쓰지 말고 일반적인 표현으로 바꾸세요.",
     "- 이모지는 장당 최대 1개만 쓰세요. 해시태그는 쓰지 마세요.",
@@ -51,7 +63,11 @@ export function buildCopyPrompt(req: CopyRequest, year = new Date().getFullYear(
   ].join("\n");
   const user = [
     `<data>분야: ${clean(req.category, 40)}\n핵심 주제: ${clean(req.topic, 200)}</data>`,
-    `위 주제로 카드뉴스 ${n}장의 문구를 JSON으로 작성하세요.`,
+    ...(source ? [`<data>참고 자료(회원이 수집한 글):\n${source}</data>`] : []),
+    ...(source && normalizeKeywords(req.keywords).length
+      ? [`<data>핵심 키워드: ${normalizeKeywords(req.keywords).map((k) => cleanSource(k, 30)).filter(Boolean).join(", ")}</data>`]
+      : []),
+    `위 주제${source ? "와 참고 자료" : ""}로 카드뉴스 ${n}장의 문구를 JSON으로 작성하세요.`,
   ].join("\n");
   return { system, user };
 }
@@ -105,6 +121,8 @@ export interface CaptionRequest {
   topic: string;
   tone: ToneId;
   pages: { headline: string; sub: string }[];
+  /** 데이터 전달 보완(2026-12-03): 회원이 수집한 글의 해시태그 — 캡션 해시태그에 먼저 넣는다 */
+  hashtags?: string[];
 }
 
 export interface CaptionResult {
@@ -118,6 +136,7 @@ export interface CaptionResult {
 export function buildCaptionPrompt(req: CaptionRequest, year = new Date().getFullYear()): { system: string; user: string } {
   const tone = TONES.find((t) => t.value === req.tone) ?? TONES[0];
   const pageSummaries = req.pages.map((p, i) => `${i + 1}장: ${p.headline} / ${p.sub}`).join("\n");
+  const suggested = normalizeHashtags(req.hashtags).map((h) => h.replace(/[<>]/g, ""));
   const system = [
     baseSystem(year, "인스타그램 바이럴 마케터 및 콘텐츠 디렉터"),
     "규칙:",
@@ -126,11 +145,13 @@ export function buildCaptionPrompt(req: CaptionRequest, year = new Date().getFul
     "- body: 카드뉴스의 핵심 내용과 가치를 친절하고 읽기 쉽게 요약한 3~5단락 본문 (가독성 좋은 줄바꿈과 이모지 활용)",
     "- cta: 저장 및 공유, 댓글 참여를 유도하는 마무리 멘트 (예: '나중에 다시 보려면 저장 꾹 눌러두세요 📌')",
     "- hashtags: 탐색 탭 노출을 극대화하는 타겟 해시태그 20~25개 배열 (# 포함, 띄어쓰기 없음)",
+    ...(suggested.length ? ["- 회원이 수집한 해시태그가 주어지면 그중 주제와 맞는 것을 먼저 포함하고, 나머지를 채우세요."] : []),
     `- 말투 및 톤앤매너: ${tone.instruction}`,
     '- 출력 형식: {"headlineHook":"...","body":"...","cta":"...","hashtags":["#...", "#..."]}',
   ].join("\n");
   const user = [
     `<data>분야: ${clean(req.category, 40)}\n주제: ${clean(req.topic, 200)}\n\n[카드뉴스 구성 내용]\n${pageSummaries}</data>`,
+    ...(suggested.length ? [`<data>회원이 수집한 해시태그: ${suggested.join(" ")}</data>`] : []),
     "위 카드뉴스에 딱 맞는 인스타그램 피드 캡션과 해시태그를 JSON으로 작성하세요.",
   ].join("\n");
   return { system, user };
@@ -170,4 +191,17 @@ export function parseCaption(text: string): CaptionResult | null {
     hashtags,
     fullCaption,
   };
+}
+
+/** 데이터 전달 보완(2026-12-03): 수집 해시태그를 맨 앞에 두고(중복 없이 30개까지) 전체 캡션 끝의 해시태그 줄도 바꾼다. 제안이 없으면 그대로. */
+export function withSuggestedHashtags(caption: CaptionResult, suggested: unknown): CaptionResult {
+  const first = normalizeHashtags(suggested);
+  if (!first.length) return caption;
+  const hashtags = mergeHashtags(first, caption.hashtags);
+  const oldLine = caption.hashtags.join(" ");
+  const newLine = hashtags.join(" ");
+  const fullCaption = oldLine && caption.fullCaption.endsWith(oldLine)
+    ? caption.fullCaption.slice(0, caption.fullCaption.length - oldLine.length) + newLine
+    : `${caption.fullCaption}${caption.fullCaption.endsWith("\n") || !caption.fullCaption ? "" : "\n"}${newLine}`;
+  return { ...caption, hashtags, fullCaption };
 }

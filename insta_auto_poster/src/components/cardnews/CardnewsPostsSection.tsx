@@ -4,10 +4,15 @@
 // 피드 글과 같은 화면에서 보고 예약을 취소한다. 조회·취소는 카드뉴스 API(`/api/cardnews/instagram/posts`, 회원 본인 글만) 그대로.
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { markCanceled, postTimeLabel, useScheduledPostCancel, type InstaPostStatus } from "@/lib/cardnews/instagram/postsClient";
+import { isoToKstLocal } from "@/lib/cardnews/instagram/reschedule";
+import { formatKst, kstLocalToIso } from "@/lib/cardnews/schedule";
+import { rememberProjectForStudio } from "@/components/cardnews/studio/ProjectProvider";
 
 interface CardnewsPost {
   id: string;
+  project_id: string | null;
   title: string;
   page_count: number;
   status: InstaPostStatus;
@@ -20,16 +25,23 @@ interface CardnewsPost {
 }
 
 const STATUS: Record<InstaPostStatus, { text: string; cls: string }> = {
-  scheduled: { text: "예약됨", cls: "bg-sky-500/15 text-sky-300" },
-  publishing: { text: "게시 중", cls: "bg-amber-500/15 text-amber-300" },
-  published: { text: "게시됨", cls: "bg-emerald-500/15 text-emerald-300" },
-  failed: { text: "실패", cls: "bg-red-500/15 text-red-300" },
-  canceled: { text: "취소", cls: "bg-slate-500/15 text-slate-400" },
+  // 흰 목록 위에서 읽히도록 진한 글자색(v1.87 대비 보정)
+  scheduled: { text: "예약됨", cls: "bg-sky-100 text-sky-800" },
+  publishing: { text: "게시 중", cls: "bg-amber-100 text-amber-800" },
+  published: { text: "게시됨", cls: "bg-emerald-100 text-emerald-800" },
+  failed: { text: "실패", cls: "bg-red-100 text-red-800" },
+  canceled: { text: "취소", cls: "bg-slate-100 text-slate-700" },
 };
 
 export function CardnewsPostsSection() {
   const [posts, setPosts] = useState<CardnewsPost[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  // 예약 시간 변경(v1.87) — 5단계 화면과 같은 PATCH, 한 번에 한 줄만
+  const [editId, setEditId] = useState<string | null>(null);
+  const [editWhen, setEditWhen] = useState("");
+  const [saving, setSaving] = useState(false);
+  const router = useRouter();
 
   const load = useCallback(async () => {
     try {
@@ -54,6 +66,36 @@ export function CardnewsPostsSection() {
 
   const pending = posts?.filter((p) => p.status === "scheduled").length ?? 0;
 
+  // 이 기록의 카드뉴스를 스튜디오 5단계(게시 기록 칸)로 연다
+  const openProject = (projectId: string) => {
+    rememberProjectForStudio(projectId);
+    router.push("/cardnews/export#publish-history");
+  };
+
+  async function saveReschedule(id: string) {
+    const scheduledAt = kstLocalToIso(editWhen);
+    if (!scheduledAt) return setError("바꿀 날짜와 시간을 정해 주세요.");
+    setSaving(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const r = await fetch("/api/cardnews/instagram/posts", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, scheduledAt }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) {
+        setError(d.error || "예약 시간을 바꾸지 못했습니다.");
+        return;
+      }
+      setPosts((cur) => (cur ? cur.map((p) => (p.id === id ? { ...p, scheduled_at: d.scheduledAt } : p)) : cur));
+      setEditId(null);
+      setNotice(`예약 시간을 ${formatKst(d.scheduledAt)}(한국 시간)으로 바꿨습니다.`);
+    } catch {
+      setError("저장 결과를 확인하지 못했습니다. 게시 기록에서 현재 예약 시간을 확인해 주세요.");
+    } finally {
+      setSaving(false);
+      void load();
+    }
+  }
+
   return (
     <section className="mt-8">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -65,6 +107,7 @@ export function CardnewsPostsSection() {
         </Link>
       </div>
       {error && <p className="mb-2 text-xs text-red-400">{error}</p>}
+      {notice && <p role="status" className="mb-2 text-xs text-emerald-600">{notice}</p>}
       <div className="rounded-lg border border-neutral-200 bg-white">
         {posts === null ? (
           <p className="p-4 text-sm text-neutral-500">불러오는 중...</p>
@@ -73,28 +116,56 @@ export function CardnewsPostsSection() {
         ) : (
           <ul className="divide-y divide-neutral-100">
             {posts.map((p) => (
-              <li key={p.id} className="flex flex-wrap items-center gap-2 p-4 text-xs text-neutral-500">
+              <li key={p.id} className="flex flex-wrap items-center gap-2 p-4 text-xs text-neutral-600">
                 <span className={`rounded-full px-2 py-0.5 font-bold ${STATUS[p.status].cls}`}>{STATUS[p.status].text}</span>
                 <span className="min-w-0 flex-1 truncate text-sm text-neutral-900">{p.title || "카드뉴스"}</span>
                 <span>{postTimeLabel(p)}</span>
                 <span>· {p.page_count}장{p.ig_username ? ` · @${p.ig_username}` : ""}</span>
                 {p.permalink && (
-                  <a href={p.permalink} target="_blank" rel="noreferrer" className="font-bold text-pink-400 underline">
+                  <a href={p.permalink} target="_blank" rel="noreferrer" className="font-bold text-pink-700 underline">
                     게시물 보기
                   </a>
+                )}
+                {p.project_id && (
+                  <button type="button" onClick={() => openProject(p.project_id!)} className="min-h-11 rounded-md border border-neutral-200 px-2.5 py-1 font-medium text-neutral-700 hover:bg-neutral-100">
+                    프로젝트 열기
+                  </button>
+                )}
+                {p.status === "scheduled" && !p.error_message && editId !== p.id && (
+                  <button
+                    type="button"
+                    disabled={!!canceling || saving}
+                    onClick={() => { setEditId(p.id); setEditWhen(isoToKstLocal(p.scheduled_at)); setError(null); }}
+                    className="min-h-11 rounded-md border border-neutral-200 px-2.5 py-1 font-medium text-neutral-700 hover:bg-neutral-100 disabled:opacity-50"
+                  >
+                    시간 변경
+                  </button>
                 )}
                 {p.status === "scheduled" && (
                   <button
                     type="button"
-                    disabled={!!canceling}
+                    disabled={!!canceling || saving}
                     onClick={() => void cancel(p.id)}
-                    className="min-h-[32px] rounded-md border border-neutral-200 px-2.5 py-1 font-medium text-neutral-600 hover:bg-neutral-100 disabled:opacity-50"
+                    className="min-h-11 rounded-md border border-neutral-200 px-2.5 py-1 font-medium text-neutral-700 hover:bg-neutral-100 disabled:opacity-50"
                   >
                     {canceling === p.id ? "취소하는 중..." : "예약 취소"}
                   </button>
                 )}
+                {p.status === "scheduled" && !p.error_message && editId === p.id && (
+                  <span className="flex w-full flex-wrap items-center gap-2 pt-1">
+                    <input type="datetime-local" className="min-h-11 rounded-md border border-neutral-300 px-2 text-sm text-neutral-900" value={editWhen} onChange={(e) => setEditWhen(e.target.value)} aria-label="바꿀 예약 날짜와 시간" />
+                    <button type="button" disabled={saving} onClick={() => void saveReschedule(p.id)} className="min-h-11 rounded-md bg-neutral-900 px-3 py-1 font-bold text-white hover:bg-neutral-700 disabled:opacity-50">
+                      {saving ? "저장하는 중..." : "저장"}
+                    </button>
+                    <button type="button" disabled={saving} onClick={() => setEditId(null)} className="min-h-11 rounded-md border border-neutral-200 px-2.5 py-1 font-medium text-neutral-700 hover:bg-neutral-100">
+                      닫기
+                    </button>
+                    <span className="text-neutral-600">한국 시간 · 10분 뒤~60일 안</span>
+                  </span>
+                )}
+                {p.status === "scheduled" && p.error_message && <span className="text-neutral-600">자동 재시도 대기 중이라 시간 변경 불가</span>}
                 {(p.status === "failed" || p.status === "scheduled") && p.error_message && (
-                  <span className={`w-full ${p.status === "failed" ? "text-red-400" : "text-amber-400"}`}>{p.error_message}</span>
+                  <span className={`w-full ${p.status === "failed" ? "text-red-700" : "text-amber-800"}`}>{p.error_message}</span>
                 )}
               </li>
             ))}

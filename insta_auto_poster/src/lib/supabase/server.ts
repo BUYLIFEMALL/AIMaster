@@ -29,6 +29,8 @@ export async function createClient() {
           }
         },
       },
+      // 서버 액션 로그인도 회원 브라우저 기기로 기록(동시 접속 제한) — docs/HANDOFF_20261113_LOGIN_POLICY_ROLLOUT.md 2-2절
+      global: { headers: { "User-Agent": headerStore.get("user-agent") ?? "" } },
     },
   );
 }

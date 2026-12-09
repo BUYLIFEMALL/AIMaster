@@ -16,11 +16,7 @@ export function FACEBOOK_REDIRECT_FOR(mode: CallbackMode): string {
   return mode === "new" ? FACEBOOK_REDIRECT_NEW : FACEBOOK_REDIRECT_OLD();
 }
 
-// Instagram 로그인 방식(/api/instagram/callback/byok)
-export const INSTAGRAM_REDIRECT_NEW = `${SITE_ORIGIN}/api/instagram/callback/byok`;
-export function INSTAGRAM_REDIRECT_OLD(): string {
-  return (!IS_STANDALONE && process.env.META_INSTAGRAM_BYOK_REDIRECT_URI) || INSTAGRAM_REDIRECT_NEW;
-}
-export function INSTAGRAM_REDIRECT_FOR(mode: CallbackMode): string {
-  return mode === "new" ? INSTAGRAM_REDIRECT_NEW : INSTAGRAM_REDIRECT_OLD();
-}
+// (2026-12-02) 예전 Instagram 로그인 방식 콜백은 지원 종료로 삭제했다.
+
+// 통합 로그인(Unified login, 2026-12-02 새 Meta 앱 권장) — 새로 만든 기능이라 새 주소 하나만(옛 주소 없음)
+export const UNIFIED_REDIRECT = `${SITE_ORIGIN}/api/instagram/callback/unified`;

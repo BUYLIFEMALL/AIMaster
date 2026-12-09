@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/cardnews/supabase/admin";
 import { checkProgramAccess } from "@/lib/cardnews/programAccess";
 import { THIS_PROGRAM_SLUG } from "@/lib/cardnews/access";
 import { getMemberInstagramAccount } from "./memberAccount";
+import { claimScheduledPost } from "./reschedule";
 import { graphBaseFor, publishInstagramCarousel, publishInstagramPost } from "@/lib/instagram/publish";
 import { exemptInFilter, loadRetentionExemptIds } from "@/lib/retentionExempt";
 import { findSameRecentPost, isTooLate, isTransientPublishError, RETRY_DELAY_MS, TOO_LATE_MESSAGE, type RecentMedia } from "@/lib/cardnews/schedule";
@@ -113,14 +114,9 @@ export async function dispatchDuePosts(limit = 10, options: DispatchOptions = {}
   const { data: due } = await query.order("scheduled_at", { ascending: true }).limit(limit);
   const results: { id: string; status: string }[] = [];
   for (const post of due ?? []) {
-    const { data: claimed } = await admin
-      .from("cns_insta_posts")
-      .update({ status: "publishing", updated_at: new Date().toISOString() })
-      .eq("id", post.id)
-      .eq("status", "scheduled")
-      .select("id")
-      .maybeSingle();
-    if (!claimed) continue; // 다른 실행이 먼저 가져감
+    // 조회했던 예약 시각이 그대로일 때만 가져간다 — 그사이 회원이 시간을 바꿨으면 옛 조회로 게시하지 않음(v1.87)
+    const claimed = await claimScheduledPost(admin, post);
+    if (!claimed) continue; // 다른 실행이 먼저 가져갔거나 시간이 바뀜
     const finish = (fields: Record<string, unknown>) => admin.from("cns_insta_posts").update({ ...fields, updated_at: new Date().toISOString() }).eq("id", post.id);
     // 실행 방식이 준비 안 됐거나(failWithMessage) 24시간 넘게 밀린 예약은 올리지 않는다(v1.24)
     const skipMessage = options.failWithMessage ?? (isTooLate(post.scheduled_at) ? TOO_LATE_MESSAGE : null);

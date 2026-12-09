@@ -2,6 +2,7 @@ import "server-only";
 import { createAdminClient } from "@/lib/cardnews/supabase/admin";
 import type { InstagramAuthMethod } from "@/lib/instagram/publish";
 import { getMemberAccount } from "@/lib/memberIntegrations";
+import { isRetiredAuthMethod } from "@/lib/instagram/retiredAuth";
 
 // 회원 연동 정보 공용 저장·재사용 규칙(루트 CLAUDE.md 최상위 지침, 2026-10-19):
 // 인스타그램 연결은 INSTA 포스팅 자동화에서 회원이 한 번 연결한 값(공용 DB `insta_accounts`, 회원별)을 그대로 가져다 쓴다.
@@ -20,8 +21,8 @@ export interface MemberInstagramAccount {
 }
 
 // 로그인 방식별 게시에 꼭 필요한 권한(INSTA 포스팅 lib/instagram/memberAccount.ts PUBLISH_SCOPES와 같음)
+// 2026-12-02 예전 Instagram 로그인 방식(instagram_login)은 지원 종료 — 목록에서 빼고, 표에 남은 연결도 쓰지 않는다
 const PUBLISH_SCOPES: Record<string, string[]> = {
-  instagram_login: ["instagram_business_basic", "instagram_business_content_publish"],
   facebook_login: ["instagram_basic", "instagram_content_publish"],
 };
 
@@ -50,6 +51,8 @@ export async function getMemberInstagramAccount(userId: string): Promise<MemberI
     .limit(1)
     .maybeSingle();
   if (error || !data?.access_token || !data.ig_user_id) return null;
+  // 지원 종료된 예전 방식 연결은 「연결 없음」으로 — 설정 화면에서 통합 로그인 재연결 안내를 본다
+  if (isRetiredAuthMethod(data.auth_method)) return null;
   const expiresAt = data.token_expires_at ? new Date(data.token_expires_at).getTime() : null;
   return {
     igUserId: data.ig_user_id,

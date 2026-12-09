@@ -32,7 +32,10 @@ export default function CopyPage() {
   const headMax = remakeOn ? 22 : 18;
   const subMax = remakeOn ? 120 : 70;
   // v1.58 장마다 원문과 그대로 겹치는지 브라우저에서 다시 검사(고치면 바로 사라짐) — 문구 API와 같은 검사 대상
-  const guardRef = remakeOn ? remakeGuardText(project.remake?.sourceText ?? "") : "";
+  // 📥 수집 주제로(v1.79 후보): 참고 자료 본문도 같은 기준으로 겹침 검사
+  // 통합 연결(2026-12-03): 직접 입력 화면의 참고 본문(manual)도 함께 보낸다 — 떡상 리메이크만 제외
+  const sourceOn = project.startMode !== "remake" && !!project.source?.text;
+  const guardRef = remakeOn ? remakeGuardText(project.remake?.sourceText ?? "") : sourceOn ? remakeGuardText(project.source?.text ?? "") : "";
   const pageCopied = (p: CardPage): string[] =>
     guardRef ? copiedPhrases(pageTexts([{ headline: p.headline, sub: p.sub, points: p.points, number: p.number }]), guardRef) : [];
 
@@ -52,6 +55,7 @@ export default function CopyPage() {
           ...(project.startMode === "remake" && project.remake?.analysis && project.remake.angleId
             ? { remake: { analysis: project.remake.analysis, angleId: project.remake.angleId, sourceText: project.remake.sourceText ?? "" } }
             : {}),
+          ...(sourceOn ? { source: { text: project.source!.text, keywords: project.source!.keywords ?? [] } } : {}),
         }),
       });
       const data = await res.json();
@@ -88,6 +92,11 @@ export default function CopyPage() {
   return (
     <div className="space-y-6">
       <StepHeader step={2} title="문구" desc={`"${plan.topic}" 주제로 ${plan.pageCount}장의 문구를 AI가 쓰고, 직접 다듬습니다.`} />
+      {sourceOn && (
+        <p className="rounded-xl border border-sky-400/30 bg-sky-500/10 px-3 py-2 text-xs text-sky-200">
+          {project.source?.candidateId ? "📥 수집 주제" : "✍️ 직접 입력 참고 본문"}: 「{project.source?.title || plan.topic}」 본문 {project.source?.text.length.toLocaleString()}자의 사실을 카드에 나눠 담고, 문장은 새로 씁니다.
+        </p>
+      )}
       {project.startMode === "remake" && (
         <p className="rounded-xl border border-orange-400/30 bg-orange-500/10 px-3 py-2 text-xs text-orange-200">
           {project.remake?.angleId

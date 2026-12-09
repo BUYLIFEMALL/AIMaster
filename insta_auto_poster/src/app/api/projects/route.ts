@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { authorize } from "@/lib/cardnews/apiGuard";
 import { sanitizeProject } from "@/lib/cardnews/sanitize";
+import { projectSteps } from "@/lib/cardnews/projectStatus";
+import { defaultStyle } from "@/lib/cardnews/defaults";
 import { isStockDraftFile, prepareStockDraftImport } from "@/lib/cardnews/stockDraftImport";
 import { createClient } from "@/lib/cardnews/supabase/server";
 import type { ProjectData, ProjectSummary } from "@/lib/cardnews/types";
@@ -26,6 +28,7 @@ export async function GET() {
     .limit(MAX_PROJECTS);
   if (error) return NextResponse.json({ error: "프로젝트 목록을 불러오지 못했습니다." }, { status: 500 });
 
+  const baseStyle = defaultStyle();
   const projects: ProjectSummary[] = (data ?? []).map((row) => {
     const d = (row.data ?? {}) as Partial<ProjectData>;
     const pages = Array.isArray(d.pages) ? d.pages : [];
@@ -37,6 +40,7 @@ export async function GET() {
       thumbnailUrl: pages.find((p) => p?.imageUrl)?.imageUrl ?? null,
       category: d.plan?.category ?? "",
       topic: d.plan?.topic ?? "",
+      steps: projectSteps(d, baseStyle),
     };
   });
   return NextResponse.json({ projects });

@@ -19,16 +19,19 @@ import type { NewsblurFeedSummary } from "@/lib/ai/collector";
 import { EXPECTED_MEMBER_HEADER } from "@/lib/expectedMember";
 import type { MemberTicket } from "@/lib/memberScreenGate";
 import { clearCollectDraft, saveCollectDraft, takeCollectDraft } from "@/lib/perplexityCollectDraft";
-import { PERPLEXITY_MODE_INFO, validatePerplexitySetting } from "@/lib/perplexityModels";
+import { validatePerplexitySetting } from "@/lib/perplexityModels";
+import { PERPLEXITY_MODE_INFO } from "@/lib/perplexityModeInfo";
 import { readSavedPerplexitySetting } from "@/lib/perplexitySetting";
 import { usePerplexityMember } from "@/lib/usePerplexityMember";
+import { YoutubeShortsSearch } from "./YoutubeShortsSearch";
 
-type Method = "http" | "rss" | "perplexity";
+type Method = "http" | "rss" | "perplexity" | "youtube";
 
 const METHOD_LABELS: Record<Method, string> = {
   http: "HTTP (URL 지정)",
   rss: "RSS (NewsBlur 구독 피드)",
   perplexity: "Perplexity (트렌드 검색)",
+  youtube: "유튜브 떡상 콘텐츠 조회",
 };
 
 const initialCollectState: CollectState = {};
@@ -36,7 +39,7 @@ const initialSaveState: SaveNewsblurAccountState = {};
 const SETTINGS_PATH = "/settings#perplexity-settings";
 const PERPLEXITY_SETTINGS_CODES = new Set(["no_key", "auth", "balance", "tier", "tier_or_balance", "forbidden", "model", "setting"]);
 
-type CandidateMember = {
+export type CandidateMember = {
   ticket: MemberTicket;
   isCurrent: (ticket: MemberTicket) => boolean;
   reject: (ticket: MemberTicket) => void;
@@ -80,6 +83,7 @@ export function CandidateMemberBoundary({ userId, children, className }: {
 }
 
 interface CandidateCollectorProps {
+  hasYoutubeKey: boolean;
   newsblurConnected: boolean;
   newsblurUsername: string | null;
   newsblurFeeds: NewsblurFeedSummary[];
@@ -87,6 +91,7 @@ interface CandidateCollectorProps {
 }
 
 export function CandidateCollector({
+  hasYoutubeKey,
   newsblurConnected,
   newsblurUsername,
   newsblurFeeds,
@@ -108,17 +113,18 @@ export function CandidateCollector({
   }, [member, isCurrent]);
 
   return (
-    <div className="rounded-lg border border-neutral-200 bg-white p-4">
-      <div className="mb-4 flex gap-2 border-b border-neutral-200 pb-3">
+    <div className="rounded-xl border border-[#2b3850] bg-[#131822] p-5 shadow-sm">
+      <div className="mb-4 flex flex-wrap gap-2 border-b border-[#243044] pb-3">
         {(Object.keys(METHOD_LABELS) as Method[]).map((m) => (
           <button
             key={m}
             type="button"
+            aria-pressed={method === m}
             onClick={() => setMethod(m)}
-            className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
+            className={`min-h-11 rounded-lg px-3.5 py-2 text-sm font-semibold transition-colors ${
               method === m
-                ? "bg-neutral-900 text-white"
-                : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200"
+                ? "bg-[#e1306c] text-white shadow-sm"
+                : "border border-[#2e3c54] bg-[#1c2434] text-slate-200 hover:bg-[#253045] hover:text-white"
             }`}
           >
             {METHOD_LABELS[m]}
@@ -135,6 +141,9 @@ export function CandidateCollector({
           loadError={newsblurError}
         />
       )}
+      {identity && <div hidden={method !== "youtube"}>
+        <YoutubeShortsSearch hasYoutubeKey={hasYoutubeKey} identity={identity} />
+      </div>}
       {identity && <div hidden={method !== "perplexity"}>
         <PerplexityForm identity={identity} topic={topic} setTopic={setTopic} />
       </div>}
@@ -143,8 +152,8 @@ export function CandidateCollector({
 }
 
 function ResultMessage({ state }: { state: CollectState }) {
-  if (state.error) return <p className="mt-2 text-sm text-red-600">{state.error}</p>;
-  if (state.success) return <p className="mt-2 text-sm text-green-600">게시글 주제 {state.count}건을 수집했습니다.</p>;
+  if (state.error) return <p className="mt-2 text-sm font-medium text-rose-400">{state.error}</p>;
+  if (state.success) return <p className="mt-2 text-sm font-medium text-emerald-400">게시글 주제 {state.count}건을 수집했습니다.</p>;
   return null;
 }
 
@@ -154,9 +163,9 @@ function HttpForm() {
   return (
     <form action={formAction} className="space-y-3">
       <div>
-        <label className="mb-1 block text-sm font-medium text-neutral-700">대상 페이지 URL</label>
+        <label className="mb-1.5 block text-sm font-semibold text-slate-100">대상 페이지 URL</label>
         <Input name="url" type="url" required placeholder="https://example.com/article/123" />
-        <p className="mt-1 text-xs text-neutral-500">
+        <p className="mt-1.5 text-xs text-slate-300">
           특정 게시글 URL이면 그 글로 1건, 카테고리/목록 페이지 URL이면 그 안의 게시글 중 무작위로
           최대 5건을 골라 각각 게시글 주제를 생성합니다.
         </p>
@@ -188,22 +197,22 @@ function NewsblurForm({
   if (!connected) {
     return (
       <div className="space-y-3">
-        <p className="text-sm text-neutral-600">
+        <p className="text-sm text-slate-300">
           NewsBlur(newsblur.com) 계정을 연결하면 구독 중인 피드 목록을 불러와서 고를 수 있습니다.
         </p>
         <form action={saveAction} className="space-y-3">
           <div>
-            <label className="mb-1 block text-sm font-medium text-neutral-700">NewsBlur 아이디</label>
+            <label className="mb-1.5 block text-sm font-semibold text-slate-100">NewsBlur 아이디</label>
             <Input name="username" required autoComplete="off" />
           </div>
           <div>
-            <label className="mb-1 block text-sm font-medium text-neutral-700">NewsBlur 비밀번호</label>
+            <label className="mb-1.5 block text-sm font-semibold text-slate-100">NewsBlur 비밀번호</label>
             <Input name="password" type="password" required autoComplete="off" />
           </div>
           <Button type="submit" disabled={isSaving}>
             {isSaving ? "연결 확인 중..." : "NewsBlur 계정 연결"}
           </Button>
-          {saveState.error && <p className="text-sm text-red-600">{saveState.error}</p>}
+          {saveState.error && <p className="text-sm font-medium text-rose-400">{saveState.error}</p>}
         </form>
       </div>
     );
@@ -211,27 +220,27 @@ function NewsblurForm({
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between rounded-lg border border-neutral-200 bg-neutral-50 p-3 text-sm">
-        <span className="text-neutral-700">NewsBlur 연결됨: {username}</span>
+      <div className="flex items-center justify-between rounded-lg border border-[#2b3850] bg-[#0b0e14] p-3 text-sm">
+        <span className="text-slate-200">NewsBlur 연결됨: {username}</span>
         <form action={deleteNewsblurAccountAction}>
-          <button type="submit" className="text-xs text-red-600 hover:underline">
+          <button type="submit" className="text-xs font-medium text-rose-400 hover:text-rose-300 hover:underline">
             연결 해제
           </button>
         </form>
       </div>
 
-      {loadError && <p className="text-sm text-red-600">{loadError}</p>}
+      {loadError && <p className="text-sm font-medium text-rose-400">{loadError}</p>}
 
       {!loadError && feeds.length === 0 && (
-        <p className="text-sm text-neutral-500">구독 중인 피드가 없습니다.</p>
+        <p className="text-sm text-slate-300">구독 중인 피드가 없습니다.</p>
       )}
 
       {feeds.length > 0 && (
         <form action={formAction} className="space-y-3">
           <div>
-            <label className="mb-1 block text-sm font-medium text-neutral-700">구독 피드 선택</label>
+            <label className="mb-1.5 block text-sm font-semibold text-slate-100">구독 피드 선택</label>
             <select
-              className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm text-neutral-900 outline-none focus:border-neutral-900"
+              className="min-h-11 w-full rounded-lg border border-[#384a6b] bg-[#0b0e14] px-3 py-2 text-sm text-slate-100 outline-none focus:border-pink-500"
               value={selectedFeed?.id ?? ""}
               onChange={(event) => setSelectedFeedId(event.target.value)}
             >
@@ -312,21 +321,21 @@ function PerplexityForm({ identity, topic, setTopic }: {
   return (
     <form onSubmit={handleSubmit} className="space-y-3">
       <div>
-        <label htmlFor="perplexity-topic" className="mb-1 block text-sm font-medium text-neutral-700">시드 주제</label>
+        <label htmlFor="perplexity-topic" className="mb-1.5 block text-sm font-semibold text-slate-100">시드 주제</label>
         <Input id="perplexity-topic" name="topic" required value={topic} onChange={(event) => setTopic(event.target.value)} placeholder="예: 다이어트 보조제" />
       </div>
-      <p className="text-xs text-neutral-600">
+      <p className="text-xs text-slate-300">
         {setting.ok ? PERPLEXITY_MODE_INFO[setting.mode].label : setting.error}
         {setting.ok && setting.mode === "search_model" && ` · ${setting.model}`}
-        {" "}<Link href={SETTINGS_PATH} onClick={saveDraftForSettings} className="font-semibold underline">설정에서 변경</Link>
+        {" "}<Link href={SETTINGS_PATH} onClick={saveDraftForSettings} className="font-semibold text-sky-300 underline hover:text-sky-200">설정에서 변경</Link>
       </p>
       <Button type="submit" disabled={isPending}>
-        {isPending ? "검색 중..." : "현재 트렌딩 앵글로 게시글 주제 생성"}
+        {isPending ? "검색 중..." : "실시간 트렌드 주제 생성"}
       </Button>
       <div role="status">
         <ResultMessage state={state} />
         {state.code && PERPLEXITY_SETTINGS_CODES.has(state.code) && (
-          <Link href={SETTINGS_PATH} onClick={saveDraftForSettings} className="text-xs font-semibold text-red-700 underline">
+          <Link href={SETTINGS_PATH} onClick={saveDraftForSettings} className="text-xs font-semibold text-rose-300 underline hover:text-rose-200">
             설정에서 Perplexity 확인하기
           </Link>
         )}

@@ -1,16 +1,18 @@
 import { Fragment } from "react";
+import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { getInstaAccountForUser } from "@/lib/instagram/memberAccount";
 import { PROVIDER_LABELS, maskApiKey } from "@/lib/apiKeys";
 import { ApiKeyRow } from "@/components/settings/ApiKeyRow";
 import { GuideLinkButton } from "@/components/settings/GuideLinkButton";
-import { CopyAddress } from "@/components/settings/CopyAddress";
 import { Button } from "@/components/ui/Button";
 import { connectInstagramAccountAction, disconnectInstagramAccountAction } from "@/lib/actions/accounts";
 import type { ApiKeyProvider } from "@/types/database.types";
-import { FACEBOOK_REDIRECT_NEW, FACEBOOK_REDIRECT_OLD, INSTAGRAM_REDIRECT_NEW, INSTAGRAM_REDIRECT_OLD, SITE_ORIGIN } from "@/lib/oauthRedirect";
+import { FACEBOOK_REDIRECT_NEW, FACEBOOK_REDIRECT_OLD } from "@/lib/oauthRedirect";
+import { RETIRED_AUTH_MESSAGE, isRetiredAuthMethod } from "@/lib/instagram/retiredAuth";
 import { IS_STANDALONE } from "@/lib/deployment";
+import { GUIDE_LINKS, INSTAGRAM_GUIDE_ID } from "@/lib/settingsManualItems";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { memberSchedulerState } from "@/lib/posts/memberScheduler";
@@ -20,54 +22,55 @@ import { PerplexityPreference } from "@/components/settings/PerplexityPreference
 
 const AUTH_METHOD_LABELS: Record<string, string> = {
   facebook_login: "Facebook 계정 연동",
-  instagram_login: "API 키 등록 및 연동",
+  instagram_login: "예전 Instagram 로그인 방식 (지원 종료)",
 };
 
 export const dynamic = "force-dynamic";
 export const fetchCache = "force-no-store";
 
-// platform_guides.id — 이 페이지가 실제로 등록받는 API 키(OpenAI/Claude/Gemini/Perplexity)에
-// 해당하는 매뉴얼만 골랐다(2026-09-13, 플랫폼 표준 "API키등록·플랫폼연동 페이지" 규칙). Meta
-// App(Instagram) 연동은 아직 "피드 포스팅" 전용 가이드가 없어(기존 SNS 카테고리 가이드는
-// "댓글·DM 자동화" 대상이라 딱 맞지 않음) 대상에서 뺐다 — 필요 시 별도로 추가할 것.
-const GUIDE_LINKS: { guideId: string; label: string }[] = [
-  { guideId: "6cdae259-b9d2-45ae-9c21-e5f498f78956", label: "인스타그램 계정 연동하기 (자동포스팅)" },
-  { guideId: "1c5c24e2-15d4-49b8-b907-0ac6843dee3a", label: "OpenAI API 키 발급받기" },
-  { guideId: "d03f65c2-efbb-421f-a041-a075562e3b7a", label: "Anthropic Claude API 키 발급받기" },
-  { guideId: "f442cd37-f1e0-42a7-a3de-f9a9acf47cc4", label: "Google Gemini API 키 발급받기" },
-  { guideId: "1df95d8b-6a27-4de0-b1d9-8bbc218534ad", label: "Perplexity API 키 발급받기" },
-  { guideId: "c315c6d7-4187-446a-86da-5c37d4274d54", label: "Pixabay 무료 사진 키 발급받기" },
-  { guideId: "ff6c331e-74a8-4b00-99c9-3b91f44f41f7", label: "Pexels 무료 사진 키 발급받기" },
-];
-
-// 키 칸마다 옆에 붙는 「📖 발급 방법」 링크(2026-11-13 전체 점검). Apify·cron-job.org는 메인 사이트 매뉴얼 글이 아직 없어 뺐다.
-const INSTAGRAM_GUIDE_ID = "6cdae259-b9d2-45ae-9c21-e5f498f78956";
+// 키 칸마다 옆에 붙는 「📖 발급 방법」 링크(2026-11-13 전체 점검). Apify·cron-job.org는 매뉴얼 항목이 없어 제외.
 const GUIDE_BY_PROVIDER: Partial<Record<ApiKeyProvider, string>> = {
   openai: "1c5c24e2-15d4-49b8-b907-0ac6843dee3a",
   anthropic: "d03f65c2-efbb-421f-a041-a075562e3b7a",
   gemini: "f442cd37-f1e0-42a7-a3de-f9a9acf47cc4",
   perplexity: "1df95d8b-6a27-4de0-b1d9-8bbc218534ad",
+  youtube_api_key: "72d39d06-a7ca-4ab0-8327-f9bb085ac394",
   pixabay: "c315c6d7-4187-446a-86da-5c37d4274d54",
   pexels: "ff6c331e-74a8-4b00-99c9-3b91f44f41f7",
   meta_app_id: INSTAGRAM_GUIDE_ID,
   meta_app_secret: INSTAGRAM_GUIDE_ID,
   facebook_app_id: INSTAGRAM_GUIDE_ID,
   facebook_app_secret: INSTAGRAM_GUIDE_ID,
+  meta_login_config_id: INSTAGRAM_GUIDE_ID,
 };
 /** 배포판(독립 모드)은 AIMaster 매뉴얼 버튼을 숨기므로 칸 옆 링크도 숨긴다 */
 const guideFor = (provider: ApiKeyProvider) => (IS_STANDALONE ? undefined : GUIDE_BY_PROVIDER[provider]);
 
-const META_PROVIDERS: ApiKeyProvider[] = ["meta_app_id", "meta_app_secret"];
 // 무료 사진 키 발급 주소(v1.63)
 const PHOTO_KEY_HELP: Partial<Record<ApiKeyProvider, { url: string; label: string }>> = {
   pixabay: { url: "https://pixabay.com/api/docs/", label: "Pixabay에서 무료 키 받기" },
   pexels: { url: "https://www.pexels.com/api/", label: "Pexels에서 무료 키 받기" },
 };
-// Facebook 페이지 방식 전용(2026-10-16, Instagram 로그인 방식과 앱 ID가 달라 칸 분리)
+// Meta 앱 ID·시크릿 — 통합 로그인·Facebook 페이지 방식 공용(2026-12-02 예전 Instagram 앱 ID 칸은 삭제)
 const FACEBOOK_PROVIDERS: ApiKeyProvider[] = ["facebook_app_id", "facebook_app_secret"];
 
 // 성격별로 묶어서 어떤 키가 어떤 기능에 쓰이는지 한눈에 구분되도록 그룹핑한다.
 const SECTIONS: { title: string; description: string; providers: ApiKeyProvider[] }[] = [
+  {
+    title: "🔍 주제 수집 AI",
+    description: "실시간 트렌드 기반 게시글 주제 수집 전용입니다.",
+    providers: ["perplexity"],
+  },
+  {
+    title: "유튜브 떡상 콘텐츠 조회",
+    description: "후보 화면에서 유튜브 쇼츠의 조회수·구독자 지표를 확인할 때 사용합니다.",
+    providers: ["youtube_api_key"],
+  },
+  {
+    title: "🔥 인기 게시물 수집 (선택)",
+    description: "카드뉴스 「떡상 리메이크」에서 해시태그·다른 계정의 인기 게시물을 가져올 때 씁니다(apify.com 가입 → Settings → API & Integrations의 Personal API token, 매달 무료 크레딧 $5). 파란 버튼(Facebook 페이지 방식)으로 연결했다면 계정 이름 수집은 토큰 없이 인스타 공식 API로 됩니다. 공식 API가 아닌 수집이라 공개 게시물만, 본인 책임으로 사용해 주세요.",
+    providers: ["apify"],
+  },
   {
     title: "✍️ 캡션/문구 생성 AI",
     description: "게시글 캡션·해시태그 생성에 쓰입니다. 둘 중 1개만 등록해도 됩니다.",
@@ -77,16 +80,6 @@ const SECTIONS: { title: string; description: string; providers: ApiKeyProvider[
     title: "🎨 이미지 생성 AI",
     description: "카드뉴스·피드 이미지 생성 전용입니다.",
     providers: ["gemini"],
-  },
-  {
-    title: "🔍 주제 수집 AI",
-    description: "실시간 트렌드 기반 게시글 주제 수집 전용입니다.",
-    providers: ["perplexity"],
-  },
-  {
-    title: "🔥 인기 게시물 수집 (선택)",
-    description: "카드뉴스 「떡상 리메이크」에서 해시태그·다른 계정의 인기 게시물을 가져올 때 씁니다(apify.com 가입 → Settings → API & Integrations의 Personal API token, 매달 무료 크레딧 $5). 파란 버튼(Facebook 페이지 방식)으로 연결했다면 계정 이름 수집은 토큰 없이 인스타 공식 API로 됩니다. 공식 API가 아닌 수집이라 공개 게시물만, 본인 책임으로 사용해 주세요.",
-    providers: ["apify"],
   },
   {
     title: "📷 카드뉴스 배경 무료 사진 (선택)",
@@ -110,30 +103,43 @@ export default async function SettingsPage({
   ]);
 
   const keyMap = new Map((keys ?? []).map((k) => [k.provider, k.api_key]));
+  const adminClient = createAdminClient() as unknown as SupabaseClient;
   // 예약 발행 실행 방식(v1.25): 운영 기본 Vercel, 설치 키트 기본 cron-job.org. 지침: 루트 docs/SCHEDULER_POLICY.md
-  const scheduler = await memberSchedulerState(createAdminClient() as unknown as SupabaseClient, user.id);
-  // Facebook 방식은 전용 칸 또는(이전 방식) 기존 칸, Instagram 방식은 기존 칸이 있으면 연결 버튼을 보여준다
+  const scheduler = await memberSchedulerState(adminClient, user.id);
+
+  // Facebook 앱 칸(또는 예전부터 쓰던 기존 칸 — 화면에서는 뺐지만 저장값은 계속 인정)이 있으면 연결 버튼을 보여준다
   const hasMetaKeys =
     (keyMap.has("meta_app_id") && keyMap.has("meta_app_secret")) ||
     (keyMap.has("facebook_app_id") && keyMap.has("facebook_app_secret"));
-  // 예전부터 연결 중인 회원의 옛 주소(환경변수 콜백의 호스트) — 새 주소와 같으면 표시하지 않음
-  const fbOldHost = new URL(FACEBOOK_REDIRECT_OLD()).host;
-  const oldHost = fbOldHost.endsWith("buylife.xyz") ? null : fbOldHost;
+  // 2026-12-02 통합 로그인(새 Meta 앱 권장): Facebook 앱 ID·시크릿(또는 기존 칸) + 구성 ID
+  const hasUnifiedKeys = hasMetaKeys && keyMap.has("meta_login_config_id");
+  // 통합 로그인 연결 = facebook_login 저장 + 페이지 없음
+  const isUnifiedAccount = !!account && account.auth_method === "facebook_login" && !account.page_id;
+  // 2026-12-02 예전 Instagram 로그인 방식으로 남아 있는 연결 — 게시하지 않고 재연결을 안내
+  const isRetiredAccount = !!account && isRetiredAuthMethod(account.auth_method);
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <div className="rounded-2xl border border-pink-500/30 bg-gradient-to-r from-[#131822] via-[#1a1424] to-[#131822] p-6 shadow-[0_4px_25px_rgba(225,48,108,0.15)] relative overflow-hidden">
         <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-amber-500 via-rose-500 to-purple-600" />
-        <div className="flex items-center gap-3">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-tr from-[#833AB4] via-[#FD1D1D] to-[#FCB045] text-lg shadow-[0_4px_12px_rgba(225,48,108,0.4)] ring-2 ring-pink-500/30">
-            🔑
-          </span>
-          <div>
-            <h1 className="text-xl sm:text-2xl font-black text-white tracking-tight">API키등록·플랫폼연동</h1>
-            <p className="mt-1 text-xs text-slate-300">
-              캡션/이미지 AI 생성용 본인 키와 인스타그램 자동 포스팅용 Meta 비즈니스 계정을 안전하게 연동합니다.
-            </p>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-tr from-[#833AB4] via-[#FD1D1D] to-[#FCB045] text-lg shadow-[0_4px_12px_rgba(225,48,108,0.4)] ring-2 ring-pink-500/30">
+              🔑
+            </span>
+            <div>
+              <h1 className="text-xl sm:text-2xl font-black text-white tracking-tight">API키등록·플랫폼연동</h1>
+              <p className="mt-1 text-xs text-slate-300">
+                Meta 비즈니스 계정 연동과 AI 생성용 본인 API 키를 안전하게 등록합니다.
+              </p>
+            </div>
           </div>
+          <Link
+            href="/guide#platform-manual-tabs"
+            className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-emerald-400/40 bg-emerald-500/15 px-4 py-2 text-xs font-bold text-emerald-200 hover:bg-emerald-500/25 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+          >
+            📖 연동 · 발급 매뉴얼 보기 →
+          </Link>
         </div>
       </div>
 
@@ -151,53 +157,159 @@ export default async function SettingsPage({
       )}
 
       <div className="space-y-5">
-        {/* 내 Meta 앱에 등록할 주소 한눈에 보기 카드 */}
-        <div className="rounded-2xl border border-blue-500/30 bg-blue-500/10 p-5 shadow-xs">
-          <h2 className="text-sm font-bold text-blue-300 flex items-center gap-1.5">
-            <span>🧭</span> 내 Meta 앱에 등록할 주소 한눈에 보기
-          </h2>
-          <p className="mt-1 mb-3 text-xs text-slate-300 leading-relaxed">
-            Meta 개발자 센터(developers.facebook.com › 내 앱)에서 아래 위치에 그대로 붙여넣고, 각 화면 맨 아래 [변경 내용 저장]을 꼭 눌러주세요.
-            <br />
-            기존 주소는 지우지 말고 새 주소를 &quot;추가&quot;합니다.
-          </p>
-          <ol className="space-y-3.5 text-xs text-slate-200">
-            <li className="space-y-1.5 bg-[#0d0f17]/70 p-3 rounded-xl border border-[#262c3d]">
-              <p className="font-semibold text-slate-200">① 앱 설정 › 기본 설정 › 앱 도메인</p>
-              <CopyAddress value={IS_STANDALONE ? new URL(SITE_ORIGIN).host : "buylife.xyz"} />
-              {oldHost && <CopyAddress value={oldHost} />}
-            </li>
-            <li className="space-y-1.5 bg-[#0d0f17]/70 p-3 rounded-xl border border-[#262c3d]">
-              <p className="font-semibold text-blue-300">
-                ② Facebook 페이지 방식: 비즈니스용 Facebook 로그인 › 설정 › 유효한 OAuth 리디렉션 URI
+
+        {/* 🔑 Meta 앱 등록 그룹 — 2026-12-02 주인님 지시: 인스타 연동 안내 바로 옆(최상단)에 배치 */}
+        <div className="rounded-2xl border border-[#262c3d] bg-[#161922] p-5 shadow-xs">
+          <div className="mb-3.5">
+            <h2 className="text-sm font-bold text-slate-100">🔑 Meta 앱 등록 (Meta Graph API)</h2>
+            <p className="text-xs text-slate-400 mt-0.5">
+              본인 Meta 앱의 값을 저장한 뒤 아래 &quot;연동 계정&quot;에서 인스타그램을 연결합니다.
+            </p>
+          </div>
+
+          <div className="space-y-3">
+            <div>
+              <h3 className="text-xs font-bold text-blue-300">📘 Meta 앱 ID / 시크릿 (공통)</h3>
+              <p className="text-xs text-slate-400 mt-0.5">
+                Meta 앱 › <b>앱 설정 › 기본 설정</b> 맨 위의 <b>앱 ID</b>와 <b>앱 시크릿 코드</b>
               </p>
-              <CopyAddress value={FACEBOOK_REDIRECT_NEW} />
-              {FACEBOOK_REDIRECT_OLD() !== FACEBOOK_REDIRECT_NEW && <CopyAddress value={FACEBOOK_REDIRECT_OLD()} />}
-              <p className="text-[11px] text-slate-400">저장 후 같은 화면 맨 위 &quot;URI 리디렉션 유효성 검사기&quot;에 새 주소를 넣고 [URI 확인] → &quot;유효한 리디렉션 URI&quot;가 나오면 됩니다.</p>
-            </li>
-            <li className="space-y-1.5 bg-[#0d0f17]/70 p-3 rounded-xl border border-[#262c3d]">
-              <p className="font-semibold text-emerald-300">
-                ③ Instagram 로그인 방식: 이용 사례 › 맞춤 설정 › Instagram 로그인이 포함된 API 설정 › 4. Instagram 비즈니스 로그인 설정 › OAuth 리디렉션 URI
-              </p>
-              <CopyAddress value={INSTAGRAM_REDIRECT_NEW} />
-              {INSTAGRAM_REDIRECT_OLD() !== INSTAGRAM_REDIRECT_NEW && <CopyAddress value={INSTAGRAM_REDIRECT_OLD()} />}
-            </li>
-            <li className="space-y-1 bg-[#0d0f17]/70 p-3 rounded-xl border border-[#262c3d]">
-              <p className="font-semibold text-slate-200">④ 이 화면에 넣을 앱 ID</p>
-              <p className="text-slate-400">· Facebook 페이지 방식: 앱 설정 › 기본 설정 맨 위 <b>앱 ID·앱 시크릿 코드</b> → 아래 &quot;📘 Facebook 페이지 방식용&quot; 칸</p>
-              <p className="text-slate-400">· Instagram 로그인 방식: ③ 화면 맨 위 <b>Instagram 앱 ID·시크릿 코드</b> → 아래 &quot;Instagram 앱 ID&quot; 칸</p>
-            </li>
-            <li className="bg-[#0d0f17]/70 p-3 rounded-xl border border-[#262c3d]">
-              <p className="font-semibold text-slate-200">⑤ 앱 역할 › 역할(또는 테스터)에 본인 인스타그램·Facebook 계정 추가</p>
-              <p className="text-slate-400 mt-0.5">앱이 개발 모드이면 등록된 계정만 연결할 수 있습니다.</p>
-            </li>
-          </ol>
+            </div>
+            {FACEBOOK_PROVIDERS.map((provider) => (
+              <ApiKeyRow
+                key={provider}
+                provider={provider}
+                label={PROVIDER_LABELS[provider]}
+                maskedValue={keyMap.has(provider) ? maskApiKey(keyMap.get(provider)!) : null}
+                helpUrl="https://developers.facebook.com/apps"
+                helpLabel="Meta App Dashboard에서 확인하기"
+                guideId={guideFor(provider)}
+              />
+            ))}
+          </div>
+
+          {!IS_STANDALONE && (
+            <div className="mt-5 space-y-3 border-t border-[#262c3d] pt-4">
+              <div>
+                <h3 className="text-xs font-bold text-emerald-300">🆕 통합 로그인용 (새 Meta 앱 추천)</h3>
+                <p className="text-xs text-slate-400 mt-0.5">
+                  <b>비즈니스용 Facebook 로그인 › 구성</b>에서 만든 숫자 <b>구성 ID</b> (서버에만 보관)
+                </p>
+              </div>
+              <ApiKeyRow
+                provider="meta_login_config_id"
+                label={PROVIDER_LABELS.meta_login_config_id}
+                maskedValue={keyMap.has("meta_login_config_id") ? maskApiKey(keyMap.get("meta_login_config_id")!) : null}
+                helpUrl="https://developers.facebook.com/apps"
+                helpLabel="Meta App Dashboard에서 구성 만들기"
+                guideId={guideFor("meta_login_config_id")}
+              />
+            </div>
+          )}
+        </div>
+
+        {/* 📷 연동 계정 그룹 */}
+        <div className="rounded-2xl border border-[#262c3d] bg-[#161922] p-5 shadow-xs">
+          <div className="mb-3.5">
+            <h2 className="text-sm font-bold text-slate-100">📷 연동 계정</h2>
+            <p className="text-xs text-slate-400 mt-0.5">
+              인스타그램 비즈니스 또는 크리에이터(전문) 계정만 연결할 수 있습니다(개인 계정 불가).
+            </p>
+          </div>
+          <div className="rounded-xl border border-[#262c3d] bg-[#0d0f17] p-4">
+            {account ? (
+              <div>
+                <p className="text-xs text-slate-400">연결된 계정</p>
+                <p className="mt-1 text-lg font-bold text-pink-300 font-mono">
+                  @{account.ig_username ?? account.ig_user_id}
+                </p>
+                <p className="mt-1 text-xs text-slate-400">
+                  연결 방식: {isUnifiedAccount ? "통합 로그인 (Facebook 페이지 없음)" : AUTH_METHOD_LABELS[account.auth_method] ?? account.auth_method}
+                </p>
+                {account.shared_id && account.connected_via !== "auto-instagram-posting" && (
+                  <p className="mt-1 text-xs text-emerald-300">다른 Instagram 프로그램에서 연결한 계정을 함께 쓰고 있어요.</p>
+                )}
+                {isRetiredAccount && (
+                  <div className="mt-3 rounded-xl border border-rose-500/40 bg-rose-500/10 p-3 text-xs leading-relaxed text-rose-200" data-retired-connection>
+                    <p className="font-bold">⚠️ {RETIRED_AUTH_MESSAGE}</p>
+                    <p className="mt-1">이 연결로는 피드·카드뉴스가 게시되지 않습니다. 위 「Meta 로그인 구성 ID」를 등록하면 아래에 「통합 로그인으로 다시 연결」 버튼이 나타납니다.</p>
+                  </div>
+                )}
+                <p className="mt-1 text-xs text-slate-500">연결을 해제하면 이 계정을 함께 쓰는 다른 Instagram 프로그램에서도 해제됩니다.</p>
+                {account.token_expires_at ? (
+                  <p className="mt-1 text-xs text-slate-400">
+                    토큰 만료: {new Date(account.token_expires_at).toLocaleString("ko-KR", { timeZone: "Asia/Seoul" })}
+                  </p>
+                ) : isUnifiedAccount ? (
+                  <p className="mt-1 text-xs text-slate-400">토큰 만료: 응답에 만료 정보 없음(Meta 통합 로그인 구성 설정을 따릅니다)</p>
+                ) : null}
+                <form action={disconnectInstagramAccountAction} className="mt-4">
+                  <Button type="submit" variant="danger">
+                    연결 해제
+                  </Button>
+                </form>
+                {/* 2026-12-03 주인님 지시: 다시 연결 버튼 좌우 순서(좌: Facebook 방식 / 우: 통합 로그인) */}
+                <div className="mt-3 flex flex-wrap gap-2" data-reconnect-row>
+                  {FACEBOOK_REDIRECT_OLD() !== FACEBOOK_REDIRECT_NEW && (
+                    <form action={connectInstagramAccountAction}>
+                      <input type="hidden" name="method" value="facebook_login" />
+                      <input type="hidden" name="callback" value="new" />
+                      <Button type="submit" variant="facebook">Facebook 방식 다시 연결</Button>
+                    </form>
+                  )}
+                  {!IS_STANDALONE && hasUnifiedKeys && (
+                    <form action={connectInstagramAccountAction}>
+                      <input type="hidden" name="method" value="unified_login" />
+                      <Button type="submit">통합 로그인으로 다시 연결</Button>
+                    </form>
+                  )}
+                </div>
+                {FACEBOOK_REDIRECT_OLD() !== FACEBOOK_REDIRECT_NEW && (
+                  <p className="mt-1 text-[11px] text-slate-400">Facebook 방식 버튼은 Meta 앱에 새 콜백 주소를 등록한 경우에 사용하세요.</p>
+                )}
+              </div>
+            ) : (
+              <div>
+                <p className="mb-4 text-xs text-slate-300 leading-relaxed">
+                  게시글을 자동으로 게시하려면 먼저 위 &quot;Meta 앱 등록&quot;에서 본인 소유의 Meta 앱(App ID/Secret)을 등록한 뒤, 인스타그램 계정을 연결해야 합니다.
+                </p>
+                {hasMetaKeys ? (
+                  <div className="space-y-3">
+                    <div className="flex flex-wrap items-center gap-2" data-connect-row>
+                      <form action={connectInstagramAccountAction}>
+                        <input type="hidden" name="method" value="facebook_login" />
+                        <Button type="submit" variant="facebook">Facebook 페이지로 연결하기</Button>
+                      </form>
+                      {FACEBOOK_REDIRECT_OLD() !== FACEBOOK_REDIRECT_NEW && (
+                        <form action={connectInstagramAccountAction}>
+                          <input type="hidden" name="method" value="facebook_login" />
+                          <input type="hidden" name="callback" value="new" />
+                          <Button type="submit" variant="facebook">Facebook 방식 새 주소로 연결</Button>
+                        </form>
+                      )}
+                      {!IS_STANDALONE && hasUnifiedKeys && (
+                        <form action={connectInstagramAccountAction}>
+                          <input type="hidden" name="method" value="unified_login" />
+                          <Button type="submit">🆕 통합 로그인으로 연결하기 (새 앱 추천)</Button>
+                        </form>
+                      )}
+                    </div>
+                    {!IS_STANDALONE && !hasUnifiedKeys && (
+                      <p className="text-[11px] text-emerald-300">위 「Meta 로그인 구성 ID」를 저장하면 통합 로그인 버튼이 나타납니다.</p>
+                    )}
+                  </div>
+                ) : (
+                  <p className="text-xs text-slate-400">Meta 앱 ID/Secret을 등록하면 연결 버튼이 나타납니다.</p>
+                )}
+              </div>
+            )}
+          </div>
         </div>
 
         {SECTIONS.filter((s) => !(IS_STANDALONE && (s.providers.includes("apify") || s.providers.includes("pixabay")))).map((section) => (
           <div
             key={section.title}
-            className="rounded-2xl border border-[#262c3d] bg-[#161922] p-5 shadow-xs"
+            id={section.providers.includes("youtube_api_key") ? "youtube-api-key" : undefined}
+            className="scroll-mt-24 rounded-2xl border border-[#262c3d] bg-[#161922] p-5 shadow-xs"
           >
             <div className="mb-3.5">
               <h2 className="text-sm font-bold text-slate-100">{section.title}</h2>
@@ -228,172 +340,6 @@ export default async function SettingsPage({
           </div>
         ))}
 
-        {/* 🔑 API 키 등록 및 연동 그룹 (Instagram Login, BYOK 방식) */}
-        <div className="rounded-2xl border border-[#262c3d] bg-[#161922] p-5 shadow-xs">
-          <div className="mb-3.5">
-            <h2 className="text-sm font-bold text-slate-100">🔑 API 키 등록 및 연동 (Meta Graph API)</h2>
-            <p className="text-xs text-slate-400 mt-0.5">
-              아래 &quot;연동 계정&quot;의 기본(Facebook) 방식으로 연결이 안 될 때 쓰는 대체 연결 방법입니다. 본인 소유의 Meta 개발자 센터 &quot;Instagram API 맞춤 설정&quot; 화면에 있는 &quot;Instagram 앱 ID&quot; 및 &quot;Instagram 앱 시크릿 코드&quot;를 등록한 뒤, 아래 &quot;API 키 방식으로 연결하기&quot;를 눌러주세요.
-            </p>
-          </div>
-
-          <div className="mb-3.5 space-y-2 rounded-xl bg-[#0d0f17] border border-[#262c3d] p-3.5 text-xs text-slate-300">
-            <p>
-              Meta App Dashboard에서 만든 앱의 유효한 OAuth 리디렉션 URI에 아래 주소를 추가로 등록해주셔야 합니다. 또한 그 앱의 &quot;역할&quot; 메뉴에서 본인 인스타그램 계정을 테스터(tester)로 추가해두어야 App Review 없이 바로 연결할 수 있습니다.
-            </p>
-            {INSTAGRAM_REDIRECT_OLD() !== INSTAGRAM_REDIRECT_NEW && (
-              <p className="font-semibold text-slate-200">아래 두 주소를 모두 등록해주세요(기존 주소는 곧 정리될 예정이라 새 주소도 꼭 추가).</p>
-            )}
-            <CopyAddress value={INSTAGRAM_REDIRECT_OLD()} />
-            {INSTAGRAM_REDIRECT_OLD() !== INSTAGRAM_REDIRECT_NEW && <CopyAddress value={INSTAGRAM_REDIRECT_NEW} />}
-            <p className="text-slate-400">인스타그램 비즈니스 또는 크리에이터(전문) 계정만 연결할 수 있습니다(개인 계정 불가).</p>
-          </div>
-
-          <div className="mb-4 space-y-2 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-xs leading-relaxed text-amber-200">
-            <p className="font-bold">⚠️ &quot;Instagram 앱 ID&quot;는 앱 화면 맨 위의 &quot;앱 ID&quot;(Facebook 앱 ID)와 다른 값입니다.</p>
-            <p>
-              Meta 앱 대시보드 › <b>이용 사례</b> › <b>맞춤 설정</b> › (Instagram API) › <b>Instagram 로그인이 포함된 API 설정</b> 화면 맨 위의 <b>Instagram 앱 ID</b>와 <b>Instagram 앱 시크릿 코드</b>(표시 버튼)를 넣어주세요.
-            </p>
-            <p>새 콜백 주소는 같은 화면의 &quot;4. Instagram 비즈니스 로그인 설정&quot;에 추가합니다.</p>
-            <p className="text-rose-300 font-medium">맨 위 앱 ID를 넣으면 연결할 때 Instagram 화면에 &quot;Invalid platform app&quot; 오류가 납니다.</p>
-            <p>
-              이 칸은 <b>Instagram 로그인 방식</b> 전용입니다.
-              <br />
-              <b>Facebook 페이지로 연결하기</b> 방식은 아래 &quot;Facebook 앱 ID / 시크릿&quot; 칸(맨 위 앱 ID·앱 시크릿 코드)을 따로 등록해 쓰세요.
-            </p>
-          </div>
-
-          <div className="space-y-3">
-            {META_PROVIDERS.map((provider) => (
-              <ApiKeyRow
-                key={provider}
-                provider={provider}
-                label={PROVIDER_LABELS[provider]}
-                maskedValue={keyMap.has(provider) ? maskApiKey(keyMap.get(provider)!) : null}
-                helpUrl="https://developers.facebook.com/apps"
-                helpLabel="Meta App Dashboard에서 발급받기"
-                guideId={guideFor(provider)}
-              />
-            ))}
-          </div>
-
-          <div className="mt-5 space-y-3 border-t border-[#262c3d] pt-4">
-            <div>
-              <h3 className="text-xs font-bold text-blue-300">📘 Facebook 페이지 방식용 (선택)</h3>
-              <p className="text-xs text-slate-400 mt-0.5">
-                &quot;Facebook 페이지로 연결하기&quot;를 쓸 때만 등록합니다. Meta 앱 대시보드 › 앱 설정 › 기본 설정의 <b>앱 ID</b>와 <b>앱 시크릿 코드</b>(화면 맨 위 값)를 넣으세요. 비워 두면 예전처럼 위 칸의 값을 사용합니다.
-              </p>
-            </div>
-            {FACEBOOK_PROVIDERS.map((provider) => (
-              <ApiKeyRow
-                key={provider}
-                provider={provider}
-                label={PROVIDER_LABELS[provider]}
-                maskedValue={keyMap.has(provider) ? maskApiKey(keyMap.get(provider)!) : null}
-                helpUrl="https://developers.facebook.com/apps"
-                helpLabel="Meta App Dashboard에서 확인하기"
-                guideId={guideFor(provider)}
-              />
-            ))}
-          </div>
-        </div>
-
-        {/* 📷 연동 계정 그룹 */}
-        <div className="rounded-2xl border border-[#262c3d] bg-[#161922] p-5 shadow-xs">
-          <div className="mb-3.5">
-            <h2 className="text-sm font-bold text-slate-100">📷 연동 계정</h2>
-            <p className="text-xs text-slate-400 mt-0.5">
-              인스타그램 비즈니스 또는 크리에이터(전문) 계정만 연결할 수 있습니다(개인 계정 불가).
-            </p>
-          </div>
-          <div className="rounded-xl border border-[#262c3d] bg-[#0d0f17] p-4">
-            {account ? (
-              <div>
-                <p className="text-xs text-slate-400">연결된 계정</p>
-                <p className="mt-1 text-lg font-bold text-pink-300 font-mono">
-                  @{account.ig_username ?? account.ig_user_id}
-                </p>
-                <p className="mt-1 text-xs text-slate-400">
-                  연결 방식: {AUTH_METHOD_LABELS[account.auth_method] ?? account.auth_method}
-                </p>
-                {account.shared_id && account.connected_via !== "auto-instagram-posting" && (
-                  <p className="mt-1 text-xs text-emerald-300">다른 Instagram 프로그램에서 연결한 계정을 함께 쓰고 있어요.</p>
-                )}
-                <p className="mt-1 text-xs text-slate-500">연결을 해제하면 이 계정을 함께 쓰는 다른 Instagram 프로그램에서도 해제됩니다.</p>
-                {account.token_expires_at && (
-                  <p className="mt-1 text-xs text-slate-400">
-                    토큰 만료: {new Date(account.token_expires_at).toLocaleString("ko-KR", { timeZone: "Asia/Seoul" })}
-                  </p>
-                )}
-                <form action={disconnectInstagramAccountAction} className="mt-4">
-                  <Button type="submit" variant="danger">
-                    연결 해제
-                  </Button>
-                </form>
-                <div className="mt-3">
-                  {FACEBOOK_REDIRECT_OLD() !== FACEBOOK_REDIRECT_NEW && (
-                    <div className="flex flex-wrap gap-2">
-                      <form action={connectInstagramAccountAction}>
-                        <input type="hidden" name="method" value="facebook_login" />
-                        <input type="hidden" name="callback" value="new" />
-                        <Button type="submit" variant="facebook">Facebook 방식 새 주소로 다시 연결</Button>
-                      </form>
-                      <form action={connectInstagramAccountAction}>
-                        <input type="hidden" name="method" value="instagram_login" />
-                        <input type="hidden" name="callback" value="new" />
-                        <Button type="submit" variant="instagram">Instagram 방식 새 주소로 다시 연결</Button>
-                      </form>
-                      <p className="w-full text-[11px] text-slate-400 mt-1">Meta 앱에 새 콜백 주소를 등록한 경우에 사용하세요.</p>
-                    </div>
-                  )}
-                </div>
-              </div>
-            ) : (
-              <div>
-                <p className="mb-4 text-xs text-slate-300 leading-relaxed">
-                  게시글을 자동으로 게시하려면 먼저 위 &quot;API 키 등록 및 연동&quot;에서 본인 소유의 Meta 앱(App ID/Secret)을 등록한 뒤, 인스타그램 계정을 연결해야 합니다.
-                </p>
-                {hasMetaKeys ? (
-                  <div className="space-y-3">
-                    <form action={connectInstagramAccountAction}>
-                      <input type="hidden" name="method" value="facebook_login" />
-                      <Button type="submit" variant="facebook">Facebook 페이지로 연결하기</Button>
-                    </form>
-                    <div className="space-y-1.5 text-xs text-slate-400">
-                      <p>Facebook 로그인 방식은 내 Meta 앱의 유효한 OAuth 리디렉션 URI에 아래 주소를 추가해야 합니다.</p>
-                      <CopyAddress value={FACEBOOK_REDIRECT_OLD()} />
-                      {FACEBOOK_REDIRECT_OLD() !== FACEBOOK_REDIRECT_NEW && <CopyAddress value={FACEBOOK_REDIRECT_NEW} />}
-                    </div>
-                    <form action={connectInstagramAccountAction}>
-                      <input type="hidden" name="method" value="instagram_login" />
-                      <Button type="submit" variant="instagram">
-                        Instagram 로그인 방식으로 연결하기
-                      </Button>
-                    </form>
-                    {FACEBOOK_REDIRECT_OLD() !== FACEBOOK_REDIRECT_NEW && (
-                      <div className="flex flex-wrap gap-2 pt-1">
-                        <form action={connectInstagramAccountAction}>
-                          <input type="hidden" name="method" value="facebook_login" />
-                          <input type="hidden" name="callback" value="new" />
-                          <Button type="submit" variant="facebook">Facebook 방식 새 주소로 연결</Button>
-                        </form>
-                        <form action={connectInstagramAccountAction}>
-                          <input type="hidden" name="method" value="instagram_login" />
-                          <input type="hidden" name="callback" value="new" />
-                          <Button type="submit" variant="instagram">Instagram 방식 새 주소로 연결</Button>
-                        </form>
-                        <p className="w-full text-[11px] text-slate-400">Meta 앱에 새 콜백 주소를 등록한 경우에 사용하세요.</p>
-                      </div>
-                    )}
-                  </div>
-                ) : (
-                  <p className="text-xs text-slate-400">Meta 앱 ID/Secret을 등록하면 연결 버튼이 나타납니다.</p>
-                )}
-              </div>
-            )}
-          </div>
-        </div>
-
         {/* ⏰ 예약 발행 (v1.25) */}
         <div className="rounded-2xl border border-[#262c3d] bg-[#161922] p-5 shadow-xs">
           <div className="mb-3.5">
@@ -420,12 +366,12 @@ export default async function SettingsPage({
           />
         </div>
 
-        {/* 📖 연동 매뉴얼 */}
+        {/* 📖 연동 매뉴얼 바로 보기 */}
         <div className="rounded-2xl border border-[#262c3d] bg-[#161922] p-5 shadow-xs">
           <div className="mb-3.5">
-            <h2 className="text-sm font-bold text-slate-100">📖 연동 매뉴얼</h2>
+            <h2 className="text-sm font-bold text-slate-100">📖 연동 · 발급 매뉴얼 바로 보기</h2>
             <p className="text-xs text-slate-400 mt-0.5">
-              이 프로그램에서 사용하는 API 키 발급 방법을 팝업창으로 열어 옆에 두고 그대로 따라 할 수 있습니다.
+              아래 버튼을 누르면 「연동 &amp; 사용 매뉴얼」 페이지의 해당 가이드 탭으로 바로 이동합니다.
             </p>
           </div>
           {IS_STANDALONE ? (

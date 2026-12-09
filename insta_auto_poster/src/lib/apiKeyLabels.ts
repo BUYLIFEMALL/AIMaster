@@ -7,6 +7,7 @@ export const PROVIDER_LABELS: Record<ApiKeyProvider, string> = {
   anthropic: "Anthropic (Claude)",
   gemini: "Google (Gemini — 카드뉴스 이미지 생성)",
   perplexity: "Perplexity (실시간 주제 수집)",
+  youtube_api_key: "YouTube Data API v3 (떡상 영상 조회)",
   meta_app_id: "Instagram 앱 ID",
   meta_app_secret: "Instagram 앱 시크릿 코드",
   facebook_app_id: "Facebook 앱 ID (Facebook 페이지 방식)",
@@ -15,4 +16,5 @@ export const PROVIDER_LABELS: Record<ApiKeyProvider, string> = {
   apify: "Apify API 토큰 (인기 게시물 수집 — 해시태그·다른 계정)",
   pixabay: "Pixabay API 키 (카드뉴스 배경 무료 사진)",
   pexels: "Pexels API 키 (카드뉴스 배경 무료 사진)",
+  meta_login_config_id: "Meta 로그인 구성 ID (통합 로그인 방식)",
 };

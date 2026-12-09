@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { authorize, parseEngine, requireOwnKey } from "@/lib/cardnews/apiGuard";
 import { callLlm, LlmError } from "@/lib/cardnews/ai/llm";
-import { buildCaptionPrompt, parseCaption } from "@/lib/cardnews/ai/copyPrompts";
+import { buildCaptionPrompt, parseCaption, withSuggestedHashtags } from "@/lib/cardnews/ai/copyPrompts";
+import { normalizeHashtags } from "@/lib/cardnews/candidateSource";
 import { TONES, type ToneId } from "@/lib/cardnews/presets";
 
 export const dynamic = "force-dynamic";
@@ -34,7 +35,10 @@ export async function POST(request: Request) {
     const key = await requireOwnKey(gate.auth.user.id, engine.provider, engine.label);
     if (!key.ok) return key.response;
 
-    const prompt = buildCaptionPrompt({ category, topic, tone, pages });
+    // 데이터 전달 보완(2026-12-03): 수집 주제로 시작한 카드뉴스면 그 글의 해시태그를 캡션 해시태그 맨 앞에
+    const src = (body.source && typeof body.source === "object" ? body.source : null) as Record<string, unknown> | null;
+    const suggested = normalizeHashtags(src?.hashtags);
+    const prompt = buildCaptionPrompt({ category, topic, tone, pages, ...(suggested.length ? { hashtags: suggested } : {}) });
     const text = await callLlm({
       provider: engine.provider,
       model: engine.model,
@@ -44,7 +48,8 @@ export async function POST(request: Request) {
       json: true,
     });
 
-    const caption = parseCaption(text);
+    const parsed = parseCaption(text);
+    const caption = parsed ? withSuggestedHashtags(parsed, suggested) : null;
     if (!caption) {
       return NextResponse.json({ error: "AI 캡션 생성 형식이 맞지 않습니다. 다시 시도해주세요." }, { status: 502 });
     }

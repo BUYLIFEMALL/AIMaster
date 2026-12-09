@@ -6,18 +6,18 @@ import type { InstagramAuthMethod } from "@/types/database.types";
 
 // 회원 연동 정보 공용 저장 ④단계(v1.30, 2026-10-20 — 루트 docs/MEMBER_INTEGRATIONS.md).
 // 게시 권한까지 받은 공용 Instagram 계정이 있으면 그것을 쓰고, 없으면 이 프로그램 표(insta_accounts)를 쓴다. 둘 다 회원 본인 값이다.
-// Facebook 로그인 토큰(graph.facebook.com)과 Instagram 로그인 토큰(graph.instagram.com)은 서로 바꿔 쓸 수 없어서
-// 공용 계정의 로그인 방식에 맞는 권한이 있는지 함께 확인한다.
+// 공용 계정의 로그인 방식에 맞는 게시 권한이 있는지 함께 확인한다(2026-12-02부터 Facebook 로그인 계열만 — 통합 로그인 포함).
 // 배포판(IS_STANDALONE)은 수강생 DB에 공용 표가 없으므로 공용 표를 건드리지 않는다.
 
 export const PROGRAM_SLUG = "auto-instagram-posting";
-// lib/instagram/client.ts의 요청 권한과 같은 목록(게시에 꼭 필요한 것만 확인)
+// 2026-12-02 예전 Instagram 로그인 방식(instagram_login) 지원 종료 — 판정·안내 문구는 retiredAuth.ts 한 곳
+export { RETIRED_AUTH_MESSAGE, isRetiredAuthMethod } from "./retiredAuth";
+// lib/instagram/client.ts의 요청 권한과 같은 목록(게시에 꼭 필요한 것만 확인).
+// 예전 방식은 목록에 없으므로 공용 연결 계정에 그 방식이 남아 있어도 게시 계정으로 고르지 않는다.
 export const PUBLISH_SCOPES: Record<string, string[]> = {
-  instagram_login: ["instagram_business_basic", "instagram_business_content_publish"],
   facebook_login: ["instagram_basic", "instagram_content_publish"],
 };
 const REQUESTED_SCOPES: Record<string, string[]> = {
-  instagram_login: ["instagram_business_basic", "instagram_business_content_publish"],
   facebook_login: ["instagram_basic", "instagram_content_publish", "pages_show_list", "pages_read_engagement", "business_management"],
 };
 
@@ -43,11 +43,13 @@ export async function getInstaAccountForUser(db: Db, userId: string): Promise<Pu
       const a = shared.account;
       const need = a.authMethod ? PUBLISH_SCOPES[a.authMethod] : undefined;
       const pageId = typeof a.extra.page_id === "string" ? a.extra.page_id : null;
+      // 통합 로그인(2026-12-02)은 Facebook 페이지 없이 graph.facebook.com으로 게시한다
+      const unified = a.extra.login === "unified";
       const usable =
         need &&
         !a.needsReconnect &&
         need.every((s) => a.grantedScopes.includes(s)) &&
-        (a.authMethod !== "facebook_login" || pageId);
+        (a.authMethod !== "facebook_login" || pageId || unified);
       if (usable) {
         return {
           ig_user_id: a.externalId,
@@ -77,12 +79,28 @@ export async function saveSharedInstagramAccount(input: {
   igUserId: string;
   username: string | null;
   pageId: string | null;
-  authMethod: "instagram_login" | "facebook_login";
+  authMethod: "facebook_login";
   accessToken: string;
-  tokenExpiresAt: string;
+  /** 통합 로그인 시스템 사용자 토큰은 만료 없음(null) */
+  tokenExpiresAt: string | null;
   appId: string | null;
+  /** 2026-12-02 통합 로그인(Unified login)으로 연결 — 페이지 없이 graph.facebook.com 게시 */
+  unified?: boolean;
+  /** 통합 로그인은 debug_token으로 확인한 실제 받은 권한 */
+  grantedScopes?: string[];
+  /** 통합 로그인 공식 저장 권장 항목(client business ID·config_id)과 만료 근거 */
+  unifiedInfo?: { clientBusinessId: string | null; configId: string | null; expirySource: string };
 }) {
   if (IS_STANDALONE) return;
+  const extra: Record<string, unknown> = input.pageId ? { page_id: input.pageId } : {};
+  if (input.unified) {
+    extra.login = "unified";
+    if (input.unifiedInfo) {
+      extra.client_business_id = input.unifiedInfo.clientBusinessId;
+      extra.config_id = input.unifiedInfo.configId;
+      extra.token_expiry_source = input.unifiedInfo.expirySource;
+    }
+  }
   const { error } = await saveMemberAccount(createAdminClient(), {
     userId: input.userId,
     platform: "instagram",
@@ -90,13 +108,17 @@ export async function saveSharedInstagramAccount(input: {
     username: input.username,
     accessToken: input.accessToken,
     tokenExpiresAt: input.tokenExpiresAt,
-    grantedScopes: REQUESTED_SCOPES[input.authMethod],
+    // 통합 로그인은 실제로 확인한 권한만 저장(확인 실패를 요청 권한 기본값으로 채우지 않음 — Master 보완 ②). 기존 흐름은 그대로.
+    grantedScopes: input.unified ? (input.grantedScopes ?? []) : input.grantedScopes?.length ? input.grantedScopes : REQUESTED_SCOPES[input.authMethod],
     authMethod: input.authMethod,
     appRef: input.appId,
-    extra: input.pageId ? { page_id: input.pageId } : {},
+    extra,
     connectedVia: PROGRAM_SLUG,
   });
-  if (error) console.error("[insta_auto_poster] 공용 연결 계정 저장 실패", error);
+  if (error) {
+    if (input.unified) console.error("[insta_auto_poster] 공용 연결 계정 저장 실패(통합 로그인)"); // 원문·토큰 기록 안 함
+    else console.error("[insta_auto_poster] 공용 연결 계정 저장 실패", error);
+  }
 }
 
 /** 연결 해제 — 공용 표의 Instagram 계정도 지운다(남겨 두면 해제해도 계속 연결된 상태로 보임) */

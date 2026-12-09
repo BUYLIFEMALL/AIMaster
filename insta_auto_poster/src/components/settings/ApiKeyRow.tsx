@@ -1,9 +1,11 @@
 "use client";
 
 import { useActionState, useEffect, useState } from "react";
+import Link from "next/link";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { saveApiKeyAction, deleteApiKeyAction, type SaveApiKeyState } from "@/lib/actions/settings";
+import { useSettingsManual } from "@/components/settings/SettingsManualShell";
 import type { ApiKeyProvider } from "@/types/database.types";
 
 interface ApiKeyRowProps {
@@ -103,6 +105,7 @@ export function ApiKeyRow({
 }: ApiKeyRowProps) {
   const [state, formAction, isPending] = useActionState(saveApiKeyAction, initialState);
   const [isEditing, setIsEditing] = useState(false);
+  const manual = useSettingsManual();
 
   useEffect(() => {
     if (state.success) setIsEditing(false);
@@ -116,16 +119,16 @@ export function ApiKeyRow({
   const finalSignupLabel = signupLabel || platform?.signupLabel || "플랫폼 가입";
 
   return (
-    <div className="rounded-xl border border-[#262c3d] bg-[#0d0f17] p-4 transition-all hover:border-[#333b52]">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2.5">
+    <div className="min-w-0 max-w-full rounded-xl border border-[#262c3d] bg-[#0d0f17] p-4 transition-all hover:border-[#333b52]">
+      <div className="mb-3 flex min-w-0 flex-wrap items-center justify-between gap-2.5">
         <div className="min-w-0">
-          <p className="text-sm font-bold text-slate-100 flex items-center gap-2">
+          <p className="text-sm font-bold text-slate-100 flex items-center gap-2 break-words">
             <span>{label}</span>
           </p>
         </div>
 
         {/* 2단 퀵액션 버튼 세트 (키 발급 바로가기 + 플랫폼 가입) */}
-        <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+        <div className="flex min-w-0 max-w-full flex-wrap items-center gap-1.5">
           {finalKeyUrl && (
             <a
               href={finalKeyUrl}
@@ -149,18 +152,31 @@ export function ApiKeyRow({
             </a>
           )}
           {guideId && (
-            <a
-              href={`${GUIDE_BASE_URL}${guideId}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="whitespace-nowrap rounded-md px-2 py-1 text-xs font-semibold text-pink-300 hover:bg-pink-500/10 hover:text-pink-200 transition-colors"
-              title={`${label} 발급·연동 방법 매뉴얼 (새 창)`}
-            >
-              📖 발급 방법
-            </a>
+            manual ? (
+              <button
+                type="button"
+                onClick={() => manual.selectGuide(guideId)}
+                className={`inline-flex min-h-11 items-center whitespace-nowrap rounded-lg px-2.5 py-2 text-xs font-semibold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${
+                  manual.activeGuideId === guideId
+                    ? "bg-emerald-500/20 text-emerald-200 ring-1 ring-emerald-400/40"
+                    : "text-pink-300 hover:bg-pink-500/10 hover:text-pink-200"
+                }`}
+                title={`${label} 발급·연동 방법 (오른쪽 매뉴얼에서 보기)`}
+              >
+                📖 발급 방법
+              </button>
+            ) : (
+              <Link
+                href={`/guide?tab=${encodeURIComponent(guideId)}#platform-manual-tabs`}
+                className="inline-flex min-h-11 items-center whitespace-nowrap rounded-lg px-2.5 py-2 text-xs font-semibold text-pink-300 hover:bg-pink-500/10 hover:text-pink-200 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-400"
+                title={`${label} 발급·연동 방법 매뉴얼 보기`}
+              >
+                📖 발급 방법
+              </Link>
+            )
           )}
           {maskedValue && !isEditing && (
-            <div className="flex items-center gap-2 ml-1">
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={() => setIsEditing(true)}
@@ -189,7 +205,7 @@ export function ApiKeyRow({
             name="apiKey"
             type="password"
             placeholder={maskedValue ? `새 키 입력 (현재: ${maskedValue})` : "API 키 입력"}
-            className="min-w-[220px] flex-1 bg-[#161922] border-[#262c3d] text-slate-100 placeholder-slate-500 rounded-xl"
+            className="min-w-0 w-full sm:min-w-[220px] sm:w-auto flex-1 bg-[#161922] border-[#262c3d] text-slate-100 placeholder-slate-500 rounded-xl"
           />
           <button
             type="submit"
@@ -210,7 +226,7 @@ export function ApiKeyRow({
           )}
         </form>
       ) : (
-        <p className="font-mono text-xs text-emerald-400 font-semibold bg-emerald-500/10 border border-emerald-500/20 px-3 py-1.5 rounded-lg inline-block">
+        <p className="font-mono text-xs text-emerald-400 font-semibold bg-emerald-500/10 border border-emerald-500/20 px-3 py-1.5 rounded-lg inline-block max-w-full break-all">
           ● {maskedValue} · 안전하게 등록됨
         </p>
       )}

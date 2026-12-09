@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import type { ApiKeyProvider } from "@/types/database.types";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { isValidConfigId } from "@/lib/instagram/unifiedLogin";
 import { CRONJOB_PROVIDER, ensureMemberSchedulerRunning, memberCronjobKey, memberSchedulerMode, removeMemberScheduler } from "@/lib/posts/memberScheduler";
 
 export interface SaveApiKeyState {
@@ -18,6 +19,7 @@ const VALID_PROVIDERS: ApiKeyProvider[] = [
   "anthropic",
   "gemini",
   "perplexity",
+  "youtube_api_key",
   "meta_app_id",
   "meta_app_secret",
   "facebook_app_id",
@@ -26,6 +28,7 @@ const VALID_PROVIDERS: ApiKeyProvider[] = [
   "apify",
   "pixabay",
   "pexels",
+  "meta_login_config_id", // 2026-12-02 통합 로그인(새 Meta 앱) — 앱 대시보드 비즈니스용 Facebook 로그인 › 구성의 ID
 ];
 
 export async function saveApiKeyAction(
@@ -45,6 +48,9 @@ export async function saveApiKeyAction(
   // 2026-10-17: 앱 ID 끝자리가 빠진 채 저장돼 Instagram "Invalid platform app"이 난 사례 — Meta 앱 ID(숫자 15~16자리)·시크릿(영문·숫자 32자) 형식 확인
   if (/_app_id$/.test(provider) && !/^\d{15,16}$/.test(apiKey)) {
     return { error: `앱 ID는 숫자 15~16자리입니다(입력 ${apiKey.length}자). 빠진 자리나 공백이 없는지 확인해주세요.` };
+  }
+  if (provider === "meta_login_config_id" && !isValidConfigId(apiKey)) {
+    return { error: `구성 ID는 숫자로만 된 값입니다(입력 ${apiKey.length}자). Meta 앱 › 비즈니스용 Facebook 로그인 › 구성에서 ID를 복사해 주세요.` };
   }
   if (/_app_secret$/.test(provider) && !/^[0-9a-f]{32}$/i.test(apiKey)) {
     return { error: `앱 시크릿 코드는 영문·숫자 32자입니다(입력 ${apiKey.length}자). Meta 화면의 [표시]를 눌러 전체를 복사해주세요.` };

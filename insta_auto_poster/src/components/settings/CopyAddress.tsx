@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 // 회원이 본인 Meta 앱에 붙여넣을 주소를 보여주고, 옆 버튼으로 한 번에 복사하게 한다(2026-10-17).
-export function CopyAddress({ value }: { value: string }) {
+export function CopyAddress({ value, touchFriendly = false }: { value: string; touchFriendly?: boolean }) {
   const [copied, setCopied] = useState(false);
 
   async function copy() {
@@ -28,7 +28,11 @@ export function CopyAddress({ value }: { value: string }) {
       <button
         type="button"
         onClick={copy}
-        className={`shrink-0 rounded-md border px-2 py-1 text-[11px] font-medium transition-colors ${
+        className={`shrink-0 rounded-md border font-medium transition-colors cursor-pointer ${
+          touchFriendly
+            ? "inline-flex min-h-11 min-w-11 items-center justify-center px-3 py-2 text-xs"
+            : "px-2 py-1 text-[11px]"
+        } ${
           copied
             ? "border-green-300 bg-green-50 text-green-700"
             : "border-neutral-300 bg-white text-neutral-700 hover:bg-neutral-50"

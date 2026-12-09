@@ -29,7 +29,7 @@ export default function RootLayout({
       lang="ko"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased dark`}
     >
-      <body className="min-h-full flex flex-col bg-[#0d0f17] text-slate-100">{children}{!IS_STANDALONE && <Script src="https://www.buylife.xyz/storage-widget.js" strategy="afterInteractive" />}</body>
+      <body className="min-h-full flex flex-col bg-[#0d0f17] text-slate-100">{children}{!IS_STANDALONE && <Script id="aimaster-storage-widget" src="https://www.buylife.xyz/storage-widget.js" data-hide-attr="data-aimaster-storage-hide" strategy="afterInteractive" />}</body>
     </html>
   );
 }
