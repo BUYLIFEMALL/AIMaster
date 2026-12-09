@@ -3,8 +3,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const root = new URL("../src/", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1");
+// 2026-12-04 UNC 호환: URL.pathname은 \\서버\공유 경로의 호스트를 잃으므로 fileURLToPath로 바꾼다(D: 경로·UNC 둘 다 정상).
+const root = fileURLToPath(new URL("../src/", import.meta.url));
 const walk = (dir) => readdirSync(dir).flatMap((n) => {
   const p = join(dir, n);
   return statSync(p).isDirectory() ? walk(p) : /\.(ts|tsx)$/.test(n) ? [p] : [];

@@ -104,3 +104,7 @@ F-012: 웹툰 생성 실패/키 미등록 뒤 다른 외부 엔진 자동 호출
 - 저장공간 위젯 있음(`src/app/layout.tsx:22`), `NOTICE` 있음. 이 프로그램은 자체 로그인 화면이 없어 서버 로그인 기기 정보 항목은 점검 결과에 나오지 않았습니다.
 - **게시 기록 30일 정리에 예외 회원(`retention_exempt`) 조건 없음** — `src/lib/instagram/posting.ts:151-165` `cleanupOldPosts`가 모든 회원 기록을 30일에 지웁니다(이 파일이 공용 `insta-posting`의 기준). `docs/IMPROVEMENTS.md` 위쪽 2026-11-11 안내의 「`retention_exempt` 회원 제외만 유지」와 맞지 않습니다. 우선순위 높음. 상태: 제안(기준인 이 파일을 고치고 사본 인플루언서·4컷에 동기화 — 인스타 담당께).
 - 설정 창 링크: Gemini 「📖 발급 방법」 추가(이번에 고침, 미배포). cron-job.org는 매뉴얼 글 없음 — 기존 가입 링크만 유지.
+
+## 2026-12-06 ⏸ 미배포 대기 — 콘티 카드 「연출」 직접 수정 (주인님 지시, [역할: sns] Claude-sns)
+- STEP 3 콘티 결과의 컷별 [연출] 문장을 글로만 보여 주던 것을 여러 줄 입력칸으로 바꿔 대사처럼 직접 고칠 수 있게 함(`src/components/ScriptEditorSection.tsx`, `handleUpdateCut`). 고친 값은 `project.cuts[].description`에 저장되어 `src/lib/imageGen.ts` 이미지 프롬프트와 캔버스 단계에 그대로 쓰임.
+- 검사: tsc 0건. 다음 배포 때 함께 내보내고(버전 +0.01) 화면에서 연출 수정 → 이미지 생성 반영 확인 후 이 줄 정리.

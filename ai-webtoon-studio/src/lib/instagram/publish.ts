@@ -6,14 +6,23 @@ import "server-only";
 // 토큰은 브라우저로 보내지 않는다. 인스타그램 API는 공개된 JPEG 이미지 주소만 받는다.
 // 2026-10-19 insta_auto_poster `client.ts`의 게시 부분을 그대로 옮겨 독립 파일로 만듦(동작 변경 없음).
 
+// 2026-12-02 예전 Instagram 로그인 방식(instagram_login)은 지원 종료(주인님 지시 — 새 Meta 앱에 설정 메뉴 없음).
+// 형식은 DB에 남은 값 때문에 그대로 두고, 그 방식이면 주소 대신 「지원 종료」 표시값을 돌려줘 어떤 요청도 Meta로 가지 않게 한다.
 export type InstagramAuthMethod = "facebook_login" | "instagram_login";
 
 const FACEBOOK_GRAPH_BASE = "https://graph.facebook.com/v21.0";
-const INSTAGRAM_GRAPH_BASE = "https://graph.instagram.com/v25.0";
+/** 예전 방식 표시값 — URL이 아니라서 이 값으로 만든 요청은 실패하고, 게시 함수는 호출 없이 안내와 함께 실패한다 */
+export const RETIRED_GRAPH_BASE = "retired:instagram_login";
+const RETIRED_PUBLISH_MESSAGE =
+  "예전 Instagram 로그인 방식은 지원이 종료됐습니다. INSTA 포스팅 자동화 설정에서 통합 로그인으로 다시 연결해 주세요.";
 
-/** 연동 방식에 맞는 Graph API host를 반환한다. */
+/** 연동 방식에 맞는 Graph API host를 반환한다(통합 로그인도 facebook_login). */
 export function graphBaseFor(method: InstagramAuthMethod): string {
-  return method === "facebook_login" ? FACEBOOK_GRAPH_BASE : INSTAGRAM_GRAPH_BASE;
+  return method === "facebook_login" ? FACEBOOK_GRAPH_BASE : RETIRED_GRAPH_BASE;
+}
+
+function assertPublishable(graphBase: string): void {
+  if (graphBase === RETIRED_GRAPH_BASE) throw new Error(RETIRED_PUBLISH_MESSAGE);
 }
 
 async function parseGraphResponse<T>(response: Response): Promise<T> {
@@ -96,6 +105,7 @@ export interface PublishInstagramPostResult {
 
 /** 피드 이미지 게시: 컨테이너 생성 -> 처리 완료(FINISHED) 대기(폴링) -> 게시 -> permalink 조회. */
 export async function publishInstagramPost(input: PublishInstagramPostInput): Promise<PublishInstagramPostResult> {
+  assertPublishable(input.graphBase);
   const creationId = await createImageContainer(input);
   await waitForContainerReady({ graphBase: input.graphBase, accessToken: input.accessToken, creationId });
   const mediaId = await publishContainer({ graphBase: input.graphBase, accessToken: input.accessToken, igUserId: input.igUserId, creationId });
@@ -135,6 +145,7 @@ export interface PublishInstagramCarouselInput {
  * 생성+처리 대기 -> 게시 -> permalink 조회. 이미지 2~10장을 지원한다(Graph API 제약과 동일).
  */
 export async function publishInstagramCarousel(input: PublishInstagramCarouselInput): Promise<PublishInstagramPostResult> {
+  assertPublishable(input.graphBase);
   const childrenIds: string[] = [];
   for (const imageUrl of input.imageUrls) {
     const itemId = await createCarouselItemContainer({ graphBase: input.graphBase, accessToken: input.accessToken, igUserId: input.igUserId, imageUrl });

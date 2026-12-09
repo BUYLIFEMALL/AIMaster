@@ -57,10 +57,10 @@ export function ScriptEditorSection({
     }
   };
 
-  const handleUpdateCutDialogue = (index: number, newDialogue: string) => {
+  const handleUpdateCut = (index: number, field: "dialogue" | "description", value: string) => {
     const updated = [...(project.cuts || [])];
     if (updated[index]) {
-      updated[index] = { ...updated[index], dialogue: newDialogue };
+      updated[index] = { ...updated[index], [field]: value };
       onChangeProject({ cuts: updated });
     }
   };
@@ -255,9 +255,18 @@ export function ScriptEditorSection({
                       </span>
                     </div>
 
-                    <p className="text-xs text-slate-300 leading-relaxed font-normal">
-                      <span className="font-bold text-white">[연출]</span> {cut.description}
-                    </p>
+                    <div className="space-y-1">
+                      <label className="block text-[11px] font-bold text-slate-400">
+                        [연출] 장면 지문 (직접 수정 가능)
+                      </label>
+                      <textarea
+                        value={cut.description}
+                        onChange={(e) => handleUpdateCut(idx, "description", e.target.value)}
+                        rows={3}
+                        placeholder="이 컷의 장면·인물 동작·분위기를 적어주세요."
+                        className="w-full px-3 py-2 text-xs leading-relaxed border border-[#232b3e] rounded-lg focus:outline-hidden focus:border-purple-500 focus:ring-1 focus:ring-purple-500 bg-[#0a0d14] text-slate-100 placeholder:text-slate-500 resize-y"
+                      />
+                    </div>
 
                     <div className="space-y-1">
                       <label className="block text-[11px] font-bold text-slate-400">
@@ -266,7 +275,7 @@ export function ScriptEditorSection({
                       <input
                         type="text"
                         value={cut.dialogue}
-                        onChange={(e) => handleUpdateCutDialogue(idx, e.target.value)}
+                        onChange={(e) => handleUpdateCut(idx, "dialogue", e.target.value)}
                         placeholder="대사가 없는 장면은 비워두세요."
                         className="w-full px-3 py-1.5 text-xs border border-[#232b3e] rounded-lg focus:outline-hidden focus:border-purple-500 focus:ring-1 focus:ring-purple-500 bg-[#0a0d14] text-slate-100 placeholder:text-slate-500"
                       />
