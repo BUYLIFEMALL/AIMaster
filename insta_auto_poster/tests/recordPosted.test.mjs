@@ -10,13 +10,17 @@ const STUBS = {
   "@/lib/supabase/admin": stub("export const createAdminClient = () => globalThis.__admin;"),
   "@/lib/instagram/client": stub("export const graphBaseFor = () => 'https://graph.test'; const go = async () => globalThis.__publish(); export const publishInstagramPost = go; export const publishInstagramCarousel = go;"),
 };
+// 경로가 풀린 뒤의 파일 주소로도 가로챈다 — `--import tsx`로 돌리면 tsx가 `@/` 별칭을 먼저 풀어
+// 위 이름 그대로 들어오지 않으므로(2026-12-10 정리), 풀린 주소가 src 안 같은 파일이면 같은 가짜 모듈을 준다.
+const STUB_FILES = Object.fromEntries(Object.entries(STUBS).map(([k, v]) => [SRC + k.slice(2) + ".ts", v]));
 register(stub(`
-const SRC = ${JSON.stringify(SRC)}; const STUBS = ${JSON.stringify(STUBS)};
+const SRC = ${JSON.stringify(SRC)}; const STUBS = ${JSON.stringify(STUBS)}; const STUB_FILES = ${JSON.stringify(STUB_FILES)};
+const byFile = (r) => { const u = r.url.split("?")[0]; return STUB_FILES[u] ? { url: STUB_FILES[u], shortCircuit: true } : r; };
 export async function resolve(s, c, n) {
   if (STUBS[s]) return { url: STUBS[s], shortCircuit: true };
   if (s === "server-only") return { url: "data:text/javascript,", shortCircuit: true };
-  if (s.startsWith("@/")) return n(SRC + s.slice(2) + ".ts", c);
-  try { return await n(s, c); } catch (e) { if (s.startsWith(".") && !/\\.[a-z]+$/.test(s)) return n(s + ".ts", c); throw e; }
+  if (s.startsWith("@/")) return byFile(await n(SRC + s.slice(2) + ".ts", c));
+  try { return byFile(await n(s, c)); } catch (e) { if (s.startsWith(".") && !/\\.[a-z]+$/.test(s)) return byFile(await n(s + ".ts", c)); throw e; }
 }`));
 
 process.env.NEXT_PUBLIC_SUPABASE_URL = "https://proj.supabase.co";
@@ -61,7 +65,7 @@ function sessionDb(urls) {
   return { db, updates };
 }
 
-const params = (supabase) => ({ supabase, postId: "post1", userId: USER, caption: "글", hashtags: ["a"], igUserId: "ig", accessToken: "tok", authMethod: "facebook" });
+const params = (supabase) => ({ supabase, postId: "post1", userId: USER, caption: "글", hashtags: ["a"], igUserId: "ig", accessToken: "tok", authMethod: "facebook_login" });
 
 test("R7 instaObjectNames: 인스타 버킷·본인 폴더만, 주소 뒤 ?·%인코딩 처리, 중복 제거", () => {
   assert.deepEqual(R.instaObjectNames(URLS, USER), [`${USER}/slides/a b.jpg`, `${USER}/slides/2.jpg`]);

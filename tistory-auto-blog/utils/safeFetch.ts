@@ -46,6 +46,30 @@ function isPrivateIP(ip: string): boolean {
 
 export class BlockedUrlError extends Error {}
 
+// 2026-12-09 (SUBM-20261209-74): 리디렉트를 직접 따라가므로 fetch 표준이 해 주던 정리를 여기서 한다.
+// 다른 출처(origin)로 넘어가면 인증·쿠키 헤더를 지우고(예: 워드프레스 Basic 인증이 다른 호스트로 새지 않게),
+// 303이거나 POST의 301·302면 GET으로 바꾸고 본문과 본문 헤더를 버린다. 같은 출처의 307·308은 그대로 다시 보낸다.
+const CROSS_ORIGIN_DROP = ["authorization", "proxy-authorization", "cookie", "x-api-key"];
+const BODY_HEADERS = ["content-type", "content-length", "content-encoding", "content-language", "content-location"];
+
+/** 리디렉트 다음 요청에 쓸 설정. 원래 init은 바꾸지 않는다. */
+export function redirectInit(init: RequestInit, from: URL, to: URL, status: number): RequestInit {
+  const next: RequestInit = { ...init };
+  const method = (init.method ?? "GET").toUpperCase();
+  const toGet = status === 303 ? method !== "GET" && method !== "HEAD" : (status === 301 || status === 302) && method === "POST";
+  const crossOrigin = from.origin !== to.origin;
+  if (!toGet && !crossOrigin) return next;
+  const headers = new Headers(init.headers);
+  if (toGet) {
+    next.method = "GET";
+    delete next.body;
+    for (const name of BODY_HEADERS) headers.delete(name);
+  }
+  if (crossOrigin) for (const name of CROSS_ORIGIN_DROP) headers.delete(name);
+  next.headers = headers;
+  return next;
+}
+
 /** http/https 공개 주소인지 확인하고 URL 객체를 돌려준다. 아니면 BlockedUrlError. */
 export async function assertPublicUrl(raw: string): Promise<URL> {
   return (await resolvePublicUrl(raw)).url;
@@ -86,6 +110,7 @@ async function resolvePublicUrl(raw: string) {
  */
 export async function safeFetch(raw: string, init: RequestInit = {}, extraCheck?: (url: URL) => void): Promise<{ response: Response; finalUrl: URL }> {
   let current = raw;
+  let currentInit = init;
   const signal = init.signal ?? AbortSignal.timeout(20_000);
   for (let i = 0; i <= MAX_REDIRECTS; i++) {
     const { url, addresses } = await resolvePublicUrl(current);
@@ -99,7 +124,7 @@ export async function safeFetch(raw: string, init: RequestInit = {}, extraCheck?
     } });
     let response: Response;
     try {
-      const options = { ...init, signal, redirect: "manual" as const, dispatcher };
+      const options = { ...currentInit, signal, redirect: "manual" as const, dispatcher };
       response = await fetch(url, options);
     } finally {
       // close는 이미 받은 응답 본문을 소비할 때까지 기다리므로 여기서 await하지 않는다.
@@ -108,7 +133,9 @@ export async function safeFetch(raw: string, init: RequestInit = {}, extraCheck?
     const location = response.headers.get("location");
     if (response.status >= 300 && response.status < 400 && location) {
       await response.body?.cancel();
-      current = new URL(location, url).href;
+      const next = new URL(location, url);
+      currentInit = redirectInit(currentInit, url, next, response.status);
+      current = next.href;
       continue;
     }
     return { response, finalUrl: url };

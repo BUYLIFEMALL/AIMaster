@@ -18,6 +18,8 @@ interface ApiKeyRowProps {
   signupLabel?: string;
   /** 메인 사이트 매뉴얼 글(platform_guides.id) — 있으면 이 항목 옆에 「📖 발급 방법」 링크(2026-11-13 전체 점검) */
   guideId?: string;
+  /** 같은 섹션 내 상위 항목과 동일한 발급·가입·매뉴얼 링크가 중복될 때 숨김 */
+  hideLinks?: boolean;
 }
 
 const GUIDE_BASE_URL = "https://www.buylife.xyz/guides/";
@@ -102,6 +104,7 @@ export function ApiKeyRow({
   signupUrl,
   signupLabel,
   guideId,
+  hideLinks = false,
 }: ApiKeyRowProps) {
   const [state, formAction, isPending] = useActionState(saveApiKeyAction, initialState);
   const [isEditing, setIsEditing] = useState(false);
@@ -129,7 +132,7 @@ export function ApiKeyRow({
 
         {/* 2단 퀵액션 버튼 세트 (키 발급 바로가기 + 플랫폼 가입) */}
         <div className="flex min-w-0 max-w-full flex-wrap items-center gap-1.5">
-          {finalKeyUrl && (
+          {!hideLinks && finalKeyUrl && (
             <a
               href={finalKeyUrl}
               target="_blank"
@@ -140,7 +143,7 @@ export function ApiKeyRow({
               <span>🔑 {finalKeyLabel}</span>
             </a>
           )}
-          {finalSignupUrl && (
+          {!hideLinks && finalSignupUrl && (
             <a
               href={finalSignupUrl}
               target="_blank"
@@ -151,7 +154,7 @@ export function ApiKeyRow({
               <span>{finalSignupLabel}</span>
             </a>
           )}
-          {guideId && (
+          {!hideLinks && guideId && (
             manual ? (
               <button
                 type="button"

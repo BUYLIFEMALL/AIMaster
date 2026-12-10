@@ -167,3 +167,14 @@
 - 함께 나감: `567567979`(맥미니 11-03) 30일 게시 이미지 정리(`src/lib/postImageCleanup.ts`, 실행 주소 `/api/cleanup-images`)가 예외 회원(`profiles.retention_exempt`, 관리자·시험 계정)의 파일을 건너뛰고 목록을 못 읽으면 멈춤(`src/lib/retentionExempt.ts`). 버전 커밋 `596e9c8a6`.
 - 검수: tsc·로컬 build 통과(자동 시험 없음). 배포 `threads-j36heo93t` Ready·운영 주소 `auto-threads-posting.buylife.xyz` 연결, 정리 주소 가짜 토큰 401, `/login` 200, DB(slug `auto-threads-posting`) v1.34. ego lite(작업 공간 107, 시험 계정) 대시보드 v1.34.
 - 남은 확인: 다음 정리 회차 뒤 관리자·시험 계정 이미지 유지. 공유 버킷을 같이 쓰는 `threads-affiliate-poster`(v1.86)도 같은 날 배포됨, `ai-auto-blog`·`tistory-auto-blog`는 블로그 묶음 배포 때. 비용: Vercel 빌드 1회(승인 4회 중 4회).
+
+## 2026-12-06 기록 보완 — v1.35 ~ v1.40 (Claude Code 윈도우 · Claude-sns, 커밋 이력 기준 요약)
+- 이 문서에 v1.34 뒤 기록이 빠져 있어 커밋 이력으로 채웠습니다. 운영 DB `programs.version`(slug `auto-threads-posting`)은 2026-12-06 읽기 확인 결과 **v1.40**입니다.
+- `v1.35`(11-24, agy) — 컨셉 2(158 Soft Slate & Deep Navy) 화면, 공통 정책 3종, Next 16.4.6(`95f8d315f`). 같은 묶음: 어두운 배경 글씨·선택칸 대비, 사진 검색어 영어 자동 변환(사전+AI, 한 제공자만·대체 없음), Perplexity·OpenAI 401/403 안내 구분, 예약 기본 안내를 cron-job.org 기준으로(`36d2264a3`·`5cfdf6f50`·`b67fa1124`·`1785e973e`·`00ac447b0`).
+- `v1.36`(11-25, Claude-sns) — 설정의 Meta 앱 주소·앱 ID/시크릿·Threads 연결을 카드 하나로 합침, 제목 「Threads 연결 설정」, 앱 도메인 줄임은 buylife.xyz 계열에서만(`be23813e6`·`587d78613`·`8252bfffa`), 공개 고지 경로 로그인 없이 허용(`09240554e`). 버전 커밋 `d1908c437`.
+- `v1.37`(11-25) — 설정 5개 구역 카드 파스텔 색 구분(`d37d4850a`, 버전 `2fb899f11`).
+- `v1.38`(11-30, Claude-sns) — Perplexity 401(키 재발급)·403(API 프로젝트 권한) 안내 분리(`9b8e91c79`), 회원별 Perplexity 수동 선택(`2f913f6a7`), 회원 확인 뒤 후보 표시(`31a6f4f14`). 공유 HEAD를 운영 v1.38(배포 `dpl_Yj5DqDKZ`)과 맞춤 `156669eb7`.
+- `v1.39`(12-05) — 좌측 메뉴에서 API키등록·플랫폼연동을 매뉴얼 위로(`4de8b2b02`).
+- `v1.40`(12-06, agy) — Threads 앱 ID 설정 라벨 한 줄 정렬(`d198b9358`), 버전 `6a6965d9f`. 운영 배포 완료(agy 공지).
+- 위 11-16 「수강생 배포 키트」 미배포 항목: 독립 모드 코드(`7cc522dcb`)는 v1.35 이전 커밋이라 이후 배포 묶음에 들어간 것으로 보이나, 이번에 운영 화면으로 따로 확인하지는 않았습니다(운영은 변수가 없어 동작 같음).
+- 남은 일: 푸시는 Master 순번(`4de8b2b02` 등). 이 기록은 문서만 고쳤으며 버전·배포 변경 없음.

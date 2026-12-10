@@ -190,7 +190,8 @@ test("INSTA manual Perplexity screen", { skip: !JSDOM && "jsdom unavailable" }, 
   });
   const switchMember = () => act(async () => { onAuth("SIGNED_IN", { user: { id: "member-b" } }); });
   const choosePerplexity = () => click("Perplexity (트렌드 검색)");
-  const searchButton = "현재 트렌딩 앵글로 게시글 주제 생성";
+  // f79eaf690에서 화면 버튼 문구가 바뀜(현재 트렌딩 앵글로 게시글 주제 생성 → 실시간 트렌드 주제 생성)
+  const searchButton = "실시간 트렌드 주제 생성";
 
   try {
     await t.test("initial server JSX contains only the screen identity and no private markers or reads", async () => {

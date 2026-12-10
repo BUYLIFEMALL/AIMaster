@@ -20,7 +20,7 @@ const API_KEY_ROLES: Record<string, string> = {
   Gemini: "피드·카드뉴스 AI 이미지 생성",
   Perplexity: "실시간 트렌드 주제 수집",
   Pixabay: "카드뉴스 무료 배경 사진 (선택)",
-  Pexels: "카드뉴스 무료 배경 사진 (선택)",
+  // Pexels: "카드뉴스 무료 배경 사진 (선택)", // 2026-12-06 주인님 지시: Pexels 신규 API 발급 중지로 숨김
 };
 
 export default async function GuidePage({
@@ -249,7 +249,7 @@ export default async function GuidePage({
             <strong className="text-amber-300">반응 높은 캡션</strong>: 첫 125자 안에 핵심 후킹 문장을 두고, 마지막에 저장·공유 유도 문구(CTA)와 해시태그 5~10개를 넣습니다.
           </li>
           <li className="rounded-xl border border-[#262c3d] bg-[#0d0f17] px-4 py-3">
-            <strong className="text-emerald-300">AI 없이 올리기</strong>: 새 글 화면에서 내 사진을 직접 첨부하거나{!IS_STANDALONE && " 무료 사진(Pixabay·Pexels)을 고른 뒤"} 캡션만 쓰면 AI 비용 없이 바로 예약·게시됩니다.
+            <strong className="text-emerald-300">AI 없이 올리기</strong>: 새 글 화면에서 내 사진을 직접 첨부하거나{!IS_STANDALONE && " 무료 사진(Pixabay)을 고른 뒤"} 캡션만 쓰면 AI 비용 없이 바로 예약·게시됩니다.
           </li>
         </ul>
       </section>

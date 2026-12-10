@@ -57,28 +57,28 @@ export default async function PostDetailPage({
 
   return (
     <div className="mx-auto max-w-2xl">
-      <div className="mb-6 flex items-center justify-between">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-2xl font-semibold text-slate-100">
-          게시글 결과 <span className="text-sm font-normal text-neutral-400">({post.post_type === "card_news" ? "카드뉴스" : "피드"})</span>
+          게시글 결과 <span className="text-sm font-normal text-slate-400">({post.post_type === "card_news" ? "카드뉴스" : "피드"})</span>
         </h1>
         <StatusBadge status={post.status} />
       </div>
 
       {post.status === "failed" && post.error_message && (
-        <div className="mb-6 rounded-lg border border-red-300 bg-red-50 p-4 text-sm text-red-700">
-          <p className="font-medium">게시 실패 사유</p>
+        <div className="mb-6 rounded-xl border border-rose-500/40 bg-rose-500/10 p-4 text-sm text-rose-200">
+          <p className="font-semibold text-rose-100">게시 실패 사유</p>
           <p className="mt-1">{post.error_message}</p>
         </div>
       )}
 
       {post.status === "published" && post.ig_permalink && (
-        <div className="mb-6 rounded-lg border border-green-300 bg-green-50 p-4 text-sm text-green-800">
-          <p className="font-medium">인스타그램에 게시되었습니다.</p>
+        <div className="mb-6 rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-4 text-sm text-emerald-200">
+          <p className="font-semibold text-emerald-100">인스타그램에 게시되었습니다.</p>
           <a
             href={post.ig_permalink}
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-1 block underline"
+            className="mt-1 block break-all text-emerald-300 underline hover:text-emerald-200"
           >
             {post.ig_permalink}
           </a>
@@ -86,14 +86,14 @@ export default async function PostDetailPage({
       )}
 
       {post.status === "scheduled" && post.scheduled_at && (
-        <div className="mb-6 rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm text-blue-800">
+        <div className="mb-6 rounded-xl border border-sky-500/40 bg-sky-500/10 p-4 text-sm text-sky-200">
           예약 게시 시각: {new Date(post.scheduled_at).toLocaleString("ko-KR", { timeZone: "Asia/Seoul" })}
         </div>
       )}
 
       {post.status === "publishing" && !publishStuck && (
-        <div className="mb-6 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
-          <p className="font-medium">인스타그램에 게시 처리 중입니다.</p>
+        <div className="mb-6 rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm text-amber-200">
+          <p className="font-semibold text-amber-100">인스타그램에 게시 처리 중입니다.</p>
           <p className="mt-1">
             보통 몇십 초 정도 걸립니다. 완료될 때까지 이 버튼을 다시 누르지 마시고, 잠시 후
             새로고침해서 확인해주세요. 중복 클릭 시 같은 내용이 두 번 게시될 수 있습니다.
@@ -102,7 +102,7 @@ export default async function PostDetailPage({
       )}
 
       {/* 완성된 게시글 + 이미지 미리보기 (실제 인스타그램 피드에 보이는 모습과 유사하게) */}
-      <div className="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm">
+      <div className="overflow-hidden rounded-2xl border border-[#262c3d] bg-[#161922] shadow-sm">
         {imageUrls.length === 1 && (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={imageUrls[0]} alt="게시글 이미지" className="aspect-square w-full object-cover" />
@@ -121,21 +121,21 @@ export default async function PostDetailPage({
           </div>
         )}
         <div className="p-5">
-          <p className="whitespace-pre-wrap text-[15px] leading-relaxed text-neutral-900">
+          <p className="whitespace-pre-wrap text-[15px] leading-relaxed text-slate-100">
             {post.caption}
           </p>
           {post.hashtags && post.hashtags.length > 0 && (
-            <p className="mt-2 text-sm text-blue-700">
+            <p className="mt-2 text-sm text-pink-300">
               {post.hashtags.map((h) => `#${h}`).join(" ")}
             </p>
           )}
-          <p className="mt-3 text-xs text-neutral-400">
+          <p className="mt-3 text-xs text-slate-400">
             {new Date(post.created_at).toLocaleString("ko-KR", { timeZone: "Asia/Seoul" })}
           </p>
         </div>
       </div>
 
-      <div className="mt-6 flex flex-wrap items-center gap-2 border-t border-neutral-200 pt-6">
+      <div className="mt-6 flex flex-wrap items-center gap-2 border-t border-[#262c3d] pt-6">
         {isEditable && (
           <Link href={`/posts/${post.id}/edit`}>
             <Button type="button" variant="secondary">
@@ -163,7 +163,7 @@ export default async function PostDetailPage({
       )}
 
       {isEditable && post.status !== "scheduled" && !account && (
-        <p className="mt-2 text-xs text-red-600">
+        <p className="mt-2 text-xs text-rose-300">
           인스타그램 계정이 연결되어 있지 않아 즉시 게시할 수 없습니다. 계정 연결 후 이용해주세요.
         </p>
       )}

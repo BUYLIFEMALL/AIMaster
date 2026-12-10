@@ -25,12 +25,12 @@ interface CardnewsPost {
 }
 
 const STATUS: Record<InstaPostStatus, { text: string; cls: string }> = {
-  // 흰 목록 위에서 읽히도록 진한 글자색(v1.87 대비 보정)
-  scheduled: { text: "예약됨", cls: "bg-sky-100 text-sky-800" },
-  publishing: { text: "게시 중", cls: "bg-amber-100 text-amber-800" },
-  published: { text: "게시됨", cls: "bg-emerald-100 text-emerald-800" },
-  failed: { text: "실패", cls: "bg-red-100 text-red-800" },
-  canceled: { text: "취소", cls: "bg-slate-100 text-slate-700" },
+  // 어두운 목록 위에서 읽히도록 밝은 글자색(889de1d76 다크 통일, 저장소 동기화 때 v1.87 새 버튼까지 맞춤)
+  scheduled: { text: "예약됨", cls: "bg-sky-500/15 text-sky-300" },
+  publishing: { text: "게시 중", cls: "bg-amber-500/15 text-amber-300" },
+  published: { text: "게시됨", cls: "bg-emerald-500/15 text-emerald-300" },
+  failed: { text: "실패", cls: "bg-red-500/15 text-red-300" },
+  canceled: { text: "취소", cls: "bg-slate-500/15 text-slate-400" },
 };
 
 export function CardnewsPostsSection() {
@@ -107,27 +107,27 @@ export function CardnewsPostsSection() {
         </Link>
       </div>
       {error && <p className="mb-2 text-xs text-red-400">{error}</p>}
-      {notice && <p role="status" className="mb-2 text-xs text-emerald-600">{notice}</p>}
-      <div className="rounded-lg border border-neutral-200 bg-white">
+      {notice && <p role="status" className="mb-2 text-xs text-emerald-400">{notice}</p>}
+      <div className="rounded-2xl border border-[#262c3d] bg-[#161922]">
         {posts === null ? (
-          <p className="p-4 text-sm text-neutral-500">불러오는 중...</p>
+          <p className="p-4 text-sm text-slate-400">불러오는 중...</p>
         ) : posts.length === 0 ? (
-          <p className="p-4 text-sm text-neutral-500">카드뉴스 스튜디오에서 게시하거나 예약한 기록이 없습니다(최근 30건까지 표시).</p>
+          <p className="p-4 text-sm text-slate-400">카드뉴스 스튜디오에서 게시하거나 예약한 기록이 없습니다(최근 30건까지 표시).</p>
         ) : (
-          <ul className="divide-y divide-neutral-100">
+          <ul className="divide-y divide-[#262c3d]">
             {posts.map((p) => (
-              <li key={p.id} className="flex flex-wrap items-center gap-2 p-4 text-xs text-neutral-600">
+              <li key={p.id} className="flex flex-wrap items-center gap-2 p-4 text-xs text-slate-400">
                 <span className={`rounded-full px-2 py-0.5 font-bold ${STATUS[p.status].cls}`}>{STATUS[p.status].text}</span>
-                <span className="min-w-0 flex-1 truncate text-sm text-neutral-900">{p.title || "카드뉴스"}</span>
+                <span className="min-w-0 flex-1 truncate text-sm text-slate-100">{p.title || "카드뉴스"}</span>
                 <span>{postTimeLabel(p)}</span>
                 <span>· {p.page_count}장{p.ig_username ? ` · @${p.ig_username}` : ""}</span>
                 {p.permalink && (
-                  <a href={p.permalink} target="_blank" rel="noreferrer" className="font-bold text-pink-700 underline">
+                  <a href={p.permalink} target="_blank" rel="noreferrer" className="font-bold text-pink-400 underline hover:text-pink-300">
                     게시물 보기
                   </a>
                 )}
                 {p.project_id && (
-                  <button type="button" onClick={() => openProject(p.project_id!)} className="min-h-11 rounded-md border border-neutral-200 px-2.5 py-1 font-medium text-neutral-700 hover:bg-neutral-100">
+                  <button type="button" onClick={() => openProject(p.project_id!)} className="inline-flex min-h-11 items-center rounded-lg border border-[#323a52] bg-[#0d0f17] px-3 py-1.5 font-medium text-slate-200 hover:bg-[#1e2230] hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-400">
                     프로젝트 열기
                   </button>
                 )}
@@ -136,7 +136,7 @@ export function CardnewsPostsSection() {
                     type="button"
                     disabled={!!canceling || saving}
                     onClick={() => { setEditId(p.id); setEditWhen(isoToKstLocal(p.scheduled_at)); setError(null); }}
-                    className="min-h-11 rounded-md border border-neutral-200 px-2.5 py-1 font-medium text-neutral-700 hover:bg-neutral-100 disabled:opacity-50"
+                    className="inline-flex min-h-11 items-center rounded-lg border border-[#323a52] bg-[#0d0f17] px-3 py-1.5 font-medium text-slate-200 hover:bg-[#1e2230] hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-400 disabled:opacity-50"
                   >
                     시간 변경
                   </button>
@@ -146,26 +146,26 @@ export function CardnewsPostsSection() {
                     type="button"
                     disabled={!!canceling || saving}
                     onClick={() => void cancel(p.id)}
-                    className="min-h-11 rounded-md border border-neutral-200 px-2.5 py-1 font-medium text-neutral-700 hover:bg-neutral-100 disabled:opacity-50"
+                    className="inline-flex min-h-11 items-center rounded-lg border border-[#323a52] bg-[#0d0f17] px-3 py-1.5 font-medium text-slate-200 hover:bg-[#1e2230] hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-400 disabled:opacity-50"
                   >
                     {canceling === p.id ? "취소하는 중..." : "예약 취소"}
                   </button>
                 )}
                 {p.status === "scheduled" && !p.error_message && editId === p.id && (
                   <span className="flex w-full flex-wrap items-center gap-2 pt-1">
-                    <input type="datetime-local" className="min-h-11 rounded-md border border-neutral-300 px-2 text-sm text-neutral-900" value={editWhen} onChange={(e) => setEditWhen(e.target.value)} aria-label="바꿀 예약 날짜와 시간" />
-                    <button type="button" disabled={saving} onClick={() => void saveReschedule(p.id)} className="min-h-11 rounded-md bg-neutral-900 px-3 py-1 font-bold text-white hover:bg-neutral-700 disabled:opacity-50">
+                    <input type="datetime-local" className="min-h-11 rounded-lg border border-[#323a52] bg-[#0d0f17] px-2 text-sm text-slate-100 [color-scheme:dark]" value={editWhen} onChange={(e) => setEditWhen(e.target.value)} aria-label="바꿀 예약 날짜와 시간" />
+                    <button type="button" disabled={saving} onClick={() => void saveReschedule(p.id)} className="inline-flex min-h-11 items-center rounded-lg bg-pink-700 px-3 py-1.5 font-bold text-white hover:bg-pink-600 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-300 disabled:opacity-50">
                       {saving ? "저장하는 중..." : "저장"}
                     </button>
-                    <button type="button" disabled={saving} onClick={() => setEditId(null)} className="min-h-11 rounded-md border border-neutral-200 px-2.5 py-1 font-medium text-neutral-700 hover:bg-neutral-100">
+                    <button type="button" disabled={saving} onClick={() => setEditId(null)} className="inline-flex min-h-11 items-center rounded-lg border border-[#323a52] bg-[#0d0f17] px-3 py-1.5 font-medium text-slate-200 hover:bg-[#1e2230] hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-400">
                       닫기
                     </button>
-                    <span className="text-neutral-600">한국 시간 · 10분 뒤~60일 안</span>
+                    <span className="text-slate-400">한국 시간 · 10분 뒤~60일 안</span>
                   </span>
                 )}
-                {p.status === "scheduled" && p.error_message && <span className="text-neutral-600">자동 재시도 대기 중이라 시간 변경 불가</span>}
+                {p.status === "scheduled" && p.error_message && <span className="text-slate-400">자동 재시도 대기 중이라 시간 변경 불가</span>}
                 {(p.status === "failed" || p.status === "scheduled") && p.error_message && (
-                  <span className={`w-full ${p.status === "failed" ? "text-red-700" : "text-amber-800"}`}>{p.error_message}</span>
+                  <span className={`w-full ${p.status === "failed" ? "text-red-400" : "text-amber-300"}`}>{p.error_message}</span>
                 )}
               </li>
             ))}

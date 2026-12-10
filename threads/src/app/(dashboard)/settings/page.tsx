@@ -182,14 +182,17 @@ export default async function SettingsPage({
         <div className="mb-3">
           <h2 className="text-sm font-bold text-emerald-950">📷 글 첨부 무료 사진 (선택)</h2>
           <p className="text-xs text-emerald-900/75">
-            새 글의 「무료 사진으로 추가」에서 씁니다. 둘 중 하나만 있어도 됩니다 — 둘 다 무료 발급:{" "}
+            새 글의 「무료 사진으로 추가」에서 씁니다. 무료 발급:{" "}
             <a href="https://pixabay.com/api/docs/" target="_blank" rel="noopener noreferrer" className="underline">Pixabay 키 받기</a>
+            {/* 2026-12-06 주인님 지시: Pexels가 API 신규 발급을 중지해 화면에서 숨김(기존 등록 키는 사진 검색에서 그대로 사용)
             {" · "}
-            <a href="https://www.pexels.com/api/" target="_blank" rel="noopener noreferrer" className="underline">Pexels 키 받기</a>. 다른 프로그램(감성 글귀·INSTA)에서 이미 넣었다면 「등록됨」입니다.
+            <a href="https://www.pexels.com/api/" target="_blank" rel="noopener noreferrer" className="underline">Pexels 키 받기</a> */}
+            . 다른 프로그램(감성 글귀·INSTA)에서 이미 넣었다면 「등록됨」입니다.
           </p>
         </div>
         <div className="space-y-3">
-          {(["pixabay", "pexels"] as const).map((provider) => (
+          {/* 2026-12-06 Pexels 칸 숨김: 원래 (["pixabay", "pexels"] as const) */}
+          {(["pixabay"] as const).map((provider) => (
             <ApiKeyRow
               key={provider}
               provider={provider}
@@ -197,7 +200,7 @@ export default async function SettingsPage({
               maskedValue={keyMap.has(provider) ? maskApiKey(keyMap.get(provider)!) : null}
             />
           ))}
-          {(["pixabay", "pexels"] as const)
+          {(["pixabay"] as const)
             .filter((provider) => keyMap.has(provider))
             .map((provider) => (
               <PhotoKeyCheckButton key={`check-${provider}`} provider={provider} />

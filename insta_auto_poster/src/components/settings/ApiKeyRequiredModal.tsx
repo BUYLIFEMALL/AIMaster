@@ -13,17 +13,20 @@ interface ApiKeyRequiredModalProps {
 export function ApiKeyRequiredModal({ missingLabels, onClose }: ApiKeyRequiredModalProps) {
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-xs"
       onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="api-key-required-title"
     >
       <div
-        className="w-full max-w-sm rounded-lg bg-white p-6 shadow-xl"
+        className="w-full max-w-sm rounded-2xl border border-[#262c3d] bg-[#161922] p-6 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <h2 className="mb-2 text-lg font-semibold text-neutral-900">API 키 등록이 필요합니다</h2>
-        <p className="mb-4 text-sm text-neutral-600">
+        <h2 id="api-key-required-title" className="mb-2 text-lg font-semibold text-slate-100">API 키 등록이 필요합니다</h2>
+        <p className="mb-5 text-sm leading-relaxed text-slate-300">
           이 기능을 쓰려면 본인의{" "}
-          <span className="font-medium text-neutral-900">{missingLabels.join(", ")}</span> API
+          <span className="font-semibold text-pink-300">{missingLabels.join(", ")}</span> API
           키를 먼저 등록해야 합니다. 다른 사용자의 API 키는 공유되지 않으며, 각자 본인 키로만
           이용할 수 있습니다.
         </p>

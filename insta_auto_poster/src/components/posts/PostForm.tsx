@@ -757,9 +757,24 @@ export function PostForm({
           onChange={(e) => setCaption(e.target.value)}
           placeholder="인스타그램에 게시할 캡션을 입력하세요."
         />
-        <p className="mt-1 text-right text-xs text-slate-400">
-          {caption.length} / {postType === "card_news" ? "1400자 권장 (최대 2200)" : "450자 권장 (최대 2200)"}
-        </p>
+        {(() => {
+          const maxLen = 2200;
+          const recLen = postType === "card_news" ? 1400 : 450;
+          const pct = Math.min(100, Math.round((caption.length / maxLen) * 100));
+          const barTone = caption.length > 2000 ? "bg-rose-500" : caption.length > recLen ? "bg-amber-400" : "bg-pink-500";
+          const textTone = caption.length > 2000 ? "text-rose-300" : "text-slate-400";
+          return (
+            <div className="mt-1.5 space-y-1">
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#262c3d]">
+                <div className={`h-full rounded-full transition-all ${barTone}`} style={{ width: `${pct}%` }} />
+              </div>
+              <div className={`flex flex-wrap items-center justify-between gap-1 text-xs ${textTone}`}>
+                <span>{postType === "card_news" ? "카드뉴스 1,400자 권장" : "피드 450자 권장"}</span>
+                <span>{caption.length.toLocaleString()} / 2,200자 ({pct}%)</span>
+              </div>
+            </div>
+          );
+        })()}
       </div>
 
       <div>
@@ -770,7 +785,29 @@ export function PostForm({
           onChange={(e) => setHashtags(e.target.value)}
           placeholder="공백으로 구분 (예: 다이어트팁 여름세일)"
         />
-        <p className="mt-1 text-xs text-slate-400">캡션 아래에 자동으로 #과 함께 붙어서 게시됩니다.</p>
+        {(() => {
+          const maxTags = 30;
+          const tagCount = hashtags
+            .split(/[\s,]+/)
+            .map((t) => t.replace(/^#+/, "").trim())
+            .filter(Boolean).length;
+          const pct = Math.min(100, Math.round((tagCount / maxTags) * 100));
+          const over = tagCount > maxTags;
+          const barTone = over ? "bg-rose-500" : tagCount >= 25 ? "bg-amber-400" : "bg-emerald-500";
+          return (
+            <div className="mt-1.5 space-y-1">
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#262c3d]">
+                <div className={`h-full rounded-full transition-all ${barTone}`} style={{ width: `${pct}%` }} />
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-1 text-xs">
+                <span className="text-slate-400">캡션 아래에 자동으로 #과 함께 붙어서 게시됩니다.</span>
+                <span className={over ? "font-semibold text-rose-300" : "text-slate-400"}>
+                  해시태그 {tagCount} / {maxTags}개{over ? " (인스타 최대 30개 초과)" : ""}
+                </span>
+              </div>
+            </div>
+          );
+        })()}
       </div>
 
       {isCreate && (

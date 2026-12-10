@@ -83,8 +83,10 @@ const SECTIONS: { title: string; description: string; providers: ApiKeyProvider[
   },
   {
     title: "📷 카드뉴스 배경 무료 사진 (선택)",
-    description: "카드뉴스 4단계 「배경 생성」에서 AI 대신 무료 사진을 고를 때 씁니다. 둘 중 하나만 있어도 됩니다 — Pixabay(pixabay.com/api/docs 로그인 후 Parameters의 key), Pexels(pexels.com/api 가입 후 Your API Key). 둘 다 무료이며, 다른 프로그램(감성 글귀 등)에서 이미 넣었다면 그대로 「등록됨」입니다.",
-    providers: ["pixabay", "pexels"],
+    // 2026-12-06 주인님 지시: Pexels가 API 신규 발급을 중지해 화면에서 숨김(기존 등록 키는 사진 검색에서 그대로 사용).
+    // 원래 문구의 Pexels 안내: 「Pexels(pexels.com/api 가입 후 Your API Key)」, 원래 providers: ["pixabay", "pexels"]
+    description: "카드뉴스 4단계 「배경 생성」에서 AI 대신 무료 사진을 고를 때 씁니다. Pixabay(pixabay.com/api/docs 로그인 후 Parameters의 key)는 무료이며, 다른 프로그램(감성 글귀 등)에서 이미 넣었다면 그대로 「등록됨」입니다.",
+    providers: ["pixabay"],
   },
 ];
 
@@ -174,7 +176,7 @@ export default async function SettingsPage({
                 Meta 앱 › <b>앱 설정 › 기본 설정</b> 맨 위의 <b>앱 ID</b>와 <b>앱 시크릿 코드</b>
               </p>
             </div>
-            {FACEBOOK_PROVIDERS.map((provider) => (
+            {FACEBOOK_PROVIDERS.map((provider, idx) => (
               <ApiKeyRow
                 key={provider}
                 provider={provider}
@@ -183,6 +185,7 @@ export default async function SettingsPage({
                 helpUrl="https://developers.facebook.com/apps"
                 helpLabel="Meta App Dashboard에서 확인하기"
                 guideId={guideFor(provider)}
+                hideLinks={idx > 0}
               />
             ))}
           </div>
