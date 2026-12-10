@@ -9,6 +9,7 @@
 - (2026-11-12, T0) 운영에서 공급사 초대는 몰 대표(=관리자)만 할 수 있지만, 직원 권한 「공급사」를 받은 직원도 초대할 수 있다 — 샘플 단계에서는 직원을 두지 않는 것으로 충분, 실제 판매 전 재검토.
 
 ## 2. 화면·사용 편의
+- (**mall-design-builder 담당께 — 2026-12-10 Claude-mactest `CC-QA-MAC-01`, 운영 v1.32 읽기 검수 중 발견, 미구현 제안**) **375px 상점 머리글 오른쪽 단추가 접힘**: `https://mall-builder.buylife.xyz/s/aimaster-b2b` 로그인 상태 375px에서 「장바구니」가 한 글자씩 세로 4줄, 「○○님 · 마이페이지」가 3줄로 접히고 카테고리 탭 끝(「위생·청…」)이 장바구니 아이콘 단추에 가려 잘림. 원인 `src/app/s/[store]/(shop)/layout.tsx:163-181` 단추에 `whitespace-nowrap`·`shrink-0`이 없음. 제안: 두 단추에 `whitespace-nowrap shrink-0`, 좁은 폭(`max-sm`)에서는 장바구니를 아이콘+개수만, 마이페이지는 「마이」 또는 이름 숨김. 증거 `.ai/results/B2B-STORE-LIVE-V132-CC-QA-MAC-01/store375.png`.
 - (**미배포·QA 대기**, 2026-11-21 `AG-UI-01` · `agy-win-design`, 고정 SHA `3daccb1f9`) **관리자 직원·등급 화면 44px 터치 영역 및 모바일 줄바꿈 보완**:
   - 허용 파일: `src/app/s/[store]/admin/staff/page.tsx` (체크박스 `label` 2곳·저장·초대 거두기 `min-h-11`), `src/app/s/[store]/admin/grades/page.tsx` (기존 `min-h-10` 4곳·등급 지우기 `min-h-11` 상향, 최소 마진 폼 `flex-wrap`).
   - 검증 보고: 작성자 `tests/staff.test.mjs` 3/3 PASS, 정적 UI 검증 6/6 PASS, `npx tsc --noEmit` 0건, `git diff --check` 통과.
