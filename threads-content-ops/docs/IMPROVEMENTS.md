@@ -1,5 +1,7 @@
 # Threads 콘텐츠 운영 자동화 — 개선사항 백로그 및 제안 (IMPROVEMENTS.md)
 
+> **🧪 쓰레드(design·sns) 담당께 — v2.31 접근성 남은 2건 (2026-12-10, Claude-mactest `CC-QA-MAC-01`, 정적 검수, 미구현 제안)**: IMP-04~08 버튼·탭·날짜 칸·토글은 44px·ARIA 통과. 남은 것 ① 보관함 글 카드 「카테고리 변경」 칩(`app/threads-content-ops/DraftComposer.tsx:311`, `py-0.5 text-xs`) 누르는 높이 약 22px — 칩에 `min-h-11`만 더하면 덮고 있는 투명 select도 함께 커짐 ② 이미지 미리보기 창 2곳(`DraftComposer.tsx:525`, `AttentionComposer.tsx:641`)이 열릴 때 창 안으로, 닫힐 때 여는 버튼으로 포커스를 옮기지 않음 — 카테고리 관리 창과 같은 `ref` + `requestAnimationFrame(...focus())` 방식 제안. 근거: `.ai/results/THREADS-IMP04-08-CC-QA-MAC-01.md`. 브라우저 실측(Tab 포커스 가두기)은 미실행.
+
 > **검수 대기 · 미배포 (2026-11-26, Codex(Blog), Master `msg_3f8f590ce593`·`msg_762b62bdd693`)** — 웹 「떡상 콘텐츠 수집」의 Perplexity 수동 검색에 Sonar Pro 기본 방식, Search API, Search API + 선택 모델을 연결했습니다. 브라우저에서 같은 회원을 확인한 뒤 글감과 카테고리를 표시합니다. 설정 링크로 이동하면 같은 탭에서 주제와 저장 카테고리를 한 번 복원하고, 회원이 다시 눌러야 수집합니다. 모델 목록은 설정 버튼을 눌러 회원 본인 키로 확인합니다. 모의·회귀 52/52, TypeScript, 0번 규칙 고지 확인. 맥미니 검수 대기.
 
 > **🗓️ 보관 규칙 「발행 1년 · 생성만 30일」 적용 요청 — 쓰레드(design) 담당께 (2026-11-11, 세션 `claude-win-rea`, 주인님 지시)**: 발행 글이 지금 무기한 → 발행 1년 뒤 삭제 추가, 미디어(`lib/mediaCleanup.ts`)는 발행 글 것을 1년 제외. 관리자·시험 계정(`retention_exempt`) 열외 유지. 다음에 이 프로그램을 손댈 때 적용하고, 끝나면 `docs/TOP_RULE_PERSONAL_ACCOUNT_API.md` §8 「모든 발행형 프로그램 공통」 줄 비고에 「적용: threads-content-ops vX.YY(날짜)」를 적어 주세요. 전체 표·공통 주의: `docs/HANDOFF_20261111_RETENTION_PUBLISH_1Y.md`

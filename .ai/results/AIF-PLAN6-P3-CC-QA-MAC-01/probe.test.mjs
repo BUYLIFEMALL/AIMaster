@@ -1,0 +1,14 @@
+import test from "node:test"; import assert from "node:assert/strict"; import { register } from "node:module";
+register("data:text/javascript," + encodeURIComponent(`export async function resolve(s, c, n) { try { return await n(s, c); } catch (e) { if (s.startsWith(".")) return n(s + ".ts", c); throw e; } }`));
+const R = await import(process.env.APP + "/src/lib/shorts/reelCheck.ts");
+const enc=new TextEncoder(); const cat=(...p)=>{const n=p.reduce((a,x)=>a+x.length,0),o=new Uint8Array(n);let i=0;for(const x of p){o.set(x,i);i+=x.length}return o};
+const u32=v=>{const b=new Uint8Array(4);new DataView(b.buffer).setUint32(0,v);return b}; const z=n=>new Uint8Array(n);
+const box=(t,...k)=>{const b=cat(...k);return cat(u32(8+b.length),enc.encode(t),b)};
+const mvhd=box("mvhd",new Uint8Array([0,0,0,0]),z(8),u32(1000),u32(12000),z(80));
+const hdlr=k=>box("hdlr",z(4),z(4),enc.encode(k),z(12),new Uint8Array([0]));
+const trak=(k,e)=>box("trak",box("tkhd",z(84)),box("mdia",box("mdhd",z(24)),hdlr(k),box("minf",box("stbl",box("stsd",z(4),u32(1),box(e,z(28)))))));
+const file=cat(box("ftyp",enc.encode("isom"),z(4),enc.encode("isommp41")),box("moov",mvhd,trak("vide","avc1"),trak("soun","mp4a")),u32(8+1000),enc.encode("mdat"),z(1000));
+const reader=(cr)=>async(s,e)=>{const end=Math.min(e,file.length-1);return {status:206,contentRange:cr(s,end),body:file.slice(s,end+1)}};
+test("대조군: 정상 Content-Range → pass", async()=>{const o=await R.checkReelObject(reader((s,e)=>`bytes ${s}-${e}/${file.length}`)); assert.equal(o.kind,"pass",JSON.stringify(o));});
+test("전체 길이 * (bytes a-b/*) → pass가 아님(unknown 계열)", async()=>{const o=await R.checkReelObject(reader((s,e)=>`bytes ${s}-${e}/*`)); console.log("결과",JSON.stringify(o)); assert.notEqual(o.kind,"pass");});
+test("대소문자·공백 변형 BYTES → pass가 아님", async()=>{const o=await R.checkReelObject(reader((s,e)=>`BYTES ${s}-${e}/${file.length}`)); console.log("결과",JSON.stringify(o)); assert.notEqual(o.kind,"pass");});
