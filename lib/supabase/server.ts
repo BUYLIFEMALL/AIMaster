@@ -3,8 +3,9 @@ import { cookies, headers } from "next/headers";
 import { cookieDomainForHost } from "./cookieDomain";
 import { getSupabasePublicKey } from "./env";
 import { getSupabaseSecretKey } from "./serverEnv";
+import { createRequestTimeoutFetch } from "./requestTimeout";
 
-export async function createClient() {
+export async function createClient(options: { requestTimeoutMs?: number } = {}) {
   const cookieStore = await cookies();
   const headerStore = await headers();
   const cookieDomain = cookieDomainForHost(headerStore.get("x-forwarded-host") ?? headerStore.get("host"));
@@ -27,6 +28,9 @@ export async function createClient() {
           }
         },
       },
+      ...(options.requestTimeoutMs
+        ? { global: { fetch: createRequestTimeoutFetch(options.requestTimeoutMs) } }
+        : {}),
     }
   );
 }

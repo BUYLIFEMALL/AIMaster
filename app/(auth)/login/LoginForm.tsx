@@ -8,6 +8,7 @@ import { createClient } from "@/lib/supabase/client";
 import { AuthButton, AuthShell } from "../_components/AuthShell";
 import { formatPhoneNumber } from "@/lib/utils/format";
 import { PHONE_REQUIRED_MESSAGE, hasRegisteredPhone, isValidPhone } from "@/lib/utils/phone";
+import { resolveLoginRedirect } from "@/lib/references/demoAccess";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
@@ -22,8 +23,8 @@ export default function LoginPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   // 기본 이동은 메인 홈("/"). 예전 기본값이던 /dashboard 가 redirect 로 들어와도 홈으로 보낸다.
-  const redirectParam = searchParams.get("redirect");
-  const redirectTo = !redirectParam || redirectParam === "/dashboard" ? "/" : redirectParam;
+  // 레퍼런스 체험 사이트로 돌아갈 때는 고정 경로만 허용한다(lib/references/demoAccess.ts).
+  const redirectTo = resolveLoginRedirect(searchParams.get("redirect"));
   const isSessionExpired = searchParams.get("session_expired") === "true";
   const isPasswordReset = searchParams.get("reset") === "1";
   const supabase = createClient();

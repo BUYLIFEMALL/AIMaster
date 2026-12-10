@@ -8,7 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getProgramAccessMap } from "@/lib/access/getProgramAccessMap";
 import { getLikedProgramIds } from "@/lib/programs/likes";
 import { getIsAdmin } from "@/lib/access/getIsAdmin";
-import { getVisibleCategories } from "@/lib/programs/visibleCategories";
+import { getVisibleCategories, isCatalogExcludedCategory } from "@/lib/programs/visibleCategories";
 import { canViewInternalForCurrentUser } from "@/lib/programs/internalCategories";
 
 export const dynamic = "force-dynamic";
@@ -24,7 +24,9 @@ function safeDecode(v: string): string {
 }
 
 // 비공개(내부, 예: REA) 카테고리는 관리자·내부 열람 계정에게만 열린다(docs/REA_CATEGORY_POLICY.md)
+// 레퍼런스 싸이트(reference)는 별도 /references 메뉴 전용이므로 프로그램 카테고리에서 제외(2026-12-07 주인님 지시)
 async function getCategory(slug: string, canViewInternal: boolean) {
+  if (isCatalogExcludedCategory({ slug })) return null;
   const supabase = await createClient();
   let query = supabase.from("categories").select("*").eq("slug", slug);
   if (!canViewInternal) query = query.eq("is_public", true);

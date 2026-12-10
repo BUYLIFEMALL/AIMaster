@@ -11,7 +11,7 @@ export default function robots(): MetadataRoute.Robots {
     "Google-Extended", "CCBot", "Bytespider", "Amazonbot", "Applebot-Extended",
     "Meta-ExternalAgent", "Diffbot", "Omgili", "cohere-ai", "ImagesiftBot", "Scrapy",
   ];
-  const publicPaths = ["/", "/programs", "/programs/*", "/guides", "/guides/*", "/packages", "/revenue-share", "/custom", "/support", "/support/*", "/terms", "/privacy", "/refund", "/data-deletion"];
+  const publicPaths = ["/", "/programs", "/programs/*", "/guides", "/guides/*", "/references", "/revenue-share", "/custom", "/support", "/support/*", "/terms", "/privacy", "/refund", "/data-deletion"];
   const adminPaths = ["/admin", "/admin/*", "/api", "/api/*"];
 
   return {
@@ -22,17 +22,17 @@ export default function robots(): MetadataRoute.Robots {
       { userAgent: "AdsBot-Google-Mobile", allow: publicPaths, disallow: adminPaths },
       {
         userAgent: "*",
-        allow: ["/", "/programs", "/programs/*", "/guides", "/guides/*", "/packages", "/revenue-share", "/custom", "/support", "/support/*", "/terms", "/privacy", "/refund", "/data-deletion"],
+        allow: ["/", "/programs", "/programs/*", "/guides", "/guides/*", "/references", "/revenue-share", "/custom", "/support", "/support/*", "/terms", "/privacy", "/refund", "/data-deletion"],
         disallow: ["/admin", "/admin/*", "/api", "/api/*", "/login", "/signup", "/dashboard", "/dashboard/*"],
       },
       {
         userAgent: "Mediapartners-Google",
-        allow: ["/", "/programs", "/programs/*", "/guides", "/guides/*", "/packages", "/revenue-share", "/custom", "/support", "/support/*", "/terms", "/privacy", "/refund"],
+        allow: ["/", "/programs", "/programs/*", "/guides", "/guides/*", "/references", "/revenue-share", "/custom", "/support", "/support/*", "/terms", "/privacy", "/refund"],
         disallow: ["/admin", "/admin/*", "/api", "/api/*"],
       },
       {
         userAgent: "Googlebot",
-        allow: ["/", "/programs", "/programs/*", "/guides", "/guides/*", "/packages", "/revenue-share", "/custom", "/support", "/support/*", "/terms", "/privacy", "/refund", "/data-deletion"],
+        allow: ["/", "/programs", "/programs/*", "/guides", "/guides/*", "/references", "/revenue-share", "/custom", "/support", "/support/*", "/terms", "/privacy", "/refund", "/data-deletion"],
         disallow: ["/admin", "/admin/*", "/api", "/api/*"],
       },
     ],
