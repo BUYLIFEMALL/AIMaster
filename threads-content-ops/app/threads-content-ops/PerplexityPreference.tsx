@@ -9,7 +9,6 @@ import { usePerplexityMember } from '@/threads-content-ops/lib/usePerplexityMemb
 import { EXPECTED_MEMBER_HEADER } from '@/threads-content-ops/lib/expectedMember'
 import {
   PERPLEXITY_ACCESS_NOTICE,
-  PERPLEXITY_MODE_INFO,
   PERPLEXITY_MODELS_CHECKED,
   PERPLEXITY_MODES,
   findPerplexityModel,
@@ -18,6 +17,7 @@ import {
   validatePerplexitySetting,
   type PerplexityMode,
 } from '@/threads-content-ops/lib/perplexityModels'
+import { PERPLEXITY_MODE_INFO } from '@/threads-content-ops/lib/perplexityModeInfo'
 import { readSavedPerplexitySetting, savePerplexitySetting, type PerplexitySettingSaveResult } from '@/threads-content-ops/lib/perplexitySetting'
 
 type CheckState =
@@ -102,12 +102,12 @@ function PerplexityOptions({ userId, isCurrent, rejectMember }: { userId: string
   const emptyList = listed !== null && listed.size === 0
   const chosen = findPerplexityModel(model)
   const selectClass =
-    'min-w-0 flex-1 rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs font-semibold text-neutral-800 focus:outline-none focus:border-blue-500'
+    'min-h-11 w-full min-w-0 flex-1 rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs font-semibold text-neutral-800 focus:border-blue-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 sm:w-auto'
 
   return (
     <div className="flex flex-col gap-2 pt-2 border-t border-neutral-100">
-      <label className="flex flex-wrap items-center gap-2">
-        <span className="w-24 shrink-0 text-xs font-bold text-neutral-600">수동 글감 검색 방식</span>
+      <label className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-2">
+        <span className="shrink-0 text-xs font-bold text-neutral-600 sm:w-24">수동 글감 검색 방식</span>
         <select value={mode} onChange={(e) => save(e.target.value as PerplexityMode, model)} className={selectClass}>
           {PERPLEXITY_MODES.map((m) => (
             <option key={m} value={m}>
@@ -120,8 +120,8 @@ function PerplexityOptions({ userId, isCurrent, rejectMember }: { userId: string
 
       {mode === 'search_model' && (
         <>
-          <label className="flex flex-wrap items-center gap-2">
-            <span className="w-24 shrink-0 text-xs font-bold text-neutral-600">정리 모델</span>
+          <label className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-2">
+            <span className="shrink-0 text-xs font-bold text-neutral-600 sm:w-24">정리 모델</span>
             <select value={model} onChange={(e) => save('search_model', e.target.value)} className={selectClass}>
               <option value="">모델을 선택해 주세요</option>
               {groupPerplexityModels().map((g) => (
@@ -138,7 +138,7 @@ function PerplexityOptions({ userId, isCurrent, rejectMember }: { userId: string
           </label>
           {chosen && <p className="text-[11px] text-neutral-600">선택 모델 요금(100만 토큰당): {chosen.price}</p>}
           {chosen && listed && listed.size > 0 && !listed.has(chosen.id) && (
-            <p className="text-[11px] font-semibold text-amber-700">
+            <p className="text-[11px] font-semibold text-amber-700" role="alert">
               ⚠️ 이 모델은 이 키의 모델 목록에 없습니다. 지금 등급으로는 부를 수 없을 가능성이 큽니다 — 다른 모델이나 검색만으로 바꾸는 것을 권합니다.
             </p>
           )}
@@ -147,14 +147,19 @@ function PerplexityOptions({ userId, isCurrent, rejectMember }: { userId: string
               type="button"
               onClick={checkModels}
               disabled={check.kind === 'loading'}
-              className="text-xs font-semibold text-blue-700 px-2.5 py-1 rounded-md border border-blue-200 hover:bg-blue-50 disabled:opacity-50"
+              aria-busy={check.kind === 'loading'}
+              className="inline-flex min-h-11 items-center justify-center rounded-md border border-blue-200 px-3 py-2 text-xs font-semibold text-blue-700 hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 disabled:opacity-50"
             >
               {check.kind === 'loading' ? '확인 중…' : '내 키로 사용 가능 모델 확인'}
             </button>
-            {listed && listed.size > 0 && <span className="text-[11px] text-emerald-700">✓ 이 키의 등급으로 부를 수 있는 모델 {listed.size}개를 확인했습니다.</span>}
+            {listed && listed.size > 0 && (
+              <span role="status" className="text-[11px] text-emerald-700">
+                ✓ 이 키의 등급으로 부를 수 있는 모델 {listed.size}개를 확인했습니다.
+              </span>
+            )}
           </div>
           {(check.kind === 'error' || emptyList) && (
-            <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] text-amber-800">
+            <div role="alert" className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] text-amber-800">
               <p className="font-semibold">{check.kind === 'error' ? check.message : '이 키로 확인된 모델이 없습니다.'}</p>
               <p className="mt-1">
                 원인은 단정할 수 없습니다(사용 등급·크레딧·조직 또는 프로젝트의 API 접근 설정 중 하나일 수 있습니다). Perplexity 설정을 확인하거나, 모델 없이 검색만으로 계속할 수 있습니다.
@@ -162,7 +167,7 @@ function PerplexityOptions({ userId, isCurrent, rejectMember }: { userId: string
               <button
                 type="button"
                 onClick={() => save('search', model)}
-                className="mt-1.5 font-semibold text-blue-700 underline"
+                className="mt-1 inline-flex min-h-11 items-center rounded px-1 font-semibold text-blue-700 underline hover:text-blue-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
               >
                 검색만으로 바꾸기
               </button>
@@ -174,13 +179,13 @@ function PerplexityOptions({ userId, isCurrent, rejectMember }: { userId: string
         </>
       )}
 
-      {savedError && <p className="text-[11px] font-semibold text-rose-600">⚠️ {savedError}</p>}
-      <p className="text-[11px] text-neutral-500">
-        {notice === 'saved' && <span className="font-semibold text-emerald-700">✓ 저장했습니다. </span>}
+      {savedError && <p role="alert" className="text-[11px] font-semibold text-rose-600">⚠️ {savedError}</p>}
+      <p className="text-[11px] text-neutral-500" aria-live="polite">
+        {notice === 'saved' && <span role="status" className="font-semibold text-emerald-700">✓ 저장했습니다. </span>}
         {notice === 'failed' && (
-          <span className="font-semibold text-rose-600">⚠️ 이 브라우저에 저장하지 못했습니다(저장 차단·시크릿 창). 글감 수집은 지금 방식으로 동작합니다. </span>
+          <span role="alert" className="font-semibold text-rose-600">⚠️ 이 브라우저에 저장하지 못했습니다(저장 차단·시크릿 창). 글감 수집은 지금 방식으로 동작합니다. </span>
         )}
-        {notice === 'invalid' && <span className="font-semibold text-rose-600">⚠️ 설정을 저장하지 못했습니다. 다시 선택해 주세요. </span>}
+        {notice === 'invalid' && <span role="alert" className="font-semibold text-rose-600">⚠️ 설정을 저장하지 못했습니다. 다시 선택해 주세요. </span>}
         글감 수집 화면의 Perplexity 검색이 이 방식으로 동작합니다. 자동으로 다른 모델로 바꾸거나 다시 시도하지 않습니다.
       </p>
     </div>

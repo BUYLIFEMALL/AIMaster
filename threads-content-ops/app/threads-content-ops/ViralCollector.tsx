@@ -7,7 +7,8 @@ import RetentionNotice from "./RetentionNotice";
 import { retentionDaysLeft } from "@/threads-content-ops/lib/retention";
 import type { MemberTicket } from "@/threads-content-ops/lib/memberScreenGate";
 import { clearCollectDraft, saveCollectDraft, takeCollectDraft } from "@/threads-content-ops/lib/perplexityCollectDraft";
-import { PERPLEXITY_MODE_INFO, validatePerplexitySetting } from "@/threads-content-ops/lib/perplexityModels";
+import { validatePerplexitySetting } from "@/threads-content-ops/lib/perplexityModels";
+import { PERPLEXITY_MODE_INFO } from "@/threads-content-ops/lib/perplexityModeInfo";
 import { readSavedPerplexitySetting } from "@/threads-content-ops/lib/perplexitySetting";
 import { usePerplexityMember } from "@/threads-content-ops/lib/usePerplexityMember";
 import ViralCategoryManager, { type ViralCategory } from "./ViralCategoryManager";
@@ -97,6 +98,7 @@ function ViralCollectorScreen({ candidates, categories, configuredProviders, mem
   const [collectCategory, setCollectCategory] = useState(""); // 수집·저장 대상 카테고리 id(빈 값 = 미분류)
   const [bulkMoveTo, setBulkMoveTo] = useState("");
   const [managing, setManaging] = useState(false);
+  const manageBtnRef = useRef<HTMLButtonElement>(null);
   const [checked, setChecked] = useState<string[]>([]);
   const [message, setMessage] = useState<{ ok: boolean; text: string; perplexitySettings?: boolean } | null>(null);
   const [selection, setSelection] = useState<ReturnType<typeof validatePerplexitySetting>>();
@@ -310,7 +312,7 @@ function ViralCollectorScreen({ candidates, categories, configuredProviders, mem
         <CategoryChip active={categoryFilter === "all"} onClick={() => setCategoryFilter("all")}>전체 ({candidates.length})</CategoryChip>
         {categories.map((item) => <CategoryChip key={item.id} active={categoryFilter === item.id} onClick={() => setCategoryFilter(item.id)}>{item.name} ({categoryCounts[item.id] ?? 0})</CategoryChip>)}
         <CategoryChip active={categoryFilter === "none"} onClick={() => setCategoryFilter("none")}>미분류 ({categoryCounts.none ?? 0})</CategoryChip>
-        <button type="button" onClick={() => setManaging(true)} className="ml-auto inline-flex items-center gap-1 rounded-lg border border-violet-300 bg-violet-50 px-3 py-1.5 text-xs font-bold text-violet-800 hover:bg-violet-100"><FolderCog size={14} />카테고리 관리</button>
+        <button ref={manageBtnRef} type="button" onClick={() => setManaging(true)} className="ml-auto inline-flex items-center gap-1 rounded-lg border border-violet-300 bg-violet-50 px-3 py-1.5 text-xs font-bold text-violet-800 hover:bg-violet-100"><FolderCog size={14} />카테고리 관리</button>
       </div>
       {candidates.length > 0 && <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-neutral-200 bg-neutral-50 p-3 text-xs text-neutral-700">
         <label className="inline-flex items-center gap-1.5 font-semibold"><input type="checkbox" className="h-4 w-4 accent-rose-600" checked={visible.length > 0 && checkedVisible.length === visible.length} disabled={busy || !visible.length} onChange={(event) => setChecked(event.target.checked ? visible.map((item) => item.id) : [])} />현재 목록 전체 선택</label>
@@ -349,7 +351,7 @@ function ViralCollectorScreen({ candidates, categories, configuredProviders, mem
         </li>;
       })}</ul>}
     </section>
-    {managing && <ViralCategoryManager categories={categories} counts={categoryCounts} onClose={() => setManaging(false)} />}
+    {managing && <ViralCategoryManager categories={categories} counts={categoryCounts} onClose={() => { setManaging(false); requestAnimationFrame(() => manageBtnRef.current?.focus()); }} />}
   </div>;
 }
 

@@ -12,11 +12,20 @@ import {
   registerCoupangManualSource,
   registerTossSource,
   saveCoupangSearchResult,
-  searchCoupangForSources,
+  searchCoupangMultiSourceForSources,
   setContentSourceStatus,
   updateContentSource,
 } from "./web-actions";
 import type { CoupangProduct } from "@/threads-content-ops/lib/affiliate-clients/coupangApi";
+import {
+  COUPANG_CATEGORY_OPTIONS,
+  COUPANG_PL_BRAND_OPTIONS,
+  DEFAULT_COUPANG_MULTI_SEARCH,
+  hasCoupangSearchSource,
+  type CoupangCategorySelection,
+  type CoupangPlSelection,
+} from "@/threads-content-ops/lib/coupang/catalog";
+import { coupangSourceKeyOf, type CoupangCandidate } from "@/threads-content-ops/lib/coupang/productSelection";
 import type { TossCategory, TossProduct } from "@/threads-content-ops/lib/affiliate-clients/toss";
 import CoupangManualRegistration from "./CoupangManualRegistration";
 
@@ -76,9 +85,20 @@ export default function SourceQueue({ accounts, sources, configuredProviders, to
   const [draft, setDraft] = useState({ title: "", sourceUrl: "", summary: "" });
   const [busy, setBusy] = useState(false);
   const [keyword, setKeyword] = useState("");
+  const [coupangSources, setCoupangSources] = useState({
+    keywordSearchIncluded: DEFAULT_COUPANG_MULTI_SEARCH.keywordSearchIncluded,
+    goldBoxIncluded: DEFAULT_COUPANG_MULTI_SEARCH.goldBoxIncluded,
+    categoryBestIncluded: DEFAULT_COUPANG_MULTI_SEARCH.categoryBestIncluded,
+    categoryId: DEFAULT_COUPANG_MULTI_SEARCH.categoryId as CoupangCategorySelection,
+    coupangPlIncluded: DEFAULT_COUPANG_MULTI_SEARCH.coupangPlIncluded,
+    coupangPlBrandId: DEFAULT_COUPANG_MULTI_SEARCH.coupangPlBrandId as CoupangPlSelection,
+    rocketOnly: false,
+    excludeSaved: true,
+  });
   const [searching, setSearching] = useState(false);
-  const [products, setProducts] = useState<CoupangProduct[] | null>(null);
+  const [products, setProducts] = useState<CoupangCandidate[] | null>(null);
   const [searchError, setSearchError] = useState("");
+  const [searchWarnings, setSearchWarnings] = useState<string[]>([]);
   const [savingProductId, setSavingProductId] = useState<number | null>(null);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [ali, setAli] = useState({ title: "", productUrl: "", summary: "" });
@@ -96,6 +116,16 @@ export default function SourceQueue({ accounts, sources, configuredProviders, to
   const visible = useMemo(
     () => mine.filter((source) => (typeFilter === "all" || source.source_type === typeFilter) && (statusFilter === "all" || source.status === statusFilter)),
     [mine, typeFilter, statusFilter],
+  );
+  const savedSourceKeys = useMemo(
+    () =>
+      new Set(
+        mine
+          .filter((s) => s.source_type === "coupang")
+          .map((s) => coupangSourceKeyOf(s))
+          .filter((k): k is string => Boolean(k)),
+      ),
+    [mine],
   );
 
   if (!accounts.length) {
@@ -130,16 +160,44 @@ export default function SourceQueue({ accounts, sources, configuredProviders, to
   const aliKeysReady = ["aliexpress_app_key", "aliexpress_app_secret", "aliexpress_tracking_id"].every((provider) => configuredProviders.includes(provider));
   const savedUrls = new Set(mine.map((source) => source.source_url));
 
+  const canRunCoupangSearch =
+    keysReady &&
+    hasCoupangSearchSource({
+      ...DEFAULT_COUPANG_MULTI_SEARCH,
+      ...coupangSources,
+      keywords: keyword,
+      rocketFreshOnly: false,
+    }) &&
+    (!coupangSources.keywordSearchIncluded ||
+      Boolean(keyword.trim()) ||
+      coupangSources.goldBoxIncluded ||
+      coupangSources.categoryBestIncluded ||
+      coupangSources.coupangPlIncluded);
+
   const searchCoupang = async () => {
-    if (!keyword.trim() || searching) return;
+    if (!canRunCoupangSearch || searching) return;
     setSearching(true);
     setSearchError("");
+    setSearchWarnings([]);
     setMessage(null);
     try {
-      const result = await searchCoupangForSources(keyword);
+      const result = await searchCoupangMultiSourceForSources({
+        accountId,
+        excludeSaved: coupangSources.excludeSaved,
+        keywords: keyword,
+        keywordSearchIncluded: coupangSources.keywordSearchIncluded,
+        goldBoxIncluded: coupangSources.goldBoxIncluded,
+        categoryBestIncluded: coupangSources.categoryBestIncluded,
+        categoryId: coupangSources.categoryId,
+        coupangPlIncluded: coupangSources.coupangPlIncluded,
+        coupangPlBrandId: coupangSources.coupangPlBrandId,
+        rocketOnly: coupangSources.rocketOnly,
+        rocketFreshOnly: false,
+      });
       if (result.ok) {
         setProducts(result.products);
-        if (!result.products.length) setSearchError("검색 결과가 없습니다. 다른 검색어로 시도해 주세요.");
+        setSearchWarnings(result.warnings);
+        if (!result.products.length) setSearchError("조건에 맞는 상품이 없습니다. 경로·필터 또는 검색어를 조정해 주세요.");
       } else {
         setProducts(null);
         setSearchError(result.error);
@@ -273,7 +331,7 @@ export default function SourceQueue({ accounts, sources, configuredProviders, to
     <section className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm">
       <h3 className="font-bold text-neutral-900">🔎 상품 검색·등록</h3>
       <p className="mt-1 text-sm text-neutral-600">등록할 플랫폼을 선택하세요.</p>
-      <div className="mt-3 flex flex-wrap gap-2" role="tablist" aria-label="상품 등록 플랫폼">{PLATFORM_TABS.map((item) => <button key={item.value} type="button" role="tab" aria-selected={tab === item.value} onClick={() => { setTab(item.value); setMessage(null); }} className={`rounded-full px-4 py-2 text-sm font-semibold transition ${tab === item.value ? "bg-neutral-900 text-[#ffffff]" : "bg-neutral-100 text-neutral-700 hover:bg-neutral-200"}`}>{item.label}</button>)}</div>
+      <div className="mt-3 flex flex-wrap gap-2" role="tablist" aria-label="상품 등록 플랫폼">{PLATFORM_TABS.map((item) => <button key={item.value} type="button" role="tab" aria-selected={tab === item.value} onClick={() => { setTab(item.value); setMessage(null); }} className={`min-h-11 rounded-full px-4 py-2 text-sm font-semibold transition ${tab === item.value ? "bg-neutral-900 text-[#ffffff]" : "bg-neutral-100 text-neutral-700 hover:bg-neutral-200"}`}>{item.label}</button>)}</div>
     </section>
 
     {tab === "coupang" && (
@@ -281,21 +339,126 @@ export default function SourceQueue({ accounts, sources, configuredProviders, to
       <h3 className="flex items-center gap-2 font-bold text-neutral-900"><Search size={18} className="text-gold" />쿠팡 파트너스 상품 검색</h3>
       <p className="mt-1 text-sm leading-relaxed text-neutral-600">회원님이 등록한 쿠팡 파트너스 키로 상품을 검색하고, 마음에 드는 상품만 소스로 저장합니다. 소스로 저장 시 쿠팡 딥링크 API를 통해 34자 공식 단축 링크(link.coupang.com/a/...)로 자동 변환 저장되어 Threads 500자 제한 내에서 본문 글자 수를 400자 이상 넉넉히 쓸 수 있습니다.</p>
       {!keysReady && <p className="mt-3 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900"><CircleAlert size={16} className="mt-0.5 shrink-0" /><span>쿠팡 파트너스 Access Key와 Secret Key가 등록되지 않았습니다. <a className="font-semibold underline" href="/threads-content-ops?tab=settings">API키등록·플랫폼연동</a>에서 본인 키를 저장하면 검색할 수 있습니다. 키가 없다면 아래 직접 등록 영역에 제휴 링크·블로그용 HTML을 붙여넣어 주세요.</span></p>}
-      <div className="mt-4 flex flex-col gap-2 sm:flex-row">
-        <input className={inputClass} maxLength={100} value={keyword} onChange={(event) => setKeyword(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") void searchCoupang(); }} placeholder="검색어 (예: 전기 히터, 무선 청소기)" aria-label="쿠팡 상품 검색어" />
-        <button className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-neutral-900 px-4 py-2.5 text-sm font-bold text-[#ffffff] hover:bg-neutral-700 disabled:cursor-not-allowed disabled:bg-neutral-300" disabled={searching || !keyword.trim() || !keysReady} onClick={() => void searchCoupang()}><Search size={16} />{searching ? "검색 중…" : "상품 검색"}</button>
+      <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="쿠팡 검색 경로 선택">
+        {(
+          [
+            ["keywordSearchIncluded", "🔎 키워드 검색"],
+            ["goldBoxIncluded", "🔥 골드박스"],
+            ["categoryBestIncluded", "🏆 카테고리 베스트"],
+            ["coupangPlIncluded", "⭐ 쿠팡 PL"],
+          ] as const
+        ).map(([field, label]) => {
+          const active = coupangSources[field];
+          return (
+            <button
+              key={field}
+              type="button"
+              aria-pressed={active}
+              onClick={() => setCoupangSources((cur) => ({ ...cur, [field]: !cur[field] }))}
+              className={`inline-flex min-h-11 items-center rounded-xl border px-3 text-xs font-bold transition ${
+                active
+                  ? "border-neutral-900 bg-neutral-900 text-[#ffffff]"
+                  : "border-neutral-200 bg-neutral-50 text-neutral-700 hover:bg-neutral-100"
+              }`}
+            >
+              {label}
+            </button>
+          );
+        })}
       </div>
+
+      <div className="mt-3 flex flex-wrap items-center gap-3">
+        {coupangSources.categoryBestIncluded && (
+          <select
+            aria-label="쿠팡 베스트 카테고리"
+            className="min-h-11 rounded-lg border border-neutral-300 bg-white px-3 text-sm text-neutral-900"
+            value={coupangSources.categoryId}
+            onChange={(e) => setCoupangSources((cur) => ({ ...cur, categoryId: e.target.value as CoupangCategorySelection }))}
+          >
+            {COUPANG_CATEGORY_OPTIONS.map(([id, name]) => (
+              <option key={id} value={id}>{name}</option>
+            ))}
+          </select>
+        )}
+        {coupangSources.coupangPlIncluded && (
+          <select
+            aria-label="쿠팡 PL 브랜드"
+            className="min-h-11 rounded-lg border border-neutral-300 bg-white px-3 text-sm text-neutral-900"
+            value={coupangSources.coupangPlBrandId}
+            onChange={(e) => setCoupangSources((cur) => ({ ...cur, coupangPlBrandId: e.target.value as CoupangPlSelection }))}
+          >
+            <option value="ALL">쿠팡 PL 전체 브랜드</option>
+            {COUPANG_PL_BRAND_OPTIONS.map(([id, name]) => (
+              <option key={id} value={id}>{name}</option>
+            ))}
+          </select>
+        )}
+        <label className="inline-flex min-h-11 items-center gap-2 text-xs font-semibold text-neutral-700">
+          <input
+            type="checkbox"
+            checked={coupangSources.rocketOnly}
+            onChange={(e) => setCoupangSources((cur) => ({ ...cur, rocketOnly: e.target.checked }))}
+          />
+          로켓배송만
+        </label>
+        <label className="inline-flex min-h-11 items-center gap-2 text-xs font-semibold text-neutral-700">
+          <input
+            type="checkbox"
+            checked={coupangSources.excludeSaved}
+            onChange={(e) => setCoupangSources((cur) => ({ ...cur, excludeSaved: e.target.checked }))}
+          />
+          이미 등록한 상품 제외
+        </label>
+      </div>
+
+      <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+        {coupangSources.keywordSearchIncluded && (
+          <input
+            className={`${inputClass} min-h-11`}
+            maxLength={200}
+            value={keyword}
+            onChange={(event) => setKeyword(event.target.value)}
+            onKeyDown={(event) => { if (event.key === "Enter") void searchCoupang(); }}
+            placeholder="검색어 (쉼표로 최대 5개, 예: 전기 히터, 무선 청소기)"
+            aria-label="쿠팡 상품 검색어"
+          />
+        )}
+        <button
+          type="button"
+          className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-lg bg-neutral-900 px-4 py-2.5 text-sm font-bold text-[#ffffff] hover:bg-neutral-700 disabled:cursor-not-allowed disabled:bg-neutral-300"
+          disabled={searching || !canRunCoupangSearch}
+          onClick={() => void searchCoupang()}
+        >
+          <Search size={16} />
+          {searching ? "불러오는 중…" : coupangSources.keywordSearchIncluded ? "상품 검색·불러오기" : "선택 경로 불러오기"}
+        </button>
+      </div>
+      {searchWarnings.length > 0 && (
+        <div role="status" className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+          일부 경로는 불러오지 못했습니다: {searchWarnings.join(" / ")}
+        </div>
+      )}
       {searchError && <p className="mt-3 flex items-start gap-2 text-sm text-rose-700" role="alert"><CircleAlert size={16} className="mt-0.5 shrink-0" />{searchError}</p>}
       {products && products.length > 0 && <ul className="mt-4 grid gap-3 md:grid-cols-2">{products.map((product) => {
-        const saved = savedUrls.has(product.productUrl);
+        const saved = savedUrls.has(product.productUrl) || savedSourceKeys.has(product.sourceKey);
         return <li key={product.productId} className="flex gap-3 rounded-xl border border-neutral-200 p-3">
           {product.productImage ? <img src={product.productImage} alt="" referrerPolicy="no-referrer" className="h-20 w-20 shrink-0 rounded-lg border border-neutral-100 object-cover" /> : <div className="h-20 w-20 shrink-0 rounded-lg bg-neutral-100" />}
           <div className="flex min-w-0 flex-1 flex-col">
+            <div className="mb-1 flex flex-wrap gap-1">
+              {product.isGoldBox && <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[11px] font-bold text-amber-900">골드박스</span>}
+              {product.isCategoryBest && <span className="rounded bg-violet-100 px-1.5 py-0.5 text-[11px] font-bold text-violet-900">베스트</span>}
+              {product.isCoupangPl && <span className="rounded bg-indigo-100 px-1.5 py-0.5 text-[11px] font-bold text-indigo-900">쿠팡 PL</span>}
+            </div>
             <p className="line-clamp-2 text-sm font-semibold text-neutral-900">{product.productName}</p>
-            <p className="mt-1 text-sm font-bold text-neutral-800">{Number(product.productPrice).toLocaleString("ko-KR")}원 {product.isRocket && <span className="ml-1 rounded bg-sky-50 px-1.5 py-0.5 text-xs font-semibold text-sky-700">로켓</span>}{product.isFreeShipping && <span className="ml-1 rounded bg-emerald-50 px-1.5 py-0.5 text-xs font-semibold text-emerald-700">무료배송</span>}</p>
-            <div className="mt-auto flex items-center gap-2 pt-2">
-              <button className="rounded-lg bg-neutral-900 px-3 py-1.5 text-xs font-bold text-[#ffffff] hover:bg-neutral-700 disabled:cursor-not-allowed disabled:bg-neutral-300" disabled={busy || saved || savingProductId === product.productId} onClick={() => void saveProduct(product)}>{saved ? "저장됨" : savingProductId === product.productId ? "저장 중…" : "소스로 저장"}</button>
-              <a className="inline-flex items-center gap-1 text-xs text-neutral-500 hover:underline" href={`https://www.coupang.com/vp/products/${product.productId}`} target="_blank" rel="noopener noreferrer"><ExternalLink size={12} />상품 페이지</a>
+            <p className="mt-1 flex flex-wrap items-center gap-1 text-sm font-bold text-neutral-800">
+              <span>{Number(product.productPrice).toLocaleString("ko-KR")}원</span>
+              {product.isRocketFresh && <span className="rounded bg-teal-50 px-1.5 py-0.5 text-xs font-semibold text-teal-800">로켓프레시</span>}
+              {product.isRocket && <span className="rounded bg-sky-50 px-1.5 py-0.5 text-xs font-semibold text-sky-700">로켓</span>}
+              {product.isFreeShipping && <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-xs font-semibold text-emerald-700">무료배송</span>}
+            </p>
+            <div className="mt-auto flex flex-wrap items-center gap-2 pt-2">
+              <button type="button" className="min-h-11 rounded-lg bg-neutral-900 px-3 py-1.5 text-xs font-bold text-[#ffffff] hover:bg-neutral-700 disabled:cursor-not-allowed disabled:bg-neutral-300" disabled={busy || saved || savingProductId === product.productId} onClick={() => void saveProduct(product)}>{saved ? "저장됨" : savingProductId === product.productId ? "저장 중…" : "소스로 저장"}</button>
+              <a className="inline-flex min-h-11 items-center gap-1 px-1 text-xs text-neutral-600 hover:underline" href={`https://www.coupang.com/vp/products/${product.productId}`} target="_blank" rel="noopener noreferrer"><ExternalLink size={12} />상품 페이지</a>
             </div>
           </div>
         </li>;

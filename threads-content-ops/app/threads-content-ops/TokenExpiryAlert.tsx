@@ -83,9 +83,9 @@ export function TokenRenewalGuidePanel({
         </div>
         <Link
           href="/threads-content-ops?tab=settings"
-          className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-emerald-300 bg-white px-2.5 font-bold text-emerald-800 hover:bg-emerald-100"
+          className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-emerald-300 bg-white px-3 py-2 font-bold text-emerald-800 hover:bg-emerald-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-1"
         >
-          <RefreshCw size={12} />연동 설정
+          <RefreshCw size={12} aria-hidden="true" />연동 설정
         </Link>
       </div>
     );
@@ -137,10 +137,11 @@ export function TokenRenewalGuidePanel({
           <button
             type="button"
             aria-expanded={guideOpen}
+            aria-controls="token-renewal-guide-steps"
             onClick={() => setGuideOpen((prev) => !prev)}
             className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-current/25 bg-white/80 px-3 text-xs font-bold hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-600"
           >
-            갱신 가이드 {guideOpen ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+            갱신 가이드 {guideOpen ? <ChevronUp size={14} aria-hidden="true" /> : <ChevronDown size={14} aria-hidden="true" />}
           </button>
           <Link
             href="/threads-content-ops?tab=settings"
@@ -153,7 +154,7 @@ export function TokenRenewalGuidePanel({
       </div>
 
       {guideOpen && (
-        <ol className="mt-3 grid gap-2 rounded-xl border border-black/10 bg-white/90 p-3.5 text-xs text-neutral-800 sm:grid-cols-3">
+        <ol id="token-renewal-guide-steps" className="mt-3 grid gap-2 rounded-xl border border-black/10 bg-white/90 p-3.5 text-xs text-neutral-800 sm:grid-cols-3">
           <li className="rounded-lg border border-neutral-200 bg-neutral-50 p-2.5">
             <p className="font-extrabold text-neutral-900">1. 연동 설정 열기</p>
             <p className="mt-1 leading-relaxed text-neutral-600">

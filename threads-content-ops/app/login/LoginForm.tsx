@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { APP_VERSION } from "@/lib/version";
 import { Lock, Mail, ArrowRight, ShieldCheck, CheckCircle2, UserPlus, LogIn, ExternalLink } from "lucide-react";
 
 const MAIN_SITE_URL = "https://www.buylife.xyz";
@@ -80,7 +81,7 @@ export default function LoginForm({ next, confirmed = false }: { next: string; c
               Threads 콘텐츠 <span className="text-amber-400">운영 자동화</span>
             </h1>
             <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30">
-              v2.25
+              {APP_VERSION}
             </span>
           </div>
           <p className="text-xs text-slate-400 mt-1.5">
@@ -94,11 +95,12 @@ export default function LoginForm({ next, confirmed = false }: { next: string; c
           <div className="bg-[#0b101d] p-1.5 rounded-xl border border-neutral-700/60 grid grid-cols-2 gap-1 mb-5">
             <button
               type="button"
+              aria-pressed={mode === "login"}
               onClick={() => {
                 setMode("login");
                 setMessage("");
               }}
-              className={`py-2 px-3 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+              className={`min-h-11 py-2 px-3 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
                 mode === "login"
                   ? "bg-gradient-to-r from-amber-500 to-amber-600 text-neutral-950 font-black shadow-md shadow-amber-500/30"
                   : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/50"
@@ -109,11 +111,12 @@ export default function LoginForm({ next, confirmed = false }: { next: string; c
             </button>
             <button
               type="button"
+              aria-pressed={mode === "signup"}
               onClick={() => {
                 setMode("signup");
                 setMessage("");
               }}
-              className={`py-2 px-3 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+              className={`min-h-11 py-2 px-3 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
                 mode === "signup"
                   ? "bg-gradient-to-r from-amber-500 to-amber-600 text-neutral-950 font-black shadow-md shadow-amber-500/30"
                   : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/50"
@@ -125,7 +128,7 @@ export default function LoginForm({ next, confirmed = false }: { next: string; c
           </div>
 
           {message && (
-            <div className="mb-5 rounded-xl bg-amber-500/10 border border-amber-500/30 p-3.5 text-xs text-amber-300 font-medium">
+            <div role="alert" className="mb-5 rounded-xl bg-amber-500/10 border border-amber-500/30 p-3.5 text-xs text-amber-300 font-medium">
               {message}
             </div>
           )}
@@ -134,23 +137,25 @@ export default function LoginForm({ next, confirmed = false }: { next: string; c
             /* 로그인 탭 */
             <form onSubmit={submit} className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1.5">이메일 주소</label>
+                <label htmlFor="tco-login-email" className="block text-xs font-semibold text-slate-300 mb-1.5">이메일 주소</label>
                 <div className="relative">
-                  <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
                   <input
+                    id="tco-login-email"
                     type="email"
+                    autoComplete="email"
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="creator@buylife.xyz"
-                    className="w-full pl-[42px] pr-4 py-2.5 bg-slate-900/80 border border-slate-700/80 rounded-xl text-xs text-white placeholder:text-slate-500 focus:bg-slate-900 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/30 transition-all outline-hidden"
+                    className="min-h-11 w-full pl-[42px] pr-4 py-2.5 bg-slate-900/80 border border-slate-700/80 rounded-xl text-xs text-white placeholder:text-slate-500 focus:bg-slate-900 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/30 transition-all outline-hidden"
                   />
                 </div>
               </div>
 
               <div>
                 <div className="flex items-center justify-between mb-1.5">
-                  <label className="block text-xs font-semibold text-slate-300">비밀번호</label>
+                  <label htmlFor="tco-login-password" className="block text-xs font-semibold text-slate-300">비밀번호</label>
                   <a
                     href={`${MAIN_SITE_URL}/forgot-password`}
                     target="_blank"
@@ -161,15 +166,17 @@ export default function LoginForm({ next, confirmed = false }: { next: string; c
                   </a>
                 </div>
                 <div className="relative">
-                  <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
                   <input
+                    id="tco-login-password"
                     type="password"
+                    autoComplete="current-password"
                     required
                     minLength={6}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="비밀번호를 입력하세요"
-                    className="w-full pl-[42px] pr-4 py-2.5 bg-slate-900/80 border border-slate-700/80 rounded-xl text-xs text-white placeholder:text-slate-500 focus:bg-slate-900 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/30 transition-all outline-hidden"
+                    className="min-h-11 w-full pl-[42px] pr-4 py-2.5 bg-slate-900/80 border border-slate-700/80 rounded-xl text-xs text-white placeholder:text-slate-500 focus:bg-slate-900 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/30 transition-all outline-hidden"
                   />
                 </div>
               </div>
@@ -178,14 +185,15 @@ export default function LoginForm({ next, confirmed = false }: { next: string; c
               <button
                 type="submit"
                 disabled={busy}
-                className="w-full mt-2 py-3.5 px-4 btn-3d-amber text-xs flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
+                aria-busy={busy}
+                className="min-h-11 w-full mt-2 py-3.5 px-4 btn-3d-amber text-xs flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
               >
                 {busy ? (
                   <span>로그인 확인 중...</span>
                 ) : (
                   <>
-                    <span>로그인 →</span>
-                    <ArrowRight className="w-4 h-4" />
+                    <span>로그인</span>
+                    <ArrowRight className="w-4 h-4" aria-hidden="true" />
                   </>
                 )}
               </button>

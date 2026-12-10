@@ -14,10 +14,10 @@ export function PhotoKeyCheck({ provider }: { provider: "pixabay" | "pexels" }) 
   };
   return (
     <div className="flex flex-wrap items-center gap-2" data-photo-key-check={provider}>
-      <button type="button" onClick={() => void check()} disabled={state.busy} className="whitespace-nowrap rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-xs font-medium text-neutral-700 hover:bg-neutral-100 disabled:opacity-50">
+      <button type="button" onClick={() => void check()} disabled={state.busy} aria-busy={state.busy} className="inline-flex min-h-11 items-center whitespace-nowrap rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs font-medium text-neutral-700 hover:bg-neutral-100 disabled:opacity-50">
         {state.busy ? "확인 중…" : `${name} 연결 확인`}
       </button>
-      {state.text && <span className={`text-xs ${state.ok ? "text-emerald-700" : "text-rose-700"}`}>{state.ok ? "✅ " : "⚠ "}{state.text}</span>}
+      {state.text && <span role={state.ok ? "status" : "alert"} className={`text-xs ${state.ok ? "text-emerald-700" : "text-rose-700"}`}>{state.ok ? "✅ " : "⚠ "}{state.text}</span>}
     </div>
   );
 }

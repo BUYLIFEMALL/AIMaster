@@ -1,12 +1,56 @@
 "use client";
 
-import React, { useState } from "react";
-import { Menu, X, Sparkles } from "lucide-react";
+import React, { useEffect, useRef, useState } from "react";
+import { Menu, X } from "lucide-react";
+import { usePathname, useSearchParams } from "next/navigation";
 import ContentOpsSidebar from "./ContentOpsSidebar";
 import { APP_VERSION } from "@/threads-content-ops/lib/version";
 
+const WIDGET_HIDE_ATTR = "data-aimaster-storage-hide";
+
 export default function MobileNav({ email }: { email: string }) {
   const [isOpen, setIsOpen] = useState(false);
+  const menuBtnRef = useRef<HTMLButtonElement>(null);
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const routeKey = `${pathname}?${searchParams.toString()}`;
+
+  // 라우팅/탭 변경 시 모바일 드로어 자동 닫힘
+  useEffect(() => {
+    setIsOpen(false);
+  }, [routeKey]);
+
+  // 모바일 드로어 열림 동안만 공용 저장공간 위젯 일시 숨김 (Esc 초점 복귀 · 백드롭 · PC 폭 전환 · 언마운트 시 잔류 숨김 0)
+  useEffect(() => {
+    const root = document.documentElement;
+    if (!isOpen) {
+      root.removeAttribute(WIDGET_HIDE_ATTR);
+      return;
+    }
+    const mq = window.matchMedia("(min-width: 768px)");
+    if (mq.matches) {
+      setIsOpen(false);
+      root.removeAttribute(WIDGET_HIDE_ATTR);
+      return;
+    }
+    root.setAttribute(WIDGET_HIDE_ATTR, "1");
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setIsOpen(false);
+        menuBtnRef.current?.focus();
+      }
+    };
+    const onMqChange = (e: MediaQueryListEvent) => {
+      if (e.matches) setIsOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    mq.addEventListener("change", onMqChange);
+    return () => {
+      root.removeAttribute(WIDGET_HIDE_ATTR);
+      window.removeEventListener("keydown", onKeyDown);
+      mq.removeEventListener("change", onMqChange);
+    };
+  }, [isOpen]);
 
   return (
     <>
@@ -25,9 +69,11 @@ export default function MobileNav({ email }: { email: string }) {
           </span>
         </div>
         <button
+          ref={menuBtnRef}
           onClick={() => setIsOpen(!isOpen)}
           className="flex h-11 w-11 items-center justify-center rounded-lg border border-neutral-200 bg-white text-neutral-700 transition hover:bg-neutral-100"
-          aria-label="메뉴 열기"
+          aria-label={isOpen ? "메뉴 닫기" : "메뉴 열기"}
+          aria-expanded={isOpen}
         >
           {isOpen ? <X size={20} /> : <Menu size={20} />}
         </button>

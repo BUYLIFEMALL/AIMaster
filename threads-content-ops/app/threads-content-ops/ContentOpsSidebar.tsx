@@ -41,7 +41,7 @@ export default function ContentOpsSidebar({ email, isMobile = false, onCloseMobi
   const href = (tab: string) => `/threads-content-ops${tab === "dashboard" ? "" : `?tab=${tab}`}`;
 
   const signOut = async () => {
-    await createClient().auth.signOut();
+    await createClient().auth.signOut({ scope: "local" });
     router.push("/login");
     router.refresh();
   };
@@ -72,7 +72,7 @@ export default function ContentOpsSidebar({ email, isMobile = false, onCloseMobi
         {IS_STANDALONE && BRAND_NAME && <p className="mt-2.5 text-xs font-medium text-neutral-500">{BRAND_NAME}</p>}
         {!IS_STANDALONE && (
           <Link
-            className="mt-2.5 inline-block text-xs font-medium text-neutral-500 transition hover:text-neutral-900"
+            className="mt-1 inline-flex min-h-11 items-center text-xs font-medium text-neutral-500 transition hover:text-neutral-900"
             href="https://www.buylife.xyz/programs"
           >
             ← 다른 프로그램 보기
@@ -167,7 +167,7 @@ export default function ContentOpsSidebar({ email, isMobile = false, onCloseMobi
           <Link
             href={href("settings")}
             onClick={handleClickLink}
-            className={`flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-bold transition ${
+            className={`flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 text-sm font-bold transition ${
               active === "settings"
                 ? "border border-amber-300/80 bg-amber-50/90 text-amber-950 font-extrabold shadow-xs"
                 : "text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900"
@@ -214,7 +214,7 @@ export default function ContentOpsSidebar({ email, isMobile = false, onCloseMobi
             </p>
             <button
               onClick={() => void signOut()}
-              className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-lg border border-neutral-200 bg-white py-1.5 text-xs font-bold text-neutral-600 transition hover:bg-neutral-100 hover:text-neutral-900"
+              className="mt-2 flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg border border-neutral-200 bg-white py-1.5 text-xs font-bold text-neutral-600 transition hover:bg-neutral-100 hover:text-neutral-900"
             >
               <LogOut size={13} />
               <span>로그아웃</span>

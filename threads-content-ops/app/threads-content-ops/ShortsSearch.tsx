@@ -30,7 +30,7 @@ const GRADE_TONE: Record<string, string> = {
   판정불가: "bg-neutral-100 text-neutral-400",
 };
 
-const inputClass = "w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 placeholder:text-neutral-400";
+const inputClass = "min-h-11 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 placeholder:text-neutral-400";
 
 function isoDay(offsetDays: number): string {
   const date = new Date();
@@ -141,22 +141,22 @@ export default function ShortsSearch({ hasYoutubeKey, hasGeminiKey, hasOpenaiKey
 
     <div className="mt-4 flex flex-col gap-2 sm:flex-row">
       <input className={inputClass} maxLength={100} value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && query.trim() && hasYoutubeKey) void search(); }} placeholder="검색어 (예: 다이어트, 재테크, 여행, 자취)" aria-label="쇼츠 검색어" />
-      <button type="button" className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-neutral-900 px-4 py-2.5 text-sm font-bold text-[#ffffff] hover:bg-neutral-700 disabled:cursor-not-allowed disabled:bg-neutral-300" disabled={searching || !hasYoutubeKey || !query.trim()} onClick={() => void search()}><Search size={16} />{searching ? "검색 중…" : "쇼츠 검색"}</button>
+      <button type="button" aria-busy={searching} className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-lg bg-neutral-900 px-4 py-2.5 text-sm font-bold text-[#ffffff] hover:bg-neutral-700 disabled:cursor-not-allowed disabled:bg-neutral-300" disabled={searching || !hasYoutubeKey || !query.trim()} onClick={() => void search()}><Search size={16} aria-hidden="true" />{searching ? "검색 중…" : "쇼츠 검색"}</button>
     </div>
 
-    <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+    <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
       <span className="text-xs font-bold text-neutral-500">프리셋</span>
-      <button type="button" onClick={() => preset("viral")} className="font-semibold text-rose-600 hover:underline">🔥 지금 떡상</button>
-      <span className="text-neutral-300">|</span>
-      <button type="button" onClick={() => preset("small")} className="font-semibold text-rose-600 hover:underline">🚀 작은 채널 대박</button>
-      <span className="text-neutral-300">|</span>
-      <button type="button" onClick={() => preset("trending")} className="font-semibold text-rose-600 hover:underline">⚡ 급상승</button>
+      <button type="button" onClick={() => preset("viral")} className="inline-flex min-h-11 items-center rounded-lg px-2 font-semibold text-rose-600 hover:bg-rose-100/70 hover:underline">🔥 지금 떡상</button>
+      <span className="text-neutral-300" aria-hidden="true">|</span>
+      <button type="button" onClick={() => preset("small")} className="inline-flex min-h-11 items-center rounded-lg px-2 font-semibold text-rose-600 hover:bg-rose-100/70 hover:underline">🚀 작은 채널 대박</button>
+      <span className="text-neutral-300" aria-hidden="true">|</span>
+      <button type="button" onClick={() => preset("trending")} className="inline-flex min-h-11 items-center rounded-lg px-2 font-semibold text-rose-600 hover:bg-rose-100/70 hover:underline">⚡ 급상승</button>
     </div>
 
     <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-      <label className="text-xs font-semibold text-neutral-500 lg:col-span-2">게시 기간
-        <div className="mt-1 flex items-center gap-1.5"><input type="date" className={inputClass} value={dateFrom} onChange={(event) => setDateFrom(event.target.value)} /><span>~</span><input type="date" className={inputClass} value={dateTo} onChange={(event) => setDateTo(event.target.value)} /></div>
-      </label>
+      <div className="text-xs font-semibold text-neutral-500 lg:col-span-2">게시 기간
+        <div className="mt-1 flex flex-wrap items-center gap-1.5 sm:flex-nowrap"><input type="date" aria-label="게시 시작일" className={`${inputClass} min-w-0 flex-1`} value={dateFrom} onChange={(event) => setDateFrom(event.target.value)} /><span aria-hidden="true">~</span><input type="date" aria-label="게시 종료일" className={`${inputClass} min-w-0 flex-1`} value={dateTo} onChange={(event) => setDateTo(event.target.value)} /></div>
+      </div>
       <label className="text-xs font-semibold text-neutral-500">검색 정렬
         <select className={`${inputClass} mt-1`} value={order} onChange={(event) => setOrder(event.target.value)}><option value="viewCount">조회수 높은 순</option><option value="relevance">관련도 순</option><option value="date">최신 순</option></select>
       </label>
@@ -170,7 +170,7 @@ export default function ShortsSearch({ hasYoutubeKey, hasGeminiKey, hasOpenaiKey
     </div>
     <p className="mt-3 text-xs text-neutral-500">검색 1회는 회원님의 YouTube 할당량 약 100유닛을 사용합니다(기본 하루 1만유닛 ≈ 100회). 길이·조회수·구독자 필터는 이미 가져온 결과에 바로 적용되며 추가 할당량을 쓰지 않습니다.</p>
 
-    {message && <p className="mt-3 flex items-start gap-2 rounded-xl border border-neutral-200 bg-white p-3 text-sm text-neutral-800" role="status">{message.ok ? <CheckCircle2 size={16} className="mt-0.5 shrink-0 text-emerald-600" /> : <CircleAlert size={16} className="mt-0.5 shrink-0 text-rose-600" />}{message.text}</p>}
+    {message && <p className="mt-3 flex items-start gap-2 rounded-xl border border-neutral-200 bg-white p-3 text-sm text-neutral-800" role={message.ok ? "status" : "alert"} aria-live="polite">{message.ok ? <CheckCircle2 size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-emerald-600" /> : <CircleAlert size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-rose-600" />}{message.text}</p>}
 
     {videos.length > 0 && <div className="mt-4">
       <p className="text-sm font-semibold text-neutral-900">검색 결과 <span className="text-xs font-normal text-neutral-500">({filtered.length}개 / 전체 {videos.length}개)</span></p>
@@ -189,8 +189,8 @@ export default function ShortsSearch({ hasYoutubeKey, hasGeminiKey, hasOpenaiKey
             <p className="mt-1 text-xs text-neutral-600">조회수 <b>{formatNumber(video.views)}</b> · 구독자 {formatNumber(video.subs)} · 조회÷구독 {video.vsRatio === null ? "-" : `${video.vsRatio.toFixed(1)}배`} · 채널평균 대비 {video.outlier.toFixed(1)}배 · 하루 {formatNumber(Math.round(video.viewsPerDay))}회</p>
           </div>
           <div className="flex shrink-0 flex-wrap gap-1.5">
-            <a href={`https://www.youtube.com/shorts/${video.id}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 rounded-lg border border-neutral-300 px-2.5 py-1.5 text-xs font-semibold text-neutral-700 hover:bg-neutral-50"><ExternalLink size={14} />영상 보기</a>
-            <button type="button" disabled={isSaved || !canAnalyze || analyzingId !== null} onClick={() => void analyze(video)} title={canAnalyze ? "AI가 영상이 터진 이유를 분석해 Threads 글감으로 저장합니다" : "Gemini 또는 OpenAI 키가 필요합니다"} className="inline-flex items-center gap-1 rounded-lg border-2 border-rose-300 bg-white px-3 py-1.5 text-xs font-bold text-rose-700 hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-50">{isSaved ? "저장됨" : analyzingId === video.id ? "분석·저장 중… (최대 2분)" : "글감으로 저장"}</button>
+            <a href={`https://www.youtube.com/shorts/${video.id}`} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-neutral-300 px-3 py-2 text-xs font-semibold text-neutral-700 hover:bg-neutral-50"><ExternalLink size={14} aria-hidden="true" />영상 보기</a>
+            <button type="button" aria-busy={analyzingId === video.id} disabled={isSaved || !canAnalyze || analyzingId !== null} onClick={() => void analyze(video)} title={canAnalyze ? "AI가 영상이 터진 이유를 분석해 Threads 글감으로 저장합니다" : "Gemini 또는 OpenAI 키가 필요합니다"} className="inline-flex min-h-11 items-center gap-1 rounded-lg border-2 border-rose-300 bg-white px-3 py-2 text-xs font-bold text-rose-700 hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-50">{isSaved ? "저장됨" : analyzingId === video.id ? "분석·저장 중… (최대 2분)" : "글감으로 저장"}</button>
           </div>
         </li>;
       })}</ul>}

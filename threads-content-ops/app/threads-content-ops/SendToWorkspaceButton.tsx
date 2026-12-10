@@ -35,12 +35,13 @@ export default function SendToWorkspaceButton({ postId }: { postId: string }) {
         type="button"
         onClick={() => void send()}
         disabled={state === "sending"}
+        aria-busy={state === "sending"}
         className="inline-flex min-h-11 w-fit items-center gap-1 rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs font-bold text-neutral-700 hover:bg-neutral-50 disabled:opacity-60"
       >
         {state === "sending" ? "보내는 중..." : "📨 업무 워크스페이스로 보내기"}
       </button>
       {message && (
-        <p className={`text-xs ${state === "error" ? "text-rose-600" : "text-emerald-700"}`}>
+        <p role={state === "error" ? "alert" : "status"} className={`text-xs ${state === "error" ? "text-rose-600" : "text-emerald-700"}`}>
           {message}
           {state === "done" && inboxUrl && (
             <>

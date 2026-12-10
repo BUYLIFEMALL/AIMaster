@@ -51,7 +51,7 @@ export function FreePhotoPicker({ defaultQuery, remaining, disabled, productLink
 
   if (!open) {
     return (
-      <button type="button" data-free-photo-open disabled={disabled || remaining <= 0} onClick={() => setOpen(true)} className="rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-xs font-semibold text-neutral-700 hover:bg-neutral-100 disabled:cursor-not-allowed disabled:opacity-50">
+      <button type="button" data-free-photo-open disabled={disabled || remaining <= 0} onClick={() => setOpen(true)} className="inline-flex min-h-11 items-center rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs font-semibold text-neutral-700 hover:bg-neutral-100 disabled:cursor-not-allowed disabled:opacity-50">
         📷 무료 사진
       </button>
     );
@@ -60,8 +60,8 @@ export function FreePhotoPicker({ defaultQuery, remaining, disabled, productLink
   return (
     <div className="mt-2 w-full space-y-2 rounded-xl border border-neutral-200 bg-neutral-50 p-3" data-free-photo>
       {productLinked && <p className="rounded-lg border border-amber-200 bg-amber-50 px-2 py-1 text-xs text-amber-900">상품 글은 상품 사진이 먼저입니다. 무료 사진은 분위기를 더할 때만 써 주세요.</p>}
-      <div className="flex gap-2">
-        <select aria-label="사진 제공처" value={provider} onChange={(event) => setProvider(event.target.value as PhotoProvider)} className="w-28 shrink-0 rounded-lg border border-neutral-300 bg-white px-2 py-1.5 text-sm text-neutral-800">
+      <div className="flex flex-wrap gap-2">
+        <select aria-label="사진 제공처" value={provider} onChange={(event) => setProvider(event.target.value as PhotoProvider)} className="min-h-11 w-28 shrink-0 rounded-lg border border-neutral-300 bg-white px-2 py-2 text-sm text-neutral-800">
           {PHOTO_PROVIDERS.map((p) => (
             <option key={p.value} value={p.value}>
               {p.label}
@@ -79,19 +79,19 @@ export function FreePhotoPicker({ defaultQuery, remaining, disabled, productLink
             event.preventDefault();
             void search();
           }}
-          className="min-w-0 flex-1 rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-sm text-neutral-900"
+          className="min-h-11 min-w-[160px] flex-1 rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900"
         />
-        <button type="button" data-photo-english disabled={!!busy || !(query || defaultQuery).trim()} onClick={toEnglish} className="shrink-0 whitespace-nowrap rounded-lg border border-neutral-300 bg-white px-2.5 py-1.5 text-sm text-neutral-700 hover:bg-neutral-100 disabled:opacity-50">
+        <button type="button" data-photo-english disabled={!!busy || !(query || defaultQuery).trim()} onClick={toEnglish} className="inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-700 hover:bg-neutral-100 disabled:opacity-50">
           🔤 영어로
         </button>
-        <button type="button" aria-label="사진 검색" disabled={!!busy || !(query || defaultQuery).trim()} onClick={() => void search()} className="shrink-0 whitespace-nowrap rounded-lg bg-neutral-900 px-3 py-1.5 text-sm font-semibold text-white disabled:opacity-50">
+        <button type="button" aria-label="사진 검색" aria-busy={busy === "search"} disabled={!!busy || !(query || defaultQuery).trim()} onClick={() => void search()} className="inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-lg bg-neutral-900 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50">
           {busy === "search" ? "검색 중…" : "검색"}
         </button>
       </div>
       <p className="text-xs text-neutral-500">본인 {provider === "pixabay" ? "Pixabay" : "Pexels"} 키로 검색합니다(무료). 영어로 찾으면 결과가 더 많아요. 누르면 이 글의 미디어에 추가됩니다(남은 {remaining}개, 30일 뒤 자동 삭제).</p>
-      {translateNote && <p className="text-xs text-amber-700">{translateNote}</p>}
+      {translateNote && <p role="status" className="text-xs text-amber-700">{translateNote}</p>}
       {error && (
-        <p className="text-xs text-rose-700">
+        <p role="alert" className="text-xs text-rose-700">
           {error.text}
           {error.needKey && (
             <>

@@ -414,6 +414,7 @@ select.ai-form-input {
 /* API키 생성/발급 바로가기 3D 버튼 (.btn-create-key) */
 .btn-create-key {
   display: inline-flex !important;
+  min-height: 44px !important;
   align-items: center !important;
   justify-content: center !important;
   gap: 6px !important;
@@ -446,6 +447,7 @@ select.ai-form-input {
 /* 플랫폼 회원가입/콘솔 바로가기 3D 버튼 (.btn-platform-signup) */
 .btn-platform-signup {
   display: inline-flex !important;
+  min-height: 44px !important;
   align-items: center !important;
   justify-content: center !important;
   gap: 6px !important;

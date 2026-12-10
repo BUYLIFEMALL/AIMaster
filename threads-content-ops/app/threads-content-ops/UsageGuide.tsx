@@ -2,7 +2,7 @@
 import { IS_STANDALONE } from "@/threads-content-ops/lib/deployment";
 import { THREADS_CONTENT_OPS_CALLBACK_URI } from "@/threads-content-ops/lib/oauth";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   BookOpen,
   Sparkles,
@@ -29,17 +29,63 @@ import {
   Check
 } from "lucide-react";
 
+type GuideTab = "pipeline" | "meta" | "persona" | "affiliate" | "faq";
+const GUIDE_TABS: readonly GuideTab[] = ["pipeline", "meta", "persona", "affiliate", "faq"];
+
 export default function UsageGuide() {
-  const [activeTab, setActiveTab] = useState<"pipeline" | "meta" | "persona" | "affiliate" | "faq">("pipeline");
+  const [activeTab, setActiveTab] = useState<GuideTab>("pipeline");
   const [openFaq, setOpenFaq] = useState<number | null>(0);
-  const [copiedUrl, setCopiedUrl] = useState(false);
+  const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
+  const tabRefs = useRef<Partial<Record<GuideTab, HTMLButtonElement | null>>>({});
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const copyRequestIdRef = useRef(0);
+  const isMountedRef = useRef(true);
 
   const callbackUrl = THREADS_CONTENT_OPS_CALLBACK_URI; // 독립 운영 모드면 설치한 사이트 주소(2026-10-18)
 
-  const handleCopy = () => {
-    navigator.clipboard.writeText(callbackUrl);
-    setCopiedUrl(true);
-    setTimeout(() => setCopiedUrl(false), 2000);
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+      copyRequestIdRef.current += 1;
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    };
+  }, []);
+
+  const handleTabKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>, currentIndex: number) => {
+    let nextIndex: number | null = null;
+    if (event.key === "ArrowRight") nextIndex = (currentIndex + 1) % GUIDE_TABS.length;
+    else if (event.key === "ArrowLeft") nextIndex = (currentIndex - 1 + GUIDE_TABS.length) % GUIDE_TABS.length;
+    else if (event.key === "Home") nextIndex = 0;
+    else if (event.key === "End") nextIndex = GUIDE_TABS.length - 1;
+    if (nextIndex === null) return;
+    event.preventDefault();
+    const nextTab = GUIDE_TABS[nextIndex];
+    setActiveTab(nextTab);
+    tabRefs.current[nextTab]?.focus();
+  };
+
+  const handleCopy = async () => {
+    const requestId = ++copyRequestIdRef.current;
+    if (copyTimerRef.current) {
+      clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = null;
+    }
+    try {
+      if (!navigator?.clipboard?.writeText) throw new Error("clipboard unavailable");
+      await navigator.clipboard.writeText(callbackUrl);
+      if (!isMountedRef.current || copyRequestIdRef.current !== requestId) return;
+      setCopyState("copied");
+      copyTimerRef.current = setTimeout(() => {
+        if (isMountedRef.current && copyRequestIdRef.current === requestId) setCopyState("idle");
+      }, 2500);
+    } catch {
+      if (!isMountedRef.current || copyRequestIdRef.current !== requestId) return;
+      setCopyState("failed");
+      copyTimerRef.current = setTimeout(() => {
+        if (isMountedRef.current && copyRequestIdRef.current === requestId) setCopyState("idle");
+      }, 4000);
+    }
   };
 
   return (
@@ -62,14 +108,14 @@ export default function UsageGuide() {
           <div className="mt-4 flex flex-wrap gap-3">
             <a
               href="/threads-content-ops?tab=settings"
-              className="btn-3d-amber text-xs font-bold"
+              className="btn-3d-amber inline-flex min-h-11 items-center text-xs font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600"
             >
               <span>🔑 API 키 등록·플랫폼연동 바로가기</span>
             </a>
             <button
               type="button"
               onClick={() => setActiveTab("pipeline")}
-              className="btn-3d-emerald text-xs font-bold"
+              className="btn-3d-emerald inline-flex min-h-11 items-center text-xs font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
             >
               <span>⚡ 5단계 올인원 파이프라인 둘러보기</span>
             </button>
@@ -82,11 +128,19 @@ export default function UsageGuide() {
       </div>
 
       {/* 5대 네비게이션 탭 바 */}
-      <div className="flex flex-wrap gap-2 border-b border-neutral-200 pb-2">
+      <div role="tablist" aria-label="사용 가이드 목차" aria-orientation="horizontal" className="flex flex-wrap gap-2 border-b border-neutral-200 pb-2">
         <button
+          ref={(el) => { tabRefs.current.pipeline = el; }}
+          id="usage-guide-tab-pipeline"
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "pipeline"}
+          aria-controls="usage-guide-panel-pipeline"
+          tabIndex={activeTab === "pipeline" ? 0 : -1}
           onClick={() => setActiveTab("pipeline")}
+          onKeyDown={(event) => handleTabKeyDown(event, 0)}
           style={activeTab === "pipeline" ? { backgroundColor: '#171717', color: '#ffffff' } : {}}
-          className={`flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition-all ${
+          className={`inline-flex min-h-11 items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 ${
             activeTab === "pipeline"
               ? "shadow-sm"
               : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200 hover:text-neutral-900"
@@ -96,9 +150,17 @@ export default function UsageGuide() {
           <span>1. 5단계 올인원 파이프라인</span>
         </button>
         <button
+          ref={(el) => { tabRefs.current.meta = el; }}
+          id="usage-guide-tab-meta"
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "meta"}
+          aria-controls="usage-guide-panel-meta"
+          tabIndex={activeTab === "meta" ? 0 : -1}
           onClick={() => setActiveTab("meta")}
+          onKeyDown={(event) => handleTabKeyDown(event, 1)}
           style={activeTab === "meta" ? { backgroundColor: '#171717', color: '#ffffff' } : {}}
-          className={`flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition-all ${
+          className={`inline-flex min-h-11 items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 ${
             activeTab === "meta"
               ? "shadow-sm"
               : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200 hover:text-neutral-900"
@@ -108,9 +170,17 @@ export default function UsageGuide() {
           <span>2. Meta & API 연동 매뉴얼</span>
         </button>
         <button
+          ref={(el) => { tabRefs.current.persona = el; }}
+          id="usage-guide-tab-persona"
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "persona"}
+          aria-controls="usage-guide-panel-persona"
+          tabIndex={activeTab === "persona" ? 0 : -1}
           onClick={() => setActiveTab("persona")}
+          onKeyDown={(event) => handleTabKeyDown(event, 2)}
           style={activeTab === "persona" ? { backgroundColor: '#171717', color: '#ffffff' } : {}}
-          className={`flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition-all ${
+          className={`inline-flex min-h-11 items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 ${
             activeTab === "persona"
               ? "shadow-sm"
               : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200 hover:text-neutral-900"
@@ -120,9 +190,17 @@ export default function UsageGuide() {
           <span>3. 6대 바이럴 페르소나 비법</span>
         </button>
         <button
+          ref={(el) => { tabRefs.current.affiliate = el; }}
+          id="usage-guide-tab-affiliate"
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "affiliate"}
+          aria-controls="usage-guide-panel-affiliate"
+          tabIndex={activeTab === "affiliate" ? 0 : -1}
           onClick={() => setActiveTab("affiliate")}
+          onKeyDown={(event) => handleTabKeyDown(event, 3)}
           style={activeTab === "affiliate" ? { backgroundColor: '#171717', color: '#ffffff' } : {}}
-          className={`flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition-all ${
+          className={`inline-flex min-h-11 items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 ${
             activeTab === "affiliate"
               ? "shadow-sm"
               : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200 hover:text-neutral-900"
@@ -132,9 +210,17 @@ export default function UsageGuide() {
           <span>4. 쇼핑제휴 머니타이징</span>
         </button>
         <button
+          ref={(el) => { tabRefs.current.faq = el; }}
+          id="usage-guide-tab-faq"
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "faq"}
+          aria-controls="usage-guide-panel-faq"
+          tabIndex={activeTab === "faq" ? 0 : -1}
           onClick={() => setActiveTab("faq")}
+          onKeyDown={(event) => handleTabKeyDown(event, 4)}
           style={activeTab === "faq" ? { backgroundColor: '#171717', color: '#ffffff' } : {}}
-          className={`flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition-all ${
+          className={`inline-flex min-h-11 items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 ${
             activeTab === "faq"
               ? "shadow-sm"
               : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200 hover:text-neutral-900"
@@ -146,8 +232,15 @@ export default function UsageGuide() {
       </div>
 
       {/* 탭 1: 5단계 올인원 파이프라인 */}
-      {activeTab === "pipeline" && (
-        <div className="space-y-6">
+      <div
+        role="tabpanel"
+        id="usage-guide-panel-pipeline"
+        aria-labelledby="usage-guide-tab-pipeline"
+        hidden={activeTab !== "pipeline"}
+        tabIndex={activeTab === "pipeline" ? 0 : undefined}
+        className="space-y-6 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900"
+      >
+        {activeTab === "pipeline" && (
           <div className="rounded-xl border border-neutral-200 bg-white p-6 shadow-sm">
             <h3 className="text-lg font-bold text-neutral-900">
               ⚡ Threads 콘텐츠 운영 5단계 마스터 프로세스
@@ -171,7 +264,7 @@ export default function UsageGuide() {
                     </span>
                   </div>
                   <p className="mt-1.5 text-sm leading-relaxed text-neutral-700">
-                    인터넷 웹 링크(뉴스, 칼럼, 블로그), <strong>Perplexity AI 실시간 트렌드 검색</strong>(설정에서 기본 Sonar · Search API · 선택 모델 방식 지원), 또는{" "}
+                    인터넷 웹 링크(뉴스, 칼럼, 블로그), <strong>Perplexity AI 실시간 트렌드 검색</strong>(설정에서 기본(Agent API) · Search API · 선택 모델 방식 지원), 또는{" "}
                     <strong>유튜브 쇼츠 영상 구조 분석</strong>을 통해 알고리즘에서 이미 검증된 인기 주제와 글감을 원클릭으로 수집합니다.
                   </p>
                   <div className="mt-3 flex flex-wrap gap-2 text-xs text-neutral-600">
@@ -273,12 +366,19 @@ export default function UsageGuide() {
               </div>
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </div>
 
       {/* 탭 2: Meta & API 연동 매뉴얼 */}
-      {activeTab === "meta" && (
-        <div className="space-y-6">
+      <div
+        role="tabpanel"
+        id="usage-guide-panel-meta"
+        aria-labelledby="usage-guide-tab-meta"
+        hidden={activeTab !== "meta"}
+        tabIndex={activeTab === "meta" ? 0 : undefined}
+        className="space-y-6 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900"
+      >
+        {activeTab === "meta" && (
           <div className="rounded-xl border border-neutral-200 bg-white p-6 shadow-sm">
             <h3 className="text-lg font-bold text-neutral-900">
               🔑 Meta Threads API 앱 등록 및 본인 키 연동 가이드
@@ -335,16 +435,28 @@ export default function UsageGuide() {
                   </li>
                   <li>
                     <strong>리다이렉트 URI (OAuth Redirect URI)</strong> 항목에 아래 공식 콜백 주소를 정확히 등록합니다:
-                    <div className="mt-2 flex items-center gap-2 rounded-lg border border-neutral-200 bg-neutral-50 p-2.5">
-                      <code className="flex-1 font-mono text-xs text-neutral-900">{callbackUrl}</code>
+                    <div className="mt-2 flex flex-wrap items-center gap-2 rounded-lg border border-neutral-200 bg-neutral-50 p-2.5">
+                      <code className="min-w-0 flex-1 break-all font-mono text-xs text-neutral-900">{callbackUrl}</code>
                       <button
-                        onClick={handleCopy}
-                        className="flex items-center gap-1 rounded-md bg-neutral-900 px-2.5 py-1 text-xs font-bold text-white transition hover:bg-neutral-800"
+                        type="button"
+                        onClick={() => void handleCopy()}
+                        className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-md bg-neutral-900 px-3 py-2 text-xs font-bold text-white transition hover:bg-neutral-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900"
                       >
-                        {copiedUrl ? <Check size={12} className="text-emerald-400" /> : <Copy size={12} />}
-                        {copiedUrl ? "복사됨!" : "복사"}
+                        {copyState === "copied" ? <Check size={12} className="text-emerald-400" /> : <Copy size={12} />}
+                        {copyState === "copied" ? "복사됨!" : "복사"}
                       </button>
                     </div>
+                    <p
+                      role="status"
+                      aria-live="polite"
+                      className={copyState === "idle" ? "sr-only" : copyState === "copied" ? "mt-1.5 text-xs font-semibold text-emerald-700" : "mt-1.5 text-xs font-medium text-rose-700"}
+                    >
+                      {copyState === "copied"
+                        ? "콜백 주소를 복사했습니다."
+                        : copyState === "failed"
+                          ? "복사하지 못했습니다. 위 주소를 직접 선택해 복사해 주세요."
+                          : ""}
+                    </p>
                   </li>
                 </ol>
               </div>
@@ -360,12 +472,19 @@ export default function UsageGuide() {
               </div>
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </div>
 
       {/* 탭 3: 6대 바이럴 페르소나 비법 */}
-      {activeTab === "persona" && (
-        <div className="space-y-6">
+      <div
+        role="tabpanel"
+        id="usage-guide-panel-persona"
+        aria-labelledby="usage-guide-tab-persona"
+        hidden={activeTab !== "persona"}
+        tabIndex={activeTab === "persona" ? 0 : undefined}
+        className="space-y-6 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900"
+      >
+        {activeTab === "persona" && (
           <div className="rounded-xl border border-neutral-200 bg-white p-6 shadow-sm">
             <h3 className="text-lg font-bold text-neutral-900">
               🎭 스레드 알고리즘을 지배하는 6대 바이럴 페르소나
@@ -448,12 +567,19 @@ export default function UsageGuide() {
               </div>
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </div>
 
       {/* 탭 4: 쇼핑제휴 머니타이징 */}
-      {activeTab === "affiliate" && (
-        <div className="space-y-6">
+      <div
+        role="tabpanel"
+        id="usage-guide-panel-affiliate"
+        aria-labelledby="usage-guide-tab-affiliate"
+        hidden={activeTab !== "affiliate"}
+        tabIndex={activeTab === "affiliate" ? 0 : undefined}
+        className="space-y-6 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900"
+      >
+        {activeTab === "affiliate" && (
           <div className="rounded-xl border border-neutral-200 bg-white p-6 shadow-sm">
             <h3 className="text-lg font-bold text-neutral-900">
               💰 Threads 쇼핑제휴(쿠팡/토스) 머니타이징 가이드
@@ -490,12 +616,19 @@ export default function UsageGuide() {
               </div>
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </div>
 
       {/* 탭 5: 자주 묻는 질문 (FAQ) */}
-      {activeTab === "faq" && (
-        <div className="space-y-4">
+      <div
+        role="tabpanel"
+        id="usage-guide-panel-faq"
+        aria-labelledby="usage-guide-tab-faq"
+        hidden={activeTab !== "faq"}
+        tabIndex={activeTab === "faq" ? 0 : undefined}
+        className="space-y-4 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900"
+      >
+        {activeTab === "faq" && (
           <div className="rounded-xl border border-neutral-200 bg-white p-6 shadow-sm">
             <h3 className="text-lg font-bold text-neutral-900">
               ❓ 자주 묻는 질문 및 트러블슈팅
@@ -529,8 +662,10 @@ export default function UsageGuide() {
               ].map((faq, idx) => (
                 <div key={idx} className="rounded-xl border border-neutral-200 bg-neutral-50/50">
                   <button
+                    type="button"
+                    aria-expanded={openFaq === idx}
                     onClick={() => setOpenFaq(openFaq === idx ? null : idx)}
-                    className="flex w-full items-center justify-between p-4 text-left font-bold text-neutral-900 transition hover:text-amber-600"
+                    className="flex min-h-11 w-full items-center justify-between gap-2 p-4 text-left font-bold text-neutral-900 transition hover:text-amber-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600"
                   >
                     <span>{faq.q}</span>
                     {openFaq === idx ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
@@ -544,8 +679,8 @@ export default function UsageGuide() {
               ))}
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }

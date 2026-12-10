@@ -40,9 +40,9 @@ export default function SchedulePublishingControl({ initial }: { initial: Member
     <div>
       <p className="font-semibold text-neutral-900">⏰ 예약 발행: <span className={info.tone}>{info.label}</span> <span className="font-normal text-neutral-500">· 예약 대기 {initial.scheduled}건</span></p>
       <p className="mt-0.5 text-xs text-neutral-500">{info.help}{(state === "no-key" || state === "platform-off") && <> <a className="font-semibold underline" href="/threads-content-ops?tab=settings">API키등록·플랫폼연동 → ⏰ 예약 발행</a></>}</p>
-      {message && <p className="mt-1 text-xs text-neutral-700" role="status">{message}</p>}
+      {message && <p className="mt-1 text-xs text-neutral-700" role="status" aria-live="polite">{message}</p>}
     </div>
-    {(state === "running" || state === "idle" || state === "platform") && <button type="button" disabled={busy} onClick={() => void toggle(true)} className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs font-semibold text-neutral-700 disabled:opacity-40">{busy ? "처리 중…" : "⏸ 예약 발행 일시정지"}</button>}
-    {state === "paused" && <button type="button" disabled={busy} onClick={() => void toggle(false)} className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg bg-neutral-800 px-3 py-2 text-xs font-semibold text-[#ffffff] hover:bg-neutral-700 disabled:cursor-not-allowed disabled:bg-neutral-300 disabled:text-neutral-700">{busy ? "처리 중…" : "▶ 예약 발행 재개"}</button>}
+    {(state === "running" || state === "idle" || state === "platform") && <button type="button" disabled={busy} aria-busy={busy} onClick={() => void toggle(true)} className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs font-semibold text-neutral-700 hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 disabled:opacity-40">{busy ? "처리 중…" : "⏸ 예약 발행 일시정지"}</button>}
+    {state === "paused" && <button type="button" disabled={busy} aria-busy={busy} onClick={() => void toggle(false)} className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg bg-neutral-800 px-3 py-2 text-xs font-semibold text-[#ffffff] hover:bg-neutral-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:bg-neutral-300 disabled:text-neutral-700">{busy ? "처리 중…" : "▶ 예약 발행 재개"}</button>}
   </div>;
 }

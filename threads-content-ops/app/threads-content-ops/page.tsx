@@ -1,6 +1,6 @@
+import { Suspense } from "react";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { Settings2 } from "lucide-react";
 import GlassCard from "@/components/ui/GlassCard";
 import GoldGradientText from "@/components/ui/GoldGradientText";
 import { checkProgramAccess } from "@/lib/access/checkProgramAccess";
@@ -21,6 +21,7 @@ import OperationsDashboard from "./OperationsDashboard";
 import WebSetup from "./WebSetup";
 import UsageGuide from "./UsageGuide";
 import MobileNav from "./MobileNav";
+import ScrollShellManager from "./ScrollShellManager";
 import { PRODUCT_SOURCE_TYPES } from "@/threads-content-ops/lib/productPost";
 import { isTossProxyConfigured } from "@/threads-content-ops/lib/affiliate-clients/toss";
 import { POST_STATUSES, type PostCounts } from "@/threads-content-ops/lib/postStatus";
@@ -88,10 +89,15 @@ export default async function ThreadsContentOpsPage({ searchParams }: { searchPa
   const scheduler = (tab === "create" || tab === "manage" || tab === "settings") ? await memberSchedulerState(createServiceClient(), user.id) : null;
   const schedulerReady = scheduler ? scheduler.state !== "no-key" && scheduler.state !== "platform-off" : true;
 
-  return <div className="threads-content-ops-light flex min-h-screen bg-white text-neutral-900">
+  return <div className="threads-content-ops-light flex h-[100dvh] min-h-0 overflow-hidden bg-white text-neutral-900">
+    <Suspense fallback={null}>
+      <ScrollShellManager />
+    </Suspense>
     <MobileNav email={user.email ?? ""} />
     <ContentOpsSidebar email={user.email ?? ""} />
-    <div className="mx-auto min-w-0 max-w-6xl flex-1 space-y-6 bg-white p-4 pt-20 md:p-8 md:pt-8">
+    <div className={`min-w-0 flex-1 h-[calc(100dvh-56px)] overflow-y-auto ${tab === "settings" ? "bg-slate-100" : ""}`} data-v228-scroll-shell>
+      <div className="mx-auto min-w-0 max-w-6xl space-y-6 p-4 pt-20 pb-24 md:p-8 md:pt-8 md:pb-24">
+      {tab !== "settings" && <>
       <header className="flex flex-wrap items-end justify-between gap-3 border-b border-neutral-200 pb-4">
         <div>
           <div className="mb-1.5 flex items-center gap-2">
@@ -143,6 +149,7 @@ export default async function ThreadsContentOpsPage({ searchParams }: { searchPa
           </div>
         </div>
       </div>
+      </>}
       {tab === "dashboard" && <OperationsDashboard accounts={accounts ?? []} posts={posts ?? []} postCounts={postCounts} configuredProviders={(credentials ?? []).map((credential) => credential.provider)} sources={(contentSources ?? []).map((source) => ({ source_type: source.source_type, status: source.status }))} />}
       {tab === "create" && (accounts?.length ? <AttentionComposer userId={user.id} schedulerReady={schedulerReady} operationAccountIds={(operationProfiles ?? []).filter((profile) => [profile.topic, profile.personality, profile.tone, profile.target_audience, profile.forbidden_topics, profile.forbidden_expressions].some((value) => typeof value === "string" && value.trim())).map((profile) => profile.account_id)} accounts={accounts} products={(contentSources ?? []).filter((source) => (PRODUCT_SOURCE_TYPES as readonly string[]).includes(source.source_type) && source.status !== "archived" && source.source_url).map((source) => ({ id: source.id, source_type: source.source_type, title: source.title ?? "", summary: source.summary ?? "", source_url: source.source_url, price: Number((source.metadata as { price?: unknown } | null)?.price) > 0 ? Number((source.metadata as { price?: unknown }).price) : null }))} viralCandidates={usableViral} initialViralId={searchParams.viral} configuredProviders={(credentials ?? []).map((credential) => credential.provider)} /> : <div className="rounded-2xl border border-neutral-200 bg-neutral-50 p-6 text-center"><h2 className="text-lg font-bold text-neutral-900">Threads 계정을 먼저 연결하세요</h2><p className="mt-2 text-sm text-neutral-600">계정 연결 후 본인 AI API 키로 고몰입 초안을 만들 수 있습니다.</p></div>)}
       {tab === "manage" && scheduler && <SchedulePublishingControl initial={scheduler} />}
@@ -150,8 +157,17 @@ export default async function ThreadsContentOpsPage({ searchParams }: { searchPa
       {tab === "accounts" && <AccountOperations accounts={accounts ?? []} profiles={operationProfiles ?? []} />}
       {tab === "viral" && <ViralCollector key={user.id} userId={user.id} candidates={viralCandidates ?? []} categories={viralCategories ?? []} configuredProviders={(credentials ?? []).map((credential) => credential.provider)} />}
       {tab === "sources" && <SourceQueue tossProxyReady={isTossProxyConfigured()} accounts={accounts ?? []} sources={contentSources ?? []} configuredProviders={(credentials ?? []).map((credential) => credential.provider)} />}
-      {tab === "settings" && <div><div className="mb-6 flex items-center gap-2"><Settings2 size={18} className="text-amber-500" /><div><h2 className="font-bold text-neutral-900">API키등록·플랫폼연동</h2><p className="mt-1 text-sm text-neutral-600">플랫폼별 키를 개별 저장하고 등록 상태를 확인하세요.</p></div></div><WebSetup userId={user.id} connectedAccounts={connectedAccountInfos} maskedCredentials={Object.fromEntries((credentials ?? []).map((credential) => [credential.provider, maskCredential(credential.api_key)]))} redirectUri={THREADS_CONTENT_OPS_CALLBACK_URI} scheduler={scheduler ? { mode: scheduler.mode, defaultMode: scheduler.defaultMode, platformAvailable: scheduler.platformAvailable } : undefined} /></div>}
+      {tab === "settings" && (
+        <div className="mx-auto w-full max-w-2xl">
+          <header className="mb-5">
+            <h1 className="text-xl font-bold tracking-tight text-slate-950">API키등록·플랫폼연동</h1>
+            <p className="mt-1 text-sm text-slate-600">Threads 계정을 연결하고 콘텐츠 생성에 필요한 API 키를 등록하세요.</p>
+          </header>
+          <WebSetup userId={user.id} connectedAccounts={connectedAccountInfos} maskedCredentials={Object.fromEntries((credentials ?? []).map((credential) => [credential.provider, maskCredential(credential.api_key)]))} redirectUri={THREADS_CONTENT_OPS_CALLBACK_URI} scheduler={scheduler ? { mode: scheduler.mode, defaultMode: scheduler.defaultMode, platformAvailable: scheduler.platformAvailable } : undefined} />
+        </div>
+      )}
       {tab === "guide" && <UsageGuide />}
+      </div>
     </div>
   </div>;
 }

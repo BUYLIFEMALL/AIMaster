@@ -5,7 +5,7 @@ import { previewCoupangShare } from "./web-actions";
 import { MAX_COUPANG_SHARE_LENGTH, parseCoupangShareCode, readCoupangShare } from "@/threads-content-ops/lib/affiliate-clients/coupangLinks";
 
 type Input = { title: string; shareCode: string; summary: string };
-const fieldClass = "w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 placeholder:text-neutral-400";
+const fieldClass = "min-h-11 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 placeholder:text-neutral-400";
 
 export default function CoupangManualRegistration({ busy, onRegister }: {
   busy: boolean; onRegister: (input: Input) => Promise<boolean>;
@@ -84,7 +84,7 @@ export default function CoupangManualRegistration({ busy, onRegister }: {
     </div>}
     {preview?.warning && <p className="text-xs text-amber-800">{preview.warning}</p>}
     <label className="block"><span className="mb-1 block text-sm font-semibold text-neutral-800">메모 (선택)</span><textarea className={`${fieldClass} min-h-16 resize-y`} maxLength={1000} value={summary} disabled={busy} onChange={e => setSummary(e.target.value)} placeholder="초안에 꼭 넣고 싶은 핵심 내용, 강조점, 주의사항을 적어 두세요." /></label>
-    <button type="button" disabled={busy || checking || !shareCode.trim() || !title.trim() || Boolean(error)} onClick={() => void register()} className="rounded-lg bg-neutral-900 px-4 py-2.5 text-sm font-bold text-[#ffffff] hover:bg-neutral-700 disabled:cursor-not-allowed disabled:bg-neutral-300 disabled:text-neutral-700">{busy ? "상품 등록 중…" : "상품 등록"}</button>
+    <button type="button" aria-busy={busy} disabled={busy || checking || !shareCode.trim() || !title.trim() || Boolean(error)} onClick={() => void register()} className="inline-flex min-h-11 items-center justify-center rounded-lg bg-neutral-900 px-4 py-2.5 text-sm font-bold text-[#ffffff] hover:bg-neutral-700 disabled:cursor-not-allowed disabled:bg-neutral-300 disabled:text-neutral-700">{busy ? "상품 등록 중…" : "상품 등록"}</button>
     {error && <p className="text-sm text-rose-700" role="alert">{error}</p>}
   </section>;
 }

@@ -37,7 +37,28 @@ import {
   type ShortVideo,
   type ShortsOrder,
 } from "@/threads-content-ops/lib/youtubeShorts";
-import { buildProductDetailUrl, createCoupangDeeplink, isCoupangShortUrl, searchCoupangProducts, type CoupangProduct } from "@/threads-content-ops/lib/affiliate-clients/coupangApi";
+import {
+  buildProductDetailUrl,
+  createCoupangDeeplink,
+  getCoupangBestCategory,
+  getCoupangGoldbox,
+  getCoupangPl,
+  isCoupangShortUrl,
+  searchCoupangProducts,
+  type CoupangProduct,
+} from "@/threads-content-ops/lib/affiliate-clients/coupangApi";
+import {
+  COUPANG_CATEGORY_OPTIONS,
+  hasCoupangSearchSource,
+  normalizeCoupangMultiSearch,
+  splitCoupangKeywords,
+} from "@/threads-content-ops/lib/coupang/catalog";
+import {
+  coupangSourceKeyOf,
+  selectCoupangProductCandidates,
+  toCoupangCandidates,
+  type CoupangCandidate,
+} from "@/threads-content-ops/lib/coupang/productSelection";
 import { COUPANG_LINK_MESSAGES, checkCoupangAffiliateLink, isCoupangImageUrl, readCoupangShare } from "@/threads-content-ops/lib/affiliate-clients/coupangLinks";
 import { TOSS_PROXY_MISSING_MESSAGE, getBestSelling, getCategories, getCategoryBestSelling, getTodayDeals, isTossProxyConfigured, issueShareLink, type TossCategory, type TossProduct } from "@/threads-content-ops/lib/affiliate-clients/toss";
 import { withYearRule } from "@/threads-content-ops/lib/yearRule";
@@ -819,6 +840,193 @@ export async function searchCoupangForSources(keyword: string): Promise<CoupangS
     }
     const products = await searchCoupangProducts(query, { accessKey, secretKey, limit: 10 });
     return { ok: true, products };
+  } catch (error) {
+    return { ok: false, error: error instanceof Error ? error.message : "쿠팡 상품을 검색하지 못했습니다." };
+  }
+}
+
+export type CoupangMultiSearchResult =
+  | { ok: true; products: CoupangCandidate[]; warnings: string[] }
+  | { ok: false; error: string; needKeys?: boolean };
+
+const COUPANG_EXCLUDE_PAGE_SIZE = 1000;
+const COUPANG_EXCLUDE_MAX_ROWS = 20_000;
+const COUPANG_EXCLUDE_MAX_REQUESTS = 200;
+
+async function loadRegisteredCoupangSourceKeys(
+  supabase: Awaited<ReturnType<typeof authorizedUser>>["supabase"],
+  userId: string,
+  accountId: string,
+  pageSize = COUPANG_EXCLUDE_PAGE_SIZE,
+  maxRows = COUPANG_EXCLUDE_MAX_ROWS,
+  maxRequests = COUPANG_EXCLUDE_MAX_REQUESTS,
+): Promise<{ ok: true; keys: Set<string>; scanned: number } | { ok: false; error: string }> {
+  const cleanAccountId = String(accountId ?? "").trim();
+  if (!cleanAccountId) {
+    return { ok: false, error: "운영할 Threads 계정을 먼저 선택해 주세요." };
+  }
+  const { data: account, error: accountError } = await supabase
+    .from("tco_threads_accounts")
+    .select("id")
+    .eq("id", cleanAccountId)
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (accountError) {
+    return { ok: false, error: "선택한 Threads 계정을 확인하지 못했습니다. 잠시 뒤 다시 시도해 주세요." };
+  }
+  if (!account) {
+    return { ok: false, error: "내가 연결한 Threads 계정을 찾지 못했습니다." };
+  }
+
+  const keys = new Set<string>();
+  let scanned = 0;
+  let lastId: string | null = null;
+
+  // 불변 PK(id) 오름차순 키셋 커서 + 빈 페이지 종료:
+  // PostgREST max-rows가 pageSize보다 작거나 페이지 사이에 앞쪽 행이 삭제되어도 경계 누락 0.
+  for (let req = 0; req < maxRequests; req++) {
+    let query = supabase
+      .from("tco_content_sources")
+      .select("id, source_url, metadata")
+      .eq("user_id", userId)
+      .eq("account_id", account.id)
+      .eq("source_type", "coupang")
+      .order("id", { ascending: true })
+      .limit(pageSize);
+    if (lastId !== null) {
+      query = query.gt("id", lastId);
+    }
+    const { data, error } = await query;
+    if (error) {
+      return { ok: false, error: "등록된 쿠팡 상품 목록을 확인하지 못했습니다. 잠시 뒤 다시 시도해 주세요." };
+    }
+    const rows = Array.isArray(data) ? data : [];
+    if (rows.length === 0) {
+      return { ok: true, keys, scanned };
+    }
+    scanned += rows.length;
+    if (scanned > maxRows) {
+      return { ok: false, error: "등록된 쿠팡 상품이 너무 많아 전체 제외 목록을 확인하지 못했습니다. 관리자에게 문의해 주세요." };
+    }
+    for (const row of rows) {
+      const key = coupangSourceKeyOf({
+        source_url: typeof row.source_url === "string" ? row.source_url : null,
+        metadata: row.metadata && typeof row.metadata === "object" ? (row.metadata as Record<string, unknown>) : null,
+      });
+      if (key) keys.add(key);
+    }
+    const nextLastId = rows[rows.length - 1]?.id;
+    if (typeof nextLastId !== "string" || !nextLastId || (lastId !== null && nextLastId <= lastId)) {
+      return { ok: false, error: "등록된 쿠팡 상품 목록을 끝까지 확인하지 못했습니다. 잠시 뒤 다시 시도해 주세요." };
+    }
+    lastId = nextLastId;
+  }
+  return { ok: false, error: "등록된 쿠팡 상품이 너무 많아 전체 제외 목록을 확인하지 못했습니다. 관리자에게 문의해 주세요." };
+}
+
+/** 쿠팡 다중 경로 검색(키워드·골드박스·카테고리 베스트·쿠팡 PL) — 회원 본인 키·계정 권한 검증, DB 저장 없음 */
+export async function searchCoupangMultiSourceForSources(
+  raw: Record<string, unknown>,
+): Promise<CoupangMultiSearchResult> {
+  try {
+    const settings = normalizeCoupangMultiSearch(raw ?? {});
+    const excludeSaved = raw?.excludeSaved === true;
+    const accountId = typeof raw?.accountId === "string" ? raw.accountId.trim() : "";
+    if (!hasCoupangSearchSource(settings)) {
+      return { ok: false, error: "검색 경로(키워드·골드박스·카테고리 베스트·쿠팡 PL)를 하나 이상 선택해 주세요." };
+    }
+    const terms = splitCoupangKeywords(settings.keywords);
+    if (
+      settings.keywordSearchIncluded &&
+      terms.length === 0 &&
+      !settings.goldBoxIncluded &&
+      !settings.categoryBestIncluded &&
+      !settings.coupangPlIncluded
+    ) {
+      return { ok: false, error: "검색어를 입력해 주세요. 여러 개는 쉼표로 나눌 수 있습니다(최대 5개)." };
+    }
+
+    const { supabase, user } = await authorizedUser();
+    let excluded = new Set<string>();
+    if (excludeSaved) {
+      const loaded = await loadRegisteredCoupangSourceKeys(supabase, user.id, accountId);
+      if (!loaded.ok) return { ok: false, error: loaded.error };
+      excluded = loaded.keys;
+    }
+
+    const [accessKey, secretKey] = await Promise.all([
+      resolveApiKey(supabase, user.id, "coupang_access_key"),
+      resolveApiKey(supabase, user.id, "coupang_secret_key"),
+    ]);
+    if (!accessKey || !secretKey) {
+      return {
+        ok: false,
+        needKeys: true,
+        error: "쿠팡 파트너스 Access Key와 Secret Key를 먼저 등록해 주세요. API키등록·플랫폼연동에서 본인 키를 저장하면 검색할 수 있습니다.",
+      };
+    }
+
+    const auth = { accessKey, secretKey };
+    const tasks: Array<{ label: string; run: () => Promise<CoupangCandidate[]> }> = [];
+
+    if (settings.keywordSearchIncluded) {
+      for (const kw of terms) {
+        const query = settings.rocketFreshOnly ? `${kw} 로켓프레시` : kw;
+        tasks.push({
+          label: `키워드 「${kw}」`,
+          run: async () => toCoupangCandidates(await searchCoupangProducts(query, { ...auth, limit: 10 }), "SEARCH"),
+        });
+      }
+    }
+    if (settings.goldBoxIncluded) {
+      tasks.push({
+        label: "골드박스",
+        run: async () => toCoupangCandidates(await getCoupangGoldbox(auth), "GOLDBOX"),
+      });
+    }
+    if (settings.categoryBestIncluded) {
+      const catName = COUPANG_CATEGORY_OPTIONS.find(([id]) => id === settings.categoryId)?.[1] ?? settings.categoryId;
+      tasks.push({
+        label: `카테고리 베스트 「${catName}」`,
+        run: async () => toCoupangCandidates(await getCoupangBestCategory(settings.categoryId, auth), "CATEGORY_BEST"),
+      });
+    }
+    if (settings.coupangPlIncluded) {
+      const brandId = settings.coupangPlBrandId === "ALL" ? undefined : settings.coupangPlBrandId;
+      tasks.push({
+        label: "쿠팡 PL",
+        run: async () => toCoupangCandidates(await getCoupangPl(brandId, auth), "COUPANG_PL"),
+      });
+    }
+
+    const settled = await Promise.allSettled(tasks.map((t) => t.run()));
+    const rawCandidates: CoupangCandidate[] = [];
+    const warnings: string[] = [];
+    let succeededCount = 0;
+
+    settled.forEach((result, i) => {
+      if (result.status === "fulfilled") {
+        succeededCount++;
+        rawCandidates.push(...result.value);
+      } else {
+        const reason = result.reason instanceof Error ? result.reason.message : "응답을 받지 못했습니다.";
+        warnings.push(`${tasks[i].label}: ${reason}`);
+      }
+    });
+
+    if (succeededCount === 0 && warnings.length > 0) {
+      return { ok: false, error: warnings[0] };
+    }
+
+    const selected = selectCoupangProductCandidates(rawCandidates, {
+      keywords: terms,
+      rocketOnly: settings.rocketOnly,
+      rocketFreshOnly: settings.rocketFreshOnly,
+      limit: 50,
+      excludedSourceKeys: excluded,
+    });
+
+    return { ok: true, products: selected, warnings };
   } catch (error) {
     return { ok: false, error: error instanceof Error ? error.message : "쿠팡 상품을 검색하지 못했습니다." };
   }
