@@ -1,0 +1,36 @@
+diff --git a/mall-builder/src/app/globals.css b/mall-builder/src/app/globals.css
+index 7023725..c8a65f3 100644
+--- a/mall-builder/src/app/globals.css
++++ b/mall-builder/src/app/globals.css
+@@ -245,3 +245,8 @@ input[type="submit"] {
+   --color-slate-950: oklch(12.9% 0.042 264.695);
+   border-top-color: oklch(27.9% 0.041 260.031);
+ }
++
++/* 홈 화면에 추가 안내 띠(하단 고정) ↔ 공통 저장공간 위젯(왼쪽 아래 고정, data-aimaster-storage). 위젯이 있을 때만, 띠 글자가 위젯과 겹치는 폭(1100px 미만)에서 띠 아래쪽을 비운다 */
++@media (max-width: 1099px) {
++  body:has([data-aimaster-storage]) [data-install-banner] { padding-bottom: 3.5rem; }
++}
+diff --git a/mall-builder/tests/design-v133-pwa-banner.test.mjs b/mall-builder/tests/design-v133-pwa-banner.test.mjs
+new file mode 100644
+index 0000000..94dac56
+--- /dev/null
++++ b/mall-builder/tests/design-v133-pwa-banner.test.mjs
+@@ -0,0 +1,17 @@
++// v1.33 후보 — 하단 「홈 화면에 추가」 띠가 공통 저장공간 위젯(왼쪽 아래 고정)과 겹치던 결함. 몰 쪽 CSS로만 푼다(공통 위젯은 안 건드림)
++// 전제(메인 사이트 public/storage-widget.js, 이 폴더 밖): 위젯 뿌리 요소에 data-aimaster-storage 표식, position:fixed; left:12px; bottom:12px; 알약 높이 약 32px
++import test from "node:test";
++import assert from "node:assert/strict";
++import { readFileSync } from "node:fs";
++
++const css = readFileSync(new URL("../src/app/globals.css", import.meta.url), "utf8");
++const pwa = readFileSync(new URL("../src/app/s/[store]/(shop)/pwa-prompt.tsx", import.meta.url), "utf8");
++
++test("위젯이 있을 때만(body:has([data-aimaster-storage])) 1100px 미만에서 띠 아래쪽을 3.5rem 비움", () => {
++  assert.match(css, /@media \(max-width: 1099px\) \{\s*body:has\(\[data-aimaster-storage\]\) \[data-install-banner\] \{ padding-bottom: 3\.5rem; \}\s*\}/);
++  assert.equal(css.split("data-aimaster-storage").length - 1, 2, "주석 1 + 규칙 1");
++});
++
++test("전제 확인: 띠에 data-install-banner 표식이 있다(규칙이 걸리는 대상)", () => {
++  assert.match(pwa, /data-install-banner/);
++});

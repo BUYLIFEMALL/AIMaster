@@ -1,0 +1,105 @@
+diff --git a/mall-builder/src/app/s/[store]/(shop)/layout.tsx b/mall-builder/src/app/s/[store]/(shop)/layout.tsx
+index 92acc09..8c8d3e6 100644
+--- a/mall-builder/src/app/s/[store]/(shop)/layout.tsx
++++ b/mall-builder/src/app/s/[store]/(shop)/layout.tsx
+@@ -178,7 +178,7 @@ export default async function ShopLayout({ children, params }: { children: React
+                   className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-100 transition-colors"
+                 >
+                   <span className="h-2 w-2 rounded-full bg-emerald-500"></span>
+-                  <span>{customer.name}님 · 마이페이지</span>
++                  <span><span className="max-sm:sr-only">{customer.name}님 · </span>마이페이지</span>
+                 </Link>
+               </>
+             ) : (
+diff --git a/mall-builder/src/app/s/[store]/(shop)/shop-frame.tsx b/mall-builder/src/app/s/[store]/(shop)/shop-frame.tsx
+index 4902943..fe7140f 100644
+--- a/mall-builder/src/app/s/[store]/(shop)/shop-frame.tsx
++++ b/mall-builder/src/app/s/[store]/(shop)/shop-frame.tsx
+@@ -50,17 +50,17 @@ export function ShopHeader({ base, storeName, header, categories, showShop, righ
+   const navCls = "shrink-0 whitespace-nowrap rounded-md px-3 py-1.5 text-slate-600 hover:bg-slate-100 hover:text-blue-600 transition-colors";
+   return (
+     <header className="sticky top-0 z-40 border-b border-slate-200/90 bg-white/95 shadow-xs backdrop-blur-md">
+-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-2.5 sm:px-6 sm:py-3">
+-        <Link href={base} className="group flex items-center gap-2 text-xl font-black tracking-tight text-slate-900 sm:text-2xl" data-shop-logo>
++      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-2.5 sm:px-6 sm:py-3">
++        <Link href={base} className="group flex min-w-28 max-w-full items-center gap-2 text-xl font-black tracking-tight text-slate-900 sm:text-2xl" data-shop-logo>
+           {header.logo ? (
+             // eslint-disable-next-line @next/next/no-img-element
+             <img src={header.logo} alt={storeName} className="h-9 w-auto max-w-[200px] object-contain sm:h-10" />
+           ) : (
+             <>
+-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-600 text-sm font-bold text-white shadow-xs group-hover:bg-blue-700 transition-colors">
++              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-600 text-sm font-bold text-white shadow-xs group-hover:bg-blue-700 transition-colors">
+                 {storeName.slice(0, 1)}
+               </span>
+-              <span>{storeName}</span>
++              <span className="min-w-0 truncate">{storeName}</span>
+             </>
+           )}
+         </Link>
+@@ -79,11 +79,11 @@ export function ShopHeader({ base, storeName, header, categories, showShop, righ
+           </form>
+         )}
+ 
+-        <nav className="flex items-center gap-2.5 text-sm font-medium text-slate-600 sm:gap-4">
++        <nav className="ml-auto flex shrink-0 items-center gap-2.5 whitespace-nowrap text-sm font-medium text-slate-600 sm:gap-4">
+           {showShop && header.search !== "none" && (
+             <Link
+               href={`${base}/search`}
+-              className={`flex h-11 w-11 items-center justify-center rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 ${header.search === "box" ? "sm:hidden" : ""}`}
++              className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 ${header.search === "box" ? "sm:hidden" : ""}`}
+               aria-label="검색"
+             >
+               <SearchIcon className="h-5 w-5" />
+diff --git a/mall-builder/tests/design-stage3.test.mjs b/mall-builder/tests/design-stage3.test.mjs
+index 62c283f..be2bee3 100644
+--- a/mall-builder/tests/design-stage3.test.mjs
++++ b/mall-builder/tests/design-stage3.test.mjs
+@@ -34,7 +34,7 @@ test("머리말: 슬림 높이, 검색창 rounded-lg h-10, 안내 글자 slate-5
+ 
+ test("모바일 검색 단추는 44px(h-11 w-11)이고 이름표 유지", () => {
+   const link = frame.slice(frame.indexOf("`${base}/search`"), frame.indexOf("</Link>", frame.indexOf("`${base}/search`")));
+-  assert.match(link, /flex h-11 w-11 items-center justify-center/);
++  assert.match(link, /flex h-11 w-11 (shrink-0 )?items-center justify-center/);
+   assert.match(link, /aria-label="검색"/);
+   assert.doesNotMatch(link, /h-9 w-9/);
+ });
+diff --git a/mall-builder/tests/design-v133-header.test.mjs b/mall-builder/tests/design-v133-header.test.mjs
+new file mode 100644
+index 0000000..304c616
+--- /dev/null
++++ b/mall-builder/tests/design-v133-header.test.mjs
+@@ -0,0 +1,33 @@
++// v1.33 후보 — 모바일(375~414px) 머리말: 긴 몰 이름·오른쪽 단추가 서로 눌러 「장바구니」가 세로로 접히던 결함(AGY 실몰 검수 12-10)
++import test from "node:test";
++import assert from "node:assert/strict";
++import { readFileSync } from "node:fs";
++
++const SHOP = new URL("../src/app/s/[store]/(shop)/", import.meta.url);
++const frame = readFileSync(new URL("shop-frame.tsx", SHOP), "utf8");
++const layout = readFileSync(new URL("layout.tsx", SHOP), "utf8");
++
++test("머리말 줄은 줄바꿈 허용(flex-wrap): 한 줄에 안 들어가면 오른쪽 단추 묶음이 아래 줄로 내려간다", () => {
++  assert.match(frame, /mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-2\.5 sm:px-6 sm:py-3/);
++});
++
++test("몰 이름: 로고 묶음 min-w-28, 이름은 min-w-0 truncate, 기호 칸은 줄지 않음(shrink-0)", () => {
++  assert.match(frame, /className="group flex min-w-28 max-w-full items-center gap-2 text-xl[^"]*" data-shop-logo/);
++  assert.match(frame, /<span className="min-w-0 truncate">\{storeName\}<\/span>/);
++  assert.match(frame, /<span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-600/);
++});
++
++test("오른쪽 묶음: shrink-0 · whitespace-nowrap · ml-auto, 검색 단추는 44px 그대로 줄지 않음", () => {
++  assert.match(frame, /<nav className="ml-auto flex shrink-0 items-center gap-2\.5 whitespace-nowrap text-sm/);
++  assert.match(frame, /flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border/);
++});
++
++test("마이페이지 단추: 좁은 화면에서는 이름 부분만 화면 밖 글자(max-sm:sr-only), 뜻은 그대로 남음", () => {
++  assert.match(layout, /<span><span className="max-sm:sr-only">\{customer\.name\}님 · <\/span>마이페이지<\/span>/);
++});
++
++test("몰 포인트색 자리(blue-*)와 어두운 테마 규칙에 영향 없음: 색 클래스는 그대로", () => {
++  assert.match(frame, /bg-blue-600/);
++  assert.match(frame, /hover:text-blue-600/);
++  assert.doesNotMatch(frame.slice(frame.indexOf("export function ShopHeader"), frame.indexOf("ShopFooter")), /emerald|bg-admin-|text-admin-/);
++});

@@ -1,0 +1,45 @@
+diff --git a/mall-builder/src/app/login/page.tsx b/mall-builder/src/app/login/page.tsx
+index 9a27184..11c0344 100644
+--- a/mall-builder/src/app/login/page.tsx
++++ b/mall-builder/src/app/login/page.tsx
+@@ -328,7 +328,7 @@ function LoginForm() {
+                 onChange={(e) => setEmail(e.target.value)}
+                 disabled={submitting}
+                 required
+-                className="min-h-11 w-full rounded-xl border border-slate-200 bg-slate-50/80 py-3 pl-10 pr-4 text-sm text-slate-900 placeholder:text-slate-400 transition focus:border-emerald-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/25 disabled:bg-slate-100"
++                className="min-h-11 w-full rounded-xl border border-slate-200 bg-slate-50/80 py-3 pl-10 pr-4 text-base/5 text-slate-900 sm:text-sm placeholder:text-slate-400 transition focus:border-emerald-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/25 disabled:bg-slate-100"
+               />
+             </div>
+           </div>
+@@ -351,7 +351,7 @@ function LoginForm() {
+                 onChange={(e) => setPassword(e.target.value)}
+                 disabled={submitting}
+                 required
+-                className="min-h-11 w-full rounded-xl border border-slate-200 bg-slate-50/80 py-3 pl-10 pr-12 text-sm text-slate-900 placeholder:text-slate-400 transition focus:border-emerald-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/25 disabled:bg-slate-100"
++                className="min-h-11 w-full rounded-xl border border-slate-200 bg-slate-50/80 py-3 pl-10 pr-12 text-base/5 text-slate-900 sm:text-sm placeholder:text-slate-400 transition focus:border-emerald-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/25 disabled:bg-slate-100"
+               />
+               <button
+                 type="button"
+diff --git a/mall-builder/tests/login-input-16px.test.mjs b/mall-builder/tests/login-input-16px.test.mjs
+new file mode 100644
+index 0000000..e75061d
+--- /dev/null
++++ b/mall-builder/tests/login-input-16px.test.mjs
+@@ -0,0 +1,17 @@
++import test from "node:test";
++import assert from "node:assert/strict";
++import fs from "node:fs";
++import path from "node:path";
++
++// iOS Safari는 16px 미만 입력칸에 초점이 가면 화면을 확대한다.
++const src = fs.readFileSync(path.resolve(process.cwd(), "src/app/login/page.tsx"), "utf8");
++
++test("로그인 입력칸은 좁은 화면에서 16px, 640px부터 14px", () => {
++  const inputs = src.match(/<input\b[\s\S]*?\/>/g) ?? [];
++  assert.equal(inputs.length, 2);
++  for (const input of inputs) {
++    assert.match(input, /(?<![:\w-])text-base\/5(?![\w-])/);
++    assert.match(input, /(?<![\w-])sm:text-sm(?![\w-])/);
++    assert.doesNotMatch(input, /(?<![:\w-])text-sm(?![\w-])/);
++  }
++});

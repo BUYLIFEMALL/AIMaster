@@ -1,0 +1,62 @@
+diff --git a/mall-builder/src/app/login/page.tsx b/mall-builder/src/app/login/page.tsx
+index 1a8395a..2b26185 100644
+--- a/mall-builder/src/app/login/page.tsx
++++ b/mall-builder/src/app/login/page.tsx
+@@ -359,7 +359,7 @@ function LoginForm() {
+                 aria-pressed={showPassword}
+                 onClick={() => setShowPassword((prev) => !prev)}
+                 disabled={submitting}
+-                className="absolute inset-y-0 right-0 flex min-h-11 min-w-11 items-center justify-center rounded-r-xl text-slate-500 hover:text-emerald-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
++                className="absolute inset-y-0 right-0 flex min-h-11 w-11 min-w-11 items-center justify-center rounded-r-xl text-slate-500 hover:text-emerald-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+               >
+                 {showPassword ? (
+                   <EyeOff className="h-4 w-4" aria-hidden="true" />
+diff --git a/mall-builder/src/app/s/[store]/admin/design/templates/template-gallery.tsx b/mall-builder/src/app/s/[store]/admin/design/templates/template-gallery.tsx
+index ec04fb7..95c80db 100644
+--- a/mall-builder/src/app/s/[store]/admin/design/templates/template-gallery.tsx
++++ b/mall-builder/src/app/s/[store]/admin/design/templates/template-gallery.tsx
+@@ -112,7 +112,7 @@ export default function TemplateGallery({ slug, layouts, colors, industries }: {
+             type="button"
+             aria-pressed={industry === i.id}
+             onClick={() => setIndustry(i.id)}
+-            className={`rounded-full border px-3 py-1 text-xs font-semibold ${industry === i.id ? "border-gray-900 bg-gray-900 text-white" : "border-gray-300 bg-white text-gray-700 hover:bg-gray-50"}`}
++            className={`min-h-11 rounded-full border px-3 py-1 text-xs font-semibold ${industry === i.id ? "border-gray-900 bg-gray-900 text-white" : "border-gray-300 bg-white text-gray-700 hover:bg-gray-50"}`}
+           >
+             {i.label}
+           </button>
+@@ -168,7 +168,7 @@ export default function TemplateGallery({ slug, layouts, colors, industries }: {
+               <p className="mt-1 text-[11px] text-gray-500">색: {color.name}</p>
+               <Link
+                 href={`/s/${slug}/admin/design?template=${encodeURIComponent(l.id)}&color=${encodeURIComponent(color.id)}`}
+-                className="mt-3 rounded-lg bg-gray-900 px-3 py-2 text-center text-sm font-semibold text-white hover:bg-gray-800"
++                className="mt-3 flex min-h-11 items-center justify-center rounded-lg bg-gray-900 px-3 py-2 text-center text-sm font-semibold text-white hover:bg-gray-800"
+                 data-template-preview-link
+               >
+                 내 상품으로 미리보기
+diff --git a/mall-builder/tests/gallery-keyboard.test.mjs b/mall-builder/tests/gallery-keyboard.test.mjs
+index 8055e6d..9308f42 100644
+--- a/mall-builder/tests/gallery-keyboard.test.mjs
++++ b/mall-builder/tests/gallery-keyboard.test.mjs
+@@ -48,3 +48,10 @@ test("색 단추 누르는 영역은 44px(h-11 w-11), 보이는 원은 안쪽 28
+   assert.match(btn, /style=\{\{ background: c\.primary \}\}/, "색은 안쪽 원에");
+   assert.doesNotMatch(btn, /h-6 w-6/, "옛 24px 단추 없음");
+ });
++
++test("업종 거르기 단추와 미리보기 링크도 높이 44px(min-h-11) — 휴대폰 손가락 기준(v1.29 실측 26px)", () => {
++  const filter = src.slice(src.indexOf("data-industry-filter"), src.indexOf("data-template-list"));
++  assert.match(filter, /className=\{`min-h-11 rounded-full border/);
++  const link = src.slice(src.indexOf("data-template-preview-link") - 400, src.indexOf("data-template-preview-link"));
++  assert.match(link, /className="mt-3 flex min-h-11 items-center justify-center rounded-lg/);
++});
+diff --git a/mall-builder/tests/login-page-122.test.mjs b/mall-builder/tests/login-page-122.test.mjs
+index 0e3ee86..024b102 100644
+--- a/mall-builder/tests/login-page-122.test.mjs
++++ b/mall-builder/tests/login-page-122.test.mjs
+@@ -31,6 +31,7 @@ test("접근성·44px 터치 영역·비밀번호 토글·중복 제출 방지·
+   assert.match(src, /aria-label="비밀번호"/);
+   assert.match(src, /aria-pressed=\{showPassword\}/);
+   assert.match(src, /min-h-11/);
++  assert.match(src, /flex min-h-11 w-11 min-w-11 items-center/, "전역 button min-width:max-content가 min-w-11을 덮어 폭 16px였음 - w-11 필요");
+   assert.match(src, /role="alert"/);
+   assert.match(src, /aria-live="polite"/);
+   assert.match(src, /if \(submitting\) return;/);

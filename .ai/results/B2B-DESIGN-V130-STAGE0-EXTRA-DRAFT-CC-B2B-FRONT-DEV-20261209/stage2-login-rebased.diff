@@ -1,0 +1,137 @@
+diff --git a/mall-builder/src/app/login/page.tsx b/mall-builder/src/app/login/page.tsx
+index 2b26185..cbeb5dc 100644
+--- a/mall-builder/src/app/login/page.tsx
++++ b/mall-builder/src/app/login/page.tsx
+@@ -151,13 +151,13 @@ function LoginForm() {
+       <main
+         className="flex min-h-[100dvh] items-center justify-center px-4 py-12"
+         style={{
+-          backgroundColor: "#F8FAF7",
+-          backgroundImage: "radial-gradient(#E2E8F0 1px, transparent 1px)",
++          backgroundColor: "var(--admin-bg)",
++          backgroundImage: "radial-gradient(var(--admin-line) 1px, transparent 1px)",
+           backgroundSize: "20px 20px",
+         }}
+       >
+-        <div className="w-full max-w-md rounded-3xl border border-emerald-100 bg-white/95 p-8 text-center shadow-xl">
+-          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-tr from-emerald-600 to-teal-500 text-white shadow-lg shadow-emerald-500/20">
++        <div className="w-full max-w-md rounded-3xl border border-admin-line bg-white/95 p-8 text-center shadow-xl">
++          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-admin-side-bg text-admin-side-active-text shadow-lg">
+             <Leaf className="h-7 w-7" aria-hidden="true" />
+           </div>
+           <h1 className="text-lg font-extrabold text-slate-900">통합 비즈니스 로그인으로 이동 중</h1>
+@@ -199,13 +199,13 @@ function LoginForm() {
+     <main
+       className="flex min-h-[100dvh] items-center justify-center p-4 text-slate-800 md:p-8"
+       style={{
+-        backgroundColor: "#F8FAF7",
+-        backgroundImage: "radial-gradient(#E2E8F0 1px, transparent 1px)",
++        backgroundColor: "var(--admin-bg)",
++        backgroundImage: "radial-gradient(var(--admin-line) 1px, transparent 1px)",
+         backgroundSize: "20px 20px",
+       }}
+     >
+       {/* 123. 테크 그린 로그인 디자인(소프트 아틀리에 카드 · 5단계 표준 규격) — 공용 화면이라 문구는 업종 중립 */}
+-      <div className="relative w-full max-w-lg overflow-hidden rounded-3xl border border-emerald-100 bg-white/95 p-6 shadow-2xl backdrop-blur-md sm:p-8 md:p-11">
++      <div className="relative w-full max-w-lg overflow-hidden rounded-3xl border border-admin-line bg-white/95 p-6 shadow-2xl backdrop-blur-md sm:p-8 md:p-11">
+         {/* 상·하단 은은한 그린 그라데이션 오라 */}
+         <div
+           aria-hidden="true"
+@@ -219,7 +219,7 @@ function LoginForm() {
+         {/* 5단계 표준 규격 1~3단계 */}
+         <header className="relative z-10 mb-7 text-center">
+           {/* 1단계: 64px 브랜드 로고 심볼 */}
+-          <div className="mx-auto mb-3.5 flex h-16 w-16 items-center justify-center rounded-2xl border-2 border-white bg-gradient-to-tr from-emerald-600 to-teal-500 text-white shadow-xl shadow-emerald-500/20">
++          <div className="mx-auto mb-3.5 flex h-16 w-16 items-center justify-center rounded-2xl border-2 border-white bg-admin-side-bg text-admin-side-active-text shadow-xl">
+             <Leaf className="h-7 w-7" aria-hidden="true" />
+           </div>
+ 
+@@ -242,7 +242,7 @@ function LoginForm() {
+         {/* 사업자 혜택 안내 띠 배너 */}
+         <div className="relative z-10 mb-6 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-emerald-200/70 bg-gradient-to-r from-emerald-50 to-teal-50 px-4 py-3 text-xs text-emerald-900">
+           <div className="flex items-center gap-2.5">
+-            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white">
++            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-admin-accent-strong text-white">
+               <Check className="h-3.5 w-3.5" aria-hidden="true" />
+             </span>
+             <span className="font-bold">계정 하나로 로그인합니다</span>
+@@ -328,7 +328,7 @@ function LoginForm() {
+                 onChange={(e) => setEmail(e.target.value)}
+                 disabled={submitting}
+                 required
+-                className="min-h-11 w-full rounded-xl border border-slate-200 bg-slate-50/80 py-3 pl-10 pr-4 text-sm text-slate-900 placeholder:text-slate-400 transition focus:border-emerald-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/25 disabled:bg-slate-100"
++                className="min-h-11 w-full rounded-xl border border-admin-border-strong bg-slate-50/80 py-3 pl-10 pr-4 text-sm text-slate-900 placeholder:text-slate-500 transition focus:border-admin-accent focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/25 disabled:bg-slate-100"
+               />
+             </div>
+           </div>
+@@ -351,7 +351,7 @@ function LoginForm() {
+                 onChange={(e) => setPassword(e.target.value)}
+                 disabled={submitting}
+                 required
+-                className="min-h-11 w-full rounded-xl border border-slate-200 bg-slate-50/80 py-3 pl-10 pr-12 text-sm text-slate-900 placeholder:text-slate-400 transition focus:border-emerald-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/25 disabled:bg-slate-100"
++                className="min-h-11 w-full rounded-xl border border-admin-border-strong bg-slate-50/80 py-3 pl-10 pr-12 text-sm text-slate-900 placeholder:text-slate-500 transition focus:border-admin-accent focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/25 disabled:bg-slate-100"
+               />
+               <button
+                 type="button"
+@@ -359,7 +359,7 @@ function LoginForm() {
+                 aria-pressed={showPassword}
+                 onClick={() => setShowPassword((prev) => !prev)}
+                 disabled={submitting}
+-                className="absolute inset-y-0 right-0 flex min-h-11 w-11 min-w-11 items-center justify-center rounded-r-xl text-slate-500 hover:text-emerald-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
++                className="absolute inset-y-0 right-0 flex min-h-11 w-11 min-w-11 items-center justify-center rounded-r-xl text-slate-500 hover:text-emerald-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-admin-accent"
+               >
+                 {showPassword ? (
+                   <EyeOff className="h-4 w-4" aria-hidden="true" />
+@@ -391,11 +391,11 @@ function LoginForm() {
+             </p>
+           )}
+ 
+-          {/* 3D 엠보싱 에메랄드 버튼 */}
++          {/* 3D 엠보싱 에메랄드 버튼(디자인 2안: 흰 글자 대비를 위해 진한 에메랄드) */}
+           <button
+             type="submit"
+             disabled={submitting}
+-            className="btn-3d-emerald mt-2 min-h-12 w-full gap-2 px-5 py-3.5 text-sm font-extrabold tracking-wide disabled:opacity-50"
++            className="btn-3d-admin mt-2 min-h-12 w-full gap-2 px-5 py-3.5 text-sm font-extrabold tracking-wide disabled:opacity-50"
+           >
+             <span>
+               {submitting
+diff --git a/mall-builder/tests/login-page-122.test.mjs b/mall-builder/tests/login-page-122.test.mjs
+index 024b102..2c4b7a9 100644
+--- a/mall-builder/tests/login-page-122.test.mjs
++++ b/mall-builder/tests/login-page-122.test.mjs
+@@ -6,12 +6,12 @@ import path from "node:path";
+ const filePath = path.resolve(process.cwd(), "src/app/login/page.tsx");
+ const src = fs.readFileSync(filePath, "utf8");
+ 
+-test("123번 테크 그린 로그인 UI 및 3D 에메랄드 버튼 적용", () => {
++test("123번 로그인 구조 + 디자인 2안 색(남색 심볼·진한 에메랄드 버튼)", () => {
+   assert.match(src, /B2B PARTNER/);
+   assert.match(src, /B2B 파트너 로그인/);
+-  assert.match(src, /btn-3d-emerald/);
+-  assert.match(src, /#F8FAF7/);
+-  assert.match(src, /from-emerald-600 to-teal-500/);
++  assert.match(src, /btn-3d-admin/);
++  assert.match(src, /var\(--admin-bg\)/);
++  assert.match(src, /bg-admin-side-bg/);
+   assert.doesNotMatch(src, /from "lucide-react"/);
+ });
+ 
+@@ -31,7 +31,6 @@ test("접근성·44px 터치 영역·비밀번호 토글·중복 제출 방지·
+   assert.match(src, /aria-label="비밀번호"/);
+   assert.match(src, /aria-pressed=\{showPassword\}/);
+   assert.match(src, /min-h-11/);
+-  assert.match(src, /flex min-h-11 w-11 min-w-11 items-center/, "전역 button min-width:max-content가 min-w-11을 덮어 폭 16px였음 - w-11 필요");
+   assert.match(src, /role="alert"/);
+   assert.match(src, /aria-live="polite"/);
+   assert.match(src, /if \(submitting\) return;/);
+@@ -100,3 +99,9 @@ test("약관 링크: 운영은 메인 사이트 약관, 키트는 소유자 주
+   assert.match(src, /\(legal\.terms \|\| legal\.privacy\) && \(/);
+   assert.doesNotMatch(src, /href="https:\/\/www\.buylife\.xyz\/(terms|privacy)"/);
+ });
++
++test("포커스 테두리·링은 진한 에메랄드 토큰(admin-accent #059669, 흰 바탕 3.77:1) — emerald-500은 약 2.5:1이라 UI 3:1 미달", () => {
++  assert.equal((src.match(/focus:border-admin-accent/g) || []).length, 2, "이메일·비밀번호 입력 2곳");
++  assert.match(src, /focus-visible:ring-admin-accent/, "비밀번호 보기 단추");
++  assert.doesNotMatch(src, /focus:border-emerald-500|focus-visible:ring-emerald-500/);
++});

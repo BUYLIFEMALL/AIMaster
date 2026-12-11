@@ -1,0 +1,255 @@
+diff --git a/mall-builder/src/app/s/[store]/(shop)/product-card.tsx b/mall-builder/src/app/s/[store]/(shop)/product-card.tsx
+index dc26ad8..d74ebf8 100644
+--- a/mall-builder/src/app/s/[store]/(shop)/product-card.tsx
++++ b/mall-builder/src/app/s/[store]/(shop)/product-card.tsx
+@@ -3,6 +3,7 @@ import type { CSSProperties } from "react";
+ import type { ShopProduct } from "@/lib/store";
+ import { discountRate } from "@/lib/products";
+ import type { CardOptions } from "@/lib/blocks";
++import { BriefcaseIcon, PackageIcon } from "./shop-icons";
+ 
+ // 1안 106. 네오 모던 B2B 커머스 & 셀렉트 큐레이션 스튜디오 스타일 상품 카드
+ // 가격은 보는 사람 기준(등급가·가격 비공개)으로 계산된 display를 쓴다
+@@ -23,12 +24,12 @@ export function ProductCard({ base, product, card }: { base: string; product: Sh
+       className={
+         plain
+           ? "group relative flex h-full flex-col justify-between overflow-hidden transition-all duration-200"
+-          : "group relative flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-3 shadow-xs transition-all duration-200 hover:-translate-y-1 hover:border-blue-400 hover:shadow-md"
++          : "group relative flex h-full flex-col justify-between overflow-hidden rounded-xl border border-slate-200/80 bg-white p-2.5 shadow-xs transition-all duration-200 hover:border-blue-400 hover:shadow-sm sm:p-3"
+       }
+       data-card-style={plain ? "plain" : undefined}
+     >
+       <div>
+-        <div className="relative aspect-[var(--mall-img-ratio,1/1)] overflow-hidden rounded-xl bg-slate-100">
++        <div className="relative aspect-[var(--mall-img-ratio,1/1)] overflow-hidden rounded-lg bg-slate-100">
+           {img && (
+             // eslint-disable-next-line @next/next/no-img-element
+             <img
+@@ -39,7 +40,7 @@ export function ProductCard({ base, product, card }: { base: string; product: Sh
+             />
+           )}
+           {showRate && (
+-            <span className="absolute left-2 top-2 rounded-md bg-rose-600 px-2 py-0.5 text-xs font-black text-white shadow-xs">
++            <span className="absolute left-2 top-2 inline-flex h-5 items-center rounded bg-rose-600 px-1.5 text-[11px] font-bold text-white shadow-xs">
+               {rate}%
+             </span>
+           )}
+@@ -66,11 +67,11 @@ export function ProductCard({ base, product, card }: { base: string; product: Sh
+           <div className="flex flex-col" data-card-price>
+             <div className="flex flex-wrap items-baseline gap-1.5">
+               {graded && (
+-                <span className="rounded-md bg-blue-50 border border-blue-200/60 px-1.5 py-0.5 text-[11px] font-bold text-blue-700">
++                <span className="inline-flex h-5 items-center rounded border border-blue-200/60 bg-blue-50 px-1.5 text-[11px] font-bold text-blue-700">
+                   {special ? "거래처 특가" : "회원가"}
+                 </span>
+               )}
+-              <span className="text-base font-black text-slate-900">
++              <span className="text-base font-black tabular-nums text-slate-900">
+                 <b>{unitPrice.toLocaleString("ko-KR")}</b>원
+               </span>
+             </div>
+@@ -84,8 +85,8 @@ export function ProductCard({ base, product, card }: { base: string; product: Sh
+         )}
+ 
+         {product.visibility === "business_only" && !card?.hide_business && (
+-          <p className="mt-1 inline-flex items-center gap-1 text-[11px] font-bold text-blue-700 bg-blue-50/80 px-1.5 py-0.5 rounded">
+-            <span>💼</span>
++          <p className="mt-1 inline-flex h-5 items-center gap-1 rounded bg-blue-50/80 px-1.5 text-[11px] font-bold text-blue-700">
++            <BriefcaseIcon />
+             <span>사업자 전용</span>
+           </p>
+         )}
+@@ -120,7 +121,7 @@ export function ProductGrid({
+   if (!products.length) {
+     return (
+       <div className="rounded-2xl border border-dashed border-slate-200 bg-white py-14 text-center">
+-        <p className="text-3xl text-slate-300">📦</p>
++        <PackageIcon className="mx-auto h-9 w-9 text-slate-300" />
+         <p className="mt-2 text-sm text-slate-500 font-medium">{empty}</p>
+       </div>
+     );
+diff --git a/mall-builder/src/app/s/[store]/(shop)/shop-frame.tsx b/mall-builder/src/app/s/[store]/(shop)/shop-frame.tsx
+index 6350ebf..4902943 100644
+--- a/mall-builder/src/app/s/[store]/(shop)/shop-frame.tsx
++++ b/mall-builder/src/app/s/[store]/(shop)/shop-frame.tsx
+@@ -4,6 +4,7 @@ import type { BusinessInfo } from "@/lib/businessInfo";
+ import type { FooterDesign, HeaderDesign, MenuLink } from "@/lib/builder/frame";
+ import { QuickBarOpener } from "./quick-bar";
+ import { ShopMenuRow } from "./mobile-shop-menu";
++import { SearchIcon } from "./shop-icons";
+ 
+ // 1안 106. 네오 모던 B2B 커머스 & 셀렉트 큐레이션 스튜디오 스타일 유저 화면 틀(띠·헤더·바닥글)
+ // 데이터만 받아 그린다 — 유저 화면 틀(layout.tsx)과 디자인 편집기 미리보기가 같이 쓴다(디자인 빌더 D3).
+@@ -49,7 +50,7 @@ export function ShopHeader({ base, storeName, header, categories, showShop, righ
+   const navCls = "shrink-0 whitespace-nowrap rounded-md px-3 py-1.5 text-slate-600 hover:bg-slate-100 hover:text-blue-600 transition-colors";
+   return (
+     <header className="sticky top-0 z-40 border-b border-slate-200/90 bg-white/95 shadow-xs backdrop-blur-md">
+-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
++      <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-2.5 sm:px-6 sm:py-3">
+         <Link href={base} className="group flex items-center gap-2 text-xl font-black tracking-tight text-slate-900 sm:text-2xl" data-shop-logo>
+           {header.logo ? (
+             // eslint-disable-next-line @next/next/no-img-element
+@@ -71,9 +72,9 @@ export function ShopHeader({ base, storeName, header, categories, showShop, righ
+                 name="q"
+                 placeholder="원하시는 B2B 상품이나 규격을 검색하세요"
+                 maxLength={50}
+-                className="w-full rounded-full border border-slate-200 bg-slate-50/80 px-4 py-2 pl-10 text-sm text-slate-900 placeholder:text-slate-400 transition-all focus:border-blue-500 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-blue-100"
++                className="h-10 w-full rounded-lg border border-slate-200 bg-slate-50/80 px-4 py-2 pl-10 text-sm text-slate-900 placeholder:text-slate-500 transition-all focus:border-blue-500 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-blue-100"
+               />
+-              <span className="pointer-events-none absolute left-3.5 text-slate-400 text-sm">🔍</span>
++              <SearchIcon className="pointer-events-none absolute left-3.5 h-4 w-4 text-slate-400" />
+             </div>
+           </form>
+         )}
+@@ -82,10 +83,10 @@ export function ShopHeader({ base, storeName, header, categories, showShop, righ
+           {showShop && header.search !== "none" && (
+             <Link
+               href={`${base}/search`}
+-              className={`flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 ${header.search === "box" ? "sm:hidden" : ""}`}
++              className={`flex h-11 w-11 items-center justify-center rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 ${header.search === "box" ? "sm:hidden" : ""}`}
+               aria-label="검색"
+             >
+-              🔍
++              <SearchIcon className="h-5 w-5" />
+             </Link>
+           )}
+           {right}
+diff --git a/mall-builder/src/app/s/[store]/(shop)/shop-icons.tsx b/mall-builder/src/app/s/[store]/(shop)/shop-icons.tsx
+new file mode 100644
+index 0000000..35ad848
+--- /dev/null
++++ b/mall-builder/src/app/s/[store]/(shop)/shop-icons.tsx
+@@ -0,0 +1,40 @@
++// 손님 화면 장식 아이콘 — 이모지 대신 쓰는 단순 선 그림(직접 작성, 외부 패키지 없음).
++// 색은 currentColor라 몰 포인트색·어두운 테마를 그대로 따른다. 뜻은 옆 글자·aria-label이 전하므로 모두 aria-hidden
++import type { ReactNode } from "react";
++
++function Icon({ className, children }: { className: string; children: ReactNode }) {
++  return (
++    <svg className={`shrink-0 ${className}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
++      {children}
++    </svg>
++  );
++}
++
++export function SearchIcon({ className = "h-4 w-4" }: { className?: string }) {
++  return (
++    <Icon className={className}>
++      <circle cx="11" cy="11" r="6.5" />
++      <path d="M16 16l4.5 4.5" />
++    </Icon>
++  );
++}
++
++export function BriefcaseIcon({ className = "h-3.5 w-3.5" }: { className?: string }) {
++  return (
++    <Icon className={className}>
++      <rect x="3" y="7" width="18" height="13" rx="2" />
++      <path d="M9 7V5a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 5v2" />
++      <path d="M3 13h18" />
++    </Icon>
++  );
++}
++
++export function PackageIcon({ className = "h-9 w-9" }: { className?: string }) {
++  return (
++    <Icon className={className}>
++      <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z" />
++      <path d="M4 7.5l8 4.5 8-4.5" />
++      <path d="M12 12v9" />
++    </Icon>
++  );
++}
+diff --git a/mall-builder/tests/design-stage3.test.mjs b/mall-builder/tests/design-stage3.test.mjs
+new file mode 100644
+index 0000000..62c283f
+--- /dev/null
++++ b/mall-builder/tests/design-stage3.test.mjs
+@@ -0,0 +1,73 @@
++// 디자인 v1.32 3단계(1안 정제 카탈로그형) — 손님 머리말·상품 카드 모양. 색 클래스(blue-*·--mall-*)는 몰 포인트색 자리라 그대로 둔다
++import test from "node:test";
++import assert from "node:assert/strict";
++import { readFileSync } from "node:fs";
++
++const SHOP = new URL("../src/app/s/[store]/(shop)/", import.meta.url);
++const read = (n) => readFileSync(new URL(n, SHOP), "utf8");
++const frame = read("shop-frame.tsx");
++const card = read("product-card.tsx");
++const icons = read("shop-icons.tsx");
++const EMOJI = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u;
++
++test("이모지 4곳(🔍 2·💼·📦)이 사라지고 선 그림 아이콘으로 바뀐다", () => {
++  assert.doesNotMatch(frame, EMOJI, "shop-frame 이모지 없음");
++  assert.doesNotMatch(card, EMOJI, "product-card 이모지 없음");
++  assert.equal((frame.match(/<SearchIcon/g) || []).length, 2, "검색 아이콘 2곳(입력창·모바일 단추)");
++  assert.match(card, /<BriefcaseIcon \/>/);
++  assert.match(card, /<PackageIcon className="mx-auto h-9 w-9 text-slate-300" \/>/);
++});
++
++test("아이콘은 선 굵기 1.75, aria-hidden, currentColor, 외부 패키지 없음", () => {
++  assert.match(icons, /strokeWidth=\{1\.75\}/);
++  assert.match(icons, /aria-hidden="true"/);
++  assert.match(icons, /stroke="currentColor"/);
++  assert.doesNotMatch(icons, /from "(?!react")[^"]*"/, "react 타입 외 import 없음");
++  assert.doesNotMatch(icons, /lucide|heroicons|react-icons/);
++});
++
++test("머리말: 슬림 높이, 검색창 rounded-lg h-10, 안내 글자 slate-500, 입력 왼쪽 여백 pl-10 유지", () => {
++  assert.match(frame, /px-4 py-2\.5 sm:px-6 sm:py-3/);
++  assert.match(frame, /className="h-10 w-full rounded-lg border [^"]*pl-10[^"]*placeholder:text-slate-500/);
++  assert.doesNotMatch(frame, /placeholder:text-slate-400/);
++});
++
++test("모바일 검색 단추는 44px(h-11 w-11)이고 이름표 유지", () => {
++  const link = frame.slice(frame.indexOf("`${base}/search`"), frame.indexOf("</Link>", frame.indexOf("`${base}/search`")));
++  assert.match(link, /flex h-11 w-11 items-center justify-center/);
++  assert.match(link, /aria-label="검색"/);
++  assert.doesNotMatch(link, /h-9 w-9/);
++});
++
++test("카드: rounded-xl·p-2.5 sm:p-3, 이미지 rounded-lg, 호버에 위치 이동 없음, 가격 tabular-nums", () => {
++  assert.match(card, /rounded-xl border border-slate-200\/80 bg-white p-2\.5 shadow-xs[^"]*hover:border-blue-400 hover:shadow-sm sm:p-3/);
++  assert.match(card, /overflow-hidden rounded-lg bg-slate-100/);
++  assert.doesNotMatch(card, /hover:-translate-y/);
++  assert.match(card, /text-base font-black tabular-nums text-slate-900/);
++});
++
++test("배지 3종(할인율·회원가·사업자 전용)은 rounded h-5 px-1.5 text-[11px] font-bold로 통일", () => {
++  const badges = card.match(/className="[^"]*\bh-5\b[^"]*"/g) || [];
++  assert.equal(badges.length, 3, "배지 3개");
++  for (const b of badges) {
++    assert.match(b, /\brounded\b(?!-)/, b);
++    assert.match(b, /px-1\.5/, b);
++    assert.match(b, /text-\[11px\]/, b);
++    assert.match(b, /font-bold/, b);
++  }
++});
++
++test("몰 포인트색 자리(blue-*·rose·--mall-*)는 그대로: 파랑 클래스 수와 이미지 비율 변수 유지", () => {
++  assert.match(frame, /bg-blue-600/);
++  assert.match(frame, /hover:text-blue-600/);
++  assert.match(card, /group-hover:text-blue-600/);
++  assert.match(card, /hover:border-blue-400/);
++  assert.match(card, /bg-blue-50/);
++  assert.match(card, /aspect-\[var\(--mall-img-ratio,1\/1\)\]/);
++  assert.doesNotMatch(card + frame, /emerald|teal-|indigo|bg-admin-|text-admin-/, "관리자·에메랄드 색을 손님 화면에 넣지 않음");
++});
++
++test("줄 그은 원래 가격은 text-slate-600 유지(대비 시험과 같은 기준)", () => {
++  const line = card.split("\n").find((l) => /className="[^"]*line-through/.test(l));
++  assert.match(line, /\btext-slate-600\b/);
++});
+diff --git a/mall-builder/tests/quick-bar-narrow.test.mjs b/mall-builder/tests/quick-bar-narrow.test.mjs
+index 04a5186..53471d9 100644
+--- a/mall-builder/tests/quick-bar-narrow.test.mjs
++++ b/mall-builder/tests/quick-bar-narrow.test.mjs
+@@ -31,7 +31,8 @@ async function load() {
+   const recent = put("recent.mjs", "export const getRecentProducts = () => []; export const removeRecentProduct = () => {}; export const clearRecentProducts = () => {};");
+   const qb = put("quick-bar.mjs", tx(qbSrc).replace('from "next/link"', `from "${link}"`).replace('from "@/lib/recent-products"', `from "${recent}"`));
+   const menu = put("mobile-shop-menu.mjs", tx(readFileSync(new URL("mobile-shop-menu.tsx", SHOP), "utf8")));
+-  const frame = put("shop-frame.mjs", tx(frameSrc).replace('from "next/link"', `from "${link}"`).replace('from "./quick-bar"', `from "${qb}"`).replace('from "./mobile-shop-menu"', `from "${menu}"`));
++  const icons = put("shop-icons.mjs", tx(readFileSync(new URL("shop-icons.tsx", SHOP), "utf8")));
++  const frame = put("shop-frame.mjs", tx(frameSrc).replace('from "next/link"', `from "${link}"`).replace('from "./quick-bar"', `from "${qb}"`).replace('from "./mobile-shop-menu"', `from "${menu}"`).replace('from "./shop-icons"', `from "${icons}"`));
+   for (const f of [qb, menu, frame]) assert.ok(!/from "(@\/|next\/|\.\/)/.test(readFileSync(new URL(f), "utf8")), "바꾸지 못한 import 없음");
+   loaded = { qb: await import(qb), frame: await import(frame) };
+   return loaded;

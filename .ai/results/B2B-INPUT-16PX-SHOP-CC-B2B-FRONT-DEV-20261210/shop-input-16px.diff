@@ -1,0 +1,496 @@
+diff --git a/mall-builder/src/app/s/[store]/(shop)/cart/guest-cart.tsx b/mall-builder/src/app/s/[store]/(shop)/cart/guest-cart.tsx
+index d81e5ef..dc66326 100644
+--- a/mall-builder/src/app/s/[store]/(shop)/cart/guest-cart.tsx
++++ b/mall-builder/src/app/s/[store]/(shop)/cart/guest-cart.tsx
+@@ -75,7 +75,7 @@ export default async function GuestCart({ store, error }: { store: Store; error?
+                         max={MAX_QTY}
+                         defaultValue={l.qty}
+                         aria-label="수량"
+-                        className="w-18 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-center text-xs font-bold text-slate-900 focus:border-blue-500 focus:outline-hidden"
++                        className="w-18 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-center text-base/4 sm:text-xs font-bold text-slate-900 focus:border-blue-500 focus:outline-hidden"
+                       />
+                       <button className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100">
+                         변경
+diff --git a/mall-builder/src/app/s/[store]/(shop)/cart/page.tsx b/mall-builder/src/app/s/[store]/(shop)/cart/page.tsx
+index 70240df..2b98ebe 100644
+--- a/mall-builder/src/app/s/[store]/(shop)/cart/page.tsx
++++ b/mall-builder/src/app/s/[store]/(shop)/cart/page.tsx
+@@ -99,7 +99,7 @@ export default async function CartPage({
+                         max={MAX_QTY}
+                         defaultValue={l.qty}
+                         aria-label="수량"
+-                        className="w-18 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-center text-xs font-bold text-slate-900 focus:border-blue-500 focus:outline-hidden"
++                        className="w-18 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-center text-base/4 sm:text-xs font-bold text-slate-900 focus:border-blue-500 focus:outline-hidden"
+                       />
+                       <button className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100">
+                         변경
+@@ -184,7 +184,7 @@ export default async function CartPage({
+                   maxLength={500}
+                   rows={2}
+                   placeholder="요청 메모 (예: 매달 50개씩 정기 납품 희망)"
+-                  className="w-full rounded-xl border border-slate-200 bg-white p-2.5 text-xs text-slate-900 focus:border-blue-500 focus:outline-hidden"
++                  className="w-full rounded-xl border border-slate-200 bg-white p-2.5 text-base/4 sm:text-xs text-slate-900 focus:border-blue-500 focus:outline-hidden"
+                 />
+                 <button className="min-h-10 w-full rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-700 hover:bg-slate-50 transition-colors shadow-xs">
+                   견적 요청
+diff --git a/mall-builder/src/app/s/[store]/(shop)/inquiries/page.tsx b/mall-builder/src/app/s/[store]/(shop)/inquiries/page.tsx
+index f463aa0..62d4f68 100644
+--- a/mall-builder/src/app/s/[store]/(shop)/inquiries/page.tsx
++++ b/mall-builder/src/app/s/[store]/(shop)/inquiries/page.tsx
+@@ -41,12 +41,12 @@ export default async function InquiriesPage({ params, searchParams }: { params:
+ 
+       <form action={writeInquiryAction.bind(null, slug, store.id, "personal", null, back)} className="mt-4 space-y-2 rounded border p-3" data-new-inquiry>
+         <h2 className="text-sm font-semibold">새 문의 <span className="font-normal text-gray-500">(나와 운영사만 볼 수 있습니다)</span></h2>
+-        <select name="order_id" className="w-full rounded border px-2 py-1.5 text-sm">
++        <select name="order_id" className="w-full rounded border px-2 py-1.5 text-base/5 sm:text-sm">
+           <option value="">관련 주문 없음</option>
+           {orders.map((o) => <option key={o.id} value={o.id}>{o.order_no} · {o.first_item}{o.item_count > 1 ? ` 외 ${o.item_count - 1}` : ""}</option>)}
+         </select>
+-        <input name="title" required maxLength={MAX_INQUIRY_TITLE} placeholder="문의 제목" className="w-full rounded border px-2 py-1.5 text-sm" />
+-        <textarea name="body" required maxLength={MAX_INQUIRY_BODY} rows={4} placeholder="문의 내용" className="w-full rounded border px-2 py-1.5 text-sm" />
++        <input name="title" required maxLength={MAX_INQUIRY_TITLE} placeholder="문의 제목" className="w-full rounded border px-2 py-1.5 text-base/5 sm:text-sm" />
++        <textarea name="body" required maxLength={MAX_INQUIRY_BODY} rows={4} placeholder="문의 내용" className="w-full rounded border px-2 py-1.5 text-base/5 sm:text-sm" />
+         <div className="text-right"><button className="min-h-10 rounded bg-gray-900 px-4 text-sm text-white">문의 남기기</button></div>
+       </form>
+ 
+@@ -73,8 +73,8 @@ export default async function InquiriesPage({ params, searchParams }: { params:
+                 <details className="mt-2">
+                   <summary className="cursor-pointer text-xs text-gray-500">고치기</summary>
+                   <form action={editInquiryAction.bind(null, slug, back, q.id)} className="mt-2 space-y-2">
+-                    <input name="title" defaultValue={q.title} required maxLength={MAX_INQUIRY_TITLE} className="w-full rounded border px-2 py-1.5" />
+-                    <textarea name="body" defaultValue={q.body} required maxLength={MAX_INQUIRY_BODY} rows={3} className="w-full rounded border px-2 py-1.5" />
++                    <input name="title" defaultValue={q.title} required maxLength={MAX_INQUIRY_TITLE} className="w-full rounded border px-2 py-1.5 text-base/5 sm:text-sm" />
++                    <textarea name="body" defaultValue={q.body} required maxLength={MAX_INQUIRY_BODY} rows={3} className="w-full rounded border px-2 py-1.5 text-base/5 sm:text-sm" />
+                     <div className="text-right"><button className="rounded border px-3 py-1 text-xs">고치기 저장</button></div>
+                   </form>
+                 </details>
+diff --git a/mall-builder/src/app/s/[store]/(shop)/my/address-fields.tsx b/mall-builder/src/app/s/[store]/(shop)/my/address-fields.tsx
+index 11ffe6b..e7e33bc 100644
+--- a/mall-builder/src/app/s/[store]/(shop)/my/address-fields.tsx
++++ b/mall-builder/src/app/s/[store]/(shop)/my/address-fields.tsx
+@@ -22,7 +22,7 @@ function loadScript(): Promise<void> {
+   });
+ }
+ 
+-const input = "mt-0.5 w-full rounded border px-2 py-1.5 text-sm";
++const input = "mt-0.5 w-full rounded border px-2 py-1.5 text-base/5 sm:text-sm";
+ 
+ export default function AddressFields({ zip, addr1, onZip }: { zip: string; addr1: string; /** 우편번호가 바뀔 때(비회원 주문서가 배송비 지역을 다시 계산) */ onZip?: (zip: string) => void }) {
+   const [z, setZRaw] = useState(zip);
+diff --git a/mall-builder/src/app/s/[store]/(shop)/my/business-form.tsx b/mall-builder/src/app/s/[store]/(shop)/my/business-form.tsx
+index 3ea5071..a0dec56 100644
+--- a/mall-builder/src/app/s/[store]/(shop)/my/business-form.tsx
++++ b/mall-builder/src/app/s/[store]/(shop)/my/business-form.tsx
+@@ -52,15 +52,15 @@ export default function BusinessForm({
+     >
+       <label className="block">
+         <span className="text-xs text-gray-500">사업자등록번호</span>
+-        <input name="business_no" defaultValue={initial.business_no} required placeholder="000-00-00000" className="mt-0.5 w-full rounded border px-2 py-1.5 text-sm" />
++        <input name="business_no" defaultValue={initial.business_no} required placeholder="000-00-00000" className="mt-0.5 w-full rounded border px-2 py-1.5 text-base/5 sm:text-sm" />
+       </label>
+       <label className="block">
+         <span className="text-xs text-gray-500">상호</span>
+-        <input name="company" defaultValue={initial.company} required maxLength={60} className="mt-0.5 w-full rounded border px-2 py-1.5 text-sm" />
++        <input name="company" defaultValue={initial.company} required maxLength={60} className="mt-0.5 w-full rounded border px-2 py-1.5 text-base/5 sm:text-sm" />
+       </label>
+       <label className="block">
+         <span className="text-xs text-gray-500">대표자</span>
+-        <input name="ceo_name" defaultValue={initial.ceo_name} required maxLength={30} className="mt-0.5 w-full rounded border px-2 py-1.5 text-sm" />
++        <input name="ceo_name" defaultValue={initial.ceo_name} required maxLength={30} className="mt-0.5 w-full rounded border px-2 py-1.5 text-base/5 sm:text-sm" />
+       </label>
+       <label className="block sm:col-span-3">
+         <span className="text-xs text-gray-500">사업자등록증 (PDF·JPG·PNG·WEBP, 5MB 이하 — 운영사만 볼 수 있습니다)</span>
+diff --git a/mall-builder/src/app/s/[store]/(shop)/my/page.tsx b/mall-builder/src/app/s/[store]/(shop)/my/page.tsx
+index bfe4294..4aa03d5 100644
+--- a/mall-builder/src/app/s/[store]/(shop)/my/page.tsx
++++ b/mall-builder/src/app/s/[store]/(shop)/my/page.tsx
+@@ -36,20 +36,20 @@ function AddressForm({ slug, address }: { slug: string; address: CustomerAddress
+     <form action={saveAddressAction.bind(null, slug, address?.id ?? null)} className="grid gap-2 sm:grid-cols-2">
+       <label className="block">
+         <span className="text-xs text-gray-500">배송지 이름</span>
+-        <input name="label" defaultValue={address?.label ?? ""} maxLength={20} placeholder="예: 회사" className="mt-0.5 w-full rounded border px-2 py-1.5 text-sm" />
++        <input name="label" defaultValue={address?.label ?? ""} maxLength={20} placeholder="예: 회사" className="mt-0.5 w-full rounded border px-2 py-1.5 text-base/5 sm:text-sm" />
+       </label>
+       <label className="block">
+         <span className="text-xs text-gray-500">받는 분</span>
+-        <input name="receiver" defaultValue={address?.receiver ?? ""} required maxLength={30} className="mt-0.5 w-full rounded border px-2 py-1.5 text-sm" />
++        <input name="receiver" defaultValue={address?.receiver ?? ""} required maxLength={30} className="mt-0.5 w-full rounded border px-2 py-1.5 text-base/5 sm:text-sm" />
+       </label>
+       <label className="block">
+         <span className="text-xs text-gray-500">휴대폰</span>
+-        <input name="phone" defaultValue={address?.phone ?? ""} required inputMode="tel" placeholder="010-1234-5678" className="mt-0.5 w-full rounded border px-2 py-1.5 text-sm" />
++        <input name="phone" defaultValue={address?.phone ?? ""} required inputMode="tel" placeholder="010-1234-5678" className="mt-0.5 w-full rounded border px-2 py-1.5 text-base/5 sm:text-sm" />
+       </label>
+       <AddressFields zip={address?.zip ?? ""} addr1={address?.addr1 ?? ""} />
+       <label className="block sm:col-span-2">
+         <span className="text-xs text-gray-500">상세 주소</span>
+-        <input name="addr2" defaultValue={address?.addr2 ?? ""} maxLength={120} className="mt-0.5 w-full rounded border px-2 py-1.5 text-sm" />
++        <input name="addr2" defaultValue={address?.addr2 ?? ""} maxLength={120} className="mt-0.5 w-full rounded border px-2 py-1.5 text-base/5 sm:text-sm" />
+       </label>
+       {!address?.is_default && (
+         <label className="flex items-center gap-2 text-sm sm:col-span-2">
+@@ -132,7 +132,7 @@ export default async function MyPage({
+           </p>
+           {readClosed(store.settings).code && (
+             <form action={applyInviteCodeAction.bind(null, store.slug)} className="mt-2 flex gap-2">
+-              <input name="invite_code" required maxLength={20} placeholder="초대 코드" className="w-40 rounded border px-2 py-1.5 uppercase" />
++              <input name="invite_code" required maxLength={20} placeholder="초대 코드" className="w-40 rounded border px-2 py-1.5 uppercase text-base/5 sm:text-sm" />
+               <button className="rounded bg-gray-900 px-3 text-white">코드로 입장</button>
+             </form>
+           )}
+@@ -147,20 +147,20 @@ export default async function MyPage({
+         <form action={updateProfileAction.bind(null, store.slug)} className="grid gap-2 sm:grid-cols-2">
+           <label className="block">
+             <span className="text-xs text-gray-500">이름</span>
+-            <input name="name" defaultValue={customer.name} required maxLength={30} className="mt-0.5 w-full rounded border px-2 py-1.5 text-sm" />
++            <input name="name" defaultValue={customer.name} required maxLength={30} className="mt-0.5 w-full rounded border px-2 py-1.5 text-base/5 sm:text-sm" />
+           </label>
+           <label className="block">
+             <span className="text-xs text-gray-500">휴대폰</span>
+-            <input name="phone" defaultValue={customer.phone} required inputMode="tel" className="mt-0.5 w-full rounded border px-2 py-1.5 text-sm" />
++            <input name="phone" defaultValue={customer.phone} required inputMode="tel" className="mt-0.5 w-full rounded border px-2 py-1.5 text-base/5 sm:text-sm" />
+           </label>
+           <label className="block">
+             <span className="text-xs text-gray-500">생일(선택 — 생일 쿠폰을 받습니다)</span>
+             <span className="mt-0.5 flex gap-2">
+-              <select name="birth_m" defaultValue={birthM ? String(Number(birthM)) : ""} className="rounded border px-2 py-1.5 text-sm" data-birth-month>
++              <select name="birth_m" defaultValue={birthM ? String(Number(birthM)) : ""} className="rounded border px-2 py-1.5 text-base/5 sm:text-sm" data-birth-month>
+                 <option value="">월</option>
+                 {Array.from({ length: 12 }, (_, i) => <option key={i} value={i + 1}>{i + 1}월</option>)}
+               </select>
+-              <select name="birth_d" defaultValue={birthD ? String(Number(birthD)) : ""} className="rounded border px-2 py-1.5 text-sm" data-birth-day>
++              <select name="birth_d" defaultValue={birthD ? String(Number(birthD)) : ""} className="rounded border px-2 py-1.5 text-base/5 sm:text-sm" data-birth-day>
+                 <option value="">일</option>
+                 {Array.from({ length: 31 }, (_, i) => <option key={i} value={i + 1}>{i + 1}일</option>)}
+               </select>
+@@ -232,7 +232,7 @@ export default async function MyPage({
+       <section className="mt-6 rounded-lg border p-4" data-my-coupons>
+         <h2 className="mb-3 font-semibold">내 쿠폰 ({usable.length}장)</h2>
+         <form action={redeemCouponAction.bind(null, store.slug)} className="mb-3 flex gap-2">
+-          <input name="code" maxLength={20} placeholder="쿠폰 코드 입력" className="w-48 rounded border px-2 py-1.5 text-sm uppercase" data-coupon-code />
++          <input name="code" maxLength={20} placeholder="쿠폰 코드 입력" className="w-48 rounded border px-2 py-1.5 text-base/5 sm:text-sm uppercase" data-coupon-code />
+           <button className="rounded border px-3 text-sm">등록</button>
+         </form>
+         {usable.length === 0 ? (
+diff --git a/mall-builder/src/app/s/[store]/(shop)/my/reseller-panel.tsx b/mall-builder/src/app/s/[store]/(shop)/my/reseller-panel.tsx
+index 38f7d9d..8cfe5ef 100644
+--- a/mall-builder/src/app/s/[store]/(shop)/my/reseller-panel.tsx
++++ b/mall-builder/src/app/s/[store]/(shop)/my/reseller-panel.tsx
+@@ -31,10 +31,10 @@ export default function ResellerPanel({ slug, link, s, ledger, payouts }: { slug
+ 
+       {canPayout ? (
+         <form action={requestPayoutAction.bind(null, slug)} className="mt-3 grid gap-2 rounded border p-3 sm:grid-cols-4" data-payout-form>
+-          <input name="amount" inputMode="numeric" defaultValue={s.balance} aria-label="출금 금액" className="rounded border px-2 py-2" />
+-          <input name="bank_name" placeholder={s.saved_bank ? "은행(비우면 저장 계좌)" : "은행"} maxLength={30} className="rounded border px-2 py-2" />
+-          <input name="bank_account" placeholder="계좌번호" maxLength={40} className="rounded border px-2 py-2" />
+-          <input name="bank_holder" placeholder="예금주" maxLength={30} className="rounded border px-2 py-2" />
++          <input name="amount" inputMode="numeric" defaultValue={s.balance} aria-label="출금 금액" className="rounded border px-2 py-2 text-base/5 sm:text-sm" />
++          <input name="bank_name" placeholder={s.saved_bank ? "은행(비우면 저장 계좌)" : "은행"} maxLength={30} className="rounded border px-2 py-2 text-base/5 sm:text-sm" />
++          <input name="bank_account" placeholder="계좌번호" maxLength={40} className="rounded border px-2 py-2 text-base/5 sm:text-sm" />
++          <input name="bank_holder" placeholder="예금주" maxLength={30} className="rounded border px-2 py-2 text-base/5 sm:text-sm" />
+           <p className="text-xs text-gray-500 sm:col-span-3" data-payout-hint>
+             {s.saved_bank && <>계좌 칸을 모두 비우면 저장 계좌 <b>{s.saved_bank}</b>로 받습니다. </>}
+             운영사가 확인한 뒤 송금합니다.{" "}
+diff --git a/mall-builder/src/app/s/[store]/(shop)/order/guest-order-form.tsx b/mall-builder/src/app/s/[store]/(shop)/order/guest-order-form.tsx
+index cee4507..6df74a8 100644
+--- a/mall-builder/src/app/s/[store]/(shop)/order/guest-order-form.tsx
++++ b/mall-builder/src/app/s/[store]/(shop)/order/guest-order-form.tsx
+@@ -59,7 +59,7 @@ export default function GuestOrderForm({ slug, totalsByRegion, bankText, loginHr
+         <AddressFields zip={v.zip ?? ""} addr1={v.addr1 ?? ""} onZip={setZip} />
+         <label className="block">
+           <span className="text-xs text-gray-500">상세 주소</span>
+-          <input name="addr2" defaultValue={v.addr2 ?? ""} maxLength={120} className="mt-0.5 w-full rounded border px-2 py-1.5 text-sm" />
++          <input name="addr2" defaultValue={v.addr2 ?? ""} maxLength={120} className="mt-0.5 w-full rounded border px-2 py-1.5 text-base/5 sm:text-sm" />
+         </label>
+       </section>
+ 
+diff --git a/mall-builder/src/app/s/[store]/(shop)/order/order-form.tsx b/mall-builder/src/app/s/[store]/(shop)/order/order-form.tsx
+index ab22968..0c7d9be 100644
+--- a/mall-builder/src/app/s/[store]/(shop)/order/order-form.tsx
++++ b/mall-builder/src/app/s/[store]/(shop)/order/order-form.tsx
+@@ -138,7 +138,7 @@ export default function OrderForm({
+               defaultValue={state.depositor}
+               required
+               maxLength={20}
+-              className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2.5 text-sm text-slate-900 focus:bg-white focus:border-blue-500 focus:outline-hidden"
++              className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2.5 text-base/5 sm:text-sm text-slate-900 focus:bg-white focus:border-blue-500 focus:outline-hidden"
+             />
+           </label>
+         )}
+@@ -149,7 +149,7 @@ export default function OrderForm({
+             defaultValue={state.memo}
+             maxLength={200}
+             placeholder="예: 부재 시 문 앞에 놓아 주세요"
+-            className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2.5 text-sm text-slate-900 focus:bg-white focus:border-blue-500 focus:outline-hidden"
++            className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2.5 text-base/5 sm:text-sm text-slate-900 focus:bg-white focus:border-blue-500 focus:outline-hidden"
+           />
+         </label>
+       </section>
+@@ -182,7 +182,7 @@ export default function OrderForm({
+                 defaultValue={invoice.defaultEmail}
+                 required
+                 maxLength={100}
+-                className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 sm:w-80 focus:border-blue-500 focus:outline-hidden"
++                className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-base/5 sm:text-sm text-slate-900 sm:w-80 focus:border-blue-500 focus:outline-hidden"
+               />
+             </label>
+           )}
+@@ -211,7 +211,7 @@ export default function OrderForm({
+                   name="cr_kind"
+                   value={crKind}
+                   onChange={(e) => setCrKind(e.target.value)}
+-                  className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 sm:w-64 focus:border-blue-500 focus:outline-hidden"
++                  className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-base/5 sm:text-sm text-slate-900 sm:w-64 focus:border-blue-500 focus:outline-hidden"
+                 >
+                   {CASH_RECEIPT_KINDS.map((k) => <option key={k.value} value={k.value}>{k.label}</option>)}
+                 </select>
+@@ -225,7 +225,7 @@ export default function OrderForm({
+                   required
+                   maxLength={20}
+                   placeholder={crKind.startsWith("PHONE") ? "01012345678" : "1234567890"}
+-                  className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 sm:w-56 focus:border-blue-500 focus:outline-hidden"
++                  className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-base/5 sm:text-sm text-slate-900 sm:w-56 focus:border-blue-500 focus:outline-hidden"
+                 />
+               </label>
+             </div>
+@@ -305,7 +305,7 @@ export default function OrderForm({
+             <select
+               value={couponId}
+               onChange={(e) => setCouponId(e.target.value)}
+-              className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2 text-xs font-medium text-slate-800 focus:bg-white focus:border-blue-500 focus:outline-hidden"
++              className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2 text-base/4 sm:text-xs font-medium text-slate-800 focus:bg-white focus:border-blue-500 focus:outline-hidden"
+               data-coupon-select
+               disabled={!benefits.coupons.length}
+             >
+@@ -340,7 +340,7 @@ export default function OrderForm({
+                   onBlur={() => setPointInput(points)}
+                   disabled={!pointRule?.max}
+                   placeholder="0"
+-                  className="w-40 rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2 text-xs font-bold text-slate-900 focus:bg-white focus:border-blue-500 focus:outline-hidden"
++                  className="w-40 rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2 text-base/4 sm:text-xs font-bold text-slate-900 focus:bg-white focus:border-blue-500 focus:outline-hidden"
+                   data-points-input
+                 />
+                 <button
+diff --git a/mall-builder/src/app/s/[store]/(shop)/orders/[id]/page.tsx b/mall-builder/src/app/s/[store]/(shop)/orders/[id]/page.tsx
+index c80a2be..b4b1a29 100644
+--- a/mall-builder/src/app/s/[store]/(shop)/orders/[id]/page.tsx
++++ b/mall-builder/src/app/s/[store]/(shop)/orders/[id]/page.tsx
+@@ -209,7 +209,7 @@ export default async function OrderDetailPage({
+             <form action={requestTaxInvoiceAction.bind(null, store.slug, order.id)} className="mt-2 flex flex-wrap items-end gap-2">
+               <label className="block">
+                 <span className="text-xs text-gray-500">받을 메일</span>
+-                <input name="invoice_email" type="email" defaultValue={user.email ?? ""} required maxLength={100} className="mt-0.5 w-64 rounded border px-2 py-1.5" />
++                <input name="invoice_email" type="email" defaultValue={user.email ?? ""} required maxLength={100} className="mt-0.5 w-64 rounded border px-2 py-1.5 text-base/5 sm:text-sm" />
+               </label>
+               <PendingButton pendingText="요청 중…" className="min-h-10 rounded border px-4">발행 요청</PendingButton>
+             </form>
+diff --git a/mall-builder/src/app/s/[store]/(shop)/orders/[id]/recurring-form.tsx b/mall-builder/src/app/s/[store]/(shop)/orders/[id]/recurring-form.tsx
+index d4f1854..e66c248 100644
+--- a/mall-builder/src/app/s/[store]/(shop)/orders/[id]/recurring-form.tsx
++++ b/mall-builder/src/app/s/[store]/(shop)/orders/[id]/recurring-form.tsx
+@@ -24,7 +24,7 @@ export default function RecurringForm({ slug, orderId, addresses, creditLimit, d
+       <form action={createRecurringAction.bind(null, slug, orderId)} className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
+         <label className="block">
+           <span className="text-xs text-gray-500">주기</span>
+-          <select name="kind" value={kind} onChange={(e) => setKind(e.target.value as "weekly" | "monthly")} className="mt-1 w-full rounded border px-2 py-2">
++          <select name="kind" value={kind} onChange={(e) => setKind(e.target.value as "weekly" | "monthly")} className="mt-1 w-full rounded border px-2 py-2 text-base/5 sm:text-sm">
+             <option value="weekly">매주·○주마다</option>
+             <option value="monthly">매달</option>
+           </select>
+@@ -33,13 +33,13 @@ export default function RecurringForm({ slug, orderId, addresses, creditLimit, d
+           <div className="grid grid-cols-2 gap-2">
+             <label className="block">
+               <span className="text-xs text-gray-500">요일</span>
+-              <select name="weekday" value={weekday} onChange={(e) => setWeekday(Number(e.target.value))} className="mt-1 w-full rounded border px-2 py-2">
++              <select name="weekday" value={weekday} onChange={(e) => setWeekday(Number(e.target.value))} className="mt-1 w-full rounded border px-2 py-2 text-base/5 sm:text-sm">
+                 {WEEKDAY_LABEL.map((w, i) => <option key={i} value={i}>{w}요일</option>)}
+               </select>
+             </label>
+             <label className="block">
+               <span className="text-xs text-gray-500">간격</span>
+-              <select name="every_weeks" value={every} onChange={(e) => setEvery(Number(e.target.value))} className="mt-1 w-full rounded border px-2 py-2">
++              <select name="every_weeks" value={every} onChange={(e) => setEvery(Number(e.target.value))} className="mt-1 w-full rounded border px-2 py-2 text-base/5 sm:text-sm">
+                 {[1, 2, 3, 4].map((n) => <option key={n} value={n}>{n === 1 ? "매주" : `${n}주마다`}</option>)}
+               </select>
+             </label>
+@@ -47,35 +47,35 @@ export default function RecurringForm({ slug, orderId, addresses, creditLimit, d
+         ) : (
+           <label className="block">
+             <span className="text-xs text-gray-500">날짜(없는 달은 말일)</span>
+-            <select name="month_day" value={monthDay} onChange={(e) => setMonthDay(Number(e.target.value))} className="mt-1 w-full rounded border px-2 py-2">
++            <select name="month_day" value={monthDay} onChange={(e) => setMonthDay(Number(e.target.value))} className="mt-1 w-full rounded border px-2 py-2 text-base/5 sm:text-sm">
+               {Array.from({ length: 31 }, (_, i) => <option key={i + 1} value={i + 1}>{i + 1}일</option>)}
+             </select>
+           </label>
+         )}
+         <label className="block">
+           <span className="text-xs text-gray-500">시작일(이날부터 첫 주문일을 찾음)</span>
+-          <input type="date" name="start" value={start} min={today} onChange={(e) => setStart(e.target.value)} className="mt-1 w-full rounded border px-2 py-2" />
++          <input type="date" name="start" value={start} min={today} onChange={(e) => setStart(e.target.value)} className="mt-1 w-full rounded border px-2 py-2 text-base/5 sm:text-sm" />
+         </label>
+         <label className="block">
+           <span className="text-xs text-gray-500">결제</span>
+-          <select name="pay_method" defaultValue={creditLimit > 0 ? "credit" : "bank"} className="mt-1 w-full rounded border px-2 py-2">
++          <select name="pay_method" defaultValue={creditLimit > 0 ? "credit" : "bank"} className="mt-1 w-full rounded border px-2 py-2 text-base/5 sm:text-sm">
+             <option value="bank">무통장 입금(주문 뒤 입금 안내)</option>
+             {creditLimit > 0 && <option value="credit">외상(한도 안에서 자동 결제)</option>}
+           </select>
+         </label>
+         <label className="block">
+           <span className="text-xs text-gray-500">배송지</span>
+-          <select name="address_id" defaultValue={addresses.find((a) => a.is_default)?.id ?? addresses[0]?.id} className="mt-1 w-full rounded border px-2 py-2">
++          <select name="address_id" defaultValue={addresses.find((a) => a.is_default)?.id ?? addresses[0]?.id} className="mt-1 w-full rounded border px-2 py-2 text-base/5 sm:text-sm">
+             {addresses.map((a) => <option key={a.id} value={a.id}>{a.label || a.receiver} · {a.addr1}</option>)}
+           </select>
+         </label>
+         <label className="block">
+           <span className="text-xs text-gray-500">입금자명</span>
+-          <input name="depositor" defaultValue={depositor} maxLength={20} className="mt-1 w-full rounded border px-2 py-2" />
++          <input name="depositor" defaultValue={depositor} maxLength={20} className="mt-1 w-full rounded border px-2 py-2 text-base/5 sm:text-sm" />
+         </label>
+         <label className="block sm:col-span-2">
+           <span className="text-xs text-gray-500">주문 메모(선택)</span>
+-          <input name="memo" maxLength={200} className="mt-1 w-full rounded border px-2 py-2" />
++          <input name="memo" maxLength={200} className="mt-1 w-full rounded border px-2 py-2 text-base/5 sm:text-sm" />
+         </label>
+         <p className="text-xs sm:col-span-2" data-recurring-preview>
+           {parsed.ok ? <>📅 {scheduleLabel(parsed.value)} — 다음 주문일 <b>{preview.join(" · ")}</b></> : <span className="text-red-600">{parsed.error}</span>}
+diff --git a/mall-builder/src/app/s/[store]/(shop)/orders/[id]/review-form.tsx b/mall-builder/src/app/s/[store]/(shop)/orders/[id]/review-form.tsx
+index b161c92..999a14c 100644
+--- a/mall-builder/src/app/s/[store]/(shop)/orders/[id]/review-form.tsx
++++ b/mall-builder/src/app/s/[store]/(shop)/orders/[id]/review-form.tsx
+@@ -13,11 +13,11 @@ export default function ReviewForm({ slug, orderId, orderItemId, review }: { slu
+       <form action={writeReviewAction.bind(null, slug, orderId, orderItemId)} className="mt-2 space-y-2">
+         <label className="block">
+           <span className="text-xs text-gray-500">별점</span>
+-          <select name="rating" defaultValue={review?.rating ?? 5} className="mt-0.5 rounded border px-2 py-1.5">
++          <select name="rating" defaultValue={review?.rating ?? 5} className="mt-0.5 rounded border px-2 py-1.5 text-base/5 sm:text-sm">
+             {[5, 4, 3, 2, 1].map((n) => <option key={n} value={n}>{stars(n)} {n}점</option>)}
+           </select>
+         </label>
+-        <textarea name="body" defaultValue={review?.body ?? ""} required minLength={5} maxLength={MAX_REVIEW_BODY} rows={3} placeholder="상품은 어떠셨나요? (5자 이상)" className="w-full rounded border px-2 py-1.5" />
++        <textarea name="body" defaultValue={review?.body ?? ""} required minLength={5} maxLength={MAX_REVIEW_BODY} rows={3} placeholder="상품은 어떠셨나요? (5자 이상)" className="w-full rounded border px-2 py-1.5 text-base/5 sm:text-sm" />
+         <div className="flex items-center justify-between">
+           {review ? <DeleteButton name="내 후기" noun="후기" message="이 후기를 지울까요?" action={removeReviewAction.bind(null, slug, `/s/${slug}/orders/${orderId}`, review.id)} /> : <span />}
+           <button className="min-h-10 rounded bg-gray-900 px-4 text-white">{review ? "후기 고치기" : "후기 남기기"}</button>
+diff --git a/mall-builder/src/app/s/[store]/(shop)/p/[id]/product-boards.tsx b/mall-builder/src/app/s/[store]/(shop)/p/[id]/product-boards.tsx
+index eb99f56..f3b6d7a 100644
+--- a/mall-builder/src/app/s/[store]/(shop)/p/[id]/product-boards.tsx
++++ b/mall-builder/src/app/s/[store]/(shop)/p/[id]/product-boards.tsx
+@@ -112,7 +112,7 @@ export default async function ProductBoards({
+                 required
+                 maxLength={MAX_INQUIRY_TITLE}
+                 placeholder="문의 제목 (예: 대량 주문 시 납기 일정 문의)"
+-                className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-hidden"
++                className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-base/4 sm:text-xs text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-hidden"
+               />
+               <textarea
+                 name="body"
+@@ -120,7 +120,7 @@ export default async function ProductBoards({
+                 maxLength={MAX_INQUIRY_BODY}
+                 rows={3}
+                 placeholder="궁금한 내용을 상세히 적어 주시면 판매자가 확인 후 답변드립니다."
+-                className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-hidden leading-relaxed"
++                className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-base/4 sm:text-xs text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-hidden leading-relaxed"
+               />
+               <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                 <label className="flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer select-none">
+diff --git a/mall-builder/src/app/s/[store]/(shop)/p/[id]/product-detail.tsx b/mall-builder/src/app/s/[store]/(shop)/p/[id]/product-detail.tsx
+index 26b840f..a815ac6 100644
+--- a/mall-builder/src/app/s/[store]/(shop)/p/[id]/product-detail.tsx
++++ b/mall-builder/src/app/s/[store]/(shop)/p/[id]/product-detail.tsx
+@@ -217,7 +217,7 @@ export default function ProductDetail({
+                   <select
+                     value={picked[level]}
+                     onChange={(e) => setPicked((prev) => prev.map((p, i) => (i === level ? e.target.value : i > level ? "" : p)))}
+-                    className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 py-2.5 text-sm font-medium text-slate-800 transition focus:border-blue-500 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-blue-100 disabled:opacity-50"
++                    className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 py-2.5 text-base/5 sm:text-sm font-medium text-slate-800 transition focus:border-blue-500 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-blue-100 disabled:opacity-50"
+                     disabled={soldOut || (level > 0 && !picked[level - 1])}
+                   >
+                     <option value="">{level > 0 && !picked[level - 1] ? "상위 옵션을 먼저 선택하세요" : `${g.name} 선택`}</option>
+@@ -261,7 +261,7 @@ export default function ProductDetail({
+                     value={qty}
+                     disabled={soldOut}
+                     onChange={(e) => setQty(Math.max(1, Math.floor(Number(e.target.value) || 1)))}
+-                    className="h-9 w-16 text-center text-sm font-bold text-slate-900 border-x border-slate-200 outline-hidden bg-white"
++                    className="h-9 w-16 text-center text-base/5 sm:text-sm font-bold text-slate-900 border-x border-slate-200 outline-hidden bg-white"
+                   />
+                   <button
+                     type="button"
+@@ -420,7 +420,7 @@ function RestockBox({ slug, productId, variantId, memberPhone }: { slug: string;
+         onChange={(e) => setPhone(e.target.value)}
+         placeholder="010-1234-5678"
+         maxLength={13}
+-        className="mt-2.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-blue-500 focus:outline-hidden"
++        className="mt-2.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-base/4 sm:text-xs text-slate-900 focus:border-blue-500 focus:outline-hidden"
+         data-restock-phone
+       />
+       <label className="mt-2 flex items-start gap-2 text-[11px] text-slate-600 leading-snug cursor-pointer">
+diff --git a/mall-builder/src/app/s/[store]/(shop)/quick-order/quick-form.tsx b/mall-builder/src/app/s/[store]/(shop)/quick-order/quick-form.tsx
+index 16991a4..23f928d 100644
+--- a/mall-builder/src/app/s/[store]/(shop)/quick-order/quick-form.tsx
++++ b/mall-builder/src/app/s/[store]/(shop)/quick-order/quick-form.tsx
+@@ -39,7 +39,7 @@ export function QuickForm({ slug }: { slug: string }) {
+         disabled={!!file}
+         rows={8}
+         placeholder={"P00001\t10\nP00002 검정 5\nPEN-BK 20"}
+-        className="w-full rounded border p-3 font-mono text-sm disabled:bg-gray-50"
++        className="w-full rounded border p-3 font-mono text-base/5 sm:text-sm disabled:bg-gray-50"
+         data-quick-text
+       />
+       <div className="flex flex-wrap items-center gap-2 text-sm">
+diff --git a/mall-builder/src/app/s/[store]/(shop)/search/page.tsx b/mall-builder/src/app/s/[store]/(shop)/search/page.tsx
+index e05869f..786b881 100644
+--- a/mall-builder/src/app/s/[store]/(shop)/search/page.tsx
++++ b/mall-builder/src/app/s/[store]/(shop)/search/page.tsx
+@@ -27,7 +27,7 @@ export default async function SearchPage({
+             defaultValue={q}
+             placeholder="상품 검색"
+             maxLength={50}
+-            className="w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-900 shadow-xs focus:border-blue-500 focus:outline-hidden"
++            className="w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-base/5 sm:text-sm font-medium text-slate-900 shadow-xs focus:border-blue-500 focus:outline-hidden"
+           />
+         </div>
+       </form>
+diff --git a/mall-builder/src/app/s/[store]/(shop)/shop-frame.tsx b/mall-builder/src/app/s/[store]/(shop)/shop-frame.tsx
+index 4902943..e93a9bb 100644
+--- a/mall-builder/src/app/s/[store]/(shop)/shop-frame.tsx
++++ b/mall-builder/src/app/s/[store]/(shop)/shop-frame.tsx
+@@ -72,7 +72,7 @@ export function ShopHeader({ base, storeName, header, categories, showShop, righ
+                 name="q"
+                 placeholder="원하시는 B2B 상품이나 규격을 검색하세요"
+                 maxLength={50}
+-                className="h-10 w-full rounded-lg border border-slate-200 bg-slate-50/80 px-4 py-2 pl-10 text-sm text-slate-900 placeholder:text-slate-500 transition-all focus:border-blue-500 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-blue-100"
++                className="h-10 w-full rounded-lg border border-slate-200 bg-slate-50/80 px-4 py-2 pl-10 text-base/5 sm:text-sm text-slate-900 placeholder:text-slate-500 transition-all focus:border-blue-500 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-blue-100"
+               />
+               <SearchIcon className="pointer-events-none absolute left-3.5 h-4 w-4 text-slate-400" />
+             </div>
+diff --git a/mall-builder/tests/shop-input-16px.test.mjs b/mall-builder/tests/shop-input-16px.test.mjs
+new file mode 100644
+index 0000000..6b6d5d3
+--- /dev/null
++++ b/mall-builder/tests/shop-input-16px.test.mjs
+@@ -0,0 +1,23 @@
++import test from "node:test";
++import assert from "node:assert/strict";
++import fs from "node:fs";
++import path from "node:path";
++
++// iOS Safari는 16px 미만 입력칸에 초점이 가면 화면을 확대한다. [파일, 16px 칸 수(14px 복귀), 16px 칸 수(12px 복귀)]
++const FILES = [
++  ["cart/guest-cart.tsx", 0, 1], ["cart/page.tsx", 0, 2], ["inquiries/page.tsx", 5, 0],
++  ["my/address-fields.tsx", 1, 0], ["my/business-form.tsx", 3, 0], ["my/page.tsx", 10, 0],
++  ["my/reseller-panel.tsx", 4, 0], ["order/guest-order-form.tsx", 1, 0], ["order/order-form.tsx", 5, 2],
++  ["orders/[id]/page.tsx", 1, 0], ["orders/[id]/recurring-form.tsx", 9, 0], ["orders/[id]/review-form.tsx", 2, 0],
++  ["p/[id]/product-boards.tsx", 0, 2], ["p/[id]/product-detail.tsx", 2, 1], ["quick-order/quick-form.tsx", 1, 0],
++  ["search/page.tsx", 1, 0], ["shop-frame.tsx", 1, 0],
++];
++const count = (s, re) => (s.match(re) ?? []).length;
++
++test("손님 화면 입력칸: 좁은 화면 16px, 640px부터 원래 크기", () => {
++  for (const [file, sm, xs] of FILES) {
++    const src = fs.readFileSync(path.resolve(process.cwd(), "src/app/s/[store]/(shop)", file), "utf8");
++    assert.equal(count(src, /text-base\/5[^"`\n]*sm:text-sm(?![\w-])/g), sm, `${file} 14px 칸`);
++    assert.equal(count(src, /text-base\/4[^"`\n]*sm:text-xs(?![\w-])/g), xs, `${file} 12px 칸`);
++  }
++});

@@ -1,0 +1,224 @@
+diff --git a/mall-builder/src/app/s/[store]/admin/admin-table.tsx b/mall-builder/src/app/s/[store]/admin/admin-table.tsx
+index a699ee8..3b19be1 100644
+--- a/mall-builder/src/app/s/[store]/admin/admin-table.tsx
++++ b/mall-builder/src/app/s/[store]/admin/admin-table.tsx
+@@ -16,4 +16,6 @@ export const ROW = "group border-b border-(--admin-line) last:border-0 hover:bg-
+ export const CELL = "px-2 sm:px-3 py-2 align-middle";
+ export const NUM = "px-2 sm:px-3 py-2 text-right align-middle tabular-nums whitespace-nowrap";
+ /** 열이 5개 이상인 표의 첫 열 고정(몸통 칸) */
+-export const STICKY_FIRST = "sticky left-0 shadow-[1px_0_0_var(--admin-line)] bg-(--admin-surface) text-left font-normal group-hover:bg-slate-50";
++export const STICKY_FIRST = "sticky left-0 z-10 pr-3 shadow-[1px_0_0_var(--admin-line),4px_0_8px_-4px_rgba(15,23,42,0.12)] bg-(--admin-surface) text-left font-normal group-hover:bg-slate-50";
++/** 같은 표 머리줄의 첫 칸 — 몸통 첫 열과 같은 그림자로 가로 이동 때 경계가 보이고, 몸통 칸보다 위에 둔다 */
++export const STICKY_HEAD = "sticky left-0 z-20 pr-3 shadow-[1px_0_0_var(--admin-line),4px_0_8px_-4px_rgba(15,23,42,0.12)] bg-slate-50";
+diff --git a/mall-builder/src/app/s/[store]/admin/products/price-check/page.tsx b/mall-builder/src/app/s/[store]/admin/products/price-check/page.tsx
+index 62a28ed..0e2c791 100644
+--- a/mall-builder/src/app/s/[store]/admin/products/price-check/page.tsx
++++ b/mall-builder/src/app/s/[store]/admin/products/price-check/page.tsx
+@@ -7,7 +7,8 @@ import { todayKst } from "@/lib/customerPrices";
+ import { canSeeMenu, type MyStaff } from "@/lib/staff";
+ import { createClient } from "@/lib/supabase/server";
+ import { AdminShell, NoPermission } from "../../admin-shell";
+-import { CELL, HEAD, NUM, ROW, STICKY_FIRST, TABLE, TableScroll } from "../../admin-table";
++import { CELL, HEAD, NUM, ROW, STICKY_FIRST, STICKY_HEAD, TABLE, TableScroll } from "../../admin-table";
++import AdminIcon from "../../admin-icons";
+ 
+ export const dynamic = "force-dynamic";
+ export const fetchCache = "force-no-store";
+@@ -75,7 +76,7 @@ export default async function PriceCheckPage({ params }: { params: Promise<{ sto
+   return (
+     <AdminShell slug={store.slug} storeName={store.name} active="/products">
+       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+-        <h2 className="text-lg font-semibold">⚠ 마진 점검</h2>
++        <h2 className="inline-flex items-center gap-2 text-lg font-semibold"><AdminIcon name="/products" />마진 점검</h2>
+         <Link href={`/s/${store.slug}/admin/products`} className="text-sm underline">← 상품 목록</Link>
+       </div>
+       <p className="text-sm text-gray-600">
+@@ -84,9 +85,9 @@ export default async function PriceCheckPage({ params }: { params: Promise<{ sto
+       {!canSeeCustomers && <p className="mt-2 rounded bg-amber-50 px-3 py-2 text-sm text-amber-800">「유저」 권한이 없어 거래처 특가는 점검에서 빠졌습니다.</p>}
+ 
+       <div className="mt-4 grid grid-cols-3 gap-2 text-center text-sm" data-price-check-summary>
+-        <div className="rounded border p-3"><p className="text-gray-500">점검한 상품</p><p className="text-xl font-semibold">{result.checked}</p></div>
+-        <div className="rounded border border-red-200 bg-red-50 p-3"><p className="text-red-700">원가 아래</p><p className="text-xl font-semibold text-red-700">{loss}</p></div>
+-        <div className="rounded border border-amber-200 bg-amber-50 p-3"><p className="text-amber-800">기준 마진 아래</p><p className="text-xl font-semibold text-amber-800">{result.rows.length - loss}</p></div>
++        <div className="rounded border p-3"><p className="break-keep text-gray-500">점검한 상품</p><p className="text-xl font-semibold">{result.checked}</p></div>
++        <div className="rounded border border-red-200 bg-red-50 p-3"><p className="break-keep text-red-700">원가 아래</p><p className="text-xl font-semibold text-red-700">{loss}</p></div>
++        <div className="rounded border border-amber-200 bg-amber-50 p-3"><p className="break-keep text-amber-800">기준 마진 아래</p><p className="text-xl font-semibold text-amber-800">{result.rows.length - loss}</p></div>
+       </div>
+ 
+       {result.rows.length ? (
+@@ -95,7 +96,7 @@ export default async function PriceCheckPage({ params }: { params: Promise<{ sto
+             <caption className="sr-only">기준 마진 아래인 단가</caption>
+             <thead>
+               <tr className={HEAD}>
+-                <th scope="col" className={`${CELL} sticky left-0 shadow-[1px_0_0_var(--admin-line)] w-px bg-slate-50`}>상품</th><th scope="col" className={CELL}>어디서</th><th scope="col" className={NUM}>단가</th><th scope="col" className={NUM}>원가</th><th scope="col" className={NUM}>마진</th>
++                <th scope="col" className={`${CELL} ${STICKY_HEAD} w-px`}>상품</th><th scope="col" className={CELL}>어디서</th><th scope="col" className={NUM}>단가</th><th scope="col" className={NUM}>원가</th><th scope="col" className={NUM}>마진</th>
+               </tr>
+             </thead>
+             <tbody>
+diff --git a/mall-builder/src/app/s/[store]/admin/stats/page.tsx b/mall-builder/src/app/s/[store]/admin/stats/page.tsx
+index cea195d..4b84854 100644
+--- a/mall-builder/src/app/s/[store]/admin/stats/page.tsx
++++ b/mall-builder/src/app/s/[store]/admin/stats/page.tsx
+@@ -14,7 +14,7 @@ function Card({ label, value, sub }: { label: string; value: string; sub?: strin
+     <div className="rounded border p-3">
+       <p className="text-xs text-gray-500">{label}</p>
+       <p className="mt-1 text-lg font-bold">{value}</p>
+-      {sub && <p className="text-xs text-gray-500">{sub}</p>}
++      {sub && <p className="break-keep text-xs text-gray-500">{sub}</p>}
+     </div>
+   );
+ }
+diff --git a/mall-builder/src/app/s/[store]/admin/supplier-settlements/page.tsx b/mall-builder/src/app/s/[store]/admin/supplier-settlements/page.tsx
+index df22851..1c2412e 100644
+--- a/mall-builder/src/app/s/[store]/admin/supplier-settlements/page.tsx
++++ b/mall-builder/src/app/s/[store]/admin/supplier-settlements/page.tsx
+@@ -7,7 +7,8 @@ import { formatWon } from "@/lib/products";
+ import { formatDateTime } from "@/lib/orders";
+ import { AdminShell, NoPermission } from "../admin-shell";
+ import PendingButton from "@/app/pending-button";
+-import { CELL, HEAD, NUM, ROW, STICKY_FIRST, TABLE, TableScroll } from "../admin-table";
++import { CELL, HEAD, NUM, ROW, STICKY_FIRST, STICKY_HEAD, TABLE, TableScroll } from "../admin-table";
++import AdminIcon from "../admin-icons";
+ 
+ export const dynamic = "force-dynamic";
+ export const fetchCache = "force-no-store";
+@@ -44,7 +45,7 @@ export default async function SupplierSettlementsPage({ params, searchParams }:
+     <AdminShell slug={store.slug} storeName={store.name} active="/supplier-settlements">
+       {error && <p className="mb-4 rounded bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+       {ok && <p className="mb-4 rounded bg-green-50 px-3 py-2 text-sm text-green-700">{msg || "처리했습니다."}</p>}
+-      <h2 className="text-lg font-semibold">💰 공급사 정산</h2>
++      <h2 className="inline-flex items-center gap-2 text-lg font-semibold"><AdminIcon name="/supplier-settlements" />공급사 정산</h2>
+       <p className="mt-1 text-sm text-gray-600">주문이 구매 확정되면 공급사 품목의 공급가 × 수량이 쌓이고, 확정 뒤 취소·반품되면 빠집니다. 공급사에 직접 송금한 뒤 「지급 완료」를 누르세요(대표만). 세금계산서는 공급사가 몰에 발행합니다.</p>
+ 
+       {rows.length === 0 ? (
+@@ -81,7 +82,7 @@ export default async function SupplierSettlementsPage({ params, searchParams }:
+           <TableScroll label="월별 합계 표" className="mt-2">
+             <table className={`${TABLE} min-w-[420px]`}>
+               <caption className="sr-only">월별 합계(전체 공급사)</caption>
+-              <thead><tr className={HEAD}><th scope="col" className={`${CELL} sticky left-0 shadow-[1px_0_0_var(--admin-line)] bg-slate-50`}>월</th><th scope="col" className={NUM}>적립</th><th scope="col" className={NUM}>차감</th><th scope="col" className={NUM}>순적립</th><th scope="col" className={NUM}>지급</th></tr></thead>
++              <thead><tr className={HEAD}><th scope="col" className={`${CELL} ${STICKY_HEAD}`}>월</th><th scope="col" className={NUM}>적립</th><th scope="col" className={NUM}>차감</th><th scope="col" className={NUM}>순적립</th><th scope="col" className={NUM}>지급</th></tr></thead>
+               <tbody>
+                 {months.map((m) => (
+                   <tr key={m.month} className={ROW}>
+diff --git a/mall-builder/src/app/s/[store]/admin/suppliers/page.tsx b/mall-builder/src/app/s/[store]/admin/suppliers/page.tsx
+index 74d2e91..60a238b 100644
+--- a/mall-builder/src/app/s/[store]/admin/suppliers/page.tsx
++++ b/mall-builder/src/app/s/[store]/admin/suppliers/page.tsx
+@@ -72,7 +72,7 @@ export default async function AdminSuppliersPage({ params, searchParams }: { par
+         <form action={saveSupplySettingsAction.bind(null, store.slug, store.id)} className="mt-2 flex flex-wrap items-center gap-3 text-xs">
+           <label className="flex min-h-11 items-center gap-1.5"><input type="radio" name="supply_mode" value="rate" defaultChecked={supply.mode === "rate"} /> 수수료율 자동(공급사가 판매가·리셀러율 입력)</label>
+           <label className="flex min-h-11 items-center gap-1.5"><input type="radio" name="supply_mode" value="manual" defaultChecked={supply.mode === "manual"} /> 공급가 직접 입력(옛 방식)</label>
+-          <label className="flex min-h-11 items-center gap-1">몰 기본 본사율 <input name="hq_rate" inputMode="decimal" defaultValue={supply.hqRate} className="w-16 rounded border px-2 py-1.5" />%</label>
++          <label className="flex min-h-11 items-center gap-1">몰 기본 본사율 <input name="hq_rate" inputMode="decimal" defaultValue={supply.hqRate} className="min-h-11 w-16 rounded border px-2 py-1.5" />%</label>
+           <button className="inline-flex min-h-11 items-center rounded border px-3 py-2">저장</button>
+         </form>
+         <p className="mt-2 text-xs text-gray-500">수수료율 자동이면 공급가 = 판매가 × (1 − 본사 판매수수료율 − 리셀러 판매수수료율). 리셀러 수수료는 리셀러 링크로 팔린 주문에만 본사가 대신 지급하고, 링크 없이 팔리면 본사 몫입니다. 공급사별 본사율은 아래 각 공급사에서 바꿉니다.</p>
+@@ -99,11 +99,11 @@ export default async function AdminSuppliersPage({ params, searchParams }: { par
+                 {certUrls.get(a.id) && <a href={certUrls.get(a.id)!} target="_blank" rel="noreferrer" className="mt-1 inline-flex min-h-11 items-center text-xs text-blue-700 underline">사업자등록증 보기(10분)</a>}
+                 <div className="mt-2 flex flex-wrap items-end gap-2">
+                   <form action={decideSupplierApplyAction.bind(null, store.slug, a.id, "approve")} className="flex flex-wrap items-center gap-2 text-xs">
+-                    <label>본사 판매수수료 <input name="hq_rate" inputMode="decimal" placeholder={`기본 ${supply.hqRate}`} className="w-16 rounded border px-2 py-1.5" />%</label>
++                    <label>본사 판매수수료 <input name="hq_rate" inputMode="decimal" placeholder={`기본 ${supply.hqRate}`} className="min-h-11 w-16 rounded border px-2 py-1.5" />%</label>
+                     <button className="inline-flex min-h-11 items-center rounded bg-gray-900 px-3 py-2 text-white">입점 승인</button>
+                   </form>
+                   <form action={decideSupplierApplyAction.bind(null, store.slug, a.id, "reject")} className="flex flex-wrap items-center gap-2 text-xs">
+-                    <input name="note" maxLength={300} placeholder="반려 사유(신청자에게 보임)" className="min-w-0 flex-1 rounded border px-2 py-1.5" />
++                    <input name="note" maxLength={300} placeholder="반려 사유(신청자에게 보임)" className="min-h-11 min-w-0 flex-1 rounded border px-2 py-1.5" />
+                     <button className="inline-flex min-h-11 items-center rounded border border-red-300 px-3 py-2 text-red-700">반려</button>
+                   </form>
+                 </div>
+@@ -141,7 +141,7 @@ export default async function AdminSuppliersPage({ params, searchParams }: { par
+                 {s.status !== "invited" && supply.mode === "rate" && (
+                   <form action={setSupplierHqRateAction.bind(null, store.slug, s.id)} className="mt-2 flex flex-wrap items-center gap-2 text-xs" data-supplier-hq-rate>
+                     <span>본사 판매수수료</span>
+-                    <input name="hq_rate" inputMode="decimal" defaultValue={s.hq_fee_rate ?? ""} placeholder={`기본 ${supply.hqRate}`} className="w-16 rounded border px-2 py-1" />%
++                    <input name="hq_rate" inputMode="decimal" defaultValue={s.hq_fee_rate ?? ""} placeholder={`기본 ${supply.hqRate}`} className="min-h-11 w-16 rounded border px-2 py-1" />%
+                     <button className="inline-flex min-h-11 items-center rounded border px-3 py-2">저장</button>
+                     <span className="text-gray-500">{s.hq_fee_rate == null ? `몰 기본 ${supply.hqRate}% 적용 중` : "이 공급사만 따로 적용 중"}</span>
+                   </form>
+@@ -155,12 +155,12 @@ export default async function AdminSuppliersPage({ params, searchParams }: { par
+                 <details className="mt-2">
+                   <summary className="flex min-h-11 cursor-pointer items-center text-xs text-gray-600">정보·상태 고치기</summary>
+                   <form action={updateSupplierAction.bind(null, store.slug, s.id)} className="mt-2 grid gap-2 text-xs sm:grid-cols-2" data-supplier-edit>
+-                    <input name="name" required maxLength={60} defaultValue={s.name} aria-label="공급사 이름" className="rounded border px-2 py-1.5" />
+-                    <input name="biz_no" maxLength={20} defaultValue={s.biz_no} placeholder="사업자등록번호" className="rounded border px-2 py-1.5" />
+-                    <input name="contact_name" maxLength={30} defaultValue={s.contact_name} placeholder="담당자" className="rounded border px-2 py-1.5" />
+-                    <input name="phone" maxLength={30} defaultValue={s.phone} placeholder="연락처" className="rounded border px-2 py-1.5" />
+-                    <input name="memo" maxLength={300} defaultValue={s.memo} placeholder="운영사 메모" className="rounded border px-2 py-1.5 sm:col-span-2" />
+-                    <select name="status" defaultValue={s.status} aria-label="상태" className="rounded border px-2 py-1.5">
++                    <input name="name" required maxLength={60} defaultValue={s.name} aria-label="공급사 이름" className="min-h-11 rounded border px-2 py-1.5" />
++                    <input name="biz_no" maxLength={20} defaultValue={s.biz_no} placeholder="사업자등록번호" className="min-h-11 rounded border px-2 py-1.5" />
++                    <input name="contact_name" maxLength={30} defaultValue={s.contact_name} placeholder="담당자" className="min-h-11 rounded border px-2 py-1.5" />
++                    <input name="phone" maxLength={30} defaultValue={s.phone} placeholder="연락처" className="min-h-11 rounded border px-2 py-1.5" />
++                    <input name="memo" maxLength={300} defaultValue={s.memo} placeholder="운영사 메모" className="min-h-11 rounded border px-2 py-1.5 sm:col-span-2" />
++                    <select name="status" defaultValue={s.status} aria-label="상태" className="min-h-11 rounded border px-2 py-1.5">
+                       {nextStatuses(s.status).map((v) => (
+                         <option key={v} value={v}>{v === "revoked" ? "초대 거두기" : v === "paused" ? "쉬는 중(상품 판매·새 주문 멈춤)" : SUPPLIER_STATUS_LABEL[v]}</option>
+                       ))}
+diff --git a/mall-builder/tests/design-v132-polish.test.mjs b/mall-builder/tests/design-v132-polish.test.mjs
+new file mode 100644
+index 0000000..2961d57
+--- /dev/null
++++ b/mall-builder/tests/design-v132-polish.test.mjs
+@@ -0,0 +1,38 @@
++// 디자인 v1.32 관리자 비차단 4건(AGY V132_POLISH_TABLE) + 로그인·갤러리 44px — 모양만 바꾼 것(클래스·아이콘), 동작·데이터 변화 없음
++import test from "node:test";
++import assert from "node:assert/strict";
++import { readFileSync } from "node:fs";
++
++const ADMIN = new URL("../src/app/s/[store]/admin/", import.meta.url);
++const read = (p) => readFileSync(new URL(p, ADMIN), "utf8");
++const table = read("admin-table.tsx");
++const stats = read("stats/page.tsx");
++const check = read("products/price-check/page.tsx");
++const settle = read("supplier-settlements/page.tsx");
++
++test("1. 통계 카드 보조 줄은 어절 단위로 줄바꿈(break-keep) — 「건」 한 글자 단독 줄 방지", () => {
++  assert.match(stats, /\{sub && <p className="break-keep text-xs text-gray-500">\{sub\}<\/p>\}/);
++});
++
++test("2. 마진 점검 요약 카드 3개 제목은 break-keep — 「기준 마진 / 아래」로 끊김", () => {
++  const sum = check.slice(check.indexOf("data-price-check-summary"), check.indexOf("result.rows.length ?"));
++  assert.equal((sum.match(/<p className="break-keep text-(gray-500|red-700|amber-800)">/g) || []).length, 3);
++  assert.match(sum, /break-keep text-amber-800">기준 마진 아래/);
++});
++
++test("3. 고정 첫 열: 몸통 z-10·머리줄 z-20, 오른쪽 여백 pr-3과 옅은 그림자로 경계 구분", () => {
++  assert.match(table, /STICKY_FIRST = "sticky left-0 z-10 pr-3 shadow-\[1px_0_0_var\(--admin-line\),4px_0_8px_-4px_rgba\(15,23,42,0\.12\)\][^"]*"/);
++  assert.match(table, /STICKY_HEAD = "sticky left-0 z-20 pr-3 shadow-\[1px_0_0_var\(--admin-line\),4px_0_8px_-4px_rgba\(15,23,42,0\.12\)\] bg-slate-50"/);
++  for (const [name, src] of [["price-check", check], ["settlements", settle]]) {
++    assert.match(src, /STICKY_HEAD/, name);
++    assert.doesNotMatch(src, /sticky left-0 shadow-\[1px_0_0_var\(--admin-line\)\] (w-px )?bg-slate-50/, `${name}: 머리줄 첫 칸 직접 클래스 없음`);
++  }
++});
++
++test("4. 본문 제목 이모지 대신 사이드바와 같은 AdminIcon(선 굵기 1.75)", () => {
++  assert.doesNotMatch(check, /<h2[^>]*>⚠/);
++  assert.doesNotMatch(settle, /<h2[^>]*>💰/);
++  assert.match(check, /<h2 className="inline-flex items-center gap-2 text-lg font-semibold"><AdminIcon name="\/products" \/>마진 점검<\/h2>/);
++  assert.match(settle, /<h2 className="inline-flex items-center gap-2 text-lg font-semibold"><AdminIcon name="\/supplier-settlements" \/>공급사 정산<\/h2>/);
++  assert.match(readFileSync(new URL("admin-icons.tsx", ADMIN), "utf8"), /strokeWidth=\{1\.75\}/);
++});
+diff --git a/mall-builder/tests/design-v132-suppliers-44.test.mjs b/mall-builder/tests/design-v132-suppliers-44.test.mjs
+new file mode 100644
+index 0000000..807d538
+--- /dev/null
++++ b/mall-builder/tests/design-v132-suppliers-44.test.mjs
+@@ -0,0 +1,17 @@
++// 디자인 v1.32 — 공급사 관리 화면 입력칸(텍스트·숫자·선택)은 높이 44px(min-h-11). 라디오·체크박스는 감싼 label이 44px
++import test from "node:test";
++import assert from "node:assert/strict";
++import { readFileSync } from "node:fs";
++
++test("admin/suppliers 화면의 텍스트·숫자 입력칸과 선택칸은 모두 min-h-11", () => {
++  const lines = readFileSync(new URL("../src/app/s/[store]/admin/suppliers/page.tsx", import.meta.url), "utf8").split("\n");
++  let seen = 0;
++  lines.forEach((l, i) => {
++    for (const t of l.match(/<(input|select|textarea)\b[^>]*>/g) || []) {
++      if (/type="(radio|checkbox|hidden)"/.test(t)) continue;
++      seen += 1;
++      assert.match(t, /\bmin-h-11\b/, `${i + 1}줄: ${t.slice(0, 60)}`);
++    }
++  });
++  assert.ok(seen >= 10, `입력칸 ${seen}개 확인`);
++});
