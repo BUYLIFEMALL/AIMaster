@@ -7,8 +7,8 @@ import { ApiKeyRow } from "@/components/settings/ApiKeyRow";
 import { PerplexityPreference } from "@/components/settings/PerplexityPreference";
 import { PhotoKeyCheckButton } from "@/components/settings/PhotoKeyCheckButton";
 import { Button } from "@/components/ui/Button";
-import { connectThreadsAccountAction, connectThreadsAccountNewCallbackAction, disconnectThreadsAccountAction } from "@/lib/actions/accounts";
-import { SITE_ORIGIN, THREADS_REDIRECT_NEW, THREADS_REDIRECT_OLD } from "@/lib/oauthRedirect";
+import { connectThreadsAccountAction, disconnectThreadsAccountAction } from "@/lib/actions/accounts";
+import { SITE_ORIGIN, THREADS_REDIRECT_OLD } from "@/lib/oauthRedirect";
 import { IS_STANDALONE } from "@/lib/deployment";
 import { GuideLinkButton } from "@/components/settings/GuideLinkButton";
 import { ThreadsMetaAddressSummary } from "@/components/settings/ThreadsMetaAddressSummary";
@@ -107,6 +107,18 @@ export default async function SettingsPage({
             <p className="mt-1 text-xs text-neutral-600">
               위 ①~⑤를 마치고 두 값을 저장했다면 연결 버튼을 누르세요. 테스터로 추가한 계정만 연결됩니다.
             </p>
+            <div role="note" className="mt-3 rounded-lg border-2 border-amber-400 bg-amber-50 p-3 text-amber-900">
+              <p className="text-sm font-bold">⚠️ 연결할 Threads 계정으로 먼저 로그인하세요</p>
+              <p className="mt-1 text-xs leading-relaxed">
+                계정이 여러 개라면 <b>threads.com에서 연결할 계정으로 로그인한 상태</b>에서 연결 버튼을 누르세요. 그러지 않으면 이전에
+                로그인한 계정이 연결 화면에 표시됩니다.
+              </p>
+              <p className="mt-2 text-xs leading-relaxed">
+                연결 버튼은 기본 콜백 주소 <code className="break-all rounded bg-white/70 px-1">{THREADS_REDIRECT_OLD()}</code>로
+                연결합니다. 이 주소가 Meta 앱의 리디렉션 콜백 URL에 있어야 하며, 새 주소도 함께 등록해 두세요. 연결 중{" "}
+                <b>&lsquo;URL이 차단됨&rsquo;</b>이 뜨면 이 기본 주소를 Meta 앱에 추가한 뒤 연결 버튼을 다시 누르세요.
+              </p>
+            </div>
             <div className="mt-3 rounded-lg border border-blue-200 bg-white p-4">
               {account ? (
                 <div>
@@ -128,13 +140,6 @@ export default async function SettingsPage({
                       연결 해제
                     </Button>
                   </form>
-                  {THREADS_REDIRECT_OLD() !== THREADS_REDIRECT_NEW && (
-                    <form action={connectThreadsAccountNewCallbackAction} className="mt-2">
-                      <Button type="submit" variant="secondary">
-                        새 주소로 다시 연결 (위에 새 콜백 주소를 등록한 경우)
-                      </Button>
-                    </form>
-                  )}
                 </div>
               ) : (
                 <div>
@@ -144,13 +149,6 @@ export default async function SettingsPage({
                   <form action={connectThreadsAccountAction}>
                     <Button type="submit">Threads 계정 연결하기</Button>
                   </form>
-                  {THREADS_REDIRECT_OLD() !== THREADS_REDIRECT_NEW && (
-                    <form action={connectThreadsAccountNewCallbackAction} className="mt-2">
-                      <Button type="submit" variant="secondary">
-                        새 주소로 연결 (위에 새 콜백 주소를 등록한 경우)
-                      </Button>
-                    </form>
-                  )}
                 </div>
               )}
             </div>

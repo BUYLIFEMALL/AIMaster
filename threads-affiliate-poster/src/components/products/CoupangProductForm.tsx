@@ -207,13 +207,13 @@ export function CoupangProductForm({
             {isSearching ? "불러오는 중..." : "상품 불러오기"}
           </Button>
         </div>
-        <div className="grid gap-2 text-sm sm:grid-cols-3">
-          <label className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2.5 text-sm font-medium text-neutral-900">
+          <label className="flex cursor-pointer items-center gap-2 whitespace-nowrap text-neutral-900">
             <input type="checkbox" checked={settings.goldBoxIncluded} onChange={(e) => set("goldBoxIncluded", e.target.checked)} />
             골드박스 특가
           </label>
-          <div className="flex min-w-0 items-center gap-2">
-            <label className="flex shrink-0 items-center gap-2 whitespace-nowrap">
+          <div className="flex items-center gap-2">
+            <label className="flex shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap text-neutral-900">
               <input type="checkbox" checked={settings.categoryBestIncluded} onChange={(e) => set("categoryBestIncluded", e.target.checked)} />
               카테고리 베스트
             </label>
@@ -221,7 +221,7 @@ export function CoupangProductForm({
               aria-label="카테고리 베스트 카테고리"
               value={settings.categoryId}
               onChange={(e) => set("categoryId", e.target.value as CoupangProductSearchSettings["categoryId"])}
-              className="min-w-0 flex-1 rounded border border-neutral-300 bg-white px-1 py-1 text-xs text-neutral-900"
+              className="rounded border border-neutral-300 bg-white px-2 py-1 text-xs font-medium text-neutral-900"
             >
               <option value="ALL">전체(19개)</option>
               {COUPANG_CATEGORY_OPTIONS.map(([id, name]) => (
@@ -229,8 +229,8 @@ export function CoupangProductForm({
               ))}
             </select>
           </div>
-          <div className="flex min-w-0 items-center gap-2">
-            <label className="flex shrink-0 items-center gap-2 whitespace-nowrap">
+          <div className="flex items-center gap-2">
+            <label className="flex shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap text-neutral-900">
               <input type="checkbox" checked={settings.coupangPlIncluded} onChange={(e) => set("coupangPlIncluded", e.target.checked)} />
               쿠팡 PL
             </label>
@@ -238,7 +238,7 @@ export function CoupangProductForm({
               aria-label="쿠팡 PL 브랜드"
               value={settings.coupangPlBrandId}
               onChange={(e) => set("coupangPlBrandId", e.target.value as CoupangProductSearchSettings["coupangPlBrandId"])}
-              className="min-w-0 flex-1 rounded border border-neutral-300 bg-white px-1 py-1 text-xs text-neutral-900"
+              className="rounded border border-neutral-300 bg-white px-2 py-1 text-xs font-medium text-neutral-900"
             >
               <option value="ALL">전체 브랜드</option>
               {COUPANG_PL_BRAND_OPTIONS.map(([id, name]) => (
@@ -247,17 +247,17 @@ export function CoupangProductForm({
             </select>
           </div>
         </div>
-        <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
-          <label className="flex items-center gap-2">
+        <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm font-medium text-neutral-900">
+          <label className="flex cursor-pointer items-center gap-2 whitespace-nowrap text-neutral-900">
             <input type="checkbox" checked={settings.rocketOnly} onChange={(e) => set("rocketOnly", e.target.checked)} />
             🚀 로켓배송만
           </label>
-          <label className="flex items-center gap-2">
+          <label className="flex cursor-pointer items-center gap-2 whitespace-nowrap text-neutral-900">
             <input type="checkbox" checked={settings.rocketFreshOnly} onChange={(e) => set("rocketFreshOnly", e.target.checked)} />
             🥬 로켓프레시 중심
           </label>
         </div>
-        <p className="text-[11px] text-neutral-500">
+        <p className="text-xs text-neutral-600">
           이미 등록한 상품은 결과에서 자동으로 빠집니다. 여러 경로를 고르면 결과를 합치고 겹치는 상품은 하나로 묶습니다.
         </p>
       </div>

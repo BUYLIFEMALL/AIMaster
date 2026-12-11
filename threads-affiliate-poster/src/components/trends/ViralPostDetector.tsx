@@ -16,7 +16,7 @@ import {
   type ViralPostMedia,
   type ThreadsSearchStatus,
 } from "@/lib/actions/viral";
-import { connectThreadsAccountWithKeywordSearchAction, connectThreadsAccountWithKeywordSearchNewCallbackAction } from "@/lib/actions/accounts";
+import { connectThreadsAccountWithKeywordSearchAction } from "@/lib/actions/accounts";
 import type { CoupangProduct } from "@/lib/affiliate-clients/coupangApi";
 import { PRESET_PERSONAS } from "@/lib/constants/personas";
 import { PersonaPicker } from "@/components/personas/PersonaPicker";
@@ -348,38 +348,38 @@ export function ViralPostDetector() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between border-b pb-3">
+      <div className="flex items-center justify-between border-b border-neutral-700 pb-3">
         <div className="flex flex-wrap gap-2">
           <button
             onClick={() => setActiveSubTab("detector")}
-            className={`rounded-xl px-4 py-2 text-xs font-bold transition-all ${
+            className={`min-h-11 rounded-xl px-4 py-2.5 text-sm font-bold transition-all ${
               activeSubTab === "detector"
                 ? "bg-amber-500 text-white shadow-xs"
-                : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200"
+                : "bg-neutral-100 text-neutral-800 hover:bg-neutral-200"
             }`}
           >
             🔥 바이럴 떡상 탐지기
           </button>
           <button
             onClick={() => setActiveSubTab("saved")}
-            className={`flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition-all ${
+            className={`flex min-h-11 items-center gap-1.5 rounded-xl px-4 py-2.5 text-sm font-bold transition-all ${
               activeSubTab === "saved"
-                ? "bg-neutral-900 text-white shadow-xs"
-                : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200"
+                ? "bg-neutral-900 text-white shadow-xs ring-1 ring-neutral-600"
+                : "bg-neutral-100 text-neutral-800 hover:bg-neutral-200"
             }`}
           >
-            <Bookmark className="h-3.5 w-3.5 fill-current" />
+            <Bookmark className="h-4 w-4 fill-current" />
             <span>📁 내 찜 보관함</span>
           </button>
           <button
             onClick={() => setActiveSubTab("personas")}
-            className={`flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition-all ${
+            className={`flex min-h-11 items-center gap-1.5 rounded-xl px-4 py-2.5 text-sm font-bold transition-all ${
               activeSubTab === "personas"
                 ? "bg-purple-600 text-white shadow-xs"
-                : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200"
+                : "bg-neutral-100 text-neutral-800 hover:bg-neutral-200"
             }`}
           >
-            <Bot className="h-3.5 w-3.5" />
+            <Bot className="h-4 w-4" />
             <span>🎭 AI 페르소나 보관함</span>
           </button>
         </div>
@@ -469,7 +469,7 @@ export function ViralPostDetector() {
               </div>
             ))}
 
-            <div className="flex flex-col justify-between rounded-xl border border-dashed border-purple-300 bg-purple-50/40 p-4">
+            <div className="flex flex-col justify-between rounded-xl border border-dashed border-purple-300 bg-purple-50 text-neutral-900 p-4">
               <div>
                 <div className="flex items-center justify-between mb-2">
                   <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[10px] font-bold text-amber-800">
@@ -486,7 +486,7 @@ export function ViralPostDetector() {
                   placeholder="예: 30대 자취생 말투, 감성적인 어조, 이모지 많이 사용"
                   value={customPersonaText}
                   onChange={(e) => setCustomPersonaText(e.target.value)}
-                  className="w-full rounded-lg border border-neutral-300 bg-white p-2 text-xs focus:border-purple-600 focus:outline-none mb-4"
+                  className="w-full rounded-lg border border-neutral-300 bg-white p-2 text-xs text-neutral-900 placeholder:text-neutral-500 focus:border-purple-600 focus:outline-none mb-4"
                 />
               </div>
 
@@ -510,16 +510,16 @@ export function ViralPostDetector() {
       )}
 
       {activeSubTab === "detector" && (
-        <div className="space-y-4 rounded-2xl border border-neutral-200 bg-white p-4">
+        <div className="space-y-4 rounded-2xl border border-neutral-200 bg-white text-neutral-900 p-5">
           <form onSubmit={handleSearchSubmit} className="flex gap-2">
             <div className="relative flex-1">
-              <Search className="absolute left-3 top-2.5 h-4 w-4 text-neutral-400" />
+              <Search className="absolute left-3.5 top-3.5 h-4 w-4 text-neutral-500" />
               <input
                 type="text"
                 placeholder="검색어 입력 (예: 다이소, 코스트코, 무인양품, 돈키호테, 꿀템)"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full rounded-xl border border-neutral-300 bg-white pl-9 pr-8 py-2 text-xs focus:border-neutral-900 focus:outline-none"
+                className="min-h-11 w-full rounded-xl border border-neutral-300 bg-white pl-10 pr-9 py-2.5 text-sm text-neutral-900 placeholder:text-neutral-500 focus:border-neutral-900 focus:outline-none"
               />
               {searchQuery && (
                 <button
@@ -528,7 +528,7 @@ export function ViralPostDetector() {
                     setSearchQuery("");
                     setSelectedTag("전체");
                   }}
-                  className="absolute right-2.5 top-2.5 text-neutral-400 hover:text-neutral-700"
+                  className="absolute right-3 top-3 text-neutral-500 hover:text-neutral-800"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -536,14 +536,14 @@ export function ViralPostDetector() {
             </div>
             <button
               type="submit"
-              className="rounded-xl bg-neutral-900 px-5 py-2 text-xs font-bold text-white hover:bg-neutral-800 transition-colors"
+              className="min-h-11 rounded-xl bg-neutral-900 px-6 py-2.5 text-sm font-bold text-white hover:bg-neutral-800 transition-colors"
             >
               검색
             </button>
           </form>
 
-          <div className="flex flex-wrap items-center gap-1.5 text-xs">
-            <span className="font-bold text-neutral-500 mr-1">인기 브랜딩:</span>
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            <span className="font-bold text-neutral-800 mr-1">인기 브랜딩:</span>
             {BRAND_TAGS.map((tag) => (
               <button
                 key={tag}
@@ -551,10 +551,10 @@ export function ViralPostDetector() {
                   setSelectedTag(tag);
                   setSearchQuery("");
                 }}
-                className={`rounded-full px-3 py-1 text-xs font-medium transition-all ${
+                className={`rounded-full px-3.5 py-1.5 text-sm font-medium transition-all ${
                   selectedTag === tag && !searchQuery
                     ? "bg-neutral-900 text-white font-bold"
-                    : "bg-neutral-100 text-neutral-700 hover:bg-neutral-200"
+                    : "bg-neutral-100 text-neutral-800 hover:bg-neutral-200"
                 }`}
               >
                 #{tag}
@@ -562,43 +562,43 @@ export function ViralPostDetector() {
             ))}
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t text-xs">
-            <div className="flex items-center gap-1.5">
-              <Calendar className="h-3.5 w-3.5 text-neutral-500" />
-              <span className="font-bold text-neutral-600">기간:</span>
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-neutral-200 text-sm">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <Calendar className="h-4 w-4 text-neutral-600" />
+              <span className="font-bold text-neutral-800">기간:</span>
               <button
                 onClick={() => setDateRange("1d")}
-                className={`rounded-lg px-2.5 py-1 ${dateRange === "1d" ? "bg-amber-100 text-amber-900 font-bold" : "text-neutral-600 hover:bg-neutral-100"}`}
+                className={`rounded-lg px-3 py-1.5 ${dateRange === "1d" ? "bg-amber-100 text-amber-950 font-bold" : "text-neutral-700 hover:bg-neutral-100"}`}
               >
                 1일 (24h)
               </button>
               <button
                 onClick={() => setDateRange("1w")}
-                className={`rounded-lg px-2.5 py-1 ${dateRange === "1w" ? "bg-amber-100 text-amber-900 font-bold" : "text-neutral-600 hover:bg-neutral-100"}`}
+                className={`rounded-lg px-3 py-1.5 ${dateRange === "1w" ? "bg-amber-100 text-amber-950 font-bold" : "text-neutral-700 hover:bg-neutral-100"}`}
               >
                 1주일 (7일)
               </button>
               <button
                 onClick={() => setDateRange("1m")}
-                className={`rounded-lg px-2.5 py-1 ${dateRange === "1m" ? "bg-amber-100 text-amber-900 font-bold" : "text-neutral-600 hover:bg-neutral-100"}`}
+                className={`rounded-lg px-3 py-1.5 ${dateRange === "1m" ? "bg-amber-100 text-amber-950 font-bold" : "text-neutral-700 hover:bg-neutral-100"}`}
               >
                 1달 (30일)
               </button>
               <button
                 onClick={() => setDateRange("all")}
-                className={`rounded-lg px-2.5 py-1 ${dateRange === "all" ? "bg-amber-100 text-amber-900 font-bold" : "text-neutral-600 hover:bg-neutral-100"}`}
+                className={`rounded-lg px-3 py-1.5 ${dateRange === "all" ? "bg-amber-100 text-amber-950 font-bold" : "text-neutral-700 hover:bg-neutral-100"}`}
               >
                 전체
               </button>
             </div>
 
-            <div className="flex items-center gap-1.5">
-              <Filter className="h-3.5 w-3.5 text-neutral-500" />
-              <span className="font-bold text-neutral-600">정렬:</span>
+            <div className="flex items-center gap-2">
+              <Filter className="h-4 w-4 text-neutral-600" />
+              <span className="font-bold text-neutral-800">정렬:</span>
               <select
                 value={searchType}
                 onChange={(e) => setSearchType(e.target.value as "TOP" | "RECENT")}
-                className="rounded-lg border border-neutral-300 bg-white p-1 text-xs focus:outline-none"
+                className="min-h-10 rounded-lg border border-neutral-300 bg-white px-2.5 py-1.5 text-sm text-neutral-900 focus:outline-none"
               >
                 <option value="TOP">🔥 인기 글 (Threads 인기순)</option>
                 <option value="RECENT">🕒 최신 글</option>
@@ -606,24 +606,24 @@ export function ViralPostDetector() {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 pt-2 border-t text-xs">
-            <div className="flex items-center gap-1.5">
-              <span className="font-bold text-neutral-600">검색 방식:</span>
+          <div className="flex flex-wrap items-center gap-3 pt-3 border-t border-neutral-200 text-sm">
+            <div className="flex items-center gap-2">
+              <span className="font-bold text-neutral-800">검색 방식:</span>
               <select
                 value={searchMode}
                 onChange={(e) => setSearchMode(e.target.value as "KEYWORD" | "TAG")}
-                className="rounded-lg border border-neutral-300 bg-white p-1 text-xs focus:outline-none"
+                className="min-h-10 rounded-lg border border-neutral-300 bg-white px-2.5 py-1.5 text-sm text-neutral-900 focus:outline-none"
               >
                 <option value="KEYWORD">🔤 키워드</option>
                 <option value="TAG">#️⃣ 해시태그(주제 태그)</option>
               </select>
             </div>
-            <div className="flex items-center gap-1.5">
-              <span className="font-bold text-neutral-600">미디어:</span>
+            <div className="flex items-center gap-2">
+              <span className="font-bold text-neutral-800">미디어:</span>
               <select
                 value={mediaType}
                 onChange={(e) => setMediaType(e.target.value as "" | "TEXT" | "IMAGE" | "VIDEO")}
-                className="rounded-lg border border-neutral-300 bg-white p-1 text-xs focus:outline-none"
+                className="min-h-10 rounded-lg border border-neutral-300 bg-white px-2.5 py-1.5 text-sm text-neutral-900 focus:outline-none"
               >
                 <option value="">전체</option>
                 <option value="TEXT">글만</option>
@@ -631,18 +631,18 @@ export function ViralPostDetector() {
                 <option value="VIDEO">동영상</option>
               </select>
             </div>
-            <div className="flex items-center gap-1.5">
-              <span className="font-bold text-neutral-600">작성자:</span>
+            <div className="flex items-center gap-2">
+              <span className="font-bold text-neutral-800">작성자:</span>
               <input
                 type="text"
                 placeholder="@아이디 (선택, 검색 버튼으로 적용)"
                 value={authorFilter}
                 onChange={(e) => setAuthorFilter(e.target.value)}
                 maxLength={31}
-                className="w-44 rounded-lg border border-neutral-300 bg-white p-1 text-xs focus:outline-none"
+                className="min-h-10 w-56 rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-sm text-neutral-900 placeholder:text-neutral-500 focus:outline-none"
               />
             </div>
-            <span className="text-[10px] text-neutral-400">
+            <span className="text-xs text-neutral-600">
               다른 사람의 글·작성자 필터는 Meta 앱 검수 승인 회원만 결과가 나옵니다.
             </span>
           </div>
@@ -653,11 +653,11 @@ export function ViralPostDetector() {
         <form
           id="import-panel"
           onSubmit={handleImportPost}
-          className="scroll-mt-4 space-y-2 rounded-2xl border border-blue-200 bg-blue-50/40 p-4"
+          className="scroll-mt-4 space-y-3 rounded-2xl border border-blue-200 bg-blue-50 text-neutral-900 p-5"
         >
           <div>
-            <h3 className="text-sm font-bold text-neutral-900">🔗 떡상글 직접 가져오기</h3>
-            <p className="text-[11px] text-neutral-600">
+            <h3 className="text-base font-bold text-neutral-900">🔗 떡상글 직접 가져오기</h3>
+            <p className="mt-1 text-sm leading-relaxed text-neutral-700">
               Threads에서 발견한 인기 글의 링크와 본문을 붙여넣으면 내 보관함에 저장되고, 바로 벤치마킹 캡션을 만들 수 있습니다.
               링크는 Meta 공식 방식으로 공개 게시글인지 확인합니다.
             </p>
@@ -667,20 +667,20 @@ export function ViralPostDetector() {
             placeholder="게시글 링크 (선택) 예: https://www.threads.com/@아이디/post/코드"
             value={importUrl}
             onChange={(e) => setImportUrl(e.target.value)}
-            className="w-full rounded-lg border border-neutral-300 bg-white p-2 text-xs focus:border-neutral-900 focus:outline-none"
+            className="min-h-11 w-full rounded-lg border border-neutral-300 bg-white px-3.5 py-2.5 text-sm text-neutral-900 placeholder:text-neutral-500 focus:border-neutral-900 focus:outline-none"
           />
           <textarea
             placeholder="떡상글 본문을 그대로 붙여넣어 주세요 (필수, 10~2,000자)"
             value={importContent}
             onChange={(e) => setImportContent(e.target.value)}
             rows={4}
-            className="w-full rounded-lg border border-neutral-300 bg-white p-2 text-xs focus:border-neutral-900 focus:outline-none"
+            className="w-full rounded-lg border border-neutral-300 bg-white p-3.5 text-sm leading-relaxed text-neutral-900 placeholder:text-neutral-500 focus:border-neutral-900 focus:outline-none"
           />
-          {importError && <p className="text-xs font-semibold text-red-600">{importError}</p>}
+          {importError && <p className="text-sm font-semibold text-red-600">{importError}</p>}
           <button
             type="submit"
             disabled={importing || importContent.trim().length < 10}
-            className="rounded-lg bg-blue-600 px-4 py-2 text-xs font-bold text-white hover:bg-blue-700 disabled:opacity-50"
+            className="min-h-11 rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-50"
           >
             {importing ? "확인 및 저장 중..." : "가져와서 보관함에 저장"}
           </button>
@@ -791,8 +791,8 @@ export function ViralPostDetector() {
                         {post.authorName[0]}
                       </div>
                       <div>
-                        <p className="text-xs font-bold text-neutral-900">{post.authorName}</p>
-                        <p className="text-[10px] text-neutral-400">{post.postedAtLabel}</p>
+                        <p className="text-sm font-bold text-neutral-900">{post.authorName}</p>
+                        <p className="text-xs text-neutral-500">{post.postedAtLabel}</p>
                       </div>
                     </div>
 
@@ -817,7 +817,7 @@ export function ViralPostDetector() {
                     </div>
                   </div>
 
-                  <p className="text-xs leading-relaxed text-neutral-800 bg-neutral-50 p-3 rounded-lg border border-neutral-100 mb-3 whitespace-pre-line">
+                  <p className="text-sm leading-relaxed text-neutral-900 bg-neutral-50 p-3.5 rounded-lg border border-neutral-200 mb-3 whitespace-pre-line">
                     {post.content}
                   </p>
 
@@ -850,7 +850,7 @@ export function ViralPostDetector() {
 
       {activeModalPost && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+          <div className="w-full max-w-lg rounded-2xl bg-white text-neutral-900 p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between border-b pb-3">
               <div className="flex items-center gap-2">
                 <Sparkles className="h-5 w-5 text-amber-500 fill-amber-400" />
@@ -1316,21 +1316,21 @@ function SearchModeGuide({
         : { text: "검색어로 한 번 검색하면 확인됩니다", className: "bg-neutral-100 text-neutral-600" };
 
   return (
-    <div className="rounded-2xl border-2 border-neutral-900 bg-white p-4 space-y-3">
+    <div className="rounded-2xl border-2 border-neutral-900 bg-white text-neutral-900 p-5 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-sm font-black text-neutral-900">📌 떡상글 찾는 방법 — 내 상황에 맞는 방식을 쓰세요</h3>
-        <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
-          <span className="rounded-full bg-neutral-100 px-2.5 py-1 text-neutral-700">
+        <h3 className="text-base font-black text-neutral-900">📌 떡상글 찾는 방법 — 내 상황에 맞는 방식을 쓰세요</h3>
+        <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
+          <span className="rounded-full bg-neutral-100 px-3 py-1 text-neutral-800">
             Threads 연결: {threadsUsername ? `@${threadsUsername}` : "연결 안 됨"}
           </span>
-          <span className={`rounded-full px-2.5 py-1 ${accessLabel.className}`}>{accessLabel.text}</span>
+          <span className={`rounded-full px-3 py-1 ${accessLabel.className}`}>{accessLabel.text}</span>
         </div>
       </div>
 
-      <div className="grid gap-3 md:grid-cols-2">
-        <div className="rounded-xl border border-emerald-300 bg-emerald-50/70 p-3.5 space-y-2">
-          <p className="text-xs font-black text-emerald-900">A. Meta 앱 검수 승인 회원 — 다른 사람의 공개 글 검색</p>
-          <ol className="list-decimal list-inside space-y-1 text-[11px] leading-relaxed text-emerald-900">
+      <div className="grid gap-4 md:grid-cols-2">
+        <div className="rounded-xl border border-emerald-300 bg-emerald-50 p-4 space-y-2.5">
+          <p className="text-sm font-black text-emerald-950">A. Meta 앱 검수 승인 회원 — 다른 사람의 공개 글 검색</p>
+          <ol className="list-decimal list-inside space-y-1.5 text-sm leading-relaxed text-emerald-950">
             <li>
               본인 Meta 앱에서 <b>threads_keyword_search</b> 권한의 <b>고급 액세스</b>를 승인받습니다
               (비즈니스 인증 · 테크 제공업체 등록 · 앱 검수 필요).
@@ -1345,17 +1345,9 @@ function SearchModeGuide({
             <form action={connectThreadsAccountWithKeywordSearchAction}>
               <button
                 type="submit"
-                className="rounded-lg bg-emerald-600 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-emerald-700"
+                className="min-h-10 rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-700"
               >
                 🔑 검색 권한 포함해서 Threads 연결
-              </button>
-            </form>
-            <form action={connectThreadsAccountWithKeywordSearchNewCallbackAction}>
-              <button
-                type="submit"
-                className="rounded-lg border border-emerald-600 bg-white px-3 py-1.5 text-[11px] font-bold text-emerald-700 hover:bg-emerald-50"
-              >
-                새 콜백 주소로 연결 (Meta 앱에 새 주소 등록 시)
               </button>
             </form>
             {GUIDE_BASE_URL && (
@@ -1363,7 +1355,7 @@ function SearchModeGuide({
                 href={`${GUIDE_BASE_URL}/guides/${THREADS_GUIDE_ID}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="rounded-lg border border-emerald-400 bg-white px-3 py-1.5 text-[11px] font-bold text-emerald-800 hover:bg-emerald-50"
+                className="inline-flex min-h-10 items-center rounded-lg border border-emerald-500 bg-white px-3.5 py-2 text-xs font-bold text-emerald-900 hover:bg-emerald-50"
               >
                 📖 연동 매뉴얼 보기
               </a>
@@ -1371,12 +1363,12 @@ function SearchModeGuide({
           </div>
         </div>
 
-        <div className="rounded-xl border border-blue-300 bg-blue-50/70 p-3.5 space-y-2">
-          <p className="text-xs font-black text-blue-900">B. 앱 검수 승인 전 회원 — 떡상글 직접 가져오기</p>
-          <p className="text-[11px] leading-relaxed text-blue-900">
+        <div className="rounded-xl border border-blue-300 bg-blue-50 p-4 space-y-2.5">
+          <p className="text-sm font-black text-blue-950">B. 앱 검수 승인 전 회원 — 떡상글 직접 가져오기</p>
+          <p className="text-sm leading-relaxed text-blue-950">
             승인 전에는 Meta 정책상 검색 결과가 <b>본인 계정 글만</b> 나옵니다. 대신 이렇게 쓰세요.
           </p>
-          <ol className="list-decimal list-inside space-y-1 text-[11px] leading-relaxed text-blue-900">
+          <ol className="list-decimal list-inside space-y-1.5 text-sm leading-relaxed text-blue-950">
             <li>Threads 앱에서 반응 좋은 인기 글을 찾습니다.</li>
             <li>그 글의 <b>링크</b>와 <b>본문</b>을 복사합니다.</li>
             <li>
@@ -1387,14 +1379,14 @@ function SearchModeGuide({
             <button
               type="button"
               onClick={() => document.getElementById("import-panel")?.scrollIntoView({ behavior: "smooth" })}
-              className="rounded-lg bg-blue-600 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-blue-700"
+              className="min-h-10 rounded-lg bg-blue-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-blue-700"
             >
               🔗 떡상글 직접 가져오기로 이동
             </button>
           </div>
           {GUIDE_BASE_URL && (
-            <div className="rounded-lg border border-blue-200 bg-white p-2.5 space-y-1.5">
-              <p className="text-[11px] leading-relaxed text-blue-900">
+            <div className="rounded-lg border border-blue-200 bg-white p-3 space-y-2">
+              <p className="text-xs leading-relaxed text-blue-950">
                 💼 사업자가 있다면 <b>Meta 비즈니스 앱 승인</b>을 받아 A 방식(다른 사람의 공개 글 검색)으로 바꿀 수 있습니다.
                 준비물부터 제출·승인 후까지 단계별로 정리한 매뉴얼을 확인하세요.
               </p>
@@ -1421,11 +1413,11 @@ function ThreadsStatusNotice({
 }) {
   if (status === "ok") return null;
 
-  const box = "rounded-xl border p-3 text-xs leading-relaxed";
+  const box = "rounded-xl border p-4 text-sm leading-relaxed";
 
   if (status === "no_keyword") {
     return (
-      <div className={`${box} border-neutral-200 bg-neutral-50 text-neutral-600`}>
+      <div className={`${box} border-neutral-200 bg-neutral-50 text-neutral-800`}>
         검색어를 입력하거나 브랜드를 선택하면 Threads 공식 검색으로 실제 글을 찾아옵니다. 지금 보이는 글은 작성 예시입니다.
       </div>
     );

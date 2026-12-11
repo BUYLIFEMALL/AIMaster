@@ -74,7 +74,7 @@ function TrendCard({ group }: { group: TrendResultGroup }) {
   const primaryKeyword = group.keywords[0] || group.title;
 
   return (
-    <div className={`rounded-xl border p-4 transition-all ${isRising ? "border-red-200 bg-red-50/20 shadow-sm" : "border-neutral-200 bg-white"}`}>
+    <div className={`rounded-xl border p-4 transition-all ${isRising ? "border-red-300 bg-white shadow-sm" : "border-neutral-200 bg-white"}`}>
       <div className="mb-3 flex items-start justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
@@ -167,8 +167,8 @@ export function TrendExplorer() {
 
   return (
     <div className="space-y-6">
-      <section className="space-y-2">
-        <p className="text-xs font-medium text-neutral-700">카테고리 프리셋으로 채우기</p>
+      <section className="space-y-2.5">
+        <p className="text-sm font-semibold text-neutral-100">카테고리 프리셋으로 채우기</p>
         <div className="flex flex-wrap gap-2">
           {CATEGORY_PRESETS.map((preset) => (
             <button
@@ -176,7 +176,7 @@ export function TrendExplorer() {
               type="button"
               onClick={() => addPreset(preset)}
               disabled={groups.length >= MAX_GROUPS}
-              className="rounded-full border border-neutral-300 bg-white px-3 py-1.5 text-xs font-medium text-neutral-700 hover:bg-neutral-100 disabled:cursor-not-allowed disabled:opacity-40"
+              className="rounded-full border border-neutral-300 bg-white px-3.5 py-1.5 text-sm font-medium text-neutral-900 hover:bg-neutral-100 disabled:cursor-not-allowed disabled:opacity-40"
             >
               {preset.name}
             </button>
@@ -185,20 +185,20 @@ export function TrendExplorer() {
       </section>
 
       <section className="space-y-3">
-        <div className="flex items-center justify-between">
-          <p className="text-xs font-medium text-neutral-700">비교할 키워드 그룹 (최대 {MAX_GROUPS}개)</p>
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-sm font-semibold text-neutral-100">비교할 키워드 그룹 (최대 {MAX_GROUPS}개)</p>
           <Button type="button" variant="secondary" onClick={addEmptyGroup} disabled={groups.length >= MAX_GROUPS}>
             + 직접 입력
           </Button>
         </div>
 
         {groups.map((group) => (
-          <div key={group.id} className="flex flex-col gap-2 rounded-lg border border-dashed border-neutral-300 p-3 sm:flex-row sm:items-center">
+          <div key={group.id} className="flex flex-col gap-2 rounded-xl border border-dashed border-neutral-600 bg-neutral-900/60 p-3.5 sm:flex-row sm:items-center">
             <Input
               value={group.groupName}
               onChange={(e) => updateGroup(group.id, "groupName", e.target.value)}
               placeholder="그룹명 (예: 주방용품)"
-              className="sm:w-40"
+              className="sm:w-44"
             />
             <Input
               value={group.keywords}
@@ -206,24 +206,24 @@ export function TrendExplorer() {
               placeholder="키워드를 쉼표로 구분 (예: 에어프라이어, 블렌더)"
               className="flex-1"
             />
-            <Button type="button" variant="ghost" onClick={() => removeGroup(group.id)} disabled={groups.length <= 1}>
+            <Button type="button" variant="secondary" onClick={() => removeGroup(group.id)} disabled={groups.length <= 1}>
               삭제
             </Button>
           </div>
         ))}
       </section>
 
-      <section className="flex flex-wrap items-center gap-2">
-        <p className="text-xs font-medium text-neutral-700">조회 기간</p>
+      <section className="flex flex-wrap items-center gap-2.5">
+        <p className="text-sm font-semibold text-neutral-100">조회 기간</p>
         {PERIOD_OPTIONS.map((opt) => (
           <button
             key={opt.value}
             type="button"
             onClick={() => setPeriod(opt.value)}
-            className={`rounded-full border px-3 py-1.5 text-xs font-medium ${
+            className={`rounded-full border px-3.5 py-1.5 text-sm font-semibold transition-colors ${
               period === opt.value
-                ? "border-neutral-900 bg-neutral-900 text-white"
-                : "border-neutral-300 bg-white text-neutral-700 hover:bg-neutral-100"
+                ? "border-purple-400 bg-purple-600 text-white shadow-xs"
+                : "border-neutral-300 bg-white text-neutral-900 hover:bg-neutral-100"
             }`}
           >
             {opt.label}
@@ -234,11 +234,11 @@ export function TrendExplorer() {
       <Button type="button" onClick={handleSubmit} disabled={isPending}>
         {isPending ? "조회 중..." : "트렌드 조회"}
       </Button>
-      {state.error && <p className="text-xs text-red-600">{state.error}</p>}
+      {state.error && <p className="text-sm font-medium text-red-400">{state.error}</p>}
 
       {state.results && state.results.length > 0 && (
         <section className="space-y-2">
-          <p className="text-[11px] text-neutral-400">
+          <p className="text-xs text-neutral-300">
             {state.fromCache ? "캐시된 결과입니다 (최근 24시간 이내 같은 조건으로 조회된 값)" : "방금 새로 조회한 결과입니다"}
           </p>
           <div className="grid gap-3 sm:grid-cols-2">

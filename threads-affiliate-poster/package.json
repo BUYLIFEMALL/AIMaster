@@ -12,6 +12,7 @@
     "test:affiliate-clients": "node --test tests/affiliate-clients.test.cjs",
     "test:coupang-multi": "node --test tests/coupang-multi-source.test.cjs",
     "test:naver-brand": "node --test tests/naver-brand-connect.test.cjs",
+    "test:topic-collect": "node --test tests/topic-collect.test.cjs",
     "prebuild": "node scripts/build-extension-archive.mjs"
   },
   "dependencies": {
@@ -19,14 +20,15 @@
     "@google/generative-ai": "^0.24.1",
     "@supabase/ssr": "^0.12.3",
     "@supabase/supabase-js": "^2.110.8",
+    "cheerio": "^1.2.0",
     "jpeg-js": "^0.4.4",
     "lucide-react": "^1.48.0",
-    "next": "^16.4.2",
+    "next": "^16.5.0",
     "openai": "^7.23.0",
     "react": "19.2.4",
     "react-dom": "19.2.4",
     "server-only": "^0.0.1",
-    "undici": "^8.10.1",
+    "undici": "7.30.0",
     "zod": "^4.4.3"
   },
   "devDependencies": {
@@ -35,7 +37,7 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
-    "eslint-config-next": "^16.4.2",
+    "eslint-config-next": "^16.5.0",
     "tailwindcss": "^4",
     "typescript": "^5"
   }

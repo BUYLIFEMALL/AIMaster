@@ -31,6 +31,7 @@ const VALID_PROVIDERS: ApiKeyProvider[] = [
   "toss_secret_key",
   "toss_publisher_id",
   "cronjob_org_api_key",
+  "perplexity",
 ];
 
 export async function saveApiKeyAction(

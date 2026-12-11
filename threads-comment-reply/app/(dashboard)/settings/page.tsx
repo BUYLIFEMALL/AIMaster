@@ -111,14 +111,13 @@ export default async function SettingsPage() {
                 등록해주셔야 합니다. 또한 그 앱의 "역할" 메뉴에서 본인 쓰레드 계정을
                 테스터(tester)로 추가해두어야 App Review 없이 바로 연결할 수 있습니다.
               </p>
-              <p className="font-semibold text-th-text">아래 두 주소를 모두 등록해주세요(기존 주소는 곧 정리될 예정이라 새 주소도 꼭 추가).</p>
-              <p>① 기존 주소</p>
+              <p className="font-semibold text-th-text">연결 버튼은 ① 기존 주소로 연결합니다. 이 주소는 꼭 등록하고, ② 새 주소도 함께 등록해 두세요.</p>
+              <p>① 기존 주소 (연결 버튼이 쓰는 기본 주소)</p>
               <CopyAddress value={oldRedirectUri()} />
               {oldRedirectUri() !== NEW_REDIRECT_URI && (
                 <>
                   <p>② 새 주소</p>
                   <CopyAddress value={NEW_REDIRECT_URI} />
-                  <p>새 주소를 등록한 뒤에는 아래 [새 주소로 연결] 버튼으로 연결해 보세요.</p>
                 </>
               )}
             </div>
@@ -140,7 +139,6 @@ export default async function SettingsPage() {
               connected={connectionStatus.connected}
               username={connectionStatus.username}
               needsReconnect={connectionStatus.needsReconnect}
-              showNewCallback={oldRedirectUri() !== NEW_REDIRECT_URI}
             />
           </div>
 

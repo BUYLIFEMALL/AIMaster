@@ -24,9 +24,9 @@ function dateOf(item: NaverSearchItem): string {
 function ResultColumn({ label, items }: { label: string; items?: NaverSearchItem[] }) {
   return (
     <div className="min-w-0 flex-1 space-y-2">
-      <p className="text-xs font-semibold text-neutral-700">{label}</p>
+      <p className="text-sm font-bold text-white">{label}</p>
       {!items || items.length === 0 ? (
-        <p className="text-xs text-neutral-400">결과가 없습니다.</p>
+        <p className="text-sm text-neutral-300">결과가 없습니다.</p>
       ) : (
         <ul className="space-y-2">
           {items.map((item, i) => (
@@ -69,8 +69,8 @@ export function MarketResearch() {
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="mb-1 text-lg font-semibold text-neutral-900">시장 반응 검색</h2>
-        <p className="text-xs text-neutral-500">
+        <h2 className="mb-1.5 text-xl font-bold text-white">시장 반응 검색</h2>
+        <p className="text-sm leading-relaxed text-neutral-200">
           상품 키워드로 최신 뉴스·블로그·카페글을 한 번에 훑어보세요. 소비자 반응, 이슈, 경쟁
           콘텐츠를 소싱 전에 파악하는 용도입니다.
         </p>
@@ -88,17 +88,17 @@ export function MarketResearch() {
         </Button>
       </div>
 
-      {state.error && <p className="text-xs text-red-600">{state.error}</p>}
+      {state.error && <p className="text-sm font-medium text-red-400">{state.error}</p>}
 
       {(state.news || state.blog || state.cafe) && (
         <div className="space-y-2">
-          <div className="flex items-center justify-between">
-            <p className="text-[11px] text-neutral-400">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs text-neutral-300">
               {state.fromCache ? "캐시된 결과입니다 (최근 12시간 이내 같은 키워드로 조회된 값)" : "방금 새로 조회한 결과입니다"}
             </p>
             <Link
               href={`/products?keyword=${encodeURIComponent(query)}`}
-              className="text-xs font-medium text-neutral-900 underline hover:text-neutral-600"
+              className="text-sm font-semibold text-purple-300 underline hover:text-purple-200"
             >
               &quot;{query}&quot; 쿠팡에서 소싱하기 →
             </Link>

@@ -16,7 +16,10 @@ export type ApiKeyProvider =
   | "threads_app_secret"
   | "naver_client_id"
   | "naver_client_secret"
-  | "cronjob_org_api_key";
+  | "cronjob_org_api_key"
+  | "perplexity";
+export type TopicSourceType = "http" | "rss" | "perplexity";
+export type TopicCandidateStatus = "collected" | "used";
 export type AffiliatePlatform = "coupang" | "aliexpress" | "naver" | "toss";
 export type AffiliateInputMode = "url" | "manual";
 
@@ -25,6 +28,103 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 export interface Database {
   public: {
     Tables: {
+      // 2026-12-06 게시글 주제 수집(쓰레드 포스팅과 함께 쓰는 표)
+      threads_candidates: {
+        Row: {
+          id: string;
+          user_id: string;
+          source_type: TopicSourceType;
+          source_input: string;
+          title: string;
+          content: string;
+          keywords: string[];
+          status: TopicCandidateStatus;
+          category_id: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          source_type: TopicSourceType;
+          source_input: string;
+          title: string;
+          content: string;
+          keywords?: string[];
+          status?: TopicCandidateStatus;
+          category_id?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          source_type?: TopicSourceType;
+          source_input?: string;
+          title?: string;
+          content?: string;
+          keywords?: string[];
+          status?: TopicCandidateStatus;
+          category_id?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      threads_categories: {
+        Row: {
+          id: string;
+          user_id: string;
+          name: string;
+          color: string | null;
+          sort_order: number;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          name: string;
+          color?: string | null;
+          sort_order?: number;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          name?: string;
+          color?: string | null;
+          sort_order?: number;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      newsblur_accounts: {
+        Row: {
+          id: string;
+          user_id: string;
+          username: string;
+          password: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          username: string;
+          password: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          username?: string;
+          password?: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       tap_posts: {
         Row: {
           id: string;

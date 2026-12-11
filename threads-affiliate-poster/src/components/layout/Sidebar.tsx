@@ -34,8 +34,8 @@ const FLOW_STEPS = [
 ];
 
 const UTILITY_ITEMS = [
-  { href: "/guide", icon: "📖", label: "연동 & 사용 매뉴얼" },
   { href: "/settings", icon: "🔑", label: "API키등록·플랫폼연동" },
+  { href: "/guide", icon: "📖", label: "연동 & 사용 매뉴얼" },
 ];
 
 export function Sidebar({ userEmail }: { userEmail: string }) {
