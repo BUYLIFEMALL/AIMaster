@@ -5,6 +5,41 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createClient } from "@/utils/supabase/client";
 import { APP_VERSION } from "@/utils/version";
+import { extensionStatus } from "@/utils/extensionStatus";
+import { useExtensionPing } from "@/utils/useExtensionPing";
+import extensionManifest from "../../extension/manifest.json";
+
+// 2026-12-10 (IMPROVEMENTS 130): 사이드바 확장 상태 배지. 설정 화면과 같은 기준 버전·같은 판정 함수를 쓴다.
+const EXTENSION_VERSION = extensionManifest.version_name ?? `v${extensionManifest.version}`;
+
+// 이 브라우저의 확장에 ping만 물어 본 결과다. 무응답은 미설치·꺼짐을 구분할 수 없고 계정 연동 여부도 알 수 없으므로 단정하지 않는다.
+// 조회·탭 복귀 규칙은 설정 화면과 같은 훅(utils/useExtensionPing.ts): 최신 조회 결과만 반영한다.
+function ExtensionBadge({ onClick }: { onClick: () => void }) {
+  const { ping, checking } = useExtensionPing();
+
+  const status = extensionStatus(ping, EXTENSION_VERSION);
+  const view = checking
+    ? { dot: "bg-zinc-300", text: "확장 확인 중…" }
+    : status.state === "latest" || status.state === "newer"
+      ? { dot: "bg-emerald-500", text: `확장 응답 있음 · ${status.installed}` }
+      : status.state === "update"
+        ? { dot: "bg-red-500", text: `확장 업데이트 필요 · ${status.installed} → ${EXTENSION_VERSION}` }
+        : status.state === "unknown-version"
+          ? { dot: "bg-amber-400", text: "확장 응답 있음 · 버전 미확인" }
+          : { dot: "bg-zinc-300", text: "확장 응답 확인 안 됨" };
+
+  return (
+    <Link
+      href="/settings"
+      onClick={onClick}
+      title="이 브라우저의 확장 프로그램에 물어본 결과입니다. 설치·업데이트는 「API키·플랫폼연동」 화면에서 확인하세요."
+      className="mx-1 mb-2 flex min-w-0 items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-[11px] font-semibold text-slate-600 hover:bg-slate-100"
+    >
+      <span aria-hidden="true" className={`inline-block h-2 w-2 shrink-0 rounded-full ${view.dot}`} />
+      <span role="status" aria-live="polite" className="min-w-0 break-keep">{view.text}</span>
+    </Link>
+  );
+}
 
 const MAIN_SITE_URL = process.env.NEXT_PUBLIC_MAIN_SITE_URL ?? "https://www.buylife.xyz";
 
@@ -205,6 +240,7 @@ export default function BlogSidebar({ onNavigate }: BlogSidebarProps) {
           >
             ⬇ 확장 프로그램 받기 ({APP_VERSION})
           </a>
+          <ExtensionBadge onClick={handleItemClick} />
 
 
           <div className="flex flex-col space-y-1">

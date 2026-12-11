@@ -1153,7 +1153,7 @@ export default function QueuePage() {
                       <span>편집</span>
                     </button>
 
-                    <button type="button" onClick={() => setViewingDetailPost(post)} className="px-3 py-1.5 rounded-xl border border-blue-200 text-xs font-bold text-blue-700">발행 설정</button>
+                    <button type="button" onClick={() => setViewingDetailPost(post)} className="px-3 py-1.5 rounded-xl border border-blue-200 text-xs font-bold text-blue-700" title="진행 방식(준비만·발행·예약)·카테고리·태그를 정한 뒤 「발행 전송」으로 확장 자동 포스팅">발행 설정·자동 발행</button>
 
                     {/* 4. 크롬 확장의 스마트에디터 ONE으로 즉시 자동 발행 */}
                     {post.status !== "published" && post.status !== "publishing" && (
@@ -1261,6 +1261,7 @@ export default function QueuePage() {
                 <button
                   type="button"
                   onClick={() => setViewingDetailPost(null)}
+                  aria-label="글 상세 창 닫기"
                   className="p-1.5 rounded-lg text-neutral-400 hover:text-neutral-700 transition-colors ml-1"
                 >
                   <X size={18} />

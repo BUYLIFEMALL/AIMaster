@@ -2423,6 +2423,7 @@ export default function MainPage() {
                 </a>
                 <button
                   onClick={() => setViewingImageUrl(null)}
+                  aria-label="이미지 미리보기 닫기"
                   className="p-1 rounded-lg hover:bg-neutral-800 text-neutral-400 hover:text-white transition-colors"
                 >
                   <X className="w-5 h-5" />
@@ -2491,6 +2492,7 @@ export default function MainPage() {
                 <button
                   type="button"
                   onClick={() => setIsHistoryModalOpen(false)}
+                  aria-label="기록 창 닫기"
                   className="p-1 rounded-lg text-neutral-400 hover:text-neutral-700 transition-colors"
                 >
                   <X size={18} />

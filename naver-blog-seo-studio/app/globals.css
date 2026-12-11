@@ -1052,3 +1052,13 @@ button.col-chip { cursor: pointer; }
   .col-material-foot > .col-run { width: 100%; }
   .col-tab { flex: 1 1 calc(50% - 8px); }
 }
+
+/* 설정 화면 375·390px 가로 넘침 수정 r2 (2026-12-10 배포 뒤 검수 FAIL, 10-23부터 있던 결함)
+   - grid 자동 열(auto/1fr)은 안쪽 select·토큰 이름의 최소 폭까지 늘어나 화면을 밀어냈다 → minmax(0, 1fr)
+   - 키 줄 select 두 개가 min-width 220px로 줄바꿈 없이 나란히 있었다 → 줄바꿈 허용, 최소 폭 0, 기본 폭 160px
+   - 토큰 목록 이름 칸이 줄어들지 않았다(세로 스크롤바가 있는 360px 내부 폭에서 8px 넘침) → 최소 폭 0, 긴 이름 줄바꿈 */
+.settings-stack, .key-row, .field, .token-manager, .token-list { grid-template-columns: minmax(0, 1fr); }
+.key-actions { flex-wrap: wrap; }
+.model-choice-row select, .key-actions select { min-width: 0; max-width: 100%; flex: 1 1 160px; }
+.token-list li > span { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 767px) { .settings-layout { grid-template-columns: minmax(0, 1fr); } }

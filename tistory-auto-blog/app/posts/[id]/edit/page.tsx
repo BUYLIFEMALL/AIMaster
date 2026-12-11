@@ -21,7 +21,7 @@ import {
 import { getBlogBasePath } from '@/blog/utils/basePath'
 import { stripImageGenerationSchema, splitImagePromptSection, removeImagePromptSection } from '@/blog/utils/stripImageSchema'
 import RichTextEditor from '@/blog/components/RichTextEditor'
-import { getErrorMessage } from '@/utils/errorMessage'
+import { readJsonResponse, toKoreanErrorMessage, isNetworkFailure, NETWORK_ERROR_MESSAGE } from '@/blog/utils/koreanFetchError'
 
 const MAIN_SITE_URL = process.env.NEXT_PUBLIC_MAIN_SITE_URL ?? 'https://buylife.xyz'
 
@@ -117,7 +117,7 @@ export default function PostEditPage() {
           throw new Error('게시글을 가져오는 데 실패했습니다. (Status: ' + res.status + ')')
         }
 
-        const json = await res.json()
+        const json = await readJsonResponse(res)
         const postData = json.data ?? json
         setTitle(postData.title || '')
         setExcerpt(postData.excerpt || '')
@@ -136,7 +136,7 @@ export default function PostEditPage() {
         setCategories(postData.all_categories || [])
       } catch (err) {
         console.error('[Edit Page Load Error]:', err)
-        setError(getErrorMessage(err) || '게시글 정보를 불러오지 못했습니다.')
+        setError(toKoreanErrorMessage(err, '게시글 정보를 불러오지 못했습니다.'))
       } finally {
         setLoading(false)
       }
@@ -253,7 +253,8 @@ export default function PostEditPage() {
       }
     } catch (err) {
       console.error('[Edit Submit Error]:', err)
-      alert('서버 통신 오류: ' + (getErrorMessage(err) || String(err)))
+      // 연결이 끊겼으면 연결 안내만 보여 준다(「서버 통신 오류: 서버에 연결하지 못했습니다…」처럼 앞말이 겹치지 않게)
+      alert(isNetworkFailure(err) ? NETWORK_ERROR_MESSAGE : '서버 통신 오류: ' + toKoreanErrorMessage(err, '수정 내용을 보내지 못했습니다.'))
     } finally {
       setSaving(false)
     }

@@ -4,7 +4,7 @@ export const dynamic = 'force-dynamic'
 
 import { openAIModelBadge, openAIModelTierHint, openAIModelNotice } from '@/blog/utils/ai/openaiRequestParams'
 import { buildPostSource, isCandidateId, SOURCE_KIND_LABELS, type CandidateRow, type PostSource } from '@/blog/utils/postSource'
-import { useState, useEffect, Suspense } from 'react'
+import { useState, useEffect, Suspense, useRef } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { createClient } from '@/utils/supabase/client'
 import { getBlogBasePath, getBlogAuthPath } from '@/blog/utils/basePath'
@@ -30,10 +30,10 @@ import {
   type ContentProvider,
 } from '@/blog/utils/ai/contentModels'
 import { ImageStorageNotice } from '@/blog/components/settings/ImageStorageNotice'
-import { getErrorMessage } from '@/utils/errorMessage'
 import { NARRATIVE_STRUCTURES, readNarrativeStructure, type NarrativeStructure } from '@/blog/utils/news/narrativeStructure'
 import { PASTE_MAX, PASTE_MIN } from '@/blog/utils/news/sourceUrl'
 import { sourceWarningNotice } from '@/blog/utils/news/sourceWarning'
+import { readJsonResponse, toKoreanErrorMessage, unknownOutcomeMessage } from '@/blog/utils/koreanFetchError'
 
 interface CategoryOption {
   id: number
@@ -158,6 +158,8 @@ function AiFormPageInner() {
   const [postingMode, setPostingMode] = useState<'prepare' | 'now' | 'reserve'>('prepare')
 
   const [loading, setLoading] = useState(false)
+  // 2026-12-09 SUBM-71 R2: 생성 중 두 번째 제출을 바로 막는 잠금(loading은 다시 그려진 뒤에야 버튼을 막는다)
+  const submittingRef = useRef(false)
   const [statusMsg, setStatusMsg] = useState<string | null>(null)
 
   useEffect(() => {
@@ -243,6 +245,7 @@ function AiFormPageInner() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (submittingRef.current) return
     if (!topic.trim()) {
       alert('⚠️ 블로그 주제를 입력해주세요!\n(상단의 [추천 예시 주제] 칩 버튼을 클릭하시면 간편하게 선택하실 수 있습니다.)')
       return
@@ -253,6 +256,7 @@ function AiFormPageInner() {
       return
     }
 
+    submittingRef.current = true
     try {
       setLoading(true)
       setStatusMsg(imageCount === 0 ? 'AI가 본문을 쓰는 중입니다(이미지 없이)...' : `AI 인공지능 모델이 트렌드를 분석하고 AI자동 블로그 및 본문 내용을 토대로 ${imageCount}개의 AI이미지를 생성 중입니다...`)
@@ -289,7 +293,7 @@ function AiFormPageInner() {
         body: JSON.stringify(payload),
       })
 
-      const data = await res.json()
+      const data = await readJsonResponse(res)
 
       if (data.code === 'API_KEY_REQUIRED') {
         if (window.confirm(`${data.error}\n\n지금 설정 페이지로 이동할까요?`)) {
@@ -323,8 +327,10 @@ function AiFormPageInner() {
       }
     } catch (err) {
       console.error('[AI Form Error]:', err)
-      alert(getErrorMessage(err) || 'AI 글 생성 중 오류가 발생했습니다.')
+      // 시간 초과·게이트웨이 오류·연결 끊김이면 서버에서 글이 이미 만들어졌을 수 있다 — 다시 만들기 전에 게시글 관리부터 보게 한다
+      alert(unknownOutcomeMessage(err, '게시글 관리') ?? toKoreanErrorMessage(err, 'AI 글 생성 중 오류가 발생했습니다.'))
     } finally {
+      submittingRef.current = false
       setLoading(false)
       setStatusMsg(null)
     }

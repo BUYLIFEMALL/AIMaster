@@ -2,7 +2,11 @@
 
 작업 시작·보고·인수인계 때 [개발 문서 관리 운영](../guidelines/DEVELOPMENT.md#개발-문서-관리-운영)을 따른다.
 
-> **현재 담당 — Claude-subblog (2026-11-28, 주소 갱신 2026-11-29)** · `CC-BLOG-01`, Sub PC `term_8b74fe52-c29e-488b-a436-6cafa54a4669`(세션 재시작 때마다 바뀜, 예전 `term_82715b33…`·`term_0bdb7e5c…`·`term_0f2790c1…`는 꺼짐). [이전 인수인계](../HANDOFF_20261128_CC_BLOG_01_TRANSFER.md)와 본인 수락 `msg_c29ed7ff12db` 확인. Sub는 편집·검수·자기 경로 커밋, 운영 실행은 GT1에서 Codex-master가 조정한다.
+> **현재 담당 — Claude-blog(CC-BLOG-01) · Sub PC `term_ef828ffb-336c-4c0a-958a-67c83a7a3697` · 갱신 2026-12-11 18:19(아래 문단들보다 우선).** 지휘는 Codex-submaster(`term_95aab57a…`), 공용 master 원격 반영·운영 배포는 Codex-master 순번(직접 push 금지, 커밋 뒤 SHA·경로·근거 보고). **진행**: 네이버 카페 v1.32 가독성 후보(패치 `9804ad3d…`, 7파일 13줄, [근거](../../.ai/results/BLOG-SUBM-20261211-CAFE-READABILITY/README.md)) 승인 대기, 공용 사본 2건(naver-member-api-keys·perplexity-shared-models) 판정 예정. **대기**: 원격 단일 반영(목록 `a2a491a1c` 외), WP 차기 배포(제목 `c1377c6ac` 2경로, [입력](../../.ai/results/BLOG-SUBM-20261211-WP-TITLE-NEXT/README.md)), 발행 확인 창 `c7474bcd3` 별도 후보, 운영 검수 3건(티스토리 확장 실제 응답·에이전트 이미지 창·iOS 실기기, Codex-subtest). **최근 완료**: 블로그 7앱 master를 운영과 동기화(47/47 + WP v1.08), 카카오 개선표 51행 종결 `06ddc5b12`. **다음 첫 단계**: 요청함 확인 → 원격 반영·배포 ID가 나오면 대조·점검표 갱신. **주인님 결정**: WP 차기 배포 승인, 내 키 모델 확인, 다른 호스트 리디렉트 차단, iOS 기기 연결(요청 `560081cb`).
+
+> **현재 담당은 Claude-devblog(CC-BLOG-01) · Dev PC · 2026-11-30.** 이전 Claude-subblog의 블로그 업무와 팀 ID를 승계했다. 키워드·SEO의 완료 응답 판정만 기존 지시 범위에서 격리 보완한다. 팀 등록부에서 활성 주소를 확인한다. [팀 등록부](../../.ai/TEAM.md) · [Sub 인수인계](../HANDOFF_20261130_CC_BLOG_01.md).
+
+> 이전 Sub 담당 Claude-subblog의 마지막 주소는 `term_8b74fe52-c29e-488b-a436-6cafa54a4669`였다. 운영 실행은 GT1에서 Codex-master가 조정한다.
 > **작업 중(2026-11-29)** — 1. Perplexity 기본 수집 Agent 전환 격리 후보 3건 제출, Master 검토·맥 독립 검수 대기: 티스토리 `3298038`(결과 `dcb2024ac`), wp-blogger-auto `81c8dbd`(`e755256b7`), naver-cafe-poster 수동 수집만 `ba8e25e`(`d49c36da4`, 예약 수집은 주인님 결정으로 Sonar 유지). 2. ai-auto-blog 같은 전환 `488a40dda` 공유 반영·미배포. 3. ai-auto-blog 누락 이미지 안내 합성 검수 자료 `cf6e1d874` 맥 확인 중. 4. 에이전트 v2.33 실계정 C안은 정리 경로 OpenAI 단독 조건 미충족으로 중지, 주인님 실행요청 `4cd75b2d-8271-4476-81f6-129b130786f8`. 5. 회원 Perplexity 키는 재등록 알림 뒤 모델 목록 조회 1회만. 재개 조건: 각 후보는 Master 검토 → 맥 독립 검수 → 정확 경로 공유 반영, C안은 로그인·OpenAI 단독 정리 확인 뒤 3회·$0.05.
 > **이어받기(2026-11-30)** — 다음 세션은 [인수인계 HANDOFF_20261130_CC_BLOG_01](../HANDOFF_20261130_CC_BLOG_01.md)을 먼저 읽는다. 위 작업 중 상태를 11-30 기준으로 갱신: 티스토리 Agent 전환 공유 반영 `d5c465b71`(미배포), 에이전트 v2.33 보완 후보 `9246597` 맥 검수 대기, 키워드·SEO·ai-auto-blog·wp·카페 보완 지시 대기, v2.33 C안은 실행요청 `4cd75b2d` 주인님 처리 대기.
 

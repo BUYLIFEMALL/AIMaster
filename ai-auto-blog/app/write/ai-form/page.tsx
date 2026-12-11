@@ -59,6 +59,7 @@ import NaverCategoryPicker from '@/blog/components/NaverCategoryPicker'
 import { EXTENSION_ENABLED } from '@/lib/deployment'
 import type { NaverCategory } from '@/blog/utils/naverCategory'
 import { PASTE_MIN, PASTE_MAX } from '@/blog/utils/news/sourcePaste'
+import { readJsonResponse, toKoreanErrorMessage, unknownOutcomeMessage } from '@/blog/utils/koreanFetchError'
 
 interface CategoryOption {
   id: number
@@ -197,6 +198,8 @@ function AiFormPageInner() {
 
   // 로딩 & 상태 메시지
   const [loading, setLoading] = useState(false)
+  // 2026-12-09 SUBM-71 R2: 생성 중 두 번째 제출을 바로 막는 잠금(loading은 다시 그려진 뒤에야 버튼을 막는다)
+  const submittingRef = useRef(false)
   const [statusMsg, setStatusMsg] = useState<string | null>(null)
 
   // 생성 완료된 결과 상태
@@ -302,11 +305,13 @@ function AiFormPageInner() {
   // ★ [원클릭 생성 & DB 즉시 등록]: 본문 + 이미지 생성 및 사이사이 배치 후 DB에 한번에 저장
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (submittingRef.current) return
     if (!topic.trim()) {
       alert('⚠️ 블로그 주제를 입력해주세요!\n(상단의 [추천 예시 주제] 칩 버튼을 클릭하시면 간편하게 선택하실 수 있습니다.)')
       return
     }
 
+    submittingRef.current = true
     try {
       setLoading(true)
       setStatusMsg(`실시간 뉴스/트렌드 분석 ➔ AI 본문 생성 ➔ ${imageCount}장의 고화질 이미지 생성 ➔ 본문 사이사이 배치 ➔ 블로그 자동 등록을 한 번에 진행하고 있습니다...`)
@@ -347,7 +352,7 @@ function AiFormPageInner() {
         body: JSON.stringify(payload),
       })
 
-      const data = await res.json()
+      const data = await readJsonResponse(res)
 
       if (data.code === 'API_KEY_REQUIRED') {
         if (window.confirm(`${data.error}\n\n지금 설정 페이지로 이동할까요?`)) {
@@ -384,8 +389,10 @@ function AiFormPageInner() {
       }, 150)
     } catch (err: any) {
       console.error('[AI Form Error]:', err)
-      alert(err.message || 'AI 글 생성 중 오류가 발생했습니다.')
+      // 시간 초과·게이트웨이 오류·연결 끊김이면 서버에서 글이 이미 만들어졌을 수 있다 — 다시 만들기 전에 게시글 관리부터 보게 한다
+      alert(unknownOutcomeMessage(err, '게시글 관리') ?? toKoreanErrorMessage(err, 'AI 글 생성 중 오류가 발생했습니다.'))
     } finally {
+      submittingRef.current = false
       setLoading(false)
       setStatusMsg(null)
     }
@@ -447,11 +454,11 @@ function AiFormPageInner() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ prompt: promptText }),
       })
-      const data = await res.json()
+      const data = await readJsonResponse(res)
       if (!res.ok || !data.url) throw new Error(data.error || '이미지 생성 실패')
       setDraftCoverImage(data.url)
     } catch (err: any) {
-      alert(err.message || '대표 이미지 재생성 중 오류가 발생했습니다.')
+      alert(toKoreanErrorMessage(err, '대표 이미지 재생성 중 오류가 발생했습니다.'))
     } finally {
       setRegeneratingCover(false)
     }
@@ -468,13 +475,13 @@ function AiFormPageInner() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ prompt: promptText }),
       })
-      const data = await res.json()
+      const data = await readJsonResponse(res)
       if (!res.ok || !data.url) throw new Error(data.error || '이미지 생성 실패')
       setDraftSections((prev) =>
         prev.map((item) => (item.id === sec.id ? { ...item, imageUrl: data.url } : item))
       )
     } catch (err: any) {
-      alert(err.message || '문단 이미지 재생성 중 오류가 발생했습니다.')
+      alert(toKoreanErrorMessage(err, '문단 이미지 재생성 중 오류가 발생했습니다.'))
     } finally {
       setRegeneratingSectionId(null)
     }
@@ -529,7 +536,7 @@ function AiFormPageInner() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       })
-      const data = await res.json()
+      const data = await readJsonResponse(res)
       if (!res.ok || !data.success) {
         throw new Error(data.error || '게시글 수정 저장에 실패했습니다.')
       }
@@ -543,7 +550,7 @@ function AiFormPageInner() {
       setViewMode('article') // 저장 후 완성본 뷰로 전환
     } catch (err: any) {
       console.error('[Update Save Error]:', err)
-      alert(err.message || '저장 중 오류가 발생했습니다.')
+      alert(toKoreanErrorMessage(err, '저장 중 오류가 발생했습니다.'))
     } finally {
       setIsSaving(false)
     }
@@ -576,13 +583,13 @@ function AiFormPageInner() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ category: naverCategory }),
       })
-      const data = await res.json()
+      const data = await readJsonResponse(res)
       if (!res.ok || !data.ok) {
         throw new Error(data.error || '크롬 확장 전달에 실패했습니다.')
       }
       setHandoffStatus(`🧩 네이버 입력기로 보냈습니다. 확장 프로그램이 연결돼 있으면 ${data.autoStartMinutes ?? 30}분 안에 네이버 글쓰기 화면을 새로 열어 자동으로 입력합니다. (마지막 발행은 직접 누르세요.)`)
     } catch (err: any) {
-      setHandoffStatus(`⚠️ 전달 오류: ${err.message}`)
+      setHandoffStatus(`⚠️ 전달 오류: ${toKoreanErrorMessage(err, '크롬 확장 전달에 실패했습니다.')}`)
     } finally {
       setHandoffLoading(false)
     }
@@ -1305,7 +1312,7 @@ function AiFormPageInner() {
                     <section key={sec.id} className="space-y-4">
                       {/* 소제목 H2 */}
                       <h3 className="text-xl font-extrabold text-slate-900 border-b border-slate-100 pb-2 flex items-center gap-2">
-                        <span className="text-blue-600 font-black">0{idx + 1}.</span>
+                        <span className="text-blue-600 font-black">{String(idx + 1).padStart(2, '0')}.</span>
                         <span>{sec.heading}</span>
                       </h3>
 
@@ -1469,11 +1476,12 @@ function AiFormPageInner() {
                       className="p-4 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-3"
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-bold text-blue-600">문단 0{idx + 1}</span>
+                        <span className="text-xs font-bold text-blue-600">문단 {String(idx + 1).padStart(2, '0')}</span>
                         <div className="flex items-center gap-1">
                           <button
                             type="button"
                             onClick={() => handleMoveSection(idx, -1)}
+                            aria-label={`문단 ${idx + 1} 위로 옮기기`}
                             disabled={idx === 0}
                             className="p-1 rounded text-slate-400 hover:text-slate-700 disabled:opacity-20"
                           >
@@ -1482,6 +1490,7 @@ function AiFormPageInner() {
                           <button
                             type="button"
                             onClick={() => handleMoveSection(idx, 1)}
+                            aria-label={`문단 ${idx + 1} 아래로 옮기기`}
                             disabled={idx === draftSections.length - 1}
                             className="p-1 rounded text-slate-400 hover:text-slate-700 disabled:opacity-20"
                           >
@@ -1490,6 +1499,7 @@ function AiFormPageInner() {
                           <button
                             type="button"
                             onClick={() => handleDeleteSection(sec.id)}
+                            aria-label={`문단 ${idx + 1} 삭제`}
                             className="p-1 rounded text-red-400 hover:text-red-700"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -1587,6 +1597,7 @@ function AiFormPageInner() {
                 <a
                   href={viewingImageUrl}
                   download="blog-image.png"
+                  aria-label="이미지 내려받기"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold flex items-center gap-1"
@@ -1596,6 +1607,7 @@ function AiFormPageInner() {
                 <button
                   type="button"
                   onClick={() => setViewingImageUrl(null)}
+                  aria-label="이미지 보기 닫기"
                   className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white"
                 >
                   <X className="w-4 h-4" />

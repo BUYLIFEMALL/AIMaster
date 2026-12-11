@@ -84,6 +84,8 @@ test('new source posts preserve original created_at, save receipt, revision, ser
 test('generate uses server material, ignoring forged client sourceMaterial when an own ID is supplied',async()=>{
   const source=fs.readFileSync(path.join(__dirname,'test-post-review.cjs'),'utf8').split("test('manual review")[0];const h=new Function('require','__dirname',source+';return harness;')(require,__dirname)();
   const bundle=h.load('lib/sourceBundle.ts').sourceBundle(ID,OWNER,base,['https://example.com/source'],Date.now()-86400000);
+  // 5e2aa7574(2026-11-28)부터 본인 표에 없으면 공용 글감 표도 읽는다 — 가짜 DB에 빈 공용 표를 둬야 실제처럼 「없음」(410)이 된다
+  h.db.blog_collected_materials=[];
   h.db.nba_collected_materials=[{id:ID,user_id:OWNER,created_at:bundle.collectedAt,expires_at:bundle.expiresAt,candidate:{...base,source:bundle}}];
   const route=h.load('app/api/generate/route.ts'),response=await route.POST(h.request({category:'생활',blogId:'myblog',source_id:ID,sourceMaterial:'INJECTED OTHER SOURCE'}));
   assert.equal(response.status,200);assert.match(h.input.sourceMaterial,/합성 시험 자료/);assert.doesNotMatch(h.input.sourceMaterial,/INJECTED/);assert.equal(response.body.post.created_at,bundle.collectedAt);assert.deepEqual(response.body.post.source_bundle,bundle);

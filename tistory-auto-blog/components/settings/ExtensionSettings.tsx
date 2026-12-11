@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import extensionManifest from '../../extension/manifest.json'
 import {
   createExtensionToken,
@@ -8,7 +8,8 @@ import {
   revokeExtensionToken,
   type ExtensionToken,
 } from '@/blog/app/settings/extensionTokenActions'
-import { askExtension } from '@/blog/utils/extensionBridge'
+import { extensionStatus } from '@/blog/utils/extensionStatus'
+import { useExtensionPing } from '@/blog/utils/useExtensionPing'
 import { ExtensionConnectButton } from './ExtensionConnectButton'
 
 // 설정 화면의 "🧩 티스토리 입력 확장 프로그램" 박스 — 다운로드·설치 안내 + 연동 토큰 발급/폐기(2026-10-01).
@@ -26,35 +27,34 @@ export function ExtensionSettings() {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [downloaded, setDownloaded] = useState(false)
-  const [installedVersion, setInstalledVersion] = useState<string | null>(null)
-  const [checking, setChecking] = useState(true)
-
-  const detect = useCallback(async () => {
-    setChecking(true)
-    const ping = await askExtension<{ ok?: boolean; version?: string }>('ping', 1500)
-    setInstalledVersion(ping?.ok ? String(ping.version || '버전 확인 불가') : null)
-    setChecking(false)
-  }, [])
+  // 사이드바 배지와 같은 훅: 최신 조회 결과만 반영하고, 탭으로 돌아오면 다시 확인한다(utils/useExtensionPing.ts).
+  const { ping, checking, check: detect } = useExtensionPing()
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
       try { setDownloaded(window.localStorage.getItem(DOWNLOAD_MARKER_KEY) === EXTENSION_VERSION) } catch { /* 저장소를 못 쓰는 브라우저 */ }
-      void detect()
     }, 0)
     return () => window.clearTimeout(timer)
-  }, [detect])
+  }, [])
 
-  const isUpdate = installedVersion !== null && installedVersion !== EXTENSION_VERSION
-  const isInstalled = installedVersion === EXTENSION_VERSION
+  // 2026-12-10 (IMPROVEMENTS 130): 업데이트 안내는 비교할 수 있는 설치 버전이 웹 기준보다 낮을 때만. 같은 판·더 새 판·빈 값·모르는 형식은 안내하지 않는다.
+  // 응답이 없으면 미설치·꺼짐을 구분할 수 없으므로 「설치 전」으로 단정하지 않는다(utils/extensionStatus.ts).
+  const status = extensionStatus(ping, EXTENSION_VERSION)
+  const isUpdate = !checking && status.state === 'update'
+  const isInstalled = !checking && status.state !== 'no-response'
   const statusText = checking
     ? '확장 프로그램 확인 중...'
-    : isInstalled
+    : status.state === 'latest'
       ? `설치됨 · ${EXTENSION_VERSION} (최신)`
-      : isUpdate
-        ? `설치됨 · 현재 ${installedVersion} → 최신 ${EXTENSION_VERSION}로 업데이트 필요`
-        : downloaded
-          ? '다운로드 완료 · 아직 설치 전이거나 확장이 꺼져 있습니다'
-          : '설치 전 · ZIP 다운로드 필요'
+      : status.state === 'newer'
+        ? `설치됨 · ${status.installed} (웹 기준 ${EXTENSION_VERSION}보다 새 판)`
+        : status.state === 'update'
+          ? `설치됨 · 현재 ${status.installed} → 최신 ${EXTENSION_VERSION}로 업데이트 필요`
+          : status.state === 'unknown-version'
+            ? `확장 응답 있음 · 설치 버전을 확인하지 못했습니다${status.installed ? ` (${status.installed})` : ''}`
+            : downloaded
+              ? '확장 응답 확인 안 됨 · 설치 전이거나 꺼져 있을 수 있습니다'
+              : '확장 응답 확인 안 됨 · 설치하지 않았다면 아래에서 ZIP을 받아 주세요'
 
   function markDownloadStarted() {
     try { window.localStorage.setItem(DOWNLOAD_MARKER_KEY, EXTENSION_VERSION) } catch { /* ignore */ }
@@ -102,9 +102,9 @@ export function ExtensionSettings() {
       <div className="rounded-xl border border-zinc-200 bg-white p-4 space-y-3">
         <p className="text-xs font-bold text-zinc-800">1. 설치 · 업데이트</p>
         <p className="flex items-center gap-2 text-xs font-semibold text-zinc-700" role="status" aria-live="polite">
-          <span className={`inline-block h-2 w-2 rounded-full ${isInstalled ? 'bg-emerald-500' : isUpdate ? 'bg-red-500' : downloaded ? 'bg-amber-400' : 'bg-zinc-300'}`} />
+          <span className={`inline-block h-2 w-2 rounded-full ${checking ? 'bg-zinc-300' : isUpdate ? 'bg-red-500' : status.state === 'latest' || status.state === 'newer' ? 'bg-emerald-500' : status.state === 'unknown-version' || downloaded ? 'bg-amber-400' : 'bg-zinc-300'}`} />
           {statusText}
-          <button type="button" onClick={detect} disabled={checking} className="ml-auto rounded-md border border-zinc-300 bg-white px-2 py-1 text-[11px] font-bold text-zinc-600 hover:bg-zinc-50 disabled:opacity-50">
+          <button type="button" onClick={() => void detect()} disabled={checking} className="ml-auto rounded-md border border-zinc-300 bg-white px-2 py-1 text-[11px] font-bold text-zinc-600 hover:bg-zinc-50 disabled:opacity-50">
             다시 확인
           </button>
         </p>
