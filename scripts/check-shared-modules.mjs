@@ -820,7 +820,8 @@ if (moduleIndex >= 0 && (!moduleFilter || !selectedModules.length)) {
   console.error("--module 뒤에 등록된 모듈 ID 또는 접두사를 지정해 주세요.");
   process.exit(1);
 }
-const hash = (p) => crypto.createHash("sha256").update(fs.readFileSync(p)).digest("hex").slice(0, 12);
+// 2026-12-10 [role: sns]: 작업 폴더 줄 끝(CRLF·LF)만 다른 사본을 「다름」으로 잘못 알리지 않도록 비교 전에 줄 끝을 맞춘다(git 저장 내용은 같음).
+const hash = (p) => crypto.createHash("sha256").update(fs.readFileSync(p, "utf8").replace(/\r\n/g, "\n")).digest("hex").slice(0, 12);
 let bad = 0;
 // 2026-10-21: 사본이 있는 폴더 중 자동 시험이 있는 곳 — 그 사본이 동기화되면(또는 --test) 시험을 돌린다.
 // comment-inbox: 댓글·DM 게시 묶음(이중 게시 방지) 시험 26개(가짜 DB·플랫폼, tests/double-post.test.mjs).
