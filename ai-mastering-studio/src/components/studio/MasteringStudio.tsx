@@ -11,6 +11,7 @@ import { PcExportPanel } from "@/components/studio/PcExportPanel";
 import { bufferChannels, masterAudio, toAudioBuffer } from "@/lib/mastering/engine";
 import { Rack } from "./Rack";
 import { Waveform } from "./Waveform";
+import { APP_VERSION } from "@/lib/version";
 
 const MAX_TRACKS = 20;
 const MAX_FILE_BYTES = 150 * 1024 * 1024;
@@ -225,7 +226,7 @@ export function MasteringStudio() {
           WAV 음원을 브라우저 안에서 고성능 Web Audio DSP로 무손실 마스터링하고, 원하는 소리를 AI로 제안받아 프로페셔널 사운드로 완성합니다. 오디오는 서버로 전송되지 않고 안전하게 처리됩니다.
         </p>
         <div className="studio-hero-badges">
-          <span className="badge-tag cyan"><Sparkles size={12} /> v1.10 MASTER CONSOLE</span>
+          <span className="badge-tag cyan"><Sparkles size={12} /> {APP_VERSION} MASTER CONSOLE</span>
           <span className="badge-tag purple"><Layers size={12} /> 12종 프로페셔널 사운드 프로필</span>
           <span className="badge-tag amber"><SlidersHorizontal size={12} /> 5대 하드웨어 마스터링 랙</span>
         </div>

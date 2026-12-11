@@ -149,5 +149,5 @@
 
 ## 2026-11-29 Claude-music — 미니 플레이어 후속 (미배포·후보)
 - ✅ 반영(미배포 v1.68): BUG-MP-01 파형 넘김 `9c28315fc`, 리믹스 카드 파형·이어 듣기 `311572f57`(Mac 63/63). 상세 `AGENTS.md` 「2026-11-29 미배포 대기 추가」.
-- **격리 후보(미반영)**: 하단 플레이어 재생 실패 처리 — 재개 `play()` 거절 미처리, 받기 실패(`error`)에도 「재생 중」, 곡을 빨리 넘기면 앞 곡의 늦은 거절이 새 곡 표시를 끔. 가짜 Audio로 3건 재현·`PlayerProvider.tsx` 최소 교정 패치 `.ai/results/MUSIC-PLAYER-PLAYFAIL-CANDIDATE-CC-MUSIC-01/`. Master 검토·Mac 검수 대기.
+- ~~**격리 후보(미반영)**~~ **✅ 반영·배포됨(2026-12-09 Claude-music 대조: Master `32ca77719`(11-30)로 들어가 v1.70~v1.75 운영 — `playLatest` 순번 거절·`error` 멈춤·`tests/playerProvider.test.mjs`, 현재 시험 586+39 통과)**: 하단 플레이어 재생 실패 처리 — 재개 `play()` 거절 미처리, 받기 실패(`error`)에도 「재생 중」, 곡을 빨리 넘기면 앞 곡의 늦은 거절이 새 곡 표시를 끔. 가짜 Audio로 3건 재현·`PlayerProvider.tsx` 최소 교정 패치 `.ai/results/MUSIC-PLAYER-PLAYFAIL-CANDIDATE-CC-MUSIC-01/`. Master 검토·Mac 검수 대기.
 - **제안(낮음, 범위 밖으로 남김)**: 서명 주소(1시간)가 만료된 뒤 하단 플레이어가 실패하면 「화면을 새로 고쳐 주세요」 안내 또는 주소 다시 받기. 생성이 끝난 화면은 자동 새로고침이 없어 오래 두면 만료됨(근거 `.ai/results/MUSIC-REMIXCARD-WAVEFORM-BOUNDARY-CC-MUSIC-01/RESULT.md`). 실기에서 실패 모양을 먼저 확인.

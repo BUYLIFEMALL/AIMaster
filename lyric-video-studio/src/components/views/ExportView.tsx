@@ -20,7 +20,10 @@ export function ExportView() {
   const [result, setResult] = useState<{ url: string; size: number; name: string; savedTo?: string; blob?: Blob } | null>(null);
   const abort = useRef<AbortController | null>(null);
   const [supported, setSupported] = useState(true), [fileOk, setFileOk] = useState(false), [toFile, setToFile] = useState(false);
-  useEffect(() => { setSupported("VideoEncoder" in window && "AudioEncoder" in window); setFileOk(canSaveToFile()); }, []);
+  // 브라우저 정보(이름·코어 수·메모리)는 첫 렌더 뒤에 읽는다 — 서버(Node 21+)에도 navigator가 있어 렌더 중에 읽으면 글자가 달라져 React #418
+  const [device, setDevice] = useState<{ ua: string; cores?: number; memGb?: number }>({ ua: "-" });
+  const deviceMemoryGb = device.memGb;
+  useEffect(() => { setSupported("VideoEncoder" in window && "AudioEncoder" in window); setFileOk(canSaveToFile()); setDevice({ ua: navigator.userAgent, cores: navigator.hardwareConcurrency, memGb: (navigator as Navigator & { deviceMemory?: number }).deviceMemory }); }, []);
   const longSong = (s.audio?.buffer.duration ?? 0) > 8 * 60;
   useEffect(() => { if (fileOk && longSong) setToFile(true); }, [fileOk, longSong]); // 긴 곡은 파일로 바로 저장을 기본으로
   useEffect(() => () => { abort.current?.abort(); }, []);
@@ -45,12 +48,11 @@ export function ExportView() {
   const running = !!prog && !result && !error;
   const estMb = Math.round((dur * (8 + 0.16)) / 8);
   useEffect(() => { let alive = true; void probeEncoders(W, H, d.fps).then((r) => alive && setEnc(r)).catch(() => {}); return () => { alive = false; }; }, [W, H, d.fps]);
-  const deviceMemoryGb = typeof navigator !== "undefined" ? (navigator as Navigator & { deviceMemory?: number }).deviceMemory : undefined;
   const warns = enc ? preflightWarnings({ durationSec: dur, toFile, canSaveToFile: fileOk, deviceMemoryGb, video: enc.video, audio: enc.audio }) : [];
   const diagHeader = () => [
     `AI 가사영상 자동화 ${APP_VERSION} · 렌더 진단`,
-    `브라우저: ${typeof navigator !== "undefined" ? navigator.userAgent : "-"}`,
-    `PC: 코어 ${typeof navigator !== "undefined" ? navigator.hardwareConcurrency : "-"}개 · 메모리 약 ${deviceMemoryGb ?? "?"}GB`,
+    `브라우저: ${device.ua}`,
+    `PC: 코어 ${device.cores ?? "-"}개 · 메모리 약 ${deviceMemoryGb ?? "?"}GB`,
     `인코더: 영상 ${enc?.video ?? "없음"}(${enc?.hw === true ? "그래픽 가속 가능" : enc?.hw === false ? "그래픽 가속 없음" : "?"}) · 소리 ${enc?.audio ?? "없음"}`,
     `영상: ${W}×${H} ${d.fps}fps · ${formatTime(dur, false)} · ${toFile ? "파일로 바로 저장" : "메모리에 모으기"} · 프리셋 ${d.presetId}${d.vinyl ? " · LP판" : ""}${d.bgPhoto ? " · 사진 배경" : ""}`,
     ...warns.map((w) => `주의: ${w}`),

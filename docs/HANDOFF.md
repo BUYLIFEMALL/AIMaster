@@ -1,3 +1,9 @@
+## 2026-12-10 ✅ [역할: music] Claude-music(윈도우) CC-MUSIC-01 — 음악 6개 앱 Next 16.4.6 배포
+
+- 주인님 채팅 승인(빌드 6회) + Codex-master 순번 확인(msg_1ca5d865c8b4). 팀 빌드 대기 0 확인 뒤 한 번에 하나씩, 모두 Ready·DB 버전 일치·운영 로그인 화면 200.
+- playlist-channel-studio v1.46 `playlist-channel-studio-7n0bsyonu` · lyric-video-studio v1.20 `lyric-video-studio-mdx2ha1yc`(photo-keywords 사본 기준 동기화 `ab2779be6`, 시험 57/57 포함) · ai-mastering-studio v1.20 `ai-mastering-studio-mjkoym8vk` · music-player v1.11 `music-player-5j3yjoxko` · vinyl-lp-studio v1.17 `vinyl-lp-studio-orlaesp2g`(--from-head) · ai-audio-analyzer v1.17 `ai-audio-analyzer-2avief0l9`(--from-head, 자동 생성 `next-env.d.ts` 미커밋은 제외).
+- 남은 일: 버전 커밋들은 로컬 master에만 있음(남의 미푸시와 섞여 푸시는 Master 정리 순번). 화면 검수는 Claude-mactest에 요청. 다른 photo-keywords 사본(insta·emotion-writer)은 각 담당.
+
 ## 2026-11-28 ✅ [역할: ecommerce-image] Claude Code(윈도우) · 세션 Claude-ebiz `term_1fe8371d` — 상품소싱 v1.40 배포 + 배포 대기표 지난 줄 정리
 
 - 상품소싱 `trending-product-finder` v1.40: `dpl_5omJRgkPvbkFshS91jF6eseNALSE` Ready(주인님 「진행해」 빌드 1회, Master `msg_6b9d651d5542`), 버전 `4f26c2f87`. 알리 번역 회원 Claude 키·공장 견적 PDF·CSV·매뉴얼 배지 제거. DB·확장·ZIP v1.40 OK. 남은 일: 실제 번역 1회 확인(유료 소액, 별도 승인).
