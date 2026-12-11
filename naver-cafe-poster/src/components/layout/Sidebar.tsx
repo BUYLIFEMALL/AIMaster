@@ -54,18 +54,18 @@ const FLOW_STEPS = [
 
 const UTILITY_ITEMS = [
   { 
-    href: "/guide", 
-    icon: BookOpen, 
-    label: "연동 & 사용 매뉴얼", 
-    badge: "가이드북",
-    highlight: true 
-  },
-  { 
     href: "/settings", 
     icon: Key, 
     label: "API키등록·플랫폼연동",
     badge: null,
     highlight: false
+  },
+  { 
+    href: "/guide", 
+    icon: BookOpen, 
+    label: "연동 & 사용 매뉴얼", 
+    badge: "가이드북",
+    highlight: true 
   },
 ];
 

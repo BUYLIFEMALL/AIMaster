@@ -26,7 +26,8 @@ const GEMINI_IMAGE_TIMEOUT_MS = 90_000;
  * 훨씬 잘 반영한 이미지가 나온다.
  */
 export async function generateContentImagePrompt(title: string, content: string, apiKey: string): Promise<string> {
-  const endpoint = `https://generativelanguage.googleapis.com/v1/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
+  // 2026-12-01: gemini-2.5-flash 종료(구글이 3.5-flash-lite로 자동 연결) → 같은 모델을 직접 호출.
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`;
   const instruction = `You are an expert photorealistic image prompt engineer.
 Read the following Korean community post and convert it into exactly ONE high-quality English
 image-generation prompt describing a single photorealistic scene that captures its central

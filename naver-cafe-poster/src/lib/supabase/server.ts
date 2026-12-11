@@ -28,6 +28,8 @@ export async function createClient() {
           }
         },
       },
+      // 2026-12-09: 서버가 대신 로그인할 때 브라우저 기기 정보를 넘긴다(공통 로그인 정책 2-2, naver-blog-agent와 같은 방식).
+      global: { headers: { "User-Agent": headerStore.get("user-agent") ?? "" } },
     },
   );
 }

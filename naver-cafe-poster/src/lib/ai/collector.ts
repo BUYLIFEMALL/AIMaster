@@ -274,7 +274,7 @@ const PERPLEXITY_SYSTEM_PROMPT = `당신은 최근 72시간 이내 한국어권�
 - 왜 지금 화제인지
 를 정리해서 알려주세요. 확인되지 않은 내용을 지어내지 마세요.`;
 
-function requestPerplexity(path: string, apiKey: string, body: unknown) {
+function requestPerplexity(path: string, apiKey: string, body: unknown, timeoutMs?: number) {
   return fetch(`https://api.perplexity.ai${path}`, {
     method: "POST",
     headers: {
@@ -282,39 +282,53 @@ function requestPerplexity(path: string, apiKey: string, body: unknown) {
       Authorization: `Bearer ${apiKey}`,
     },
     body: JSON.stringify(body),
+    // 예약 수집만 제한 시간을 둔다(회원 화면 수동 수집은 기존 그대로).
+    ...(timeoutMs ? { signal: AbortSignal.timeout(timeoutMs) } : {}),
   });
 }
 
-function requestSonar(topic: string, apiKey: string) {
-  return requestPerplexity("/chat/completions", apiKey, {
-    model: "sonar-pro",
-    messages: [
-      { role: "system", content: PERPLEXITY_SYSTEM_PROMPT },
-      { role: "user", content: `주제: ${topic}` },
-    ],
-    temperature: 0.3,
-  });
-}
+/** 예약 수집(회원 cron)의 Agent API 제한 시간. 예약 실행 한 번은 maxDuration 300초 안에서 여러 소스를 차례로 돌리므로 한 요청이 길게 붙잡지 않게 한다. */
+export const PERPLEXITY_SCHEDULED_TIMEOUT_MS = 90_000;
+export const PERPLEXITY_SCHEDULED_TIMEOUT_MESSAGE =
+  "Perplexity 응답이 제한 시간(90초) 안에 오지 않아 이번 실행을 건너뜁니다. 다음 실행 때 다시 시도합니다.";
+const isTimeoutError = (error: unknown) => {
+  const name = (error as { name?: unknown } | null)?.name;
+  return name === "TimeoutError" || name === "AbortError";
+};
 
-/** 예약 수집의 기존 Sonar 요청과 결과 처리를 유지한다. */
+/**
+ * 예약 수집: 공식 Agent API 1회(회원 본인 키, 자동 재호출 없음). 수동 기본 방식과 같은 요청·같은 응답 규칙을 쓴다.
+ * 완료(completed)된 답변만 통과하고, 끊김·실패·빈 답변·시간 초과는 글을 저장하기 전에 멈춘다.
+ * 멈춘 실행은 last_error 만 기록하고 설정한 주기를 건드리지 않아 기존처럼 다음 크론에서 다시 시도한다.
+ */
 export async function searchPerplexityTrending(topic: string, apiKey: string): Promise<string> {
   if (!apiKey) {
     throw new Error("Perplexity API 키가 없습니다. 설정 페이지에서 본인의 Perplexity API 키를 등록해주세요.");
   }
 
-  const response = await requestSonar(topic, apiKey);
-
+  let response: Response;
+  try {
+    response = await requestPerplexity("/v1/agent", apiKey, {
+      effort: "fast",
+      instructions: PERPLEXITY_SYSTEM_PROMPT,
+      input: `주제: ${topic}`,
+      max_output_tokens: PERPLEXITY_AGENT_OUTPUT_CAP,
+    }, PERPLEXITY_SCHEDULED_TIMEOUT_MS);
+  } catch (error) {
+    if (isTimeoutError(error)) throw new Error(PERPLEXITY_SCHEDULED_TIMEOUT_MESSAGE);
+    throw new PerplexityRequestError(502, "", "sonar");
+  }
   if (!response.ok) {
-    const errorBody = await response.text();
-    throw new Error(`Perplexity 검색 요청이 실패했습니다. (${response.status}) ${errorBody}`);
+    throw new PerplexityRequestError(response.status, await response.text().catch(() => ""), "sonar");
   }
-
-  const data = (await response.json()) as { choices?: { message?: { content?: string } }[] };
-  const content = data.choices?.[0]?.message?.content?.trim();
-  if (!content) {
-    throw new Error("Perplexity가 빈 응답을 반환했습니다.");
+  let data: AgentResponse;
+  try {
+    data = (await response.json()) as AgentResponse;
+  } catch (error) {
+    if (isTimeoutError(error)) throw new Error(PERPLEXITY_SCHEDULED_TIMEOUT_MESSAGE);
+    throw new PerplexityRequestError(502, "", "sonar");
   }
-  return content;
+  return readManualAgentReport(data);
 }
 
 type ManualSetting = { mode: "sonar" | "search" } | { mode: "search_model"; model: string };
@@ -325,6 +339,88 @@ function emptyManualResponse(message: string, context: PerplexityErrorContext) {
   const error = new PerplexityRequestError(502, "", context);
   error.message = message;
   return error;
+}
+
+/** Agent API 실행 전체 출력 상한(회원 본인 키 비용 상한, naver-blog-agent·ai-auto-blog와 같은 값). */
+export const PERPLEXITY_AGENT_OUTPUT_CAP = 2000;
+/** 상한 등으로 끝까지 만들어지지 않은 답변(status "incomplete")은 정리·저장하지 않고 이 문구로 멈춘다(자동 재호출 없음). */
+export const PERPLEXITY_TRUNCATED_MESSAGE =
+  "Perplexity 답변이 길이 제한에 걸려 끝까지 만들어지지 않았습니다. 끊긴 답변은 글감으로 정리·저장하지 않았습니다. 주제를 더 좁혀 다시 시도해 주세요.";
+
+type AgentOutputItem = {
+  type?: unknown;
+  content?: { type?: unknown; text?: unknown; annotations?: { url?: unknown }[] }[];
+  results?: { id?: unknown; url?: unknown }[];
+};
+type AgentResponse = { status?: unknown; output?: AgentOutputItem[] };
+/** 출처로 쓸 수 있는 주소만: URL 파서가 읽고, http/https이며, 호스트가 있어야 한다. */
+const toWebUrl = (value: unknown): string | null => {
+  if (typeof value !== "string") return null;
+  const raw = value.trim();
+  if (!/^https?:\/\//i.test(raw)) return null;
+  try {
+    const u = new URL(raw);
+    return (u.protocol === "http:" || u.protocol === "https:") && u.hostname ? raw : null;
+  } catch {
+    return null;
+  }
+};
+/** 제공자가 붙인 출처 번호(양의 정수)만 인정한다. 그 밖의 값은 번호 없음으로 본다. */
+const toCitationId = (value: unknown): number | null => {
+  const n = typeof value === "number" ? value : typeof value === "string" && /^\d+$/.test(value.trim()) ? Number(value.trim()) : NaN;
+  return Number.isSafeInteger(n) && n > 0 ? n : null;
+};
+
+/** 명시적인 status "completed"가 아닌 답변(in_progress·알 수 없는 값·상태 없음)은 글이 있어도 정리·저장하지 않는다. */
+export const PERPLEXITY_NOT_COMPLETED_MESSAGE =
+  "Perplexity 답변이 완료 상태로 오지 않아 글감으로 정리·저장하지 않았습니다. 잠시 뒤 다시 시도해 주세요.";
+/**
+ * 회원 화면 수동 수집의 Agent API 응답 → 정리용 원문(답변 글 + 「출처:」 주소 최대 10개, ai-auto-blog 488a40dda와 같은 규칙).
+ * 실패·끊김·빈 답변은 화면이 문구를 그대로 보여 주는 PerplexityRequestError로 멈춘다(정리·저장 전, 자동 재호출 없음).
+ */
+export function readManualAgentReport(data: AgentResponse | null | undefined): string {
+  if (data?.status === "failed") throw emptyManualResponse("Perplexity가 답변을 만들지 못했습니다. 잠시 뒤 다시 시도해 주세요.", "sonar");
+  if (data?.status === "incomplete") throw emptyManualResponse(PERPLEXITY_TRUNCATED_MESSAGE, "sonar");
+  const items = Array.isArray(data?.output) ? data!.output! : [];
+  const texts: string[] = [];
+  const annotationUrls: string[] = [];
+  const results: { id: number | null; url: string }[] = [];
+  for (const item of items) {
+    if (item?.type === "message" && Array.isArray(item.content)) {
+      for (const part of item.content) {
+        if (part?.type === "output_text" && typeof part.text === "string") texts.push(part.text);
+        for (const a of Array.isArray(part?.annotations) ? part.annotations : []) {
+          const url = toWebUrl(a?.url);
+          if (url) annotationUrls.push(url);
+        }
+      }
+    } else if (item?.type === "search_results" && Array.isArray(item.results)) {
+      for (const r of item.results) {
+        const url = toWebUrl(r?.url);
+        if (url) results.push({ id: toCitationId(r?.id), url });
+      }
+    }
+  }
+  const content = texts.join("\n").trim();
+  if (!content) throw emptyManualResponse("Perplexity가 빈 응답을 반환했습니다. 다른 주제로 다시 시도해 주세요.", "sonar");
+  if (data?.status !== "completed") throw emptyManualResponse(PERPLEXITY_NOT_COMPLETED_MESSAGE, "sonar");
+  const seen = new Set<string>();
+  const kept = (results.length ? results : annotationUrls.map((url) => ({ id: null as number | null, url })))
+    .filter((s) => (seen.has(s.url) ? false : (seen.add(s.url), true)))
+    .slice(0, 10);
+  const used = new Set<number>();
+  const explicit = kept.map((s) => (s.id !== null && !used.has(s.id) ? (used.add(s.id), s.id) : null));
+  let next = 1;
+  const sources = kept.map((s, i) => {
+    let label = explicit[i];
+    if (label === null) {
+      while (used.has(next)) next++;
+      label = next;
+      used.add(label);
+    }
+    return { label, url: s.url };
+  });
+  return sources.length ? `${content}\n\n출처:\n${sources.map((s) => `[${s.label}] ${s.url}`).join("\n")}` : content;
 }
 
 async function manualResponse<T>(responsePromise: Promise<Response>, context: PerplexityErrorContext): Promise<T> {
@@ -376,7 +472,15 @@ export async function searchPerplexityManually(topic: string, apiKey: string, se
       temperature: 0.3,
     });
   } else {
-    response = requestSonar(topic, apiKey);
+    // 저장 설정이 없거나 현재 방식(설정값 "sonar")이면 공식 Agent API 1회(회원 본인 키, 자동 재호출 없음).
+    // 예약 수집(searchPerplexityTrending)도 같은 Agent 요청을 쓴다(2026-12-06 Master 별도 후보, 제한 시간 90초 추가).
+    const agent = await manualResponse<AgentResponse>(requestPerplexity("/v1/agent", apiKey, {
+      effort: "fast",
+      instructions: PERPLEXITY_SYSTEM_PROMPT,
+      input: `주제: ${topic}`,
+      max_output_tokens: PERPLEXITY_AGENT_OUTPUT_CAP,
+    }), "sonar");
+    return readManualAgentReport(agent);
   }
   const data = await manualResponse<Completion>(response, context);
   const content = data?.choices?.[0]?.message?.content;

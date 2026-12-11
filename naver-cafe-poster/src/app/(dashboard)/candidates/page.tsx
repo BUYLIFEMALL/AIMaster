@@ -81,7 +81,7 @@ export default async function CandidatesPage() {
         게시글 후보를 생성합니다.
       </p>
 
-      <div className="mb-6 grid grid-cols-3 gap-3">
+      <div className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
         {(Object.keys(sourceCounts) as CandidateSourceType[]).map((type) => (
           <div key={type} className="rounded-lg border border-neutral-200 bg-white p-4">
             <div className="text-2xl font-semibold text-neutral-900">{sourceCounts[type]}</div>
