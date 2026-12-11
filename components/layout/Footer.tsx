@@ -4,7 +4,7 @@ import GoldGradientText from "@/components/ui/GoldGradientText";
 const FOOTER_LINKS = {
   서비스: [
     { href: "/programs", label: "프로그램 목록" },
-    { href: "/packages", label: "패키지 플랜" },
+    { href: "/references", label: "레퍼런스 사이트" },
     { href: "/revenue-share", label: "수익 공유" },
     { href: "/custom", label: "제작의뢰" },
   ],

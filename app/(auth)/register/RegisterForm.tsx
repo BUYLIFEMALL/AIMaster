@@ -8,12 +8,9 @@ import { createClient } from "@/lib/supabase/client";
 import { AuthButton, AuthShell } from "../_components/AuthShell";
 import { formatPhoneNumber } from "@/lib/utils/format";
 import { isValidPhone } from "@/lib/utils/phone";
+import { resolveReferralCode } from "@/lib/affiliate/referralCode";
 
-function generateAffiliateCode(): string {
-  return Math.random().toString(36).substring(2, 10).toUpperCase();
-}
-
-export default function RegisterPage() {
+export default function RegisterPage({ cookieRef = null }: { cookieRef?: string | null }) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
@@ -23,7 +20,7 @@ export default function RegisterPage() {
   const [loading, setLoading] = useState(false);
   const router = useRouter();
   const searchParams = useSearchParams();
-  const refCode = searchParams.get("ref");
+  const refCode = resolveReferralCode(searchParams.get("ref"), cookieRef);
   const supabase = createClient();
 
   const handleRegister = async (e: React.FormEvent) => {
@@ -51,7 +48,8 @@ export default function RegisterPage() {
     const { data, error: signUpError } = await supabase.auth.signUp({
       email,
       password,
-      options: { data: { name, phone: formatPhoneNumber(phone) } },
+      // 추천 코드는 가입 트리거(handle_new_user)가 검증해 profiles.referred_by에 넣는다.
+      options: { data: { name, phone: formatPhoneNumber(phone), ...(refCode ? { ref: refCode } : {}) } },
     });
 
     if (signUpError) {
@@ -73,33 +71,7 @@ export default function RegisterPage() {
       return;
     }
 
-    // Create profile (세션 있을 때만)
-    if (data.user) {
-      let referredBy: string | null = null;
-      if (refCode) {
-        const { data: referrer } = await supabase
-          .from("profiles")
-          .select("id")
-          .eq("affiliate_code", refCode)
-          .single();
-        referredBy = referrer?.id ?? null;
-      }
-
-      const { error: profileError } = await supabase.from("profiles").insert({
-        id: data.user.id,
-        email,
-        name,
-        phone: formatPhoneNumber(phone),
-        affiliate_code: generateAffiliateCode(),
-        referred_by: referredBy,
-      });
-
-      if (profileError && !profileError.message.includes("duplicate")) {
-        setError(`프로필 생성 오류: ${profileError.message}`);
-        setLoading(false);
-        return;
-      }
-    }
+    // 회원 정보(profiles)는 가입 트리거가 만든다. 폼에서 다시 넣지 않는다.
 
     // 세션 생성 (동시 접속 제한)
     try {

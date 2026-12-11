@@ -2,20 +2,29 @@
  * AIMaster 저장공간 위젯 — 메인 사이트와 모든 하위 프로그램 공용 (2026-11-11)
  * 하위 프로그램은 레이아웃에 한 줄만 넣으면 된다:
  *   <script src="https://www.buylife.xyz/storage-widget.js" defer></script>
+ * 선택 옵션: data-position="bottom-right", data-hide-attr="data-aimaster-storage-hide" (미지정 시 기존 동작 그대로 유지)
  * 로그인한 회원에게만 왼쪽 아래 「💾 사용량 / 한도」를 보여 주고, 80%·100%에서 구독 안내 팝업을 하루 한 번 띄운다.
  * 데이터: GET {메인}/api/storage/me (본인만, .buylife.xyz 로그인 쿠키). 플랜: docs/PLAN_20261111_MEMBER_STORAGE_QUOTA.md
  */
 (function () {
   if (window.AIMasterStorage || typeof document === "undefined") return;
-  var script = document.currentScript;
+  var script = document.currentScript || document.querySelector('script[src*="storage-widget.js"]');
   var base = "https://www.buylife.xyz";
   try {
     if (script && script.src) base = new URL(script.src).origin;
   } catch (e) {}
+  var posAttr = (script && script.getAttribute && script.getAttribute("data-position")) || "";
+  var isRight = posAttr === "bottom-right";
+  var hideAttr = (script && script.getAttribute && script.getAttribute("data-hide-attr")) || "";
   var path = location.pathname || "/";
   if (/^\/(admin|login|register|auth|reset-password)(\/|$)/.test(path)) return;
 
-  var state = { data: null, open: false };
+  var state = {
+    data: null,
+    open: false,
+    hidden: !!(hideAttr && document.documentElement && document.documentElement.hasAttribute(hideAttr)),
+    pendingNudge: null,
+  };
   var root, chip, panel;
 
   function fmt(b) {
@@ -59,12 +68,44 @@
     return r >= 1 ? "#ef4444" : r >= 0.8 ? "#f59e0b" : "#22c55e";
   }
 
+  function applyHidden() {
+    if (root) {
+      if (state.hidden) {
+        if (state.open) {
+          state.open = false;
+          if (panel && panel.parentNode) panel.remove();
+          panel = null;
+        }
+        root.style.display = "none";
+      } else {
+        root.style.display = "";
+      }
+    }
+    if (!state.hidden && state.pendingNudge) {
+      var pending = state.pendingNudge;
+      state.pendingNudge = null;
+      nudge(pending);
+    }
+  }
+
+  if (hideAttr && typeof MutationObserver !== "undefined" && document.documentElement) {
+    new MutationObserver(function () {
+      var nextHidden = document.documentElement.hasAttribute(hideAttr);
+      if (nextHidden !== state.hidden) {
+        state.hidden = nextHidden;
+        applyHidden();
+      }
+    }).observe(document.documentElement, { attributes: true, attributeFilter: [hideAttr] });
+  }
+
   function render() {
     var d = state.data;
     if (!d || !d.loggedIn) return;
     if (!root) {
-      root = el("div", "position:fixed;left:12px;bottom:12px;z-index:2147483000;" + FONT);
+      var hPos = isRight ? "right:12px;" : "left:12px;";
+      root = el("div", "position:fixed;" + hPos + "bottom:12px;z-index:2147483000;" + FONT);
       root.setAttribute("data-aimaster-storage", "");
+      if (isRight) root.setAttribute("data-position", "bottom-right");
       document.body.appendChild(root);
     }
     var ratio = d.ratio === null ? 0 : d.ratio;
@@ -85,13 +126,15 @@
     };
     root.appendChild(chip);
     if (state.open) root.appendChild(buildPanel(d));
+    applyHidden();
   }
 
   function buildPanel(d) {
     var ratio = d.ratio === null ? 0 : d.ratio;
+    var pPos = isRight ? "right:0;" : "left:0;";
     panel = el(
       "div",
-      "position:absolute;left:0;bottom:40px;width:min(300px,calc(100vw - 24px));padding:14px;border-radius:14px;background:#fff;color:#111;" +
+      "position:absolute;" + pPos + "bottom:40px;width:min(300px,calc(100vw - 24px));padding:14px;border-radius:14px;background:#fff;color:#111;" +
         "box-shadow:0 12px 32px rgba(0,0,0,.28);font-size:13px;line-height:1.5;border:1px solid #e5e7eb;",
     );
     var rows = (d.byKind || []).map(function (k) {
@@ -119,10 +162,15 @@
     if (!d || !d.loggedIn || d.ratio === null || d.source === "exempt") return;
     var level = d.ratio >= 1 ? "full" : d.ratio >= (d.warnRatio || 0.8) ? "warn" : null;
     if (!level) return;
+    if (state.hidden) {
+      state.pendingNudge = d;
+      return;
+    }
     var key = "aimaster-storage-nudge-" + level + "-" + new Date().toISOString().slice(0, 10);
     if (store(key)) return;
     store(key, "1");
     var overlay = el("div", "position:fixed;inset:0;z-index:2147483001;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px;" + FONT);
+    overlay.setAttribute("data-aimaster-storage-nudge", level);
     var full = level === "full";
     overlay.innerHTML =
       '<div style="width:min(380px,100%);background:#fff;color:#111;border-radius:18px;padding:22px;box-shadow:0 20px 50px rgba(0,0,0,.35)">' +
@@ -172,6 +220,10 @@
     open: function () {
       state.open = true;
       render();
+    },
+    setHidden: function (hidden) {
+      state.hidden = !!hidden;
+      applyHidden();
     },
   };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function () { load(); });

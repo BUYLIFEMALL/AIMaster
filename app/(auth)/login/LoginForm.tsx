@@ -8,6 +8,7 @@ import { createClient } from "@/lib/supabase/client";
 import { AuthButton, AuthShell } from "../_components/AuthShell";
 import { formatPhoneNumber } from "@/lib/utils/format";
 import { PHONE_REQUIRED_MESSAGE, hasRegisteredPhone, isValidPhone } from "@/lib/utils/phone";
+import { resolveLoginRedirect } from "@/lib/references/demoAccess";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
@@ -22,8 +23,8 @@ export default function LoginPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   // 기본 이동은 메인 홈("/"). 예전 기본값이던 /dashboard 가 redirect 로 들어와도 홈으로 보낸다.
-  const redirectParam = searchParams.get("redirect");
-  const redirectTo = !redirectParam || redirectParam === "/dashboard" ? "/" : redirectParam;
+  // 레퍼런스 체험 사이트로 돌아갈 때는 고정 경로만 허용한다(lib/references/demoAccess.ts).
+  const redirectTo = resolveLoginRedirect(searchParams.get("redirect"));
   const isSessionExpired = searchParams.get("session_expired") === "true";
   const isPasswordReset = searchParams.get("reset") === "1";
   const supabase = createClient();
@@ -136,7 +137,7 @@ export default function LoginPage() {
 
   // 2026-11-15 주인님 지시: 124번 「럭셔리 부티크 & 누아르 골드 다크」 기준 — 화면은 공용 틀 AuthShell(회원가입·찾기·재설정과 같음)
   // 로그인·세션 제한·핸드폰 받기·이메일/비밀번호 찾기·가입 링크 동작은 그대로
-  const iconInput = "auth-input pl-10";
+  const iconInput = "auth-input pl-10 text-base min-[641px]:text-sm"; // 640px 이하 16px(iOS 입력 확대 방지), 641px 이상은 기존 14px
   const iconBox = "pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-amber-400/60";
 
   return (
