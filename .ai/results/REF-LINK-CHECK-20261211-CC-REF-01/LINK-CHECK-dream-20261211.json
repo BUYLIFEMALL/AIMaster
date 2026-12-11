@@ -1,0 +1,127 @@
+{
+ "at": "2026-12-11T10:23:41.994Z",
+ "origin": "https://dream-demo.buylife.xyz",
+ "checked": 12,
+ "leftInQueue": 0,
+ "left": [],
+ "skipped": [
+  "/_next/static/immutable/chunks/22joahetct_d8.css",
+  "/_next/static/immutable/chunks/013xfk0o-6do2.css",
+  "/_next/static/immutable/chunks/23l71ji2dlebl.css",
+  "/_next/static/immutable/chunks/2192tva0r8ef2.js",
+  "/brand-mark.svg",
+  "/_next/static/immutable/chunks/0bde33dssnczu.css",
+  "/_next/static/immutable/chunks/2josb-_smd0lg.css",
+  "/_next/static/immutable/chunks/2ayvngzxzhq7m.css",
+  "/_next/static/immutable/chunks/26wg9hppd61ch.css",
+  "/_next/static/immutable/chunks/40_dg31a_wmub.css"
+ ],
+ "problems": [
+  {
+   "path": "/",
+   "status": 200,
+   "final": "/admin",
+   "title": "관리 화면 · Dream AI Studio",
+   "notFound": false,
+   "offsite": false
+  }
+ ],
+ "res": [
+  {
+   "path": "/",
+   "status": 200,
+   "final": "/admin",
+   "title": "관리 화면 · Dream AI Studio",
+   "notFound": false,
+   "offsite": false
+  },
+  {
+   "path": "/admin",
+   "status": 200,
+   "final": "/admin",
+   "title": "관리 화면 · Dream AI Studio",
+   "notFound": false,
+   "offsite": false
+  },
+  {
+   "path": "/cloud/manage",
+   "status": 200,
+   "final": "/cloud/manage",
+   "title": "개인 관리 · Dream AI Studio",
+   "notFound": false,
+   "offsite": false
+  },
+  {
+   "path": "/cloud/projects",
+   "status": 200,
+   "final": "/cloud/projects",
+   "title": "내 프로젝트 · Dream AI Studio",
+   "notFound": false,
+   "offsite": false
+  },
+  {
+   "path": "/analysis-results",
+   "status": 200,
+   "final": "/analysis-results",
+   "title": "콘텐츠 분석 결과 · Dream AI Studio",
+   "notFound": false,
+   "offsite": false
+  },
+  {
+   "path": "/admin/style-dna",
+   "status": 200,
+   "final": "/admin/style-dna",
+   "title": "이미지 스타일 분석기 · Dream AI Studio",
+   "notFound": false,
+   "offsite": false
+  },
+  {
+   "path": "/cloud/reference-analysis",
+   "status": 200,
+   "final": "/cloud/reference-analysis",
+   "title": "콘텐츠 분석 · Dream AI Studio",
+   "notFound": false,
+   "offsite": false
+  },
+  {
+   "path": "/admin/audio-analysis",
+   "status": 200,
+   "final": "/admin/audio-analysis",
+   "title": "오디오 분석 · Dream AI Studio",
+   "notFound": false,
+   "offsite": false
+  },
+  {
+   "path": "/admin/shorts-analysis",
+   "status": 200,
+   "final": "/admin/shorts-analysis",
+   "title": "AI 쇼츠 떡상 분석 및 대본 자동화 · Dream AI Studio",
+   "notFound": false,
+   "offsite": false
+  },
+  {
+   "path": "/cloud/projects/new",
+   "status": 200,
+   "final": "/cloud/projects/new",
+   "title": "새 프로젝트 · Dream AI Studio",
+   "notFound": false,
+   "offsite": false
+  },
+  {
+   "path": "/cloud/projects/new?menu=shopping-shorts",
+   "status": 200,
+   "final": "/cloud/projects/new",
+   "title": "새 프로젝트 · Dream AI Studio",
+   "notFound": false,
+   "offsite": false
+  },
+  {
+   "path": "/cloud/projects/new?menu=topic-shorts",
+   "status": 200,
+   "final": "/cloud/projects/new",
+   "title": "새 프로젝트 · Dream AI Studio",
+   "notFound": false,
+   "offsite": false
+  }
+ ]
+}

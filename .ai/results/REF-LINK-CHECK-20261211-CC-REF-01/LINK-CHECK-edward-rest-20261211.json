@@ -1,0 +1,274 @@
+{
+ "at": "2026-12-11T10:23:23.122Z",
+ "origin": "https://edward-demo.buylife.xyz",
+ "checked": 32,
+ "leftInQueue": 0,
+ "left": [],
+ "skipped": [
+  "/_next/static/css/eac6ac158bf9b7e2.css",
+  "/_next/static/css/2121221fbf2c1854.css",
+  "/_next/static/chunks/webpack-294de119bd027217.js",
+  "/favicon.ico",
+  "/icon.svg",
+  "/apple-icon.png"
+ ],
+ "problems": [],
+ "res": [
+  {
+   "path": "/admin/members/companies/aafeae3d-302c-4eb6-ba10-d7205db6fbad?back=%2Fadmin%2Fmembers%3Fview%3Dmembers%26join%3Dapproved",
+   "status": 200,
+   "final": "/admin/members/companies/aafeae3d-302c-4eb6-ba10-d7205db6fbad",
+   "title": "회사 상세 · 관리자",
+   "notFound": false,
+   "offsite": false
+  },
+  {
+   "path": "/admin/members/4a82ff77-97f7-474d-866e-8e9431858ed3?back=%2Fadmin%2Fmembers%3Fview%3Dmembers%26join%3Dapproved",
+   "status": 200,
+   "final": "/admin/members/4a82ff77-97f7-474d-866e-8e9431858ed3",
+   "title": "회원 상세 · 관리자",
+   "notFound": false,
+   "offsite": false
+  },
+  {
+   "path": "/admin/members/companies/00d4a859-b3da-4f4b-956e-bee96c372409?back=%2Fadmin%2Fmembers%3Fview%3Dmembers%26join%3Dapproved",
+   "status": 200,
+   "final": "/admin/members/companies/00d4a859-b3da-4f4b-956e-bee96c372409",
+   "title": "회사 상세 · 관리자",
+   "notFound": false,
+   "offsite": false
+  },
+  {
+   "path": "/admin/members/168ac841-2223-4a24-930d-c789cd79c8c9?back=%2Fadmin%2Fmembers%3Fview%3Dmembers%26join%3Dapproved",
+   "status": 200,
+   "final": "/admin/members/168ac841-2223-4a24-930d-c789cd79c8c9",
+   "title": "회원 상세 · 관리자",
+   "notFound": false,
+   "offsite": false
+  },
+  {
+   "path": "/admin/products/992d5402-4701-4ec2-81d4-5b461d623b5b?back=%2Fadmin%2Fproducts%3Fstatus%3Don_sale%26page%3D2",
+   "status": 200,
+   "final": "/admin/products/992d5402-4701-4ec2-81d4-5b461d623b5b",
+   "title": "부품 수정 · 관리자",
+   "notFound": false,
+   "offsite": false
+  },
+  {
+   "path": "/admin/products/9cc39efa-91a9-4127-a603-2980009bc731?back=%2Fadmin%2Fproducts%3Fstatus%3Don_sale%26page%3D2",
+   "status": 200,
+   "final": "/admin/products/9cc39efa-91a9-4127-a603-2980009bc731",
+   "title": "부품 수정 · 관리자",
+   "notFound": false,
+   "offsite": false
+  },
+  {
+   "path": "/admin/products/9d599337-74ac-4cdc-a02a-a6339e16ac66?back=%2Fadmin%2Fproducts%3Fstatus%3Don_sale%26page%3D2",
+   "status": 200,
+   "final": "/admin/products/9d599337-74ac-4cdc-a02a-a6339e16ac66",
+   "title": "부품 수정 · 관리자",
+   "notFound": false,
+   "offsite": false
+  },
+  {
+   "path": "/admin/products/9dc03b73-83eb-486f-bc2a-928ec34075f4?back=%2Fadmin%2Fproducts%3Fstatus%3Don_sale%26page%3D2",
+   "status": 200,
+   "final": "/admin/products/9dc03b73-83eb-486f-bc2a-928ec34075f4",
+   "title": "부품 수정 · 관리자",
+   "notFound": false,
+   "offsite": false
+  },
+  {
+   "path": "/admin/products/a0b88da4-1c1d-47b0-a294-28b90231a666?back=%2Fadmin%2Fproducts%3Fstatus%3Don_sale%26page%3D2",
+   "status": 200,
+   "final": "/admin/products/a0b88da4-1c1d-47b0-a294-28b90231a666",
+   "title": "부품 수정 · 관리자",
+   "notFound": false,
+   "offsite": false
+  },
+  {
+   "path": "/admin/products/a3eb1bfe-8758-4028-ad5d-dccb77891536?back=%2Fadmin%2Fproducts%3Fstatus%3Don_sale%26page%3D2",
+   "status": 200,
+   "final": "/admin/products/a3eb1bfe-8758-4028-ad5d-dccb77891536",
+   "title": "부품 수정 · 관리자",
+   "notFound": false,
+   "offsite": false
+  },
+  {
+   "path": "/admin/products/aa7e4110-90fc-46d8-8dc1-00ed77498ef3?back=%2Fadmin%2Fproducts%3Fstatus%3Don_sale%26page%3D2",
+   "status": 200,
+   "final": "/admin/products/aa7e4110-90fc-46d8-8dc1-00ed77498ef3",
+   "title": "부품 수정 · 관리자",
+   "notFound": false,
+   "offsite": false
+  },
+  {
+   "path": "/admin/products/aed914da-a29b-4cc7-9f71-386a10d0f68e?back=%2Fadmin%2Fproducts%3Fstatus%3Don_sale%26page%3D2",
+   "status": 200,
+   "final": "/admin/products/aed914da-a29b-4cc7-9f71-386a10d0f68e",
+   "title": "부품 수정 · 관리자",
+   "notFound": false,
+   "offsite": false
+  },
+  {
+   "path": "/admin/products/b9c6b5f5-9ad6-4304-8c23-d3d3c46aba9b?back=%2Fadmin%2Fproducts%3Fstatus%3Don_sale%26page%3D2",
+   "status": 200,
+   "final": "/admin/products/b9c6b5f5-9ad6-4304-8c23-d3d3c46aba9b",
+   "title": "부품 수정 · 관리자",
+   "notFound": false,
+   "offsite": false
+  },
+  {
+   "path": "/admin/products/ba5fa2fa-e69a-4fb9-8b5d-acb731cd869d?back=%2Fadmin%2Fproducts%3Fstatus%3Don_sale%26page%3D2",
+   "status": 200,
+   "final": "/admin/products/ba5fa2fa-e69a-4fb9-8b5d-acb731cd869d",
+   "title": "부품 수정 · 관리자",
+   "notFound": false,
+   "offsite": false
+  },
+  {
+   "path": "/admin/products/bfb9f24b-cc33-4efe-93f8-106c79bb71ae?back=%2Fadmin%2Fproducts%3Fstatus%3Don_sale%26page%3D2",
+   "status": 200,
+   "final": "/admin/products/bfb9f24b-cc33-4efe-93f8-106c79bb71ae",
+   "title": "부품 수정 · 관리자",
+   "notFound": false,
+   "offsite": false
+  },
+  {
+   "path": "/admin/products/c1261a7a-053b-4a74-b746-8fab985ba0f7?back=%2Fadmin%2Fproducts%3Fstatus%3Don_sale%26page%3D2",
+   "status": 200,
+   "final": "/admin/products/c1261a7a-053b-4a74-b746-8fab985ba0f7",
+   "title": "부품 수정 · 관리자",
+   "notFound": false,
+   "offsite": false
+  },
+  {
+   "path": "/admin/products/ce07a627-a795-4021-a1fb-8b967398aa3e?back=%2Fadmin%2Fproducts%3Fstatus%3Don_sale%26page%3D2",
+   "status": 200,
+   "final": "/admin/products/ce07a627-a795-4021-a1fb-8b967398aa3e",
+   "title": "부품 수정 · 관리자",
+   "notFound": false,
+   "offsite": false
+  },
+  {
+   "path": "/admin/products/d2113f82-aee0-4afa-ae72-f11dc84139cc?back=%2Fadmin%2Fproducts%3Fstatus%3Don_sale%26page%3D2",
+   "status": 200,
+   "final": "/admin/products/d2113f82-aee0-4afa-ae72-f11dc84139cc",
+   "title": "부품 수정 · 관리자",
+   "notFound": false,
+   "offsite": false
+  },
+  {
+   "path": "/admin/products/e33c6057-cbd2-4c88-8027-9344a0149a21?back=%2Fadmin%2Fproducts%3Fstatus%3Don_sale%26page%3D2",
+   "status": 200,
+   "final": "/admin/products/e33c6057-cbd2-4c88-8027-9344a0149a21",
+   "title": "부품 수정 · 관리자",
+   "notFound": false,
+   "offsite": false
+  },
+  {
+   "path": "/admin/products/e3abe258-ef6a-45ba-9580-1e122e89eeb9?back=%2Fadmin%2Fproducts%3Fstatus%3Don_sale%26page%3D2",
+   "status": 200,
+   "final": "/admin/products/e3abe258-ef6a-45ba-9580-1e122e89eeb9",
+   "title": "부품 수정 · 관리자",
+   "notFound": false,
+   "offsite": false
+  },
+  {
+   "path": "/admin/products/e76534fa-16bd-438b-a08c-cd777e6b44ee?back=%2Fadmin%2Fproducts%3Fstatus%3Don_sale%26page%3D2",
+   "status": 200,
+   "final": "/admin/products/e76534fa-16bd-438b-a08c-cd777e6b44ee",
+   "title": "부품 수정 · 관리자",
+   "notFound": false,
+   "offsite": false
+  },
+  {
+   "path": "/admin/products/e88161a7-ec3c-402e-97ec-d17283a81944?back=%2Fadmin%2Fproducts%3Fstatus%3Don_sale%26page%3D2",
+   "status": 200,
+   "final": "/admin/products/e88161a7-ec3c-402e-97ec-d17283a81944",
+   "title": "부품 수정 · 관리자",
+   "notFound": false,
+   "offsite": false
+  },
+  {
+   "path": "/admin/products/ec58caec-5c34-48a3-a503-2957c34356f1?back=%2Fadmin%2Fproducts%3Fstatus%3Don_sale%26page%3D2",
+   "status": 200,
+   "final": "/admin/products/ec58caec-5c34-48a3-a503-2957c34356f1",
+   "title": "부품 수정 · 관리자",
+   "notFound": false,
+   "offsite": false
+  },
+  {
+   "path": "/admin/products/f2004870-da67-4650-91a9-3594ca9665ec?back=%2Fadmin%2Fproducts%3Fstatus%3Don_sale%26page%3D2",
+   "status": 200,
+   "final": "/admin/products/f2004870-da67-4650-91a9-3594ca9665ec",
+   "title": "부품 수정 · 관리자",
+   "notFound": false,
+   "offsite": false
+  },
+  {
+   "path": "/admin/members/companies/aafeae3d-302c-4eb6-ba10-d7205db6fbad?back=%2Fadmin%2Fmembers%3Fview%3Dmembers%26status%3Dactive",
+   "status": 200,
+   "final": "/admin/members/companies/aafeae3d-302c-4eb6-ba10-d7205db6fbad",
+   "title": "회사 상세 · 관리자",
+   "notFound": false,
+   "offsite": false
+  },
+  {
+   "path": "/admin/members/4a82ff77-97f7-474d-866e-8e9431858ed3?back=%2Fadmin%2Fmembers%3Fview%3Dmembers%26status%3Dactive",
+   "status": 200,
+   "final": "/admin/members/4a82ff77-97f7-474d-866e-8e9431858ed3",
+   "title": "회원 상세 · 관리자",
+   "notFound": false,
+   "offsite": false
+  },
+  {
+   "path": "/admin/members/companies/00d4a859-b3da-4f4b-956e-bee96c372409?back=%2Fadmin%2Fmembers%3Fview%3Dmembers%26status%3Dactive",
+   "status": 200,
+   "final": "/admin/members/companies/00d4a859-b3da-4f4b-956e-bee96c372409",
+   "title": "회사 상세 · 관리자",
+   "notFound": false,
+   "offsite": false
+  },
+  {
+   "path": "/admin/members/168ac841-2223-4a24-930d-c789cd79c8c9?back=%2Fadmin%2Fmembers%3Fview%3Dmembers%26status%3Dactive",
+   "status": 200,
+   "final": "/admin/members/168ac841-2223-4a24-930d-c789cd79c8c9",
+   "title": "회원 상세 · 관리자",
+   "notFound": false,
+   "offsite": false
+  },
+  {
+   "path": "/admin/members/companies/aafeae3d-302c-4eb6-ba10-d7205db6fbad?back=%2Fadmin%2Fmembers%3Fview%3Dmembers%26status%3Dactive%26join%3Dapproved",
+   "status": 200,
+   "final": "/admin/members/companies/aafeae3d-302c-4eb6-ba10-d7205db6fbad",
+   "title": "회사 상세 · 관리자",
+   "notFound": false,
+   "offsite": false
+  },
+  {
+   "path": "/admin/members/4a82ff77-97f7-474d-866e-8e9431858ed3?back=%2Fadmin%2Fmembers%3Fview%3Dmembers%26status%3Dactive%26join%3Dapproved",
+   "status": 200,
+   "final": "/admin/members/4a82ff77-97f7-474d-866e-8e9431858ed3",
+   "title": "회원 상세 · 관리자",
+   "notFound": false,
+   "offsite": false
+  },
+  {
+   "path": "/admin/members/companies/00d4a859-b3da-4f4b-956e-bee96c372409?back=%2Fadmin%2Fmembers%3Fview%3Dmembers%26status%3Dactive%26join%3Dapproved",
+   "status": 200,
+   "final": "/admin/members/companies/00d4a859-b3da-4f4b-956e-bee96c372409",
+   "title": "회사 상세 · 관리자",
+   "notFound": false,
+   "offsite": false
+  },
+  {
+   "path": "/admin/members/168ac841-2223-4a24-930d-c789cd79c8c9?back=%2Fadmin%2Fmembers%3Fview%3Dmembers%26status%3Dactive%26join%3Dapproved",
+   "status": 200,
+   "final": "/admin/members/168ac841-2223-4a24-930d-c789cd79c8c9",
+   "title": "회원 상세 · 관리자",
+   "notFound": false,
+   "offsite": false
+  }
+ ]
+}
