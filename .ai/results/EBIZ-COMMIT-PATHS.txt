@@ -1,0 +1,22 @@
+# Claud-ebiz 커밋 대상 경로 목록 (2026-12-11 00:4x 갱신, 기준 master 2b6c5d31b = 4차 운영 소스 동기화)
+# 문서·패치만, 제품 코드 0. 형식: 구분 | 경로 | 크기 | sha256 앞12 | git blob(40). 90679259d에 들어간 12경로는 다시 커밋하지 않음.
+HOLD(이전 판, 보존만) | .ai/results/ECOM-IMPROVEMENT-CANDIDATES-20261208-CLAUD-EBIZ/emotion-gear-mobile-gt1test.patch | 618 | 3c6361d74143 | 0fcc3544e74cdcf2d5fb385b6bdb923eee1abef6
+HOLD(이전 판, 보존만) | .ai/results/ECOM-IMPROVEMENT-CANDIDATES-20261208-CLAUD-EBIZ/emotion-gear-mobile-v2.patch | 561 | 5a65b3d08735 | 2721bbd5aca5398e055834f091bd8e4dd063a7c4
+HOLD(이전 판, 보존만) | .ai/results/ECOM-IMPROVEMENT-CANDIDATES-20261208-CLAUD-EBIZ/emotion-gear-v3.patch | 936 | a6549040278a | 3cdea7f8870bb1a706e88c504457a4390178b53a
+HOLD(v4로 대체) | .ai/results/ECOM-IMPROVEMENT-CANDIDATES-20261208-CLAUD-EBIZ/emotion-gear-v3-prod.patch | 941 | 13edc70c3830 | 7342068a8700803a4fc163a487de7fd484d8d120
+NEW(5차 후보) | .ai/results/ECOM-IMPROVEMENT-CANDIDATES-20261208-CLAUD-EBIZ/MARKETFEES_D1D2.md | 4998 | 14a859e68cae | d615304a9649e4a088d5824dd37379e01e5678c5
+HOLD(이전 판, 보존만) | .ai/results/ECOM-IMPROVEMENT-CANDIDATES-20261208-CLAUD-EBIZ/marketfees-priceformargin-d1d2.patch | 3470 | 12c160fc986f | 066e1568fa533fb5394f19cd4f078658c3ad0369
+HOLD(이전 판, 보존만) | .ai/results/ECOM-IMPROVEMENT-CANDIDATES-20261208-CLAUD-EBIZ/marketfees-priceformargin-d1d2.repro.mjs | 1842 | 6a6046522990 | 058a4d90f9acbe119611b5fb48b784b455d09a2f
+HOLD(이전 판, 보존만) | .ai/results/ECOM-IMPROVEMENT-CANDIDATES-20261208-CLAUD-EBIZ/marketfees-priceformargin-d1d2-v2.patch | 3902 | 9365768da06f | 5853d4ddad0965b30f71f35a231b3300560884cd
+HOLD(이전 판, 보존만) | .ai/results/ECOM-IMPROVEMENT-CANDIDATES-20261208-CLAUD-EBIZ/marketfees-priceformargin-d1d2-v2.repro.mjs | 1629 | 8b017c9239e9 | 89c46723517dac1a964246d4cee3960347da0c8f
+NEW(5차 후보) | .ai/results/ECOM-IMPROVEMENT-CANDIDATES-20261208-CLAUD-EBIZ/marketfees-priceformargin-d1d2-v3.patch | 4470 | 5c01fc02062f | 001e7db27d994c8274fddcfec916a5afad25ef7f
+NEW(5차 후보) | .ai/results/ECOM-IMPROVEMENT-CANDIDATES-20261208-CLAUD-EBIZ/marketfees-priceformargin-d1d2-v3.repro.mjs | 2194 | de2adf339d04 | 8849fd3aeaa5a965dae1251881e48fa3fc294cf1
+HOLD(이전 판, 보존만) | .ai/results/ECOM-IMPROVEMENT-CANDIDATES-20261208-CLAUD-EBIZ/third-4-v2.patch | 974 | 9ba94db88512 | 666fe503392a2bb33177074f32e0a23f1015ee2b
+NEW(4차 적용분 기록) | .ai/results/ECOM-IMPROVEMENT-CANDIDATES-20261208-CLAUD-EBIZ/third-7-example-email.patch | 1341 | 4ca378cd5621 | 13f4b0011e91915be0d8288751a9c512bbc918f2
+NEW(4차 적용분 기록) | .ai/results/ECOM-IMPROVEMENT-CANDIDATES-20261208-CLAUD-EBIZ/third-8-shopdetail-card-badge.patch | 1856 | e66967b7adc8 | aa938dda930246b4e57a14fb9d9bd93e8751ee1d
+# HOLD는 커밋 대상에서 제외(필요하면 GT1이 결정): third-4-v2, marketFees v1·v2, gear gt1test 원본·mobile-v2·master 12px 기준 v3·v3-prod. 설정 단추 후보는 v4 하나.
+# 이 목록 파일도 미커밋. 커밋은 GT1 슬롯에서만.
+NEW(다음 묶음 후보, devtest 합격) | .ai/results/ECOM-IMPROVEMENT-CANDIDATES-20261208-CLAUD-EBIZ/emotion-gear-v4-prod.patch | 941 | 4634e64ed184 | 2f59ba36d6eec4e6b40009ba89f5a0a8942778d0
+NEW(ESM 원본 정합 후보, 적용 판단 대기) | .ai/results/ECOM-IMPROVEMENT-CANDIDATES-20261208-CLAUD-EBIZ/esm-manifest-v104-sync.patch | 629 | c65a5a338288 | 0f8991588af08f27a51d297c499147fa131f2fa7
+NEW(후보, 적용 판단 대기) | .ai/results/ECOM-IMPROVEMENT-CANDIDATES-20261208-CLAUD-EBIZ/trending-fixtures-date-fix.patch | 3942 | b32556fac2f7 | 4394f41393703761c3602cac1af3b53b91496265
+NEW(후보, 적용 판단 대기) | .ai/results/ECOM-IMPROVEMENT-CANDIDATES-20261208-CLAUD-EBIZ/smartstore-manifest-v130-sync.patch | 660 | b7bc4575526e | 66a7554450734345355df055d0ccbe30af297da7

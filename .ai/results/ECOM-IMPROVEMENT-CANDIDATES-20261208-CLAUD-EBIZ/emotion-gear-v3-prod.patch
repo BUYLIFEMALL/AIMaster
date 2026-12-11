@@ -1,0 +1,30 @@
+diff --git a/emotion-writer/src/app/globals.css b/emotion-writer/src/app/globals.css
+index 2c1d4ce..2158b69 100644
+--- a/emotion-writer/src/app/globals.css
++++ b/emotion-writer/src/app/globals.css
+@@ -756,8 +756,9 @@ section[id] {
+     gap: 8px;
+   }
+   .three-grid .source-choice {
+-    padding: 30px 6px 12px;
+-    min-height: 100px;
++    /* 위쪽 40px: 오른쪽 위 설정 단추(top 8px, 높이 약 28px)와 아이콘이 겹치지 않게 */
++    padding: 40px 6px 12px;
++    min-height: 120px;
+   }
+   .three-grid .source-choice > span {
+     font-size: 24px;
+@@ -789,6 +790,13 @@ section[id] {
+   }
+ }
+ 
++/* 3열 카드가 좁아지는 폭에서 설정 단추와 아이콘 겹침 방지 */
++@media (min-width: 768px) and (max-width: 899px), (min-width: 1200px) and (max-width: 1399px) {
++  .three-grid .source-choice {
++    padding-top: 40px;
++  }
++}
++
+ @media (prefers-reduced-motion: reduce) {
+   html {
+     scroll-behavior: auto;

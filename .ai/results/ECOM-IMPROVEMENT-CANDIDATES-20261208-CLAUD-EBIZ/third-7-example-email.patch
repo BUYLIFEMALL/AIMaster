@@ -1,0 +1,26 @@
+diff --git a/portrait-photo/src/components/auth/LoginForm.tsx b/portrait-photo/src/components/auth/LoginForm.tsx
+index b8eda70..b9058ed 100644
+--- a/portrait-photo/src/components/auth/LoginForm.tsx
++++ b/portrait-photo/src/components/auth/LoginForm.tsx
+@@ -91,7 +91,7 @@ export function LoginForm() {
+               name="email"
+               type="email"
+               autoComplete="username"
+-              placeholder="buylifemall@gmail.com"
++              placeholder="name@example.com"
+               required
+               style={{
+                 width: "100%",
+diff --git a/shop-detail-page/app/(auth)/login/page.tsx b/shop-detail-page/app/(auth)/login/page.tsx
+index 0fb929b..2f570b8 100644
+--- a/shop-detail-page/app/(auth)/login/page.tsx
++++ b/shop-detail-page/app/(auth)/login/page.tsx
+@@ -99,7 +99,7 @@ function LoginCard() {
+                 type="email"
+                 required
+                 autoComplete="email"
+-                placeholder="seller@buylife.xyz"
++                placeholder="name@example.com"
+                 className="w-full rounded-xl border border-slate-200 bg-slate-50/70 py-2.5 pl-10 pr-4 text-xs text-slate-800 placeholder-slate-400 focus:bg-white focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all font-medium"
+               />
+             </div>

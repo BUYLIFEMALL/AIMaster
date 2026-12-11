@@ -1,0 +1,26 @@
+diff --git a/emotion-writer/src/app/globals.css b/emotion-writer/src/app/globals.css
+index 8e5faaf..2c1d4ce 100644
+--- a/emotion-writer/src/app/globals.css
++++ b/emotion-writer/src/app/globals.css
+@@ -756,7 +756,7 @@ section[id] {
+     gap: 8px;
+   }
+   .three-grid .source-choice {
+-    padding: 12px 6px;
++    padding: 36px 6px 12px;
+     min-height: 100px;
+   }
+   .three-grid .source-choice > span {
+diff --git a/emotion-writer/src/components/Sidebar.tsx b/emotion-writer/src/components/Sidebar.tsx
+index 9580bc8..4ca6740 100644
+--- a/emotion-writer/src/components/Sidebar.tsx
++++ b/emotion-writer/src/components/Sidebar.tsx
+@@ -195,7 +195,7 @@ export function Sidebar({ email }: SidebarProps) {
+           }`}
+         >
+           <KeyRound className="h-3.5 w-3.5 text-amber-600 shrink-0" />
+-          <span className="truncate">🔑 API키등록·플랫폼연동</span>
++          <span className="truncate">API키등록·플랫폼연동</span>
+         </Link>
+ 
+ 

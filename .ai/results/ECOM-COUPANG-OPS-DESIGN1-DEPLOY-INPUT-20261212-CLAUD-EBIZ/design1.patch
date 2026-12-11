@@ -1,0 +1,747 @@
+diff --git a/coupang-ops/src/app/(auth)/login/page.tsx b/coupang-ops/src/app/(auth)/login/page.tsx
+index 283561277e3..ab032164a70 100644
+--- a/coupang-ops/src/app/(auth)/login/page.tsx
++++ b/coupang-ops/src/app/(auth)/login/page.tsx
+@@ -29,13 +29,14 @@ function LoginCard() {
+ 
+   return (
+     <div className="w-full max-w-[440px] flex flex-col items-center relative z-10">
+-      {/* 1. [맨 위] 프로그램 고유 심볼 로고 (64~68px 라운드 스퀘어 아이콘) */}
+-      <div className="w-[68px] h-[68px] rounded-[22px] flex items-center justify-center mb-3.5 bg-gradient-to-br from-[#2563EB] to-[#1D4ED8] border border-blue-400/30 shadow-[0_10px_25px_-5px_rgba(37,99,235,0.35)] text-white">
++      {/* 1. [맨 위] 프로그램 고유 심볼 로고 (64~68px 라운드 스퀘어 아이콘 · 쿠팡 로켓 블루 + 4색 바) */}
++      <div className="relative w-[68px] h-[68px] rounded-[22px] overflow-hidden flex items-center justify-center mb-3.5 bg-gradient-to-br from-[#0074E9] to-[#005BB5] border border-[#3399FF]/40 shadow-[0_10px_25px_-5px_rgba(0,116,233,0.38)] text-white">
+         <ShoppingBag className="w-8 h-8" strokeWidth={2.3} />
++        <span className="coupang-logo-bar absolute inset-x-0 bottom-0" aria-hidden />
+       </div>
+ 
+       {/* 2. [그 밑] 프로그램 영문명 (알약 캡슐 뱃지) */}
+-      <div className="inline-flex items-center justify-center px-4 py-1 rounded-full text-[11px] font-black tracking-wider uppercase bg-blue-50 text-blue-700 border border-blue-200/80 mb-2.5">
++      <div className="inline-flex items-center justify-center px-4 py-1 rounded-full text-[11px] font-black tracking-wider uppercase bg-[#EBF5FF] text-[#005BB5] border border-[#BFDBFE] mb-2.5">
+         AIMASTER COUPANG OPS
+       </div>
+ 
+@@ -47,13 +48,15 @@ function LoginCard() {
+         AIMaster 계정(이메일·비밀번호)으로 로그인하세요.
+       </p>
+ 
+-      {/* 4. [중앙] 로그인/회원가입 카드 */}
+-      <div className="w-full bg-white border border-[#E2E8F0] rounded-[24px] p-7 sm:p-8 shadow-[0_12px_28px_-6px_rgba(15,23,42,0.06),0_6px_12px_-4px_rgba(15,23,42,0.03)] text-left">
++      {/* 4. [중앙] 로그인/회원가입 카드 (상단 쿠팡 5색 브랜드 스트라이프) */}
++      <div className="w-full overflow-hidden bg-white border border-[#E2E8F0] rounded-[24px] shadow-[0_12px_28px_-6px_rgba(15,23,42,0.06),0_6px_12px_-4px_rgba(15,23,42,0.03)] text-left">
++        <div className="coupang-brand-stripe" aria-hidden />
++        <div className="p-7 sm:p-8">
+         {/* 2단 탭 세그먼트 (로그인 / 회원가입) */}
+         <div className="flex bg-[#F1F5F9] rounded-[14px] p-1 mb-5 border border-slate-200/70">
+           <button
+             type="button"
+-            className="flex-1 py-2 text-center text-[12.5px] font-bold rounded-[10px] bg-white text-[#2563EB] shadow-[0_2px_6px_rgba(0,0,0,0.05)] cursor-default"
++            className="flex-1 py-2 text-center text-[12.5px] font-bold rounded-[10px] bg-white text-[#0074E9] shadow-[0_2px_6px_rgba(0,0,0,0.05)] cursor-default"
+           >
+             로그인
+           </button>
+@@ -87,7 +90,7 @@ function LoginCard() {
+                 required
+                 autoComplete="email"
+                 placeholder="name@example.com"
+-                className="w-full pl-10 pr-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:bg-white focus:border-[#2563EB] focus:ring-4 focus:ring-blue-500/15 transition-all"
++                className="w-full pl-10 pr-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:bg-white focus:border-[#0074E9] focus:ring-4 focus:ring-[#0074E9]/15 transition-all"
+               />
+             </div>
+           </div>
+@@ -101,7 +104,7 @@ function LoginCard() {
+                 href={`${MAIN_SITE}/forgot-password`}
+                 target="_blank"
+                 rel="noreferrer"
+-                className="text-[11.5px] font-bold text-[#2563EB] hover:underline"
++                className="text-[11.5px] font-bold text-[#0074E9] hover:underline"
+               >
+                 비밀번호 찾기?
+               </a>
+@@ -115,7 +118,7 @@ function LoginCard() {
+                 required
+                 autoComplete="current-password"
+                 placeholder="••••••••"
+-                className="w-full pl-10 pr-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:bg-white focus:border-[#2563EB] focus:ring-4 focus:ring-blue-500/15 transition-all"
++                className="w-full pl-10 pr-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:bg-white focus:border-[#0074E9] focus:ring-4 focus:ring-[#0074E9]/15 transition-all"
+               />
+             </div>
+           </div>
+@@ -153,6 +156,7 @@ function LoginCard() {
+           </a>
+           에 동의합니다.
+         </p>
++        </div>
+       </div>
+     </div>
+   );
+@@ -161,9 +165,9 @@ function LoginCard() {
+ export default function LoginPage() {
+   return (
+     <div
+-      className="min-h-screen flex items-center justify-center p-5 relative overflow-hidden bg-[#F8FAFC]"
++      className="min-h-screen flex items-center justify-center p-5 relative overflow-hidden bg-[#F6F8FB]"
+       style={{
+-        backgroundImage: `linear-gradient(rgba(37, 99, 235, 0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(37, 99, 235, 0.05) 1px, transparent 1px)`,
++        backgroundImage: `linear-gradient(rgba(0, 116, 233, 0.045) 1px, transparent 1px), linear-gradient(90deg, rgba(0, 116, 233, 0.045) 1px, transparent 1px)`,
+         backgroundSize: "32px 32px",
+       }}
+     >
+diff --git a/coupang-ops/src/app/(dashboard)/home/page.tsx b/coupang-ops/src/app/(dashboard)/home/page.tsx
+index f2916747b67..60fb86f3924 100644
+--- a/coupang-ops/src/app/(dashboard)/home/page.tsx
++++ b/coupang-ops/src/app/(dashboard)/home/page.tsx
+@@ -43,7 +43,7 @@ export default async function HomePage() {
+       {keyNotice && (
+         <Notice tone="warn">
+           🔑 <b>{keyNotice.text}</b>{" "}
+-          <Link href="/connect" className="font-bold text-indigo-700 underline ml-1 hover:text-indigo-900">
++          <Link href="/connect" className="font-bold text-[#005BB5] underline ml-1 hover:text-[#00468C]">
+             키 다시 등록하기 →
+           </Link>
+         </Notice>
+@@ -74,11 +74,11 @@ export default async function HomePage() {
+       {/* WING API 호출 현황 및 알림 */}
+       <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-[12px] text-slate-500">
+         <div className="flex items-center gap-1.5">
+-          <ShieldCheck size={14} className="text-indigo-600" />
++          <ShieldCheck size={14} className="text-[#0074E9]" />
+           <span>쿠팡 호출은 내 Fixie 고정 IP로 나갑니다. Fixie 무료 요금은 월 500회이며, 넘으면 Fixie에서 요금제를 올려 주세요.</span>
+         </div>
+         {calls !== null && (
+-          <span className="font-mono bg-slate-100 px-2 py-0.5 rounded text-slate-600 font-semibold">
++          <span className="font-mono border border-[#D4E6FA] bg-[#F0F7FF] px-2.5 py-0.5 rounded-md text-[#005BB5] font-semibold">
+             이번 달 내 호출: 약 {calls}회 (무료 {FIXIE_FREE_MONTHLY}회)
+           </span>
+         )}
+diff --git a/coupang-ops/src/app/globals.css b/coupang-ops/src/app/globals.css
+index 15e6ac8045c..dfa18e35c86 100644
+--- a/coupang-ops/src/app/globals.css
++++ b/coupang-ops/src/app/globals.css
+@@ -1,8 +1,8 @@
+ @import "tailwindcss";
+ 
+-/* 84. 미니멀 커머스 인텔리전스 아틀리에 스타일 (Minimal Commerce Intelligence Atelier Style)
+-   소프트 크림 페이퍼 바탕 (#F8FAFC) + 화이트 아틀리에 카드 (#FFFFFF) + 로열 코발트 블루 (#2563EB) + 쿠팡 로켓 레드 (#EA3323)
+-   3D 엠보싱 로열 블루 버튼 (.btn-3d-blue) 및 2026-11-01 5단계 표준 로그인 탑재 */
++/* 쿠팡 로켓 클린 화이트 (Rocket Clean White · 1안)
++   클린 뉴트럴 바탕 (#F6F8FB) + 화이트 카드 (#FFFFFF) + 쿠팡 로켓 블루 (#0074E9) + 5색 브랜드 스트라이프 (#4A2E1B / #CB1400 / #F27B13 / #00A859 / #0074E9)
++   3D 엠보싱 로켓 블루 버튼 (.btn-3d-blue) 및 2026-11-01 5단계 표준 로그인 탑재 */
+ @theme {
+   --color-indigo-50: #eef2ff;
+   --color-indigo-100: #e0e7ff;
+@@ -23,17 +23,57 @@
+ }
+ 
+ :root {
+-  --bg: #f8fafc;
++  --bg: #f6f8fb;
+   --surface: #ffffff;
+   --border: #e2e8f0;
+-  --text: #0f172a;
+-  --muted: #475569;
+-  --accent: #2563eb;
+-  --accent-hover: #1d4ed8;
+-  --accent-soft: #eff6ff;
+-  --winner-green: #059669;
++  --text: #111827;
++  --muted: #526071;
++  --accent: #0074e9;
++  --accent-hover: #005bb5;
++  --accent-soft: #ebf5ff;
++  --coupang-brown: #4a2e1b;
++  --coupang-red: #cb1400;
++  --coupang-orange: #f27b13;
++  --coupang-green: #00a859;
++  --coupang-blue: #0074e9;
++  --winner-green: #00a859;
+   --winner-soft: #ecfdf5;
+-  --danger: #ea3323;
++  --danger: #cb1400;
++}
++
++/* 쿠팡 5색 브랜드 시그니처 스트라이프 (c-o-u-p-a-n-g) */
++.coupang-brand-stripe {
++  height: 4px;
++  width: 100%;
++  background: linear-gradient(
++    90deg,
++    #4a2e1b 0%,
++    #4a2e1b 18%,
++    #cb1400 18%,
++    #cb1400 40%,
++    #f27b13 40%,
++    #f27b13 60%,
++    #00a859 60%,
++    #00a859 78%,
++    #0074e9 78%,
++    #0074e9 100%
++  );
++}
++
++.coupang-logo-bar {
++  height: 3px;
++  width: 100%;
++  background: linear-gradient(
++    90deg,
++    #cb1400 0%,
++    #cb1400 25%,
++    #f27b13 25%,
++    #f27b13 50%,
++    #00a859 50%,
++    #00a859 75%,
++    #0074e9 75%,
++    #0074e9 100%
++  );
+ }
+ 
+ body {
+@@ -44,72 +84,74 @@ body {
+   -webkit-font-smoothing: antialiased;
+ }
+ 
+-/* 84. 아틀리에 카드 스타일 */
+-.lab-card, .atelier-card {
+-  background: #ffffff;
+-  border: 1px solid #e2e8f0;
+-  border-radius: 16px;
+-  box-shadow: 0 1px 3px 0 rgba(15, 23, 42, 0.04), 0 4px 16px -4px rgba(15, 23, 42, 0.03);
+-  transition: all 0.2s ease;
+-}
+-.lab-card:hover, .atelier-card:hover {
+-  border-color: #cbd5e1;
+-  box-shadow: 0 6px 20px -4px rgba(37, 99, 235, 0.08), 0 2px 6px -2px rgba(15, 23, 42, 0.04);
+-}
++/* 84. 아틀리에 카드 스타일 (@layer components: Tailwind border-l-4/색 유틸리티가 기본 테두리를 덮을 수 있게 계층 배치) */
++@layer components {
++  .lab-card, .atelier-card {
++    background: #ffffff;
++    border: 1px solid #e2e8f0;
++    border-radius: 16px;
++    box-shadow: 0 1px 3px 0 rgba(15, 23, 42, 0.04), 0 4px 16px -4px rgba(15, 23, 42, 0.03);
++    transition: all 0.2s ease;
++  }
++  .lab-card:hover, .atelier-card:hover {
++    border-color: #cbd5e1;
++    box-shadow: 0 6px 20px -4px rgba(0, 116, 233, 0.09), 0 2px 6px -2px rgba(15, 23, 42, 0.04);
++  }
+ 
+-.slw-card {
+-  background: var(--surface);
+-  border: 1px solid var(--border);
+-  border-radius: 16px;
+-  box-shadow: 0 1px 3px 0 rgba(15, 23, 42, 0.04);
++  .slw-card {
++    background: var(--surface);
++    border: 1px solid var(--border);
++    border-radius: 16px;
++    box-shadow: 0 1px 3px 0 rgba(15, 23, 42, 0.04);
++  }
+ }
+ 
+-/* 3D 엠보싱 로열 블루 버튼 (.btn-3d-blue) */
++/* 3D 엠보싱 쿠팡 로켓 블루 버튼 (.btn-3d-blue / .btn-3d-indigo) */
+ .btn-3d-blue,
+ .btn-3d-indigo {
+   display: inline-flex;
+   align-items: center;
+   justify-content: center;
+   gap: 7px;
+-  background: linear-gradient(180deg, #3b82f6 0%, #2563eb 100%);
++  background: linear-gradient(180deg, #1689ff 0%, #0074e9 100%);
+   color: #ffffff !important;
+   font-size: 13.5px;
+   font-weight: 800;
+   padding: 9px 18px;
+   border-radius: 10px;
+-  border: 1px solid #1d4ed8;
+-  box-shadow: 0 4px 0 #1e40af, 0 6px 14px rgba(37, 99, 235, 0.28);
++  border: 1px solid #005bb5;
++  box-shadow: 0 4px 0 #00468c, 0 6px 14px rgba(0, 116, 233, 0.28);
+   transition: all 0.12s ease;
+   cursor: pointer;
+-  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.2);
++  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.18);
+ }
+ .btn-3d-blue:hover:not(:disabled),
+ .btn-3d-indigo:hover:not(:disabled) {
+   transform: translateY(-1.5px);
+-  background: linear-gradient(180deg, #60a5fa 0%, #3b82f6 100%);
+-  box-shadow: 0 5.5px 0 #1e40af, 0 8px 18px rgba(37, 99, 235, 0.35);
++  background: linear-gradient(180deg, #3399ff 0%, #0074e9 100%);
++  box-shadow: 0 5.5px 0 #00468c, 0 8px 18px rgba(0, 116, 233, 0.35);
+ }
+ .btn-3d-blue:active:not(:disabled),
+ .btn-3d-indigo:active:not(:disabled) {
+   transform: translateY(3px);
+-  box-shadow: 0 1px 0 #1e40af, 0 2px 4px rgba(37, 99, 235, 0.2);
++  box-shadow: 0 1px 0 #00468c, 0 2px 4px rgba(0, 116, 233, 0.2);
+ }
+ 
+-/* 3D 엠보싱 쿠팡 로켓 레드 버튼 (.btn-3d-rocket) */
++/* 3D 엠보싱 쿠팡 로켓 크림슨 레드 버튼 (.btn-3d-rocket) */
+ .btn-3d-rocket,
+ .btn-3d-red {
+   display: inline-flex;
+   align-items: center;
+   justify-content: center;
+   gap: 7px;
+-  background: linear-gradient(180deg, #ea3323 0%, #c81e1e 100%);
++  background: linear-gradient(180deg, #e3220d 0%, #cb1400 100%);
+   color: #ffffff !important;
+   font-size: 13.5px;
+   font-weight: 800;
+   padding: 9px 18px;
+   border-radius: 10px;
+-  border: 1px solid #f87171;
+-  box-shadow: 0 4px 0 #991b1b, 0 6px 14px rgba(234, 51, 35, 0.35);
++  border: 1px solid #a31000;
++  box-shadow: 0 4px 0 #800d00, 0 6px 14px rgba(203, 20, 0, 0.32);
+   transition: all 0.12s ease;
+   cursor: pointer;
+   text-shadow: 0 1px 1px rgba(0, 0, 0, 0.2);
+@@ -117,13 +159,13 @@ body {
+ .btn-3d-rocket:hover:not(:disabled),
+ .btn-3d-red:hover:not(:disabled) {
+   transform: translateY(-1.5px);
+-  background: linear-gradient(180deg, #f87171 0%, #ea3323 100%);
+-  box-shadow: 0 5.5px 0 #991b1b, 0 8px 18px rgba(234, 51, 35, 0.42);
++  background: linear-gradient(180deg, #f0331f 0%, #cb1400 100%);
++  box-shadow: 0 5.5px 0 #800d00, 0 8px 18px rgba(203, 20, 0, 0.4);
+ }
+ .btn-3d-rocket:active:not(:disabled),
+ .btn-3d-red:active:not(:disabled) {
+   transform: translateY(3px);
+-  box-shadow: 0 1px 0 #991b1b, 0 2px 4px rgba(234, 51, 35, 0.2);
++  box-shadow: 0 1px 0 #800d00, 0 2px 4px rgba(203, 20, 0, 0.2);
+ }
+ 
+ .btn-3d-emerald {
+@@ -131,26 +173,26 @@ body {
+   align-items: center;
+   justify-content: center;
+   gap: 7px;
+-  background: linear-gradient(180deg, #10b981 0%, #059669 100%);
++  background: linear-gradient(180deg, #00bd66 0%, #00a859 100%);
+   color: #ffffff !important;
+   font-size: 13.5px;
+   font-weight: 800;
+   padding: 9px 18px;
+   border-radius: 10px;
+-  border: 1px solid #047857;
+-  box-shadow: 0 4px 0 #064e3b, 0 6px 14px rgba(5, 150, 105, 0.28);
++  border: 1px solid #008a48;
++  box-shadow: 0 4px 0 #006635, 0 6px 14px rgba(0, 168, 89, 0.26);
+   transition: all 0.12s ease;
+   cursor: pointer;
+-  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.2);
++  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.18);
+ }
+ .btn-3d-emerald:hover:not(:disabled) {
+   transform: translateY(-1.5px);
+-  background: linear-gradient(180deg, #34d399 0%, #10b981 100%);
+-  box-shadow: 0 5.5px 0 #064e3b, 0 8px 18px rgba(5, 150, 105, 0.35);
++  background: linear-gradient(180deg, #10cf76 0%, #00a859 100%);
++  box-shadow: 0 5.5px 0 #006635, 0 8px 18px rgba(0, 168, 89, 0.34);
+ }
+ .btn-3d-emerald:active:not(:disabled) {
+   transform: translateY(3px);
+-  box-shadow: 0 1px 0 #064e3b, 0 2px 4px rgba(5, 150, 105, 0.2);
++  box-shadow: 0 1px 0 #006635, 0 2px 4px rgba(0, 168, 89, 0.2);
+ }
+ 
+ /* 기존 버튼 호환 클래스 고도화 */
+@@ -168,18 +210,18 @@ body {
+   min-height: 38px;
+ }
+ .slw-primary {
+-  background: linear-gradient(180deg, #3b82f6 0%, #2563eb 100%);
++  background: linear-gradient(180deg, #1689ff 0%, #0074e9 100%);
+   color: #ffffff;
+-  border: 1px solid #1d4ed8;
+-  box-shadow: 0 3px 0 #1e40af, 0 4px 10px rgba(37, 99, 235, 0.2);
++  border: 1px solid #005bb5;
++  box-shadow: 0 3px 0 #00468c, 0 4px 10px rgba(0, 116, 233, 0.22);
+ }
+ .slw-primary:hover:not(:disabled) {
+   transform: translateY(-1px);
+-  box-shadow: 0 4px 0 #1e40af, 0 6px 12px rgba(37, 99, 235, 0.28);
++  box-shadow: 0 4px 0 #00468c, 0 6px 12px rgba(0, 116, 233, 0.3);
+ }
+ .slw-primary:active:not(:disabled) {
+   transform: translateY(2px);
+-  box-shadow: 0 1px 0 #1e40af;
++  box-shadow: 0 1px 0 #00468c;
+ }
+ 
+ .slw-btn {
+@@ -218,8 +260,8 @@ body {
+ }
+ .slw-field:focus {
+   outline: none;
+-  border-color: #2563eb;
+-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18);
++  border-color: #0074e9;
++  box-shadow: 0 0 0 3px rgba(0, 116, 233, 0.16);
+ }
+ .slw-label {
+   display: block;
+@@ -240,8 +282,8 @@ body {
+ }
+ .slw-drop:hover,
+ .slw-drop[data-over="true"] {
+-  border-color: #2563eb;
+-  background: #eff6ff;
++  border-color: #0074e9;
++  background: #ebf5ff;
+ }
+ 
+ /* 키 발급 바로가기 3D 버튼 */
+diff --git a/coupang-ops/src/components/RejectedBoard.tsx b/coupang-ops/src/components/RejectedBoard.tsx
+index cb46260fcdf..304dc4cca91 100644
+--- a/coupang-ops/src/components/RejectedBoard.tsx
++++ b/coupang-ops/src/components/RejectedBoard.tsx
+@@ -36,17 +36,17 @@ export function RejectedBoard({ jobs, keysSaved }: { jobs: RejectedJob[]; keysSa
+     });
+ 
+   return (
+-    <section className="lab-card space-y-3.5 p-5 sm:p-6 bg-white border border-slate-200">
++    <section className="lab-card space-y-3.5 p-5 sm:p-6 bg-white border border-slate-200 border-l-4 border-l-[#CB1400]">
+       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+         <div>
+           <div className="flex items-center gap-2">
+-            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-rose-50 text-rose-600 font-black text-xs">
++            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#FEF2F2] text-[#CB1400] font-black text-xs">
+               <AlertCircle size={15} />
+             </span>
+             <h2 className="text-base font-extrabold text-slate-900">
+               반려된 상품{" "}
+               {jobs.length > 0 && (
+-                <span className="rounded-full bg-rose-100 px-2 py-0.5 text-xs font-bold text-rose-700">
++                <span className="rounded-full bg-[#FEE2E2] px-2 py-0.5 text-xs font-bold text-[#B91C1C]">
+                   {jobs.length}건
+                 </span>
+               )}
+@@ -91,7 +91,7 @@ export function RejectedBoard({ jobs, keysSaved }: { jobs: RejectedJob[]; keysSa
+                     </span>
+                   )}
+                 </div>
+-                <p className="mt-0.5 text-[11px] text-rose-600 font-medium">
++                <p className="mt-0.5 text-[11px] text-[#CB1400] font-medium">
+                   {rejectReasonText(j.message || "반려 사유를 확인해 주세요")}
+                 </p>
+               </div>
+diff --git a/coupang-ops/src/components/TodayBoard.tsx b/coupang-ops/src/components/TodayBoard.tsx
+index c6654720c59..43d9fc5dd01 100644
+--- a/coupang-ops/src/components/TodayBoard.tsx
++++ b/coupang-ops/src/components/TodayBoard.tsx
+@@ -44,37 +44,37 @@ export function TodayBoard({ keysSaved, proxySaved, defaultCourier }: { keysSave
+   return (
+     <div className="space-y-4">
+       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+-        <div className="lab-card p-4 border-l-4 border-l-rose-500 bg-white">
++        <div className="lab-card p-4 border-l-4 border-l-[#CB1400] bg-white">
+           <div className="flex items-center justify-between text-slate-500 mb-1">
+-            <span className="text-[12px] font-bold">먼저 볼 일</span>
+-            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-rose-50 text-rose-600"><AlertTriangle size={14} /></span>
++            <span className="text-[12px] font-bold text-slate-700">먼저 볼 일</span>
++            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#FEF2F2] text-[#CB1400]"><AlertTriangle size={14} /></span>
+           </div>
+           <p className="text-2xl font-black text-slate-900 tracking-tight">{data ? sum(data.stopRequests, data.inquiries) : "-"}</p>
+           <p className="mt-1 text-[11px] text-slate-500">출고중지 요청 + 미답변 문의</p>
+         </div>
+ 
+-        <div className="lab-card p-4 border-l-4 border-l-indigo-600 bg-white">
++        <div className="lab-card p-4 border-l-4 border-l-[#0074E9] bg-white">
+           <div className="flex items-center justify-between text-slate-500 mb-1">
+-            <span className="text-[12px] font-bold">출고할 주문</span>
+-            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-indigo-50 text-indigo-600"><Truck size={14} /></span>
++            <span className="text-[12px] font-bold text-slate-700">출고할 주문</span>
++            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#EBF5FF] text-[#0074E9]"><Truck size={14} /></span>
+           </div>
+           <p className="text-2xl font-black text-slate-900 tracking-tight">{data ? sum(data.accept, data.instruct) : "-"}</p>
+           <p className="mt-1 text-[11px] text-slate-500">결제완료 + 상품준비중</p>
+         </div>
+ 
+-        <div className="lab-card p-4 border-l-4 border-l-amber-500 bg-white">
++        <div className="lab-card p-4 border-l-4 border-l-[#F27B13] bg-white">
+           <div className="flex items-center justify-between text-slate-500 mb-1">
+-            <span className="text-[12px] font-bold">반품·교환</span>
+-            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-amber-50 text-amber-600"><RotateCcw size={14} /></span>
++            <span className="text-[12px] font-bold text-slate-700">반품·교환</span>
++            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#FFF7ED] text-[#D96500]"><RotateCcw size={14} /></span>
+           </div>
+           <p className="text-2xl font-black text-slate-900 tracking-tight">{data ? sum(data.returnsReceived, data.exchanges) : "-"}</p>
+           <p className="mt-1 text-[11px] text-slate-500">반품 접수 + 처리 중인 교환</p>
+         </div>
+ 
+-        <div className="lab-card p-4 border-l-4 border-l-blue-500 bg-white">
++        <div className="lab-card p-4 border-l-4 border-l-[#00A859] bg-white">
+           <div className="flex items-center justify-between text-slate-500 mb-1">
+-            <span className="text-[12px] font-bold">쿠팡 키</span>
+-            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-blue-50 text-blue-600"><CheckCircle2 size={14} /></span>
++            <span className="text-[12px] font-bold text-slate-700">쿠팡 키</span>
++            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#ECFDF5] text-[#00A859]"><CheckCircle2 size={14} /></span>
+           </div>
+           <p className="text-2xl font-black text-slate-900 tracking-tight">{!keysSaved ? "미등록" : proxySaved ? "준비됨" : "고정 IP 필요"}</p>
+           <p className="mt-1 text-[11px] text-slate-500">{!keysSaved ? "WING 키 등록 필요" : proxySaved ? "연결 확인은 「API키등록·플랫폼연동」에서" : "「API키등록·플랫폼연동」에서 Fixie 등록"}</p>
+@@ -106,9 +106,9 @@ export function TodayBoard({ keysSaved, proxySaved, defaultCourier }: { keysSave
+         </div>
+ 
+         {!keysSaved && (
+-          <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3.5 text-xs text-amber-900 flex items-center justify-between">
++          <div className="rounded-xl border border-[#FED7AA] bg-[#FFF7ED]/85 p-3.5 text-xs text-[#7C2D12] flex items-center justify-between">
+             <span>🔑 WING Open API 키가 아직 등록되지 않았습니다. API 키를 등록해야 주문을 처리할 수 있습니다.</span>
+-            <Link href="/connect" className="font-bold underline text-indigo-700 hover:text-indigo-900 ml-2 shrink-0">
++            <Link href="/connect" className="font-bold underline text-[#005BB5] hover:text-[#00468C] ml-2 shrink-0">
+               키 등록하러 가기 →
+             </Link>
+           </div>
+@@ -137,11 +137,11 @@ export function TodayBoard({ keysSaved, proxySaved, defaultCourier }: { keysSave
+                   aria-expanded={open === k.href}
+                   className={`block rounded-xl border p-3.5 text-left transition-all ${
+                     open === k.href
+-                      ? "ring-2 ring-indigo-500 border-indigo-400 bg-indigo-50/30"
+-                      : "hover:border-indigo-300 hover:shadow-sm"
++                      ? "ring-2 ring-[#0074E9] border-[#0074E9] bg-[#EBF5FF]/40"
++                      : "hover:border-[#93C5FD] hover:shadow-sm"
+                   } ${
+                     k.urgent && !zero(k.c)
+-                      ? "border-rose-300 bg-rose-50/60"
++                      ? "border-[#FCA5A5] bg-[#FEF2F2]/70"
+                       : "border-slate-200 bg-white"
+                   }`}
+                 >
+@@ -152,7 +152,7 @@ export function TodayBoard({ keysSaved, proxySaved, defaultCourier }: { keysSave
+                     <ArrowUpRight size={13} className="text-slate-400" />
+                   </div>
+                   <p className={`mt-1.5 text-2xl font-black ${
+-                    k.urgent && !zero(k.c) ? "text-rose-600" : zero(k.c) ? "text-slate-400" : "text-slate-900"
++                    k.urgent && !zero(k.c) ? "text-[#CB1400]" : zero(k.c) ? "text-slate-400" : "text-slate-900"
+                   }`}>
+                     {show(k.c)}
+                   </p>
+@@ -167,11 +167,11 @@ export function TodayBoard({ keysSaved, proxySaved, defaultCourier }: { keysSave
+ 
+         {/* 인라인 작업 서브패널 */}
+         {open && (
+-          <div className="space-y-3 rounded-xl border border-indigo-100 bg-slate-50/50 p-4 pt-3">
++          <div className="space-y-3 rounded-xl border border-[#BFDBFE] bg-[#F8FBFF] p-4 pt-3">
+             <div className="flex items-center justify-between text-xs font-bold border-b border-slate-200 pb-2">
+-              <span className="text-indigo-800">빠른 작업 패널 ({open})</span>
++              <span className="text-[#005BB5]">빠른 작업 패널 ({open})</span>
+               <div className="flex items-center gap-3">
+-                <Link href={open} className="text-indigo-600 hover:underline inline-flex items-center gap-1">
++                <Link href={open} className="text-[#0074E9] hover:underline inline-flex items-center gap-1">
+                   <span>전체 화면으로 열기</span>
+                   <ArrowUpRight size={12} />
+                 </Link>
+diff --git a/coupang-ops/src/components/layout/Sidebar.tsx b/coupang-ops/src/components/layout/Sidebar.tsx
+index bb803903920..e56edecb913 100644
+--- a/coupang-ops/src/components/layout/Sidebar.tsx
++++ b/coupang-ops/src/components/layout/Sidebar.tsx
+@@ -10,7 +10,7 @@ import { MENU_GROUPS, TOOLS } from "@/lib/tools";
+ // 좌측 메뉴(docs/SIDEBAR_LAYOUT_STANDARD.md): 계정·로그아웃은 마지막 메뉴 바로 아래에 붙인다.
+ function BackLink() {
+   return (
+-    <a className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-slate-500 hover:text-indigo-600 transition-colors" href={`${MAIN_SITE}/programs`}>
++    <a className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-slate-500 hover:text-[#0074E9] transition-colors" href={`${MAIN_SITE}/programs`}>
+       <span>← 다른 프로그램 보기</span>
+       <ExternalLink size={11} />
+     </a>
+@@ -20,13 +20,14 @@ function BackLink() {
+ function BrandName({ onNavigate }: { onNavigate?: () => void }) {
+   return (
+     <Link href="/home" onClick={onNavigate} className="flex min-w-0 items-center gap-2.5">
+-      <div aria-hidden className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-blue-600 to-indigo-700 text-white shadow-sm font-bold text-sm">
+-        🛒
++      <div aria-hidden className="relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-gradient-to-br from-[#0074E9] to-[#005BB5] text-white shadow-sm font-bold text-sm">
++        <span>🛒</span>
++        <span className="coupang-logo-bar absolute inset-x-0 bottom-0" />
+       </div>
+       <div className="flex flex-col min-w-0">
+         <div className="flex items-center gap-1.5">
+           <span className="truncate text-sm font-extrabold text-slate-900 tracking-tight">{APP_NAME}</span>
+-          <span className="rounded-md border border-indigo-200 bg-indigo-50 px-1.5 py-0.5 font-mono text-[10px] font-bold text-indigo-700">
++          <span className="rounded-md border border-[#BFDBFE] bg-[#EBF5FF] px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#005BB5]">
+             {APP_VERSION}
+           </span>
+         </div>
+@@ -42,19 +43,19 @@ function NavBody({ userEmail, onNavigate }: { userEmail?: string; onNavigate?: (
+     const active = pathname === href || pathname.startsWith(`${href}/`);
+     return `flex items-center gap-2.5 rounded-lg py-2 pl-9 pr-3 text-[13.5px] transition-all ${
+       active
+-        ? "font-bold text-indigo-700 bg-indigo-50/80 border-r-2 border-indigo-600"
++        ? "font-bold text-[#005BB5] bg-[#EBF5FF] border-r-2 border-[#0074E9]"
+         : "font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+     }`;
+   };
+ 
+   return (
+-    <nav className="min-h-0 overflow-y-auto p-2.5 space-y-3" aria-label="프로그램 메뉴">
++    <nav className="min-h-0 overflow-y-auto p-2.5 pb-14 space-y-3" aria-label="프로그램 메뉴">
+       <Link
+         href="/home"
+         onClick={onNavigate}
+         className={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-[14px] font-extrabold transition-all ${
+           pathname === "/home"
+-            ? "bg-indigo-600 text-white shadow-sm"
++            ? "bg-[#0074E9] text-white shadow-sm"
+             : "text-slate-900 hover:bg-slate-100"
+         }`}
+       >
+@@ -82,7 +83,7 @@ function NavBody({ userEmail, onNavigate }: { userEmail?: string; onNavigate?: (
+ 
+       <div className="pt-1">
+         <Link href="/guide" onClick={onNavigate} className={item("/guide")}>
+-          <BookOpen size={15} className="text-indigo-600" />
++          <BookOpen size={15} className="text-[#0074E9]" />
+           <span>연동 & 사용 매뉴얼</span>
+         </Link>
+       </div>
+@@ -108,27 +109,30 @@ function NavBody({ userEmail, onNavigate }: { userEmail?: string; onNavigate?: (
+   );
+ }
+ 
+-/** WING처럼 맨 위 흰 헤더(데스크톱). 3안의 슬레이트 쿨 화이트 + 인디고 포인트 */
++/** WING처럼 맨 위 흰 헤더(데스크톱). 1안 로켓 클린 화이트 + 쿠팡 5색 브랜드 스트라이프 */
+ export function TopBar({ userEmail }: { userEmail?: string }) {
+   return (
+-    <header className="sticky top-0 z-40 hidden h-14 items-center justify-between border-b border-slate-200 bg-white/95 backdrop-blur px-6 print:hidden md:flex">
+-      <BrandName />
+-      <div className="flex items-center gap-4 text-xs text-slate-700">
+-        <a
+-          href="https://wing.coupang.com"
+-          target="_blank"
+-          rel="noreferrer"
+-          className="inline-flex items-center gap-1 font-semibold text-slate-600 hover:text-indigo-700 transition-colors"
+-        >
+-          <span>쿠팡 WING 열기</span>
+-          <ExternalLink size={11} />
+-        </a>
+-        <Link href="/guide" className="font-semibold text-slate-600 hover:text-indigo-700 transition-colors">
+-          도움말
+-        </Link>
+-        <span className="max-w-48 truncate rounded-md bg-slate-100 px-2 py-1 font-mono text-[11px] font-bold text-slate-700" title={userEmail}>
+-          {userEmail}
+-        </span>
++    <header className="sticky top-0 z-40 hidden flex-col border-b border-slate-200 bg-white/95 backdrop-blur print:hidden md:flex">
++      <div className="coupang-brand-stripe" aria-hidden />
++      <div className="flex h-[52px] items-center justify-between px-6">
++        <BrandName />
++        <div className="flex items-center gap-4 text-xs text-slate-700">
++          <a
++            href="https://wing.coupang.com"
++            target="_blank"
++            rel="noreferrer"
++            className="inline-flex items-center gap-1 font-semibold text-slate-600 hover:text-[#0074E9] transition-colors"
++          >
++            <span>쿠팡 WING 열기</span>
++            <ExternalLink size={11} />
++          </a>
++          <Link href="/guide" className="font-semibold text-slate-600 hover:text-[#0074E9] transition-colors">
++            도움말
++          </Link>
++          <span className="max-w-48 truncate rounded-md border border-slate-200 bg-slate-50 px-2 py-1 font-mono text-[11px] font-bold text-slate-700" title={userEmail}>
++            {userEmail}
++          </span>
++        </div>
+       </div>
+     </header>
+   );
+@@ -139,22 +143,25 @@ export function Sidebar({ userEmail }: { userEmail?: string }) {
+   return (
+     <>
+       <aside className="hidden h-[calc(100vh-3.5rem)] w-60 shrink-0 flex-col border-r border-slate-200 bg-white print:!hidden md:sticky md:top-14 md:flex">
+-        <div className="border-b border-slate-200 px-4 py-2.5 bg-slate-50/50">
++        <div className="border-b border-slate-200 px-4 py-2.5 bg-[#F8FAFC]">
+           <BackLink />
+         </div>
+         <NavBody userEmail={userEmail} />
+       </aside>
+ 
+-      <div className="sticky top-0 z-40 flex h-14 items-center justify-between border-b border-slate-200 bg-white/95 px-4 backdrop-blur print:hidden md:hidden">
+-        <BrandName />
+-        <button
+-          type="button"
+-          aria-label={open ? "메뉴 닫기" : "메뉴 열기"}
+-          onClick={() => setOpen((v) => !v)}
+-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 shadow-sm"
+-        >
+-          {open ? <X size={18} /> : <Menu size={18} />}
+-        </button>
++      <div className="sticky top-0 z-40 flex flex-col border-b border-slate-200 bg-white/95 backdrop-blur print:hidden md:hidden">
++        <div className="coupang-brand-stripe" aria-hidden />
++        <div className="flex h-[52px] items-center justify-between px-4">
++          <BrandName />
++          <button
++            type="button"
++            aria-label={open ? "메뉴 닫기" : "메뉴 열기"}
++            onClick={() => setOpen((v) => !v)}
++            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 shadow-sm"
++          >
++            {open ? <X size={18} /> : <Menu size={18} />}
++          </button>
++        </div>
+       </div>
+       {open && (
+         <div className="fixed inset-0 z-50 flex md:hidden">
+diff --git a/coupang-ops/src/components/ui/PageHeader.tsx b/coupang-ops/src/components/ui/PageHeader.tsx
+index 2f2426cc00a..03be45ff189 100644
+--- a/coupang-ops/src/components/ui/PageHeader.tsx
++++ b/coupang-ops/src/components/ui/PageHeader.tsx
+@@ -1,7 +1,7 @@
+ import type { ReactNode } from "react";
+ import { ShieldCheck, Activity } from "lucide-react";
+ 
+-/** 페이지 머리글(인디고·에메랄드 테마) */
++/** 페이지 머리글 (쿠팡 로켓 클린 화이트 · 1안) */
+ export function PageHeader({
+   emoji,
+   title,
+@@ -14,10 +14,10 @@ export function PageHeader({
+   children?: ReactNode;
+ }) {
+   return (
+-    <header className="mb-6 flex flex-wrap items-start justify-between gap-3 border-b border-slate-200/80 pb-5">
++    <header className="mb-6 flex flex-wrap items-start justify-between gap-3 rounded-2xl border border-[#D4E6FA] bg-gradient-to-br from-white via-white to-[#F0F7FF] p-5 shadow-xs">
+       <div className="min-w-0">
+         <h1 className="flex items-center gap-2.5 text-xl font-extrabold text-slate-900 sm:text-2xl tracking-tight">
+-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-50 border border-indigo-100 text-lg shadow-sm" aria-hidden>
++          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#EBF5FF] border border-[#BFDBFE] text-lg shadow-xs" aria-hidden>
+             {emoji}
+           </span>
+           <span>{title}</span>
+@@ -25,8 +25,8 @@ export function PageHeader({
+         <p className="mt-1.5 text-xs sm:text-sm text-slate-600 font-medium">{description}</p>
+       </div>
+       <div className="flex flex-wrap items-center gap-2.5">
+-        <div className="flex items-center gap-1.5 rounded-full border border-indigo-200 bg-white px-3 py-1 text-[11px] font-bold text-indigo-700 shadow-xs">
+-          <ShieldCheck size={13} className="text-emerald-600" />
++        <div className="flex items-center gap-1.5 rounded-full border border-[#BFDBFE] bg-white px-3 py-1 text-[11px] font-bold text-[#005BB5] shadow-xs">
++          <ShieldCheck size={13} className="text-[#00A859]" />
+           <span>보안 격리: 내 쿠팡 WING 계정만 연동</span>
+         </div>
+         {children}
+@@ -35,7 +35,7 @@ export function PageHeader({
+   );
+ }
+ 
+-/** 안내·주의 상자 (3안 인디고 & 에메랄드 & 앰버 테마) */
++/** 안내·주의 상자 (쿠팡 로켓 블루 · 프레시 그린 · 로켓 오렌지) */
+ export function Notice({
+   tone = "info",
+   children,
+@@ -45,10 +45,10 @@ export function Notice({
+ }) {
+   const cls =
+     tone === "warn"
+-      ? "border-amber-400 bg-amber-50/80 text-amber-950"
++      ? "border-[#F27B13] bg-[#FFF7ED]/90 text-[#7C2D12]"
+       : tone === "tip"
+-      ? "border-emerald-500 bg-emerald-50/80 text-emerald-950"
+-      : "border-indigo-500 bg-indigo-50/80 text-indigo-950";
++      ? "border-[#00A859] bg-[#ECFDF5]/90 text-[#064E3B]"
++      : "border-[#0074E9] bg-[#EBF5FF]/85 text-[#0A2E5C]";
+ 
+   return (
+     <div className={`rounded-xl border-l-4 px-4 py-3 text-[13px] leading-relaxed shadow-xs ${cls}`}>

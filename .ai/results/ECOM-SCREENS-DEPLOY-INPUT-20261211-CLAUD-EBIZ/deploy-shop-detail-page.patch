@@ -1,0 +1,37 @@
+diff --git a/shop-detail-page/components/layout/Sidebar.tsx b/shop-detail-page/components/layout/Sidebar.tsx
+index 3090b46..47e4e68 100644
+--- a/shop-detail-page/components/layout/Sidebar.tsx
++++ b/shop-detail-page/components/layout/Sidebar.tsx
+@@ -184,16 +184,19 @@ export function Sidebar({ userEmail }: { userEmail: string }) {
+               );
+             })}
+             {/* v1.30(S-23-09): 영상 → GIF는 상세페이지 GIF 자동화에서(새 탭). 변환 뒤 「상세페이지로」로 섹션에 바로 넣음 */}
++            {/* 위 설정·안내 항목과 구분선으로 나눈다 */}
++            <div role="separator" className="!my-3 border-t border-slate-200" />
++            {/* 3D 버튼: 아래쪽 두께(그림자)를 두고, 누르면 내려앉는다 */}
+             <a
+               href={`${GIF_SENDER_ORIGIN}/dashboard`}
+               target="_blank"
+               rel="noopener noreferrer"
+               onClick={() => setMobileOpen(false)}
+-              className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-bold text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-all"
++              className="!mb-1.5 flex min-h-[44px] items-center gap-2.5 rounded-xl border border-violet-400/60 bg-gradient-to-b from-violet-500 to-violet-700 px-3 text-xs font-black text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_5px_0_#4C1D95,0_9px_14px_rgba(76,29,149,0.3)] transition-all hover:brightness-110 active:translate-y-1 active:shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_1px_0_#4C1D95,0_3px_6px_rgba(76,29,149,0.3)]"
+             >
+-              <Film size={16} className="text-violet-600" />
+-              <span>영상→GIF 만들기</span>
+-              <ExternalLink size={12} className="ml-auto text-slate-400" />
++              <Film size={16} className="text-white" />
++              <span>영상→GIF 만들러 가기</span>
++              <ExternalLink size={12} className="ml-auto text-violet-100" />
+             </a>
+           </div>
+ 
+diff --git a/shop-detail-page/lib/version.ts b/shop-detail-page/lib/version.ts
+index 809a25d..faa9db4 100644
+--- a/shop-detail-page/lib/version.ts
++++ b/shop-detail-page/lib/version.ts
+@@ -1,3 +1,3 @@
+ // Program version, shown in the sidebar. Keep it equal to programs.version in the shared DB.
+ // Bump the two-digit minor on every change (v1.01 -> v1.02); a major rework moves to the next major (v2.01).
+-export const APP_VERSION = "v1.53";
++export const APP_VERSION = "v1.54";

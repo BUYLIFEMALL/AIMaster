@@ -1,0 +1,27 @@
+diff --git a/smartstore-register/src/app/favicon.ico b/smartstore-register/src/app/favicon.ico
+new file mode 100644
+index 0000000000000000000000000000000000000000..b031e24256df1f77a16ab96d93f740e9dd92491f
+GIT binary patch
+literal 191
+zcmZQzU<5)11qKkwu#$m+K@5mH1N_{1xum#&OkPh9mmnam0Kyz>K(e^1>I;x6@N{tu
+zskrs_x+fP<f;C`ablJnc(A{Rd`(30$7W#7hcVzK0Sur7Ln$4D=OADiC1V4;D^6~>)
+zqI7}w9;E<gtt;;t3K_UIGCsKTnz>+}yL`iEUs(k{2M*~5$wPbzEkEQJROx-$_-F3b
+gH=R$vT&s#>aQoSNri^u34A5={Pgg&ebxsLQ0H*doDgXcg
+
+literal 0
+HcmV?d00001
+
+diff --git a/smartstore-register/src/app/globals.css b/smartstore-register/src/app/globals.css
+index b68a466..6de3784 100644
+--- a/smartstore-register/src/app/globals.css
++++ b/smartstore-register/src/app/globals.css
+@@ -184,3 +184,9 @@ body {
+   font-weight: 800;
+   letter-spacing: -0.01em;
+ }
++
++/* 아이폰은 16px 미만 입력칸에 초점을 주면 화면을 확대한다. 로그인 입력칸만 터치·좁은 화면에서 16px. */
++@media (max-width: 767px), (pointer: coarse) {
++  input#email.slw-field,
++  input#password.slw-field { font-size: 16px; }
++}

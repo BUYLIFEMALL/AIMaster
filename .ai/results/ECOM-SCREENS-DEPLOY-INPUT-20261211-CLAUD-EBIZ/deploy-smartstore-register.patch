@@ -1,0 +1,81 @@
+diff --git a/smartstore-register/extension/manifest.json b/smartstore-register/extension/manifest.json
+index ffa0a34..3da1cb0 100644
+--- a/smartstore-register/extension/manifest.json
++++ b/smartstore-register/extension/manifest.json
+@@ -1,8 +1,8 @@
+ {
+   "manifest_version": 3,
+   "name": "AI 스마트스토어 상품 자동등록기",
+-  "version": "1.28.0",
+-  "version_name": "v1.28",
++  "version": "1.31.0",
++  "version_name": "v1.31",
+   "minimum_chrome_version": "120",
+   "description": "AI 상세페이지 자동화로 만든 상품을 스마트스토어센터 「상품 등록」 화면에 칸마다 대신 채워 넣습니다.",
+   "permissions": [
+diff --git a/smartstore-register/src/app/(dashboard)/history/page.tsx b/smartstore-register/src/app/(dashboard)/history/page.tsx
+index 6d960c8..e2e747e 100644
+--- a/smartstore-register/src/app/(dashboard)/history/page.tsx
++++ b/smartstore-register/src/app/(dashboard)/history/page.tsx
+@@ -17,18 +17,19 @@ export default async function HistoryPage() {
+       {error && <Notice tone="warn">⚠️ 기록을 불러오지 못했습니다. 잠시 뒤 새로고침해 주세요.</Notice>}
+       {!error && rows.length === 0 && <Notice>아직 등록 작업이 없습니다. 「등록할 상품」에서 상품을 골라 확장으로 보내 보세요.</Notice>}
+       <div className="slw-card overflow-x-auto p-0">
+-        <table className="w-full min-w-[640px] text-left text-[13px]">
+-          <thead className="bg-slate-50 text-[11px] text-slate-500">
+-            <tr><th className="px-3 py-2">만든 때</th><th className="px-3 py-2">방식</th><th className="px-3 py-2">카테고리</th><th className="px-3 py-2">상태</th><th className="px-3 py-2">결과</th><th className="px-3 py-2"></th></tr>
++        {/* 앞 네 칸은 한 줄 고정, 긴 「결과」 칸만 남은 폭에서 줄바꿈 — 좁으면 가로로 밀어 본다 */}
++        <table className="w-full min-w-[760px] text-left text-[13px]">
++          <thead className="whitespace-nowrap bg-slate-50 text-[11px] text-slate-500">
++            <tr><th className="px-3 py-2">만든 때</th><th className="px-3 py-2">방식</th><th className="px-3 py-2">카테고리</th><th className="px-3 py-2">상태</th><th className="w-full px-3 py-2">결과</th><th className="px-3 py-2"></th></tr>
+           </thead>
+           <tbody className="divide-y divide-slate-100">
+             {rows.map((j) => (
+               <tr key={j.id}>
+-                <td className="px-3 py-2 text-slate-600"><Link href={`/products/${j.product_id}`} className="hover:underline">{new Date(j.created_at).toLocaleString("ko-KR", { timeZone: "Asia/Seoul" })}</Link></td>
+-                <td className="px-3 py-2">{REGISTER_MODES[toRegisterMode(j.mode)].label}</td>
+-                <td className="px-3 py-2">{j.category_keyword}</td>
+-                <td className="px-3 py-2"><span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${JOB_STATUS[j.status]?.tone ?? ""}`}>{JOB_STATUS[j.status]?.label ?? j.status}</span></td>
+-                <td className="px-3 py-2 text-slate-700">{(() => { const r = jobResultText(j); return r.sellerLink ? (<span data-no-product-no>{r.text} <a href={SELLER_CENTER_URL} target="_blank" rel="noreferrer" className="font-bold text-emerald-700 underline">스마트스토어센터 열기 ↗</a></span>) : r.text; })()}</td>
++                <td className="whitespace-nowrap px-3 py-2 text-slate-600"><Link href={`/products/${j.product_id}`} className="hover:underline">{new Date(j.created_at).toLocaleString("ko-KR", { timeZone: "Asia/Seoul" })}</Link></td>
++                <td className="whitespace-nowrap px-3 py-2">{REGISTER_MODES[toRegisterMode(j.mode)].label}</td>
++                <td className="whitespace-nowrap px-3 py-2">{j.category_keyword}</td>
++                <td className="whitespace-nowrap px-3 py-2"><span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${JOB_STATUS[j.status]?.tone ?? ""}`}>{JOB_STATUS[j.status]?.label ?? j.status}</span></td>
++                <td className="min-w-[260px] break-keep px-3 py-2 text-slate-700 [overflow-wrap:anywhere]">{(() => { const r = jobResultText(j); return r.sellerLink ? (<span data-no-product-no>{r.text} <a href={SELLER_CENTER_URL} target="_blank" rel="noreferrer" className="font-bold text-emerald-700 underline">스마트스토어센터 열기 ↗</a></span>) : r.text; })()}</td>
+                 <td className="px-3 py-2 text-right">
+                   {(j.status === "queued" || j.status === "running") && (
+                     <form action={cancelJobAction}>
+diff --git a/smartstore-register/src/components/layout/Sidebar.tsx b/smartstore-register/src/components/layout/Sidebar.tsx
+index 6c58d22..1530eb0 100644
+--- a/smartstore-register/src/components/layout/Sidebar.tsx
++++ b/smartstore-register/src/components/layout/Sidebar.tsx
+@@ -46,6 +46,17 @@ function NavBody({ userEmail, onNavigate }: { userEmail?: string; onNavigate?: (
+ 
+   return (
+     <nav className="min-h-0 overflow-y-auto p-3" aria-label="프로그램 메뉴">
++      {/* 3D 버튼: 아래쪽 두께(그림자)를 두고, 누르면 내려앉는다 */}
++      <a
++        href="/downloads/smartstore-register-extension-latest.zip"
++        download
++        onClick={onNavigate}
++        className="mb-4 flex min-h-[48px] items-center justify-between gap-2 rounded-xl border border-[#4ADE80]/70 bg-gradient-to-b from-[#03C75A] to-[#028A3F] px-3 text-sm font-black text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.4),0_5px_0_#015C2A,0_9px_14px_rgba(1,92,42,0.3)] transition-all hover:brightness-110 active:translate-y-1 active:shadow-[inset_0_1px_0_rgba(255,255,255,0.4),0_1px_0_#015C2A,0_3px_6px_rgba(1,92,42,0.3)]"
++      >
++        <span>⬇ 확장프로그램 받기</span>
++        <span className="rounded-md bg-white px-2 py-0.5 text-[11px] font-black text-[#028A3F]">{APP_VERSION}</span>
++      </a>
++
+       <Link href="/home" onClick={onNavigate} className={item("/home")}>
+         <span aria-hidden>🏠</span>
+         <span>대시보드</span>
+diff --git a/smartstore-register/src/lib/version.ts b/smartstore-register/src/lib/version.ts
+index a43791c..4c62f7e 100644
+--- a/smartstore-register/src/lib/version.ts
++++ b/smartstore-register/src/lib/version.ts
+@@ -1,6 +1,6 @@
+ // AI 스마트스토어 상품 자동등록기 버전
+ // 규칙: 버전 형식은 v1.01 형태(메이저.두자리마이너). 실제로 배포할 때만 +0.01(코드 + DB programs.version 같이).
+-export const APP_VERSION = "v1.30";
++export const APP_VERSION = "v1.31";
+ export const APP_NAME = "AI 스마트스토어 상품 자동등록기";
+ export const APP_NAME_LINE1 = "AI 스마트스토어";
+ export const APP_NAME_LINE2 = "상품 자동등록기";

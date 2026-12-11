@@ -1,0 +1,48 @@
+diff --git a/shop-order-report/src/lib/marketFees.ts b/shop-order-report/src/lib/marketFees.ts
+index c3d3096..d0a13f6 100644
+--- a/shop-order-report/src/lib/marketFees.ts
++++ b/shop-order-report/src/lib/marketFees.ts
+@@ -247,10 +247,29 @@ export function priceForMargin(i: MarketMarginInput, targetPct = 0): number | nu
+   const p = parts(i);
+   const m = targetPct / 100;
+   const denom = 1 - p.rate - m;
+-  if (denom <= 0) return null;
++  // 수수료+목표가 딱 100%일 때 소수 오차(1−0.99−0.01=8.7e-18)로 분모가 아주 작은 양수가 되어 터무니없는 가격이 나오는 것을 막는다.
++  if (denom <= 1e-9) return null;
+   // saleBase × (1 − r) + shipNet − costs = m × (saleBase + ship)
+   const saleBase = (p.costs - p.shipNet + m * p.ship) / denom;
+-  return Math.max(0, Math.ceil(saleBase - n(i.optionPrice) + n(i.sellerDiscount)));
++  let price = Math.max(0, Math.ceil(saleBase - n(i.optionPrice) + n(i.sellerDiscount)));
++  // 수수료는 원 단위로 반올림되므로, 그 가격의 실제 이익률(calcMarketMargin과 같은 계산)이 목표에 모자라면 1원씩 올린다.
++  // 1원 올릴 때 이익률 여유가 분모(denom)만큼만 늘어 분모가 작을수록 더 올려야 하므로 상한은 1/denom 기준(최대 2000원).
++  const actualAt = (sp: number) => {
++    const base = Math.max(0, sp + n(i.optionPrice) - n(i.sellerDiscount));
++    const profit = Math.round(base - Math.round(base * p.rate) + p.ship - Math.round(p.ship * (p.shipRate / 100)) - p.costs);
++    return { profit, paid: base + p.ship };
++  };
++  const maxSteps = Math.min(2000, Math.ceil(1 / denom) + 10);
++  for (let k = 0; k < maxSteps; k += 1) {
++    const { profit, paid } = actualAt(price);
++    if (paid <= 0 || profit / paid >= m - 1e-12) break;
++    price += 1;
++  }
++  // 목표를 못 채운 값이나 안전 정수 밖의 값은 돌려주지 않고 「불가능」(null)으로 처리한다.
++  if (!Number.isSafeInteger(price)) return null;
++  const last = actualAt(price);
++  if (last.paid > 0 && last.profit / last.paid < m - 1e-12) return null;
++  return price;
+ }
+ 
+ /** 마켓 기본 수수료율(카테고리를 고르면 그 값). 스마트스토어는 두 갈래 합계. */
+diff --git a/shop-order-report/src/lib/version.ts b/shop-order-report/src/lib/version.ts
+index 7a65b41..9ab7ae5 100644
+--- a/shop-order-report/src/lib/version.ts
++++ b/shop-order-report/src/lib/version.ts
+@@ -1,6 +1,6 @@
+ // AI 쇼핑몰 주문·매출 리포트 자동화 버전
+ // 규칙: 버전 형식은 v1.01 형태(메이저.두자리마이너). 실제로 배포할 때만 +0.01(코드 + DB programs.version 같이).
+-export const APP_VERSION = "v1.08";
++export const APP_VERSION = "v1.09";
+ export const APP_NAME = "AI 쇼핑몰 주문·매출 리포트 자동화";
+ export const APP_NAME_LINE1 = "AI 쇼핑몰 주문·매출";
+ export const APP_NAME_LINE2 = "리포트 자동화";

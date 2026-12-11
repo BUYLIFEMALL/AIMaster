@@ -1,0 +1,27 @@
+diff --git a/src/app/favicon.ico b/src/app/favicon.ico
+new file mode 100644
+index 0000000000000000000000000000000000000000..beef94d8b692db3def9b3d5741c265ca9e3e6a09
+GIT binary patch
+literal 173
+zcmZQzU<5)11qKkwFr9&cK@5mH1N_{1xum#&OkPh9mmnam0Kyz>K(e^1>I;yH^K@|x
+zskrs_`c7U31s>)DIR}<aS;H^OI-lXG<H2beAEz2#R8c&7=4Xcbou%#)Yd<ME?cU@3
+zhj)Y4dX7&2+YAg190{RJ3=BC9w}pVF9pFFkH@0K*pShXej#zA+^_+E*?#zXb4&o_5
+OIR;NxKbLh*2~7a#z&6SN
+
+literal 0
+HcmV?d00001
+
+diff --git a/src/app/globals.css b/src/app/globals.css
+index 7888ae3..46ca4b5 100644
+--- a/src/app/globals.css
++++ b/src/app/globals.css
+@@ -84,3 +84,9 @@ body {
+   html, body { background: #ffffff !important; }
+   .slw-card { box-shadow: none; break-inside: avoid; }
+ }
++
++/* 아이폰은 16px 미만 입력칸에 초점을 주면 화면을 확대한다. 로그인 입력칸만 터치·좁은 화면에서 16px. */
++@media (max-width: 767px), (pointer: coarse) {
++  input#email.slw-field,
++  input#password.slw-field { font-size: 16px; }
++}
