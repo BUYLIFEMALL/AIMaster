@@ -81,3 +81,9 @@
 - 범위 없는 `signOut()` 1곳(`src/lib/actions/auth.ts`) — `signOut({ scope: "local" })`로. 상태: 대기.
 - 서버 로그인 기기 정보 미전달 — 서버용 Supabase 클라이언트에 `global.headers["User-Agent"]`. 상태: 대기.
 - 30일 정리 예외 회원: 위 1) 두 번째 항목(예외 처리 없음).
+
+## 2026-12-11 미배포 대기 — 공통 적용 3가지 (Claude Code 윈도우 · [역할: sns] Claude-sns)
+- 무엇: 저장공간 위젯 한 줄(`src/app/layout.tsx`, **독립 운영 모드에서는 넣지 않음** `{!IS_STANDALONE && <Script …storage-widget.js… />}` — 배포 키트가 AIMaster에 기대지 않게), 로그아웃 「이 브라우저만」(`src/lib/actions/auth.ts` `signOut({ scope: "local" })`), 서버 로그인 기기 정보 전달(`src/lib/supabase/server.ts` `global.headers["User-Agent"]`).
+- 근거: `node scripts/pending-check.mjs threads-easy-planner` 「[공통]」 3줄, 안내 `docs/HANDOFF_20261111_STORAGE_WIDGET_ROLLOUT.md`·`docs/HANDOFF_20261113_LOGIN_POLICY_ROLLOUT.md` 2-1·2-2. 독립 모드 조건은 `insta_auto_poster`·`ai-auto-blog`와 같은 방식.
+- 검수: `npx tsc --noEmit` 통과, 「[공통]」 0줄, 0번 규칙 고지 고칠 곳 0. 빌드·배포·화면 확인은 하지 않음.
+- **배포: 미배포 대기** — 다음 배포 때 버전 +0.01과 함께. 배포 뒤 확인: 💾 사용량 표시, 로그아웃해도 다른 프로그램 로그인 유지, 로그인 기기 이름 기록. 키트를 다시 포장할 때는 독립 모드에서 위젯 요청이 나가지 않는지 확인.

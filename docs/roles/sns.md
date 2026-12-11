@@ -12,9 +12,36 @@ Claude-sns(`CC-SNS-01`)가 제품 업무를 맡는다. 현재 회신 단말은 [
 
 수정 전에 카탈로그 활성 상태와 [파일 점유표](../../.ai/FILE_OWNERSHIP.md)를 확인한다. Design의 UI 작업, Support의 Threads·Instagram 키트, Backend의 제휴 API·권한·SQL 인계는 해당 역할과 Master를 통해 조정한다. AI 웹툰·4컷과 기존 Codex-sns 작업은 아래 인계 기록에서 확인한다. 무료 이미지 작업은 Claude-ebiz에게 연결한다.
 
-현재 운영 AI 인플루언서는 v1.43이다. 로그인 뒤 화면은 승인된 기존 시험 공간이 필요하다. Threads Content Ops v2.25는 최근 UI 변경 6경로의 375px 터치 목표와 모달 키보드 동작을 격리 검수한다. 다음 작업과 근거는 [마스터 개발 플랜](../MASTER_DEVELOPMENT_PLAN_20261116.md)에 기록한다.
+현재 운영(2026-12-01): AI 인플루언서 v1.48, 웹툰 v1.36, 4컷 v1.39, INSTA v1.78, Threads Content Ops v2.25(v2.26 고정 입력·격리 화면 검수 통과, 빌드 승인 대기). 로그인 뒤 화면은 승인된 기존 시험 공간이 필요하다. 다음 작업과 근거는 [마스터 개발 플랜](../MASTER_DEVELOPMENT_PLAN_20261116.md)에 기록한다.
 
-## 지금 하는 일 (2026-11-28, Claude-sns `term_76f22608`)
+## 지금 하는 일 (2026-12-11, Claude-sns `term_75006143`)
+
+운영 DB 읽기(12-11): AI 인플루언서 v1.49 · 웹툰 v1.38 · 4컷 v1.39 · INSTA(`auto-instagram-posting`) v1.89 · Threads(`auto-threads-posting`) v1.43 · Threads Content Ops v2.31 · 쇼핑제휴 v1.95 · 쓰레드 댓글 v1.29 · 쓰레드 간편 기획 v1.52 · 인스타 댓글 v1.37. 백업(작업 안 함): 카드뉴스 v1.33 · 인스타 DM v1.17.
+
+| 순번 | 작업 | 상태 | 다음 |
+|---|---|---|---|
+| 1 | TCO 사진 키워드 사본 기준 맞춤 | Master·Submaster 검수 통과, GT1 로컬 `684fdf92e`(blob `9e51cbb51` = 기준 `threads/src/lib/photoKeywords.ts`). 원격 `361de5bd9`·`be291b19d` 위 패치 적용 확인 | Master 단일 순번 원격 반영 → 다음 TCO 승인 배포에 포함 |
+| 2 | 공용 사본 점검기 줄 끝(CRLF) 맞춤 | 검수 통과, 로컬 `9a978c5ef`. 로컬 파일에는 원격에 없는 사본 등록 4커밋이 섞여 있어 **파일 통째 복사 금지, 패치로만**(Master `msg_c80c714a0d1f`) | Master 순번 반영 |
+| 3 | 공용 master 원격 반영 | 로컬·원격 11-30부터 갈라짐(로컬만 1,344·원격만 52). 직접 push 일시 정지, Master 단일 반영(`msg_6eba86238c79`, 전체 세션 공지 완료) | Master 결정대로 |
+| 4 | Perplexity 옛 Sonar 호출 | SNS 9개 앱 0건(Threads·TCO·INSTA는 12-06 `/v1/agent` 전환 반영, 나머지는 OpenAI만). `labs/kit-threads`만 옛 방식 — Support 키트 몫 | 없음 |
+| 5 | TCO 접근성 `47b83081c` | 내용이 운영 v2.31에 포함(SchedulerModePicker는 방향키·포커스까지 보강된 판) — 12-01 「다음 묶음 후보」 종료 | 없음 |
+| 6 | 카드뉴스 사진 키워드 사본 | 백업 카테고리라 보류 | 주인님 재가동 지시 때만 |
+| 7 | 쓰레드 댓글·인스타 댓글 공통 적용 3가지 | 저장공간 위젯 한 줄·로그아웃 local·서버 로그인 기기 정보, 로컬 `648011a54`(8파일, tsc 통과, pending-check 「[공통]」 0) | 미배포 대기 — 각 프로그램 다음 배포 때 버전 +0.01과 함께, 원격 반영은 Master 순번 |
+| 9 | 쓰레드 간편 기획 공통 적용 3가지 | 위젯은 독립 운영 모드 제외 조건(`!IS_STANDALONE`), 로컬 `95dc7a413`(tsc 통과, 「[공통]」 0). 이로써 SNS 활성 프로그램의 공통 미적용 0(남은 것은 백업인 카드뉴스·인스타 DM뿐) | 미배포 대기 — 다음 배포 때 버전 +0.01, 원격 반영은 Master 순번 |
+| 8 | ACTIVE_WORK 옛 SNS 줄 정리 | Claude-master 승인으로 정리 `535c90e28`(카드뉴스 보류 표기·끝난 항목 삭제) | 원격 반영은 Master 순번 |
+
+## 지난 현황 (2026-12-01, Claude-sns `term_76f22608`)
+
+**12-01 현황**
+
+| 순번 | 작업 | 상태 | 다음 |
+|---|---|---|---|
+| 1 | Threads Content Ops v2.26 | 고정 입력 앱 트리 `5a1d4500`(A agy 4커밋·B v2.25 뒤 커밋·C `41a9f2acd` 카테고리 창·D `8f706ab76` 쿠팡 등록 제외 + 버전 1줄), 시험 54/54+빠진 3개·tsc 0, GT1 격리 화면 재검수 통과(`msg_345c36004453`) | 주인님 비용 승인(요청 `67198db8`) → Master 빌드·DB 버전·배포 뒤 확인. 근거 `.ai/results/TCO-V226-INPUT-PLAN-20261201-CC-SNS-01/` |
+| 2 | Threads Content Ops 다음 묶음 | agy 접근성 `47b83081c`(FreePhotoPicker 375px·44px, SendToWorkspaceButton·SchedulerModePicker) — v2.26 입력 밖(Master `msg_3b50884969eb`) | v2.26 배포 뒤 다음 묶음 후보 |
+| 3 | 「포스팅됨」 첫 실게시 | 주인님 승인으로 시험 계정 INSTA 피드 1건 `https://www.instagram.com/p/DgZA9Z9jzzJ/`, 기록 1행 Master 수락(`msg_c0679cde962b`) | 다른 앱(인플루언서·웹툰·4컷) 기록 확인은 실게시 승인 범위 따로 |
+| 4 | 백필 | 후보 7파일/4글 읽기 고정(인플루언서 1·관리자 INSTA 6, 모두 보관 예외 회원), 4호출 실행안·멈춤 조건 `.ai/results/SNS-BACKFILL-DRYRUN-20261201-CC-SNS-01/` | Master 순번(실행 전 확인 쿼리 7/7·시작 1행) |
+| 5 | SNS 7개 운영 대조 | INSTA·Threads 포스팅·AI 기획 운영=저장소, 쇼핑제휴·쓰레드 댓글·인스타 댓글은 매뉴얼만 미배포(모아서 배포) `.ai/results/SNS-PENDING-DEPLOY-AUDIT-20261201-CC-SNS-01/` | 다음 배포 때 함께 |
+| 6 | Lab(`AIMaster_dev`) | 현재 로그인 계정의 BUYLIFE-DEV 조직에 프로젝트 없음(`AWW-V170-QA`만), MCP 권한 오류 | 주인님 위치 확인 → R2 회수 응답 모양 시험 |
 
 **11-29 현황 (Claude-sns `term_76f22608`, 개발 문서 관리 운영 적용 — Master `msg_66455dd4e75a`)**
 
@@ -46,8 +73,8 @@ Claude-sns(`CC-SNS-01`)가 제품 업무를 맡는다. 현재 회신 단말은 [
 | AI Influencer | v1.44 최소 묶음(갤러리 개별 삭제 보호 + 이관 보완, 틱톡 제외) 후보 앱 트리 `f79b0926` | **완료(기존 v1.44 배포로)** — Master `msg_25f25b7f78d2`: 배포 원본 `3d945e49`와 후보 `f79b0926` 차이는 version.ts 한 줄, 빌드·Mac 재검수 대기 해제(2026-11-29) | `.ai/results/AIF-V144-SCOPED-RELEASE-READINESS-CC-SNS-01/`, `.ai/results/AIF-V144-LEGACY-COMPAT-MOCK-CC-SNS-01/` |
 | AI Influencer | 캐릭터 자료 이관·임시 파일 회수 연결 → 저장 스위치 `AIF_PERSONA_STORE=v2` | v1.44 뒤. 실행 위치 Master 결정, 스위치는 운영 환경변수 변경 별도 승인 | `ai-influencer-studio/docs/HANDOFF_20261126_TO_CODEX_SNS.md` §2 |
 | AI Influencer | 영상 회원 점유 스위치 `AIF_VIDEO_MEMBER_LEASE` | 꺼짐 유지. 켜기 전 운영에 `aif_video_member_lease_holds` 함수 추가 필요 | 위 결과 문서 §3 |
-| Threads Content Ops | 미검수 3커밋 + 카테고리 창(375px 이름·초기 포커스·글감 수집 닫은 뒤 포커스 복귀) 격리 후보 | Codex-mactest 재검수 8/8 통과, 공유 반영 Master 승인 대기 | `.ai/results/THREADS-CONTENT-OPS-CATEGORY-MODAL-FOCUS-RETURN-CC-SNS-01/` |
-| Threads·Instagram 6개 | `threads`·`threads-affiliate-poster`·`threads-comment-reply`·`threads-easy-planner`·`insta_auto_poster`·`instagram-comment-reply` 미배포 대기 점검 | 아직 시작 전(인플루언서 뒤) | — |
+| Threads Content Ops | 미검수 3커밋 + 카테고리 창(375px 이름·초기 포커스·글감 수집 닫은 뒤 포커스 복귀) 격리 후보 | Codex-mactest 재검수 8/8 통과 → Master 공용 커밋 `41a9f2acd`(12-01), v2.26 입력 C | `.ai/results/THREADS-CONTENT-OPS-CATEGORY-MODAL-FOCUS-RETURN-CC-SNS-01/` |
+| Threads·Instagram 6개 | `threads`·`threads-affiliate-poster`·`threads-comment-reply`·`threads-easy-planner`·`insta_auto_poster`·`instagram-comment-reply` 미배포 대기 점검 | 완료(12-01, 위 12-01 현황 5번) | `.ai/results/SNS-PENDING-DEPLOY-AUDIT-20261201-CC-SNS-01/` |
 
 ## 담당 인계 이력
 
@@ -65,7 +92,7 @@ Claude-sns(`CC-SNS-01`)가 제품 업무를 맡는다. 현재 회신 단말은 [
 - 주력 업무: 실사형 가상 인물 이미지·쇼츠 자동 제작(W00~W09) 설계·구현
 - 지정: 2026-11-18 주인님 직접 지시(호칭·개발 담당). Master 작업표 등록은 Master 몫
 - 팀 ID: `CC-SNS-01` (Master `CX-MASTER-01` 지휘, 공통 절차 `harness/README.md`·`harness/roles/CLAUDE_CODER.md`)
-- 마지막 갱신: 2026-11-27 KST (Codex-sns, 운영 검수와 후속 작업 현황)
+- 마지막 갱신: 2026-12-11 KST (Claude-sns `term_75006143`, 운영 버전 대조·공용 사본 패치 2건 검수 통과·Perplexity 옛 호출 0건·원격 반영 절차)
 
 ## 2026-11-27 진행 기록
 
@@ -132,6 +159,7 @@ Claude-sns(`CC-SNS-01`)가 제품 업무를 맡는다. 현재 회신 단말은 [
 | 2026-11-19 | AI Influencer(후보만, 미적용) | R1 예약 기본값 DB 후보 6판(두 칸·표 2·함수 7, 670c4f6b3) · 저장 한도 판정 수정 후보와 원복(c1c5c92e5) — Mac 재검 통과. 주인님 결정: 요구 6건 순서, 보관 1년·번호 유지·메모 유지 | 미적용 |
 
 ## 다음 첫 단계
+- **2026-12-11**: 위 「지금 하는 일」 표부터 본다. 원격 반영은 Master 단일 순번(직접 push 금지). 보고·요청 주소는 `orca terminal list`로 살아 있는 Master 주소를 먼저 확인한다(12-11 Codex-master `term_067f88ff`, 옛 `term_3e0cc466`은 꺼짐). TCO가 배포되면 Codex-gt1test(`term_5e8564ec`)에 보이는 창 화면 확인을 요청한다. 아래 11-26 이전 줄은 이력이다.
 - **2026-11-26 임시 인계**: Claude(SNS) 크레딧 소진으로 Codex(SNS)가 임시 담당 — 먼저 `ai-influencer-studio/docs/HANDOFF_20261126_TO_CODEX_SNS.md`를 읽는다(오늘 끝난 것·남은 일 순서·틱톡 진행 단계·운영 적용/배포 관례).
 - **완료(2026-11-25)**: 매일 반복 예약 11-24·11-25 둘 다 자동 게시 확인 — 매일 예약 통과.
 - **페르소나·소재 연결(2026-11-25 주인님 「진행해」)**: 1~3단계 코드 완료·Mac 재검수 반영(1d4e3f510 → 38ae35467 → 87036030a, 스위치 꺼짐). 4단계 Lab 확인은 DEV 연결 권한 복구 뒤.

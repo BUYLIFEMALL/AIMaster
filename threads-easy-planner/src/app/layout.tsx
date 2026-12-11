@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
+import Script from "next/script";
 import "./globals.css";
-import { APP_SHORT_NAME, brandTitle } from "@/lib/deployment";
+import { APP_SHORT_NAME, IS_STANDALONE, brandTitle } from "@/lib/deployment";
 
 export const metadata: Metadata = {
   title: brandTitle(APP_SHORT_NAME),
@@ -16,6 +17,7 @@ export default function RootLayout({
     <html lang="ko">
       <body className="antialiased min-h-screen bg-neutral-50/60 text-neutral-900">
         {children}
+        {!IS_STANDALONE && <Script src="https://www.buylife.xyz/storage-widget.js" strategy="afterInteractive" />}
       </body>
     </html>
   );

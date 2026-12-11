@@ -47,3 +47,10 @@
 
 ## 2026-11-06 v1.37 배포 (`claude-win-20261106-ytreply`)
 - 미배포 대기였던 설정 「다음 확인 예정」·바로가기(`24562d6aa`)와 모델 교체 B(`3de8c5d73`) 운영 반영 완료.
+
+## 2026-12-11 미배포 대기 — 공통 적용 3가지 (Claude Code 윈도우 · [역할: sns] Claude-sns)
+- 무엇: 저장공간 위젯 한 줄(`app/layout.tsx`의 `<Script src="https://www.buylife.xyz/storage-widget.js" strategy="afterInteractive" />`), 로그아웃 「이 브라우저만」(`lib/actions/auth.ts` `signOut({ scope: "local" })`), 서버 로그인 기기 정보 전달(`lib/supabase/server.ts` `global.headers["User-Agent"]`).
+- 근거: `node scripts/pending-check.mjs` 「[공통]」 3줄, 안내 `docs/HANDOFF_20261111_STORAGE_WIDGET_ROLLOUT.md`·`docs/HANDOFF_20261113_LOGIN_POLICY_ROLLOUT.md` 2-1·2-2.
+- 검수: `npx tsc --noEmit` 통과, 「[공통]」 3줄 사라짐, 0번 규칙 고지 고칠 곳 0. 빌드·배포·화면 확인은 하지 않음.
+- **배포: 미배포 대기** — 다음 배포 때 버전 +0.01과 함께. 배포 뒤 확인: 화면 우하단 💾 사용량 표시, 이 프로그램에서 로그아웃해도 다른 프로그램 로그인이 유지되는지, 로그인 기기가 「기타」가 아닌 브라우저 이름으로 기록되는지.
+- **2026-12-11 플랜 작성(구현 전, 주인님 결정 대기)**: 30일 자동 정리 플랜은 쓰레드 댓글 자동화와 한 문서로 묶음 → [`../../threads-comment-reply/docs/PLAN_20261211_RETENTION_30D.md`](../../threads-comment-reply/docs/PLAN_20261211_RETENTION_30D.md). 이 프로그램은 `ig_comments`·`ig_media`에 같은 설계 적용.

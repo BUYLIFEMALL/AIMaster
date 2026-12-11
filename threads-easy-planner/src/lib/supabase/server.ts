@@ -26,6 +26,7 @@ export async function createClient() {
           }
         },
       },
+      global: { headers: { "User-Agent": headerStore.get("user-agent") ?? "" } },
     },
   );
 }
