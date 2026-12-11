@@ -52,3 +52,16 @@
 - Claude-mactest 독립 읽기 대조 PASS(msg_e141ee9eca79): 명암 목표 충족, 7경로 13줄, `c5bac16e5`와 겹치지 않음. Codex-master가 운영 기준 패치와 색 대비 대조를 수락했다(msg_0b88320e17f7, 전달 msg_cb4009fbbf8b).
 - **지금: 브라우저 미검수 · 공용 미반영.** 승인된 격리 환경이 아직 없다. 후보 지문 `9804ad3d…5cef1`을 그대로 유지한다.
 - 적용 순서: 1. 기존 승인 격리 환경 확인 2. 같은 Claude-mactest가 375·1280 브라우저 검수(4절 기준) 3. 공용 7경로 반영. 카테고리 모달은 이번 결함 범위 밖.
+
+## 6. 후속 후보 — 선택 상자·눈금 저명암 원인 (12-12 01:24)
+
+Claude-mactest 합성 화면 보고(msg_1e8d8032c9a0, 6화면 375·1280 정적 범위 통과)에서 나온 저명암 2건을 운영 입력 `naver-cafe-poster__with-SUBM75/rel`로 대조했다. **둘 다 v1.32 운영 입력에 원래 있던 문제이고 이번 패치(7경로)와 무관하다.** 해당 파일 `AIWriteForm.tsx`·`globals.css`·`DraftComposer.tsx`·`DraftItem.tsx`·`PostEditForm.tsx`는 운영=HEAD(blob 일치)이며, `AIWriteForm.tsx`·`DraftItem.tsx`·`PostEditForm.tsx`는 패치 대상이 아니다. 지금 패치와 공용 파일은 편집하지 않는다(별도 후보로만 기록).
+
+| 번호 | 증상 | 원인(정적 근거) | 대비 |
+|---|---|---|---|
+| 1 | 글 분위기·이미지 모델 선택 표시가 거의 안 보임 | `globals.css` 26–28행 `body { color: var(--foreground) }` = `#f8fafc`(어두운 콘솔 테마). `<select>`에 글자색이 없어 이 밝은 색을 물려받는다(Tailwind 기본 `color: inherit`). 그런데 상자는 흰 카드 안에 있다: 분위기 `AIWriteForm.tsx:251`(배경 없음, 부모 166행 `bg-white`), 이미지 모델 `:374`(`bg-white`, 부모 351행 `bg-amber-50/60`). `color-scheme` 지정도 없어 펼친 목록도 흰 바탕에 밝은 글자다. | `#f8fafc`/`#ffffff` 약 1.04:1 |
+| 2 | 흰 카드 안 눈금·「최대 3개」 안내가 흐림 | `AIWriteForm.tsx:284` 분량 눈금 `text-[11px] text-neutral-400`, `:323` 「최대 3개」 `text-neutral-400`, 흰 카드(166행) 위 | `#a3a3a3`/`#ffffff` 약 2.5:1(4.5:1 미달) |
+
+같은 원인이 있는 다른 곳(운영=HEAD): 선택 상자 글자색 없음 `DraftComposer.tsx:412`(분위기)·`:536`(이미지 모델)·`DraftItem.tsx:277`·`PostEditForm.tsx:492`, 연회색 눈금·안내 `DraftComposer.tsx:445`·`:484`. 문제없음: `CandidateCollector`·`CandidateList`·`ScheduledSourceManager`·`DraftComposer.tsx:322` 선택 상자는 `text-neutral-900`, `PerplexityPreference.tsx:97` `selectClass`는 `text-neutral-800`(공용 사본이라 어차피 범위 밖).
+
+수정 제안(후속 후보, 미작성): 글자색 없는 선택 상자 6곳에 기존 앱 관례 `text-neutral-900`을 더하고(배경 없는 `AIWriteForm.tsx:251`·`DraftComposer.tsx:412`은 `bg-white`도 함께), 눈금·「최대 3개」 4곳은 `text-neutral-400` → `text-neutral-500`(`#737373`, 흰 바탕 약 4.7:1). 4파일 약 10줄, 이번 패치(`9804ad3d…`)와 겹치는 줄은 `DraftComposer.tsx` 같은 파일만 공유하고 줄은 다르다. 착수는 Codex-submaster 배정 뒤, 최종 동적 검수·배포와 별개 순번.
