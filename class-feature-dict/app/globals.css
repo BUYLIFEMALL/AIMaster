@@ -1,0 +1,17 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* 프로그램 기능 사전 — 밝은 2단(AGY 1안). 페이지 바탕 흰색, 기본 글자 #0f172a */
+html,
+body {
+  background: #ffffff;
+  color: #0f172a;
+}
+body {
+  font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+}
+:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
