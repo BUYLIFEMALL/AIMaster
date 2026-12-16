@@ -1,0 +1,2389 @@
+<!doctype html>
+<!-- © BUYLIFE AIMaster AI Class — 영상 편집 주문서. 원본 공개판을 scripts/port-original.mjs 로 옮긴 화면 -->
+<html lang="ko" data-public>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>영상 편집 주문서 — 내 영상에 넣을 효과를 시간마다 골라 AI에게 주문 | AIMaster AI Class</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🎬%3C/text%3E%3C/svg%3E" />
+<meta name="description" content="내 영상과 자막을 넣고 시간을 찍어 방송 틀·예능 자막 67가지 중 고르면, 내 영상 장면 위에 내가 적은 글자로 바로 미리 보고 AI에게 줄 주문서가 완성돼요. 모션그래픽 88가지와 편집 효과 196가지(컷·줌·전환·색·소리)도 같은 창에서, 자막을 읽고 «여기엔 이런 효과»도 추천해 줘요. AIMaster 회원 무료, 영상은 내 컴퓨터 밖으로 나가지 않아요." />
+<link rel="canonical" href="https://class-video-order.buylife.xyz/" />
+<meta name="robots" content="noindex,nofollow" />
+<style>
+@font-face{font-family:P;font-weight:100 900;font-display:swap;src:url(/fonts/PretendardVariable.woff2) format('woff2')}@font-face{font-family:Pretendard;font-weight:100 900;font-display:swap;src:url(/fonts/PretendardVariable.woff2) format('woff2')}
+:root{
+  --bg:#f4f5f8; --panel:#ffffff; --ink:#18181b; --sub:#5b5f6b; --mute:#8a8f9c; --line:#e3e5eb; --line2:#d3d6de;
+  --acc:#4f46e5; --acc-soft:#eef0ff; --ok:#16a34a; --ok-soft:#e9f8ee; --no:#dc2626; --no-soft:#fdecec; --warn:#b45309; --warn-soft:#fff6e6;
+  --sel:#0891b2; --sel-soft:#e0f5fa;
+  --shadow:0 1px 2px rgba(16,24,40,.06),0 4px 14px rgba(16,24,40,.05); --r:12px;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#111216; --panel:#1a1b21; --ink:#ececf1; --sub:#a9adb9; --mute:#7d8190; --line:#2b2d36; --line2:#3a3d48;
+    --acc:#8b85ff; --acc-soft:#25244a; --ok:#4ade80; --ok-soft:#173022; --no:#f87171; --no-soft:#3a1c1c; --warn:#fbbf24; --warn-soft:#3a2d12;
+    --sel:#22d3ee; --sel-soft:#123038;
+    --shadow:0 1px 2px rgba(0,0,0,.4);
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 "Pretendard","Pretendard Variable","Apple SD Gothic Neo",system-ui,sans-serif;padding-bottom:96px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.wrap{max-width:1560px;margin:0 auto;padding:16px}
+header.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+header.top h1{font-size:22px;margin:0;letter-spacing:-.3px}
+header.top .tag{font-size:13px;color:var(--sub)}
+header.top .sp{flex:1}
+.btn{background:var(--panel);border:1px solid var(--line2);border-radius:10px;padding:8px 13px;font-weight:600;font-size:14px;white-space:nowrap}
+.btn:hover{border-color:var(--acc)}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+a.btn{text-decoration:none;color:var(--ink)}
+.btn.sm{padding:4px 9px;font-size:13px;border-radius:8px}
+.btn.danger{color:var(--no)}
+.btn.armed{background:var(--no);border-color:var(--no);color:#fff}
+.btn:disabled{opacity:.5;cursor:default}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow)}
+.help{padding:12px 16px;margin-bottom:12px;font-size:14px;color:var(--sub)}
+.help ol{margin:6px 0 0;padding-left:20px}
+.help b{color:var(--ink)}
+
+/* 넣기 */
+#drop{padding:34px 20px;text-align:center;border:2px dashed var(--line2);border-radius:var(--r);background:var(--panel);margin-bottom:12px}
+#drop.over{border-color:var(--acc);background:var(--acc-soft)}
+#drop h2{margin:0 0 6px;font-size:19px}
+#drop p{margin:4px 0;color:var(--sub)}
+#drop .files{margin-top:12px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+#drop .last{margin-top:10px;font-size:13px;color:var(--mute)}
+.fileline{display:flex;gap:14px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--sub);margin:-4px 0 10px}
+.fileline b{color:var(--ink)}
+.fileline .bad{color:var(--no);font-weight:700}
+
+/* 영상 + 자막 */
+.stage{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(320px,1fr);gap:12px}
+.vwrap{position:relative;background:#000;border-radius:var(--r);overflow:hidden;align-self:start}
+.vwrap video{display:block;width:100%;max-height:62vh;background:#000}
+#grid9{position:absolute;inset:0;display:none;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);pointer-events:none}
+#grid9.on{display:grid}
+#grid9 div{border:1px dashed rgba(255,255,255,.45);display:flex;align-items:flex-start;justify-content:flex-start;padding:6px 8px;color:rgba(255,255,255,.85);font-weight:800;font-size:15px;text-shadow:0 1px 2px #000}
+#grid9 div.hi{background:rgba(79,70,229,.35);border:2px solid #a5b4fc}
+#grid9.full div{background:rgba(79,70,229,.22)}
+#vErr{position:absolute;inset:0;display:none;align-items:center;justify-content:center;text-align:center;color:#fff;background:rgba(0,0,0,.8);padding:20px}
+.subs{display:flex;flex-direction:column;min-height:0;max-height:min(62vh,640px)}
+.subs .head{display:flex;gap:8px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.subs .head input[type=search]{flex:1;min-width:120px;border:1px solid var(--line2);border-radius:8px;padding:5px 9px;background:var(--bg)}
+.subs .head label{font-size:13px;color:var(--sub);display:flex;gap:4px;align-items:center}
+#subs{list-style:none;margin:0;padding:4px 0;overflow:auto;flex:1}
+#subs li{display:grid;grid-template-columns:20px 62px 1fr auto;gap:8px;align-items:center;padding:5px 10px;border-left:3px solid transparent;cursor:pointer;font-size:14px}
+#subs li:hover{background:var(--bg)}
+#subs li.cur{background:var(--acc-soft);border-left-color:var(--acc)}
+#subs li.used .tx{color:var(--sub)}
+#subs li.used .tm::after{content:" ●";color:var(--acc)}
+#subs li .tm{font-variant-numeric:tabular-nums;color:var(--mute);font-size:12.5px}
+#subs li .add{opacity:.25}
+#subs li:hover .add,#subs li.cur .add{opacity:1}
+#subs li .rg{width:18px;height:18px;border-radius:50%;border:2px solid var(--line2);background:var(--panel);padding:0}
+#subs li:hover .rg{border-color:var(--sel)}
+#subs li.rsel{background:var(--sel-soft);border-left-color:var(--sel)}
+#subs li.rsel .rg{border-color:var(--sel)}
+#subs li.ranchor .rg,#subs li.rend .rg{background:var(--sel);border-color:var(--sel)}
+.rbar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:8px 12px;background:var(--sel-soft);border-bottom:1px solid var(--line);font-size:13.5px}
+.rbar[hidden]{display:none}
+.rbar .sp{flex:1}
+.rbar b{color:var(--sel)}
+.subs .none{padding:24px 14px;color:var(--mute);font-size:14px;text-align:center}
+
+.ctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0 8px}
+.ctl .now{font-variant-numeric:tabular-nums;font-weight:700;font-size:16px;min-width:150px}
+.ctl .pend{font-size:13.5px;color:var(--acc);font-weight:600}
+.ctl .keys{font-size:12.5px;color:var(--mute)}
+.ctl .sp{flex:1}
+kbd{border:1px solid var(--line2);border-bottom-width:2px;border-radius:5px;padding:0 5px;font-size:12px;background:var(--panel);font-family:inherit}
+
+/* 타임라인 */
+#tl{position:relative;height:46px;background:var(--panel);border:1px solid var(--line);border-radius:10px;cursor:pointer;overflow:hidden;margin-bottom:14px}
+#tl .seg{position:absolute;top:6px;height:20px;border-radius:4px;opacity:.85;min-width:3px}
+#tl .seg.off{opacity:.25}
+#tl .zone{position:absolute;top:0;bottom:0}
+#tl .zone.never{background:repeating-linear-gradient(45deg,rgba(220,38,38,.18) 0 6px,transparent 6px 12px)}
+#tl .zone.must{border:2px solid rgba(22,163,74,.7);border-radius:4px;top:3px;bottom:3px}
+#tl .zone.end{background:rgba(236,72,153,.12)}
+#tl .zone.rsel{background:rgba(8,145,178,.16);border:2px dashed var(--sel);border-radius:4px;top:3px;bottom:3px;pointer-events:none}
+#tl .cta{position:absolute;bottom:4px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:#ec4899}
+#tl .ph{position:absolute;top:0;bottom:0;width:2px;background:var(--ink)}
+#tl .pd{position:absolute;top:0;bottom:0;width:0;border-left:2px dashed var(--acc)}
+#tl .ticks{position:absolute;left:0;right:0;bottom:0;height:14px;font-size:10px;color:var(--mute)}
+#tl .ticks span{position:absolute;transform:translateX(-50%)}
+
+/* 섹션 */
+section.blk{margin-bottom:14px}
+section.blk > summary, .blkhead{list-style:none;cursor:pointer;padding:12px 16px;font-weight:800;font-size:16px;display:flex;align-items:center;gap:10px}
+section.blk > summary::-webkit-details-marker{display:none}
+.blkhead .sp{flex:1}
+.gbody{padding:4px 16px 16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px 22px}
+.gbody .full{grid-column:1/-1}
+.f{display:flex;flex-direction:column;gap:5px}
+.f > label,.lab{font-size:13px;font-weight:700;color:var(--sub)}
+.f .hint{font-size:12.5px;color:var(--mute)}
+input[type=text],textarea,select{border:1px solid var(--line2);border-radius:8px;padding:6px 9px;background:var(--panel);width:100%}
+textarea{resize:vertical;min-height:38px}
+input:focus,textarea:focus,select:focus{outline:2px solid var(--acc-soft);border-color:var(--acc)}
+.seg-g{display:flex;flex-wrap:wrap;gap:4px}
+.seg-g button{border:1px solid var(--line2);background:var(--panel);border-radius:999px;padding:3px 11px;font-size:13px}
+.seg-g button.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+.chk{display:flex;gap:6px;align-items:center;font-size:14px}
+.ctarow{display:grid;grid-template-columns:94px 150px 1fr 70px auto;gap:6px;align-items:center;margin-bottom:6px}
+.ctarow input,.ctarow select{padding:4px 7px}
+.enditems{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:6px 18px}
+.ei{display:grid;grid-template-columns:22px 150px 1fr;gap:6px;align-items:center;font-size:14px}
+.ei.dis{opacity:.45}
+.ei small{color:var(--mute);font-size:11.5px}
+.badge{display:inline-block;font-size:11px;font-weight:700;border-radius:6px;padding:1px 6px;background:var(--bg);color:var(--sub);border:1px solid var(--line)}
+.badge.rec{background:var(--ok-soft);color:var(--ok);border-color:transparent}
+.badge.self{background:var(--warn-soft);color:var(--warn);border-color:transparent}
+
+/* 주문 */
+#orders{display:flex;flex-direction:column;gap:10px}
+.empty{padding:26px;text-align:center;color:var(--mute)}
+.ord{display:grid;grid-template-columns:86px 1fr;background:var(--panel);border:1px solid var(--line);border-left:6px solid var(--kc,#999);border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden}
+.ord.off .body{opacity:.45}
+.ord.focus{outline:2px solid var(--acc)}
+.tog{border:0;border-right:1px solid var(--line);background:var(--ok-soft);color:var(--ok);font-weight:800;font-size:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px 4px}
+.tog .big{font-size:22px;line-height:1}
+.ord.off .tog{background:var(--no-soft);color:var(--no)}
+.body{padding:10px 14px 12px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.r1{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.r1 .no{font-size:17px;font-weight:800;min-width:34px}
+.r1 input.t{width:92px;text-align:center;font-variant-numeric:tabular-nums;font-weight:700;padding:4px 6px}
+.r1 .dur{font-size:13px;color:var(--sub);min-width:52px}
+.r1 .sp{flex:1}
+.cueln{font-size:13.5px;color:var(--sub);background:var(--bg);border-radius:8px;padding:5px 9px}
+.cueln b{color:var(--ink);font-weight:600}
+.kinds{display:flex;flex-wrap:wrap;gap:5px}
+.kinds button{border:1px solid var(--line2);background:var(--panel);border-radius:999px;padding:3px 10px;font-size:13px}
+.kinds button.on{color:#fff;border-color:transparent;font-weight:700}
+.g2{display:grid;grid-template-columns:minmax(260px,330px) 1fr;gap:10px 18px}
+.smp{display:flex;gap:8px;align-items:center}
+.smp img,.smp .ph0{width:112px;height:63px;object-fit:cover;border-radius:6px;background:var(--bg);border:1px solid var(--line);flex:none}
+.smp .nm{font-size:13.5px;font-weight:700;line-height:1.3}
+.smp .nm small{display:block;color:var(--mute);font-weight:500}
+.pos9{display:grid;grid-template-columns:repeat(3,34px);grid-template-rows:repeat(3,22px);gap:3px}
+.pos9 button{border:1px solid var(--line2);background:var(--panel);border-radius:4px;font-size:11px;padding:0;color:var(--mute)}
+.pos9 button.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:800}
+.posrow{display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap}
+.posx{display:flex;flex-direction:column;gap:4px}
+details.opts summary{cursor:pointer;font-size:13.5px;font-weight:700;color:var(--sub)}
+.optg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:8px 18px;margin-top:8px}
+.optg .lab{display:block;margin-bottom:3px}
+.memo{font-size:13.5px}
+.warnl{font-size:12.5px;color:var(--warn);font-weight:600}
+
+/* 아래 고정 바 */
+#bar{position:fixed;left:0;right:0;bottom:0;background:var(--panel);border-top:1px solid var(--line);box-shadow:0 -4px 16px rgba(0,0,0,.06);z-index:20}
+#bar .in{max-width:1560px;margin:0 auto;padding:10px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#bar .cnt{font-size:13.5px;color:var(--sub)}
+#bar .cnt b{color:var(--ink)}
+#bar .sp{flex:1}
+#msg{font-size:13px;color:var(--acc);font-weight:600}
+#warns{max-width:1560px;margin:0 auto;padding:0 16px 8px;display:none;font-size:13px;color:var(--warn)}
+#warns.on{display:block}
+#warns li{margin:1px 0}
+#fallback{display:none;width:100%;height:220px;margin-top:8px;font-family:ui-monospace,Menlo,monospace;font-size:12px}
+#fallback.on{display:block}
+
+/* 샘플 창 */
+.modal{position:fixed;inset:0;background:rgba(10,12,20,.55);z-index:50;display:none;align-items:stretch;justify-content:center;padding:24px}
+.modal.on{display:flex}
+.mbox{background:var(--panel);border-radius:16px;width:min(1400px,100%);max-height:calc(100vh - 48px);display:flex;flex-direction:column;overflow:hidden}
+.mhead{padding:12px 16px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
+.mrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.mrow .sp{flex:1}
+.tabs{display:flex;gap:4px}
+.tabs button{border:0;background:var(--bg);border-radius:9px;padding:7px 13px;font-weight:700}
+.tabs button.on{background:var(--ink);color:var(--panel)}
+.cats{display:flex;flex-wrap:wrap;gap:4px}
+.cats button{border:1px solid var(--line2);background:var(--panel);border-radius:999px;padding:2px 10px;font-size:12.5px}
+.cats button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.mhead input[type=search]{border:1px solid var(--line2);border-radius:8px;padding:6px 10px;min-width:240px;background:var(--bg)}
+.mgrid{padding:14px 16px;overflow:auto;flex:1;min-height:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));grid-auto-rows:max-content;gap:12px;align-content:start}
+.sc{border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column;background:var(--panel)}
+.sc.pick{outline:3px solid var(--acc)}
+.sc .vid{position:relative;aspect-ratio:16/9;background:#0b0d14}
+.sc .vid video,.sc .vid img{width:100%;height:100%;object-fit:cover;display:block}
+.sc .vid .na{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#8a8f9c;font-size:13px}
+.sc .vid .cd{position:absolute;left:6px;top:6px;background:rgba(0,0,0,.65);color:#fff;font-size:11.5px;font-weight:800;padding:1px 6px;border-radius:5px}
+.sc .tx{padding:8px 10px 10px;display:flex;flex-direction:column;gap:4px;flex:1}
+.sc .tx b{font-size:14.5px}
+.sc .tx p{margin:0;font-size:12.5px;color:var(--sub);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.sc .tx .meta{font-size:11.5px;color:var(--mute)}
+.sc .act{display:flex;gap:6px;margin-top:auto;padding-top:6px;flex-wrap:wrap}
+.mnote{padding:30px;color:var(--sub);text-align:center;grid-column:1/-1}
+.palrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:6px}
+.sw{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;background:var(--bg);border-radius:8px;padding:3px 8px;color:var(--sub)}
+.sw i{width:16px;height:16px;border-radius:4px;border:1px solid rgba(0,0,0,.18);display:inline-block}
+.colin{width:44px;height:30px;border:1px solid var(--line2);border-radius:8px;padding:2px;background:var(--panel);cursor:pointer}
+.hint{font-size:12.5px;color:var(--mute)}
+#pv .mbox{width:min(1040px,100%)}
+#pv iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:12px;background:#000;display:block}
+#pv .pvbody{padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+/* 공개판 전용/로컬 전용 — 한 소스(공개판 = <html data-public>) */
+html:not([data-public]) [data-pub-only]{display:none!important}
+html[data-public] [data-local-only]{display:none!important}
+/* G1 3단계 띠 · G2 설명서 · G3 예시 */
+.guide{margin:0 0 12px}
+.steps3{list-style:none;margin:0 0 10px;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.steps3 li{display:flex;gap:10px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;box-shadow:var(--shadow)}
+.steps3 li > b{flex:none;width:34px;height:34px;border-radius:50%;background:var(--bg);color:var(--sub);display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:900}
+.steps3 li strong{display:block;font-size:16px}
+.steps3 li small{display:block;font-size:12.5px;color:var(--mute);line-height:1.4}
+.steps3 li.on{border-color:var(--acc);background:var(--acc-soft)}
+.steps3 li.on > b{background:var(--acc);color:#fff}
+.steps3 li.done > b{background:var(--ok);color:#fff}
+.gd-row{display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap}
+.manual{flex:1;min-width:280px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r)}
+.manual > summary{cursor:pointer;padding:11px 14px;font-weight:800;font-size:15px}
+.manual > summary small{font-weight:500;color:var(--mute);margin-left:6px}
+.manual .mbd{padding:0 16px 14px;font-size:14px;color:var(--sub)}
+.manual ol{margin:4px 0 10px;padding-left:20px}
+.manual ol li{margin:6px 0}
+.manual ol li b{color:var(--ink)}
+.manual details{border-top:1px solid var(--line);padding:6px 0}
+.manual details summary{cursor:pointer;font-weight:700;color:var(--ink)}
+.manual details p{margin:4px 0 2px}
+#demoBtn{padding:12px 18px;font-size:15px}
+.keysd{font-size:12.5px;color:var(--mute)}
+.keysd summary{cursor:pointer}
+.keysd table{border-collapse:collapse;margin-top:4px;background:var(--panel);border:1px solid var(--line);border-radius:8px}
+.keysd td{padding:3px 10px;border-bottom:1px solid var(--line);color:var(--sub)}
+/* G4 빈 화면 큰 안내 */
+#drop.empty0{padding:52px 20px;border-width:3px}
+#drop.empty0 h2{font-size:24px}
+#drop .dz-ic{font-size:40px;line-height:1;margin-bottom:6px;display:none}
+#drop.empty0 .dz-ic{display:block}
+#drop .dz-touch{display:none;color:var(--acc);font-weight:700}
+@media (pointer:coarse){#drop .dz-touch{display:block}}
+/* E3 추천 효과 · E4 미세 조정·장면 그림 · G5 풍선 */
+#subs li{grid-template-columns:20px 62px 1fr auto auto}
+#subs li .sug{border:1px solid var(--line2);background:var(--panel);border-radius:999px;font-size:11.5px;padding:1px 8px;color:var(--acc);opacity:.45;white-space:nowrap}
+#subs li:hover .sug,#subs li.cur .sug{opacity:1}
+#subs li .sug:empty{display:none}
+#subs li .tx.tick{color:var(--mute);font-style:italic}
+.nud{display:inline-flex;gap:2px}
+.nud button{border:1px solid var(--line2);background:var(--panel);border-radius:6px;font-size:11.5px;padding:2px 5px;color:var(--sub)}
+.cueln{display:flex;gap:8px;align-items:center}
+.cueln img.thumb{width:96px;height:54px;object-fit:cover;border-radius:5px;background:#11131a;flex:none}   /* 자리를 먼저 잡아 그림이 늦게 와도 카드가 밀리지 않게 */
+.cueln img.thumb:not([src]){visibility:hidden}
+.subs{position:relative}
+.tip1{position:absolute;right:12px;top:58px;z-index:5;background:var(--acc);color:#fff;font-weight:700;font-size:14px;border-radius:10px;padding:10px 12px;box-shadow:0 8px 24px rgba(0,0,0,.25);max-width:260px}
+.tip1::after{content:"";position:absolute;right:28px;bottom:-8px;border:8px solid transparent;border-bottom:0;border-top-color:var(--acc)}
+.tip1 button{margin-left:8px;border:0;background:rgba(255,255,255,.25);color:#fff;border-radius:6px;padding:1px 7px}
+.tip1{pointer-events:none}.tip1 button{pointer-events:auto}   /* 10/10: 풍선이 첫 ✨·[+주문]을 가려도 누르면 밑의 단추가 눌리게(누르면 풍선은 사라짐) */
+.kinds .more{border-style:dashed}
+/* P1·P2·P5 샘플 카드 — 모션 사전과 같은 16:9 미리보기 칸 · 방송 틀은 내 장면 위에 실시간 */
+.sc .vid .live{position:absolute;inset:0;overflow:hidden;background:#000}
+.sc .vid .lv{position:absolute;right:6px;top:6px;background:var(--ok);color:#fff;font-size:11px;font-weight:800;padding:1px 6px;border-radius:5px}
+.sc .vid .star{position:absolute;right:6px;bottom:6px;background:#f59e0b;color:#111;font-size:11px;font-weight:800;padding:1px 6px;border-radius:5px}
+.mhint{grid-column:1/-1;font-size:13.5px;color:var(--sub);background:var(--bg);border-radius:10px;padding:8px 12px}
+.mhint b{color:var(--ink)}
+/* P4 얹어 보기 큰 창 */
+#pv .pvst{position:relative;width:100%;aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden}
+#pv .pvctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#pv .pvctl input[type=range]{flex:1;min-width:160px}
+#pv .pvctl .sp{flex:1}
+/* R4 다음 할 일 · R6 저장 안내 */
+#nx .mbox{width:min(720px,100%);height:auto;align-self:center}
+#nx .nxb{padding:14px 18px 18px;font-size:15px;color:var(--sub)}
+#nx .nxb ol{margin:0 0 10px;padding-left:22px}
+#nx .nxb ol li{margin:8px 0}
+#nx .nxb b{color:var(--ink)}
+#nx .nxb a{color:var(--acc);font-weight:700}
+.saveinfo{font-size:12px;color:var(--mute)}
+/* 사이트 떠 있는 버튼(질문·의견·사연)이 아래 바를 가리지 않게 — 공개판에만 있음 */
+html[data-public] #ndfb-btn{bottom:calc(var(--barh,64px) + 12px)!important}
+html[data-public] #ndst-btn{bottom:calc(var(--barh,64px) + 62px)!important}
+html[data-public] #ndst-pop{bottom:calc(var(--barh,64px) + 112px)!important}
+@media (max-width:980px){.stage{grid-template-columns:1fr}.g2{grid-template-columns:1fr}.ctarow{grid-template-columns:1fr 1fr}}
+@media (max-width:760px){#bar .cnt,#bar .saveinfo,#bar #saved{display:none}#bar .in{gap:6px;padding:8px 10px}#bar .btn{padding:7px 10px;font-size:13.5px}#bar #bCopy{flex:1}
+  .blkhead{flex-wrap:wrap}.blkhead .badge{order:3;flex-basis:100%;white-space:normal}.bugrow{grid-template-columns:auto 1fr!important}
+  .steps3{grid-template-columns:1fr}.wrap{padding:10px}#subs li{grid-template-columns:20px 54px 1fr auto}#subs li .sug{display:none}.enditems{grid-template-columns:1fr}.ei{grid-template-columns:22px 110px 1fr}.r1 input.t{width:80px}}
+.oplines{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 18px;margin-top:6px}.oplines .ol{display:flex;gap:8px;align-items:center;font-size:14px;cursor:pointer}.oplines .ol span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}@media (max-width:760px){.oplines{grid-template-columns:1fr}}
+/* ───── 10/10 대표 결정 [편집 사전 순위·주문서 개선] I1~I12 ───── */
+/* I1 위쪽 버튼 */
+header.top .btn small{font-weight:600;opacity:.75;margin-left:3px;font-size:12.5px}
+#recBtn{background:#fff8e1;border-color:#f6c453;color:#7a4b00}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) #recBtn{background:#3a2d12;border-color:#a16207;color:#fde68a}}
+/* I2 고르기 창 — «무엇을 할까요?» 묶음 + 작은 칸 + 사전 배지 */
+.gchips{display:flex;flex-wrap:wrap;gap:5px}
+.gchips button{border:1.5px solid var(--line2);background:var(--panel);border-radius:999px;padding:5px 12px;font-size:13.5px;font-weight:700}
+.gchips button.on{background:var(--ink);border-color:var(--ink);color:var(--panel)}
+.gchips button .c{font-size:11.5px;opacity:.7;margin-left:3px;font-weight:600}
+.lib{display:inline-block;font-size:11px;font-weight:800;border-radius:5px;padding:0 6px;line-height:18px}
+.lib.frames{background:#e6f7f5;color:#0d9488}.lib.motion{background:#f0ecff;color:#6d4aff}.lib.edit{background:#fff0f2;color:#c2294a}.lib.past{background:var(--bg);color:var(--sub)}
+.sc .vid .lib{position:absolute;right:6px;top:6px}
+.sc .vid .lv + .lib{display:none}
+.sc .act a.btn{display:inline-flex;align-items:center}
+.sc .act .add{background:var(--acc);border-color:var(--acc);color:#fff}
+/* I3 종류 = 묶음 5 + 작은 칸 */
+.kq{font-size:12.5px;font-weight:800;color:var(--mute);margin-right:2px}
+.kgrp{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.kgrp button{border:1.5px solid var(--line2);background:var(--panel);border-radius:10px;padding:4px 11px;font-size:13.5px;font-weight:700}
+.kgrp button.on{color:#fff;border-color:transparent}
+.ksub{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px;padding-left:2px}
+.ksub button{border:1px solid var(--line2);background:var(--bg);border-radius:999px;padding:2px 10px;font-size:12.5px;color:var(--sub)}
+.ksub button.on{background:var(--panel);color:var(--ink);font-weight:700;box-shadow:inset 0 0 0 1.5px var(--kc,#999);border-color:var(--kc,#999)}
+/* I4·I5 칸 */
+.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(220px,100%),1fr));gap:8px 12px}
+.fl2{display:flex;flex-direction:column;gap:4px;min-width:0}
+.fl2 > span{font-size:12.5px;font-weight:700;color:var(--sub)}
+.fl2 > span em{font-style:normal;font-size:11px;font-weight:700;color:var(--mute);background:var(--bg);border-radius:5px;padding:0 5px;margin-left:4px}
+.fl2 > span i{font-style:normal;font-size:11px;font-weight:700;color:var(--acc);background:var(--acc-soft);border-radius:5px;padding:0 5px;margin-left:4px}
+.hidenote{font-size:12.5px;color:var(--warn);background:var(--warn-soft);border-radius:8px;padding:5px 10px}
+.efx{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.efx img,.efx .ph0{width:112px;height:63px;object-fit:cover;border-radius:6px;background:#0b0d14;flex:none}
+.efx .nm{font-size:14px;font-weight:800;line-height:1.35}
+.efx .nm small{display:block;font-weight:500;color:var(--mute)}
+.efx .need{font-size:12px;color:var(--warn);font-weight:700}
+/* I6 자주 쓰는 말 */
+.qchips{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.qchips button{border:1px dashed var(--acc);background:var(--acc-soft);color:var(--acc);border-radius:999px;padding:1px 9px;font-size:12px;font-weight:700}
+/* I9 짝꿍 */
+.pairs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:#fffbeb;border:1px solid #f6e1a0;border-radius:10px;padding:6px 10px;font-size:13px}
+.pairs b{color:#7a4b00}
+.pairs button{border:1px solid #f6c453;background:#fff;border-radius:999px;padding:2px 10px;font-size:12.5px;font-weight:700;color:#18181b}
+.pairs button:disabled{opacity:.45;cursor:default}
+.pairs .why{flex-basis:100%;font-size:12px;color:#7a4b00}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .pairs{background:#2a2410;border-color:#6b5a1f}:root:not([data-theme="light"]) .pairs b,:root:not([data-theme="light"]) .pairs .why{color:#fde68a}}
+/* I7 줄별 ✨ · 말 없는 곳 */
+#subs li.gap{display:block;cursor:pointer;padding:2px 10px 2px 40px;border-left:3px solid transparent}
+#subs li.gap button{border:0;background:repeating-linear-gradient(135deg,#fff7ed 0 8px,#ffefd9 8px 16px);color:#9a3412;font-size:12px;font-weight:800;border-radius:7px;padding:2px 8px;width:100%;text-align:left}
+#subs li .sug{color:#7a4b00;border-color:#f6c453;background:#fff8e1;opacity:.85}
+#subs li .sug.star{font-weight:800}
+/* I8 효과 추천 창 */
+#rec .mbox{width:min(980px,100%)}
+.rhead{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.rnote{font-size:12.5px;color:var(--mute)}
+.rlist{overflow:auto;flex:1;min-height:0;padding:6px 0}
+.ri{display:grid;grid-template-columns:78px minmax(0,1fr) auto;gap:4px 10px;padding:10px 16px;border-top:1px solid var(--line)}
+.ri:first-child{border-top:0}
+.ri.cut{background:#fffbf5}
+.ri.flash{outline:3px solid #f6c453;outline-offset:-3px}
+.ri.done{opacity:.55}
+.ri .tm{font-variant-numeric:tabular-nums;font-weight:800;font-size:13px;border:0;background:none;padding:0;text-align:left;color:var(--ink)}
+.ri .tm small{display:block;font-weight:500;color:var(--mute);font-size:11.5px}
+.ri .tt{font-weight:800;font-size:15px}
+.ri .ln{font-size:13px;color:var(--sub)}
+.ri .why{font-size:12.5px;color:#7a4b00}
+.ri .fxs{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}
+.fxc{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line2);background:var(--panel);border-radius:999px;padding:2px 9px 2px 3px;font-size:12.5px;font-weight:700}
+.fxc.off{opacity:.45;text-decoration:line-through}
+.fxc.alt{border-style:dashed;opacity:.75;padding-left:9px}
+.ri .rbtns{display:flex;flex-direction:column;gap:4px;align-items:stretch;align-self:start}
+.ri .tg2{border:1px solid var(--line2);border-radius:999px;padding:5px 11px;font-weight:800;font-size:13px;background:var(--panel);white-space:nowrap}
+.ri .tg2.on{background:var(--acc);border-color:var(--acc);color:#fff}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .ri.cut{background:#231c10}:root:not([data-theme="light"]) .ri .why{color:#fde68a}:root:not([data-theme="light"]) #subs li .sug{background:#3a2d12;color:#fde68a;border-color:#a16207}}
+/* 타임라인 — 편집 효과는 아래 줄에 따로(겹치기 그림과 안 섞이게) */
+#tl{height:56px}
+#tl .seg.ed{top:30px;height:10px;border-radius:3px}
+/* I11 휴대폰에서도 ✨ — 글자 대신 ✨ 하나로 작게 */
+@media (max-width:760px){.keysd{display:none}.ord{grid-template-columns:58px minmax(0,1fr)}.tog{font-size:12.5px}.g2{grid-template-columns:minmax(0,1fr)}   /* 휴대폰엔 키보드가 없어 단축키 표는 숨김(표가 화면 밖으로 넘치던 것) */
+#subs li{grid-template-columns:20px 54px 1fr auto auto}#subs li .sug{display:inline-block;font-size:0;padding:2px 6px;opacity:1}#subs li .sug::before{content:"✨";font-size:13px}#subs li .sug:empty{display:none}#subs li.gap{padding-left:30px}.ri{grid-template-columns:64px minmax(0,1fr);padding:10px 12px}.ri .rbtns{grid-column:1/-1;flex-direction:row;justify-content:flex-end}}
+/* 레퍼런스 자막 자료(방송 자막 느낌 6가지 · 2026-10-14) — 견본은 같은 13.6초 무음 화면에 느낌만 바꿔 얹은 것 */
+.cref .cnote{padding:0 16px 10px;font-size:13px;color:var(--sub);max-width:980px}
+.cref .cgrid{padding:0 16px 16px;display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px}
+.cref .ci{border:1px solid var(--line);border-radius:var(--r);background:var(--panel);overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.cref .ci.on{border-color:var(--sel);box-shadow:0 0 0 2px var(--sel)}
+.cref video,.cref .cplay{display:block;width:100%;aspect-ratio:16/9;background:#000}
+.cref .cplay{position:relative;padding:0;border:0;cursor:pointer}
+.cref .cplay img{display:block;width:100%;height:100%;object-fit:cover}
+.cref .cplay span{position:absolute;left:10px;top:10px;background:rgba(0,0,0,.66);color:#fff;font-size:12.5px;font-weight:700;border-radius:999px;padding:3px 11px}
+.cref .cplay:focus-visible{outline:3px solid var(--sel);outline-offset:-3px}
+.cref .cb{padding:10px 12px 12px;display:flex;flex-direction:column;gap:5px;flex:1;min-width:0}
+.cref .cn{font-weight:800;font-size:15.5px}
+.cref .cp{font-size:12.5px;color:var(--mute)}
+.cref .cl{font-size:13px;color:var(--sub);line-height:1.45;flex:1}
+.cref .cbtn{margin-top:6px;align-self:flex-start}
+.cref .ci.on .cbtn{background:var(--sel);border-color:var(--sel);color:#fff}
+@media (max-width:760px){.cref .cgrid{grid-template-columns:1fr}}
+</style>
+<script src="/motion/frames/palette.js"></script>
+<script src="/motion/frames/frames-lib.js"></script>
+<script src="/motion/frames/frames-lib-2.js"></script>
+<script>window.__BL_UID = {{uid_json}};</script>
+<script src="catalog.js"></script>
+<style>
+.bl-top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;max-width:1100px;margin:0 auto;padding:12px 16px 0;font:600 13px/1.5 "Pretendard","Pretendard Variable",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:#5B6470;position:relative;z-index:2;word-break:keep-all}
+.bl-top a{color:#2B5FB8;text-decoration:none;font-weight:800}.bl-top a:hover{text-decoration:underline}
+.bl-top .bl-ver{font-size:11.5px;color:#8A93A0;font-weight:700}.bl-top .bl-sp{flex:1}
+.bl-top .bl-me{font-size:12.5px;color:#5B6470}.bl-top form{display:inline;margin:0}
+.bl-top button{font:inherit;font-size:12.5px;font-weight:800;color:#5B6470;background:#F1F3F6;border:1px solid #DDE1E7;border-radius:8px;padding:3px 10px;cursor:pointer}
+@media (max-width:560px){.bl-top .bl-me{display:none}}
+</style>
+</head>
+<body>
+<nav class="bl-top" aria-label="AIMaster 메뉴"><a href="https://www.buylife.xyz/class">← AI Class 보기</a><a href="https://www.buylife.xyz/programs">← 다른 프로그램 보기</a><span class="bl-ver">영상 편집 주문서 {{version}}</span><span class="bl-sp"></span><span class="bl-me">{{email}}</span><form method="post" action="/logout"><button type="submit">로그아웃</button></form></nav>
+<div class="wrap">
+  <header class="top">
+    <h1><span data-local-only>🎬 인서트 주문서</span><span data-pub-only>🎬 영상 편집 주문서</span></h1>
+    <span class="tag" data-local-only>영상 + SRT 넣고 → 시간·디렉션·옵션 적고 → 「주문서 복사하기」 → 클로드 채팅에 붙여 넣기</span>
+    <span class="tag" data-pub-only>내 영상에 넣을 효과를 시간마다 골라, AI에게 줄 주문서를 만들어요 · AIMaster 회원 무료 · 영상은 내 컴퓨터 밖으로 나가지 않아요</span>
+    <span class="sp"></span>
+    <button class="btn" id="browse" type="button" title="방송 틀·예능 자막 · 모션그래픽 · 편집 효과를 한 창에서 — 영상이 있으면 카드마다 «＋ 넣기»">🔎 효과 고르기<small id="nAll"></small></button>
+    <button class="btn" id="recBtn" type="button" title="자막을 읽고 «여기엔 이런 효과»를 추천해요 — 자막 글자와 시간만 봐요">✨ 효과 추천</button>
+    <button class="btn" id="helpBtn" type="button">도움말</button>
+  </header>
+
+  <section class="guide" data-pub-only aria-label="쓰는 순서">
+    <ol class="steps3" id="steps3">
+      <li data-s="1"><b>1</b><span><strong>영상·자막 넣기</strong><small>내 영상(mp4)과 자막(SRT) — 업로드 없이 이 브라우저에서만 열려요</small></span></li>
+      <li data-s="2"><b>2</b><span><strong>시간 찍고 효과 고르기</strong><small>자막 줄 [+주문]이나 ✨ 효과 추천 → 효과 고르기(방송 틀·모션·편집 효과) → 내 장면 위에서 미리 보기</small></span></li>
+      <li data-s="3"><b>3</b><span><strong>주문서 복사해 내 AI에게</strong><small>클로드 코드·코덱스 같은 AI에 붙여 넣으면 한 건씩 만들어 줘요</small></span></li>
+    </ol>
+    <div class="gd-row">
+      <details class="manual" id="manual"><summary>📖 처음이세요? <small>5단계 설명 · 자주 묻는 것</small></summary>
+        <div class="mbd">
+          <ol>
+            <li><b>영상·자막 넣기</b> — 아래 칸에 영상(mp4)과 자막(SRT)을 함께 끌어다 놓거나 «영상 고르기»·«자막 고르기». 자막 파일이 없으면 영상만 넣어도 10초 눈금으로 쓸 수 있어요.</li>
+            <li><b>시간 찍기</b> — 오른쪽 자막 줄의 <b>[+주문]</b>을 누르거나, 재생하며 <kbd>I</kbd>(시작) → <kbd>O</kbd>(끝). 여러 줄은 줄 왼쪽 <b>○</b>를 시작 줄·끝 줄 순서로. 줄 옆 <b>✨</b>는 그 대사에 어울리는 효과 추천, 위쪽 <b>✨ 효과 추천</b>은 영상 전체를 한 번에 봐 줘요(말 없는 곳 자르기까지).</li>
+            <li><b>효과 고르기</b> — 주문 카드의 <b>«무엇을 할까요?»</b>(자막·글자 / 그래픽 / 사진·화면 / ✂️ 편집 효과 / 구간)를 고른 뒤 «샘플 고르기». 고른 효과에 맞는 칸만 나와요. 방송 틀·예능 자막은 <b>내 영상 그 장면 위에, 내가 적은 글자로</b> 바로 움직여요.</li>
+            <li><b>전체 설정</b> — «내 AI 도구»(공통·클로드 코드·코덱스)와 «결과물»(투명 겹치기 영상 / 편집 지시 목록)을 고르세요. 채널 이름·끝 안내는 필요할 때만.</li>
+            <li><b>주문서 복사 → 내 AI에 붙여 넣기</b> — AI가 한 건씩 만들어 보여 줘요. 처음이라면 <a href="https://edu.aiacademykim.co.kr/motion/#start" target="_blank" rel="noopener">하이퍼프레임 설치 안내(2분 영상)</a>부터.</li>
+          </ol>
+          <details><summary>영상이 인터넷으로 올라가나요?</summary><p>아니요. 영상·자막은 이 브라우저 안에서만 열리고 어디에도 보내지 않아요. 적은 주문은 이 브라우저에 자동 저장돼요.</p></details>
+          <details><summary>돈이 드나요?</summary><p>AIMaster에 가입·로그인한 회원이면 무료로 쓸 수 있어요. 주문서를 붙여 넣는 AI는 각자 쓰는 서비스의 요금제를 따라요.</p></details>
+          <details><summary>AI가 효과를 못 만들면요?</summary><p>전체 설정의 «결과물»을 «편집 지시 목록만»으로 바꿔 다시 복사하세요. 몇 초에 무엇을 어디에 넣을지 목록을 받아 내 편집 프로그램에서 직접 넣을 수 있어요.</p></details>
+          <details><summary>휴대폰에서도 되나요?</summary><p>볼 수는 있지만 영상 작업은 PC(크롬 브라우저)를 권해요. 휴대폰에선 «영상 고르기»·«자막 고르기» 버튼으로 하나씩 넣으세요.</p></details>
+          <details><summary>다른 컴퓨터에서 이어 할 수 있나요?</summary><p>자동 저장은 이 컴퓨터 이 브라우저에만 돼요. 아래 «파일로 저장»으로 받은 파일을 다른 컴퓨터에서 «저장한 주문서 불러오기»로 열면 이어서 쓸 수 있어요.</p></details>
+        </div>
+      </details>
+      <button class="btn pri" id="demoBtn" type="button">▶ 예시 영상으로 해 보기</button>
+    </div>
+  </section>
+
+  <div class="card help" id="help" hidden data-local-only>
+    <b>쓰는 순서</b>
+    <ol>
+      <li><b>영상(mp4)과 자막(SRT)</b>을 아래 칸에 함께 끌어다 놓습니다. 영상마다 작성 내용이 자동 저장됩니다(같은 영상을 다시 넣으면 이어서).</li>
+      <li>오른쪽 자막 목록에서 줄을 누르면 그 시간으로 갑니다. <b>[+주문]</b>을 누르면 그 자막 시간으로 주문 한 건이 생깁니다.
+        <b>여러 줄을 한 주문으로</b>: 줄 왼쪽 <b>○</b>를 시작 줄에서 한 번, 끝 줄에서 한 번 누르고 → 위에 뜨는 <b>[이 구간으로 주문]</b>. (줄을 <kbd>Shift</kbd>+클릭해도 끝 줄이 됩니다)
+        또는 재생하면서 <kbd>I</kbd>(시작) → <kbd>O</kbd>(끝)로 찍어도 됩니다.</li>
+      <li>주문마다 <b>종류 · 샘플 · 위치 · 화면 글자 · 디렉션 · 소재</b>를 적고, 필요하면 «추가 옵션»을 엽니다. 비워 둔 칸은 클로드가 알아서 채웁니다.</li>
+      <li>위쪽 <b>전체 설정</b>에서 영상 종류·채널 버그·중간 CTA·끝 안내를 한 번만 정합니다.</li>
+      <li>아래 <b>「주문서 복사하기」</b> → 클로드 채팅에 붙여 넣으면 됩니다. 제작 후엔 번호 붙은 검수표로 먼저 보여 드리고, 승인 뒤 최종 렌더합니다.</li>
+    </ol>
+    단축키: <kbd>Space</kbd> 재생/정지 · <kbd>I</kbd> 시작 찍기 · <kbd>O</kbd> 끝 찍고 주문 · <kbd>←</kbd><kbd>→</kbd> 1초 · <kbd>Shift</kbd>+<kbd>←</kbd><kbd>→</kbd> 0.1초 · <kbd>Esc</kbd> 취소/닫기
+  </div>
+
+  <div id="drop" class="empty0">
+    <div class="dz-ic" aria-hidden="true">🎞️</div>
+    <h2>영상과 SRT 자막을 여기에 끌어다 놓으세요</h2>
+    <p>두 파일을 한꺼번에 놓아도 되고, 하나씩 놓아도 됩니다. (mp4 · mov · m4v · webm / srt · vtt)<span data-pub-only> · 자막이 없으면 영상만 넣어도 돼요</span></p>
+    <p class="dz-touch">휴대폰·태블릿은 끌어다 놓기가 안 돼요 — 아래 버튼으로 하나씩 고르세요.</p>
+    <div class="files">
+      <label class="btn pri" for="vidIn">🎞️ 영상 고르기</label>
+      <input id="vidIn" type="file" accept="video/*,.mp4,.mov,.m4v,.webm" hidden>
+      <label class="btn pri" for="subIn">📝 자막 고르기</label>
+      <input id="subIn" type="file" accept=".srt,.vtt" hidden>
+      <label class="btn" for="fileIn">두 파일 한꺼번에</label>
+      <input id="fileIn" type="file" multiple accept="video/*,.mp4,.mov,.m4v,.webm,.srt,.vtt" hidden>
+      <label class="btn" for="loadIn">저장한 주문서(.json) 불러오기</label>
+      <input id="loadIn" type="file" accept=".json,application/json" hidden>
+      <button class="btn" type="button" id="demoBtn2" data-pub-only>▶ 예시 영상으로 해 보기</button>
+    </div>
+    <div class="last" id="lastInfo"></div>
+  </div>
+
+  <div class="fileline" id="fileline"></div>
+
+  <div id="work" hidden>
+    <div class="stage">
+      <div class="vwrap">
+        <video id="v" controls preload="metadata" playsinline></video>
+        <div id="grid9"></div>
+        <div id="vErr"><span data-local-only>이 영상은 브라우저가 열지 못했습니다.<br>클로드에게 «미리보기용으로 바꿔줘»라고 하시면 720p 사본을 만들어 드립니다.</span><span data-pub-only>이 영상 형식은 브라우저가 열지 못해요(예: ProRes·HEVC).<br>내 AI에게 «이 영상을 720p mp4(H.264)로 바꿔줘»라고 한 뒤 그 파일을 넣어 주세요.</span></div>
+      </div>
+      <aside class="card subs">
+        <div class="head">
+          <b>자막</b><span id="subN" class="badge">0줄</span>
+          <input type="search" id="subQ" placeholder="자막에서 찾기">
+          <label><input type="checkbox" id="follow" checked> 재생 따라가기</label>
+        </div>
+        <div class="rbar" id="rbar" hidden></div>
+        <ol id="subs"></ol>
+      </aside>
+    </div>
+    <div class="ctl">
+      <span class="now" id="now">00:00.0 / --:--</span>
+      <button class="btn sm" id="bI" type="button" title="지금 시각을 시작으로 찍기 (I)">I 시작 찍기</button>
+      <button class="btn sm" id="bO" type="button" title="지금 시각을 끝으로 찍고 주문 만들기 (O)">O 끝 찍고 주문</button>
+      <button class="btn sm" id="bAdd" type="button" title="지금 시각부터 4초짜리 주문">+ 지금 시각 주문</button>
+      <span class="pend" id="pend"></span>
+      <span class="sp"></span>
+      <label class="chk"><input type="checkbox" id="g9"> 9칸 격자</label>
+      <details class="keysd"><summary>⌨️ 단축키</summary><table>
+        <tr><td><kbd>Space</kbd></td><td>재생 / 정지</td></tr><tr><td><kbd>I</kbd></td><td>지금을 시작으로 찍기</td></tr><tr><td><kbd>O</kbd></td><td>지금을 끝으로 찍고 주문 만들기</td></tr>
+        <tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>1초 앞뒤로</td></tr><tr><td><kbd>Shift</kbd>+<kbd>←</kbd><kbd>→</kbd></td><td>0.1초 앞뒤로</td></tr><tr><td><kbd>Esc</kbd></td><td>찍기 취소 · 창 닫기</td></tr></table></details>
+    </div>
+    <div id="tl" title="누르면 그 시각으로 이동"></div>
+  </div>
+
+  <details class="card blk" id="gsec" open>
+    <summary class="blkhead">⚙️ 전체 설정 <span class="badge" id="gsum"></span><span class="sp"></span>
+      <button class="btn sm" id="gReset" type="button">기본 세팅으로 자동 입력</button></summary>
+    <div class="gbody" id="gbody"></div>
+  </details>
+
+  <section class="blk">
+    <div class="blkhead">📝 주문 목록 <span class="badge" id="osum">0건</span><span class="sp"></span>
+      <button class="btn sm" id="bAdd2" type="button">+ 빈 주문 추가</button></div>
+    <div id="orders"></div>
+  </section>
+
+  <details class="card blk cref" id="crefSec" open>
+    <summary class="blkhead">📺 레퍼런스 자막 자료 <span class="badge" id="crefSum">방송 6가지 느낌</span><span class="sp"></span></summary>
+    <div class="cnote">방송 자막의 모양과 움직임을 참고해 새로 만든 견본이에요(같은 13.6초 무음 견본 화면에 느낌만 바꿔 얹음). 글꼴·로고·화면은 원본과 다르고, 해당 방송사와는 관계없어요. 하나를 고르면 주문서에 «자막 느낌»으로 함께 적혀요 — 다시 누르면 취소.</div>
+    <div class="cgrid" id="crefGrid"></div>
+  </details>
+</div>
+
+<div id="bar">
+  <ul id="warns"></ul>
+  <div class="in">
+    <span class="cnt" id="cnt"></span>
+    <button class="btn sm" id="wBtn" type="button" hidden></button>
+    <span id="msg"></span>
+    <span class="sp"></span>
+    <span class="cnt" id="saved"></span><span class="saveinfo" title="자동 저장은 이 컴퓨터 이 브라우저에만 됩니다">이 브라우저에만 자동 저장 · 다른 곳에서 이어 하려면 «파일로 저장»</span>
+    <button class="btn" id="bNew" type="button">새로 시작</button>
+    <button class="btn" id="bSave" type="button">파일로 저장</button>
+    <button class="btn pri" id="bCopy" type="button">주문서 복사하기</button>
+    
+  </div>
+  <div class="in" style="padding-top:0"><textarea id="fallback" readonly></textarea></div>
+</div>
+
+<div class="modal" id="pv" role="dialog" aria-modal="true" aria-label="이 장면에 얹어 보기">
+  <div class="mbox"><div class="mhead"><div class="mrow"><b id="pvTitle">이 장면에 얹어 보기</b><span class="sp"></span>
+    <button class="btn copy-btn" id="pvCopy" type="button" title="이 효과의 요청 문장(이 주문의 글자·시각) 복사">📋 요청 문장 복사</button><button class="btn" id="pvAgain" type="button">다시 재생</button><button class="btn" id="pvClose" type="button">닫기 (Esc)</button></div></div>
+    <div class="pvbody"><div class="pvst" id="pvStage"></div>
+      <div class="pvctl"><button class="btn sm" id="pvPlay" type="button">❚❚ 멈춤</button><input type="range" id="pvT" min="0" max="5" step="0.05" value="0" aria-label="미리보기 시각"><span id="pvTxt" class="hint">0.0초</span><span class="sp"></span><button class="btn sm" id="pvRegrab" type="button" title="이 주문 구간의 시작 → 가운데 → 끝 장면을 차례로">🎨 구간의 다른 장면으로</button></div>
+      <div id="pvWhy" class="hint"></div>
+      <div class="hint">글자는 주문 칸(비어 있으면 그 시각 자막)에서 가져왔어요 — 사진·숫자 같은 나머지는 예시예요. 실제로 만들 땐 주문 내용대로 바뀝니다.</div></div></div></div>
+
+<div class="modal" id="nx" role="dialog" aria-modal="true" aria-label="다음 할 일">
+  <div class="mbox"><div class="mhead"><div class="mrow"><b>✅ 주문서를 복사했어요 — 이제 이렇게 하세요</b><span class="sp"></span><button class="btn" id="nxClose" type="button">닫기 (Esc)</button></div></div>
+    <div class="nxb">
+      <ol>
+        <li><b>내 AI 대화창에 붙여 넣기</b> — 클로드 코드·코덱스 같은 AI 코딩 도구 대화창에 <kbd>⌘</kbd><kbd>V</kbd>(윈도는 <kbd>Ctrl</kbd><kbd>V</kbd>).</li>
+        <li><b>영상·자막 파일을 같은 폴더에</b> — AI가 작업하는 폴더에 <span id="nxFiles">영상·자막 파일</span>을 함께 두세요.</li>
+        <li><b>한 건씩 확인</b> — AI가 한 건 만들 때마다 보여 줘요. 마음에 안 들면 «2번 글자 더 크게»처럼 말하면 돼요.</li>
+      </ol>
+      <p>처음이라면 → <a href="https://edu.aiacademykim.co.kr/motion/#start" target="_blank" rel="noopener">하이퍼프레임 설치 안내(2분 영상)</a> · AI가 영상 파일을 못 만들면 → 전체 설정 «결과물: 편집 지시 목록만»으로 바꿔 다시 복사.</p>
+    </div></div></div>
+
+<div class="modal" id="rec" role="dialog" aria-modal="true" aria-label="효과 추천">
+  <div class="mbox">
+    <div class="mhead">
+      <div class="mrow rhead"><b id="recTitle">✨ 효과 추천</b><span class="sp"></span>
+        <button class="btn sm" id="recStar" type="button" title="⭐ 표시만 주문으로">⭐만 넣기</button>
+        <button class="btn sm pri" id="recGo" type="button" title="«넣기 ✓»로 둔 것만 주문으로">고른 것 넣기</button>
+        <button class="btn" id="recClose" type="button">닫기 (Esc)</button></div>
+      <div class="rnote" id="recNote">자막 글자와 시간만 보고 추천해요(화면은 안 봐요) · ⭐ = 먼저 넣으면 좋은 것 · 효과음은 큰 강조에만 · 효과 칩을 누르면 그 효과만 빼요</div>
+    </div>
+    <div class="rlist" id="recList"></div>
+  </div>
+</div>
+
+<div class="modal" id="picker" role="dialog" aria-modal="true" aria-label="효과 고르기">
+  <div class="mbox">
+    <div class="mhead">
+      <div class="mrow">
+        <b id="pkTitle">효과 고르기</b>
+        <span class="sp"></span>
+        <input type="search" id="pkQ" placeholder="찾기 — 예: 줌, 전환, 숫자, 자막, zoom">
+        <button class="btn" id="pkClose" type="button">닫기 (Esc)</button>
+      </div>
+      <div class="gchips" id="pkG"></div>
+      <div class="cats" id="pkS"></div>
+      <textarea id="pkFb" readonly hidden style="width:100%;height:84px;font-size:12.5px"></textarea>
+    </div>
+    <div class="mgrid" id="pkGrid"></div>
+  </div>
+</div>
+
+<script>
+'use strict';
+// ───────────────────────── 공개판 스위치 ─────────────────────────
+// 한 소스로 두 판: 로컬(대표 전용, file://) · 공개판(사이트 /insert/ — tools/publish_form.py 가 <html data-public> 을 붙이고
+// 아래 «LOCAL 표시» 덩어리(PRIV0)를 null 로 바꿔 대표 전용 기본값을 빼낸다). 로컬에서 공개판 모양 시험 = 주소 끝 ?pub=1
+if (/[?&]pub=1\b/.test(location.search)) document.documentElement.setAttribute('data-public', '');
+const PUB = document.documentElement.hasAttribute('data-public');
+const PRIV0 = null;
+const PRIV = PUB ? null : PRIV0;     // 공개판 시험(?pub=1)에선 대표 전용 기본값을 쓰지 않음
+const AI = PUB ? 'AI' : '클로드';
+const ASSET = PUB ? '/motion/frames/' : 'frames/assets/';     // 방송 틀 그림(장면·예시 사진) 자리
+const SITE_MOTION = PUB ? 'https://edu.aiacademykim.co.kr/motion/' : 'https://edu.aiacademykim.co.kr/motion/';
+const SITE_EDIT = PUB ? 'https://edu.aiacademykim.co.kr/edit/' : 'https://edu.aiacademykim.co.kr/edit/';
+
+// ───────────────────────── 기본 정의 ─────────────────────────
+const CAT = window.IO_CATALOG || { cats: [], motion: [], frames: [], past: [] };
+if (PUB) CAT.past = [];
+CAT.edit = CAT.edit || [];   // 편집 효과 사전 196(10/10 I2) — build_catalog.py 가 nondev-thinking edit.json 에서 넣음
+// I3(10/10 대표 결정): 종류 = «무엇을 할까요?» 5묶음 > 작은 칸(kind). 예전 kind(motion·photo·emph·chapter·cta·card·full·must·never)는 그대로 살고,
+//   'frame'(방송 틀)만 고른 샘플에 따라 작은 칸으로 바뀜(normOrder). ✂️ 편집 효과는 영상 위에 얹지 않고 «영상 자체»를 고치는 것(컷·줌·전환·색·소리).
+const GROUPS = [
+  { k: 'txt', ic: '🔤', l: '자막·글자', c: '#ca8a04', sub: [['emph', '강조 자막'], ['chapter', '소제목'], ['name', '이름 자막'], ['show', '예능·방송 자막'], ['cta', 'CTA·구독']] },
+  { k: 'gfx', ic: '🎬', l: '그래픽', c: '#7c5cff', sub: [['card', '설명 카드·도표'], ['motion', '움직이는 장면'], ['sticker', '스티커·화살표'], ['full', '화면 전체 장면']] },
+  { k: 'pic', ic: '🖼️', l: '사진·화면', c: '#0ea5e9', sub: [['photo', '사진·이미지'], ['screen', '화면 캡처·자료']] },
+  { k: 'edit', ic: '✂️', l: '편집 효과', c: '#c2294a', sub: [['cut', '컷·속도'], ['move', '줌·화면 움직임'], ['trans', '전환'], ['color', '색·필터·가리기'], ['sound', '소리']] },
+  { k: 'zone', ic: '📍', l: '구간 표시', c: '#475569', sub: [['must', '✅ 꼭 채울 구간', '#16a34a'], ['never', '⛔ 넣지 말 구간', '#dc2626']] },
+];
+const GMAP = Object.fromEntries(GROUPS.map((g) => [g.k, g]));
+const KMAP = {};
+GROUPS.forEach((g) => g.sub.forEach(([k, l, c]) => { KMAP[k] = { l, c: c || g.c, g: g.k, gl: g.l, ic: g.ic }; }));
+const ZONE = (k) => k === 'must' || k === 'never';
+const EDITK = (k) => !!KMAP[k] && KMAP[k].g === 'edit';
+const kindLabel = (k) => { const K = KMAP[k]; return K ? (ZONE(k) ? K.l : `${K.ic} ${K.gl} › ${K.l}`) : k; };
+// 효과 하나 → 작은 칸 — 고르기 창 묶음과 «샘플을 고르면 종류가 저절로»(I5)가 같은 규칙
+function itemKind(tab, it) {
+  if (!it) return 'card';
+  const c = String(it.code || ''), n = +c.slice(1) || 0;
+  if (tab === 'edit') {
+    const g = it.cat;
+    if (g === 'A') return 'cut';
+    if (g === 'C') return 'move';
+    if (g === 'D') return 'trans';
+    if (g === 'F') return 'color';
+    if (g === 'G') return 'sound';
+    if (g === 'B') return [13, 14].includes(n) ? 'name' : [15, 16].includes(n) ? 'chapter' : n === 17 ? 'cta' : [18, 19].includes(n) ? 'show' : 'emph';
+    if (g === 'E') return [16, 18, 19, 20, 21, 22, 23, 25].includes(n) ? 'color' : n === 10 ? 'cta' : [11, 12, 13, 14, 28, 30].includes(n) ? 'card' : 'sticker';
+    return 'card';
+  }
+  if (tab === 'frames') {
+    const f = it.family || '';
+    if (f === '예능·방송 자막' || c === 'F26') return 'show';
+    if (c === 'F20' || c === 'F21') return 'name';
+    if (c === 'F25') return 'chapter';
+    if (c === 'F28' || c === 'F14') return 'emph';
+    if (c === 'F22' || c === 'F23' || c === 'F11') return 'full';
+    if (f === '사진+설명' || c === 'F27') return 'photo';
+    if (c === 'F30' || c === 'F51') return 'sticker';
+    if (f === '자료 화면' || f === '인서트컷') return 'screen';
+    return 'card';
+  }
+  if (tab === 'motion') {
+    const m = it.cat;
+    if (m === 'img') return 'photo';
+    if (m === 'trans') return 'trans';
+    if (m === 'sub') return c === 'B03' ? 'sticker' : c === 'T20' ? 'card' : (c === 'B01' || c === 'B02') ? 'show' : 'emph';
+    if (m === 'person') return (c === 'T16' || c === 'B05') ? 'name' : 'card';
+    if (m === 'end') return c === 'B17' ? 'sticker' : 'cta';
+    if (m === 'fx') return 'sticker';
+    return 'motion';
+  }
+  if (tab === 'past') return /화면 전체/.test(it.name || '') ? 'full' : 'card';
+  return 'card';
+}
+function normOrder(o) {   // 10/10 전 주문(파일·자동 저장) → 새 종류로 · 빠진 칸 채움
+  if (!o) return o;
+  if (o.kind === 'frame' || !KMAP[o.kind]) { const it = o.sample && findSample(o.sample.tab, o.sample.code); o.kind = it ? itemKind(o.sample.tab, it) : 'card'; }
+  if (!o.fv || typeof o.fv !== 'object') o.fv = {};
+  delete o.kmore;
+  return o;
+}
+const VTYPES = {
+  field: ['강의 현장 촬영', '얼굴·판서·강의장 슬라이드를 피해 여백에. 화면 전체 인서트는 짧게.'],
+  talk: ['정면 토킹헤드', '얼굴 양옆 빈 공간에 카드. 화면 아래 약 18%는 자막 자리로 비움.'],
+  screen: ['화면 녹화', '화면 속 글자·버튼을 가리지 않게. 강조는 줌·스포트라이트 위주.'],
+  explain: ['설명 영상(슬라이드·TTS)', '슬라이드 글자와 겹치지 않게. 화면 전체 인서트는 자유롭게.'],
+  vlog: ['브이로그', '장소 이름 자막·지도·사진 위주로 가볍게.'],
+};
+const STYLES = {
+  ...(PRIV ? { keep: PRIV.styles.keep } : { auto: '알아서 (영상 분위기에 맞게)' }),
+  paper: '지면(종이·큰 글자·빨강 1색)', noir: '네온 누아르(검정·민트)', glass: '소프트 글래스', ink: '경계선(네이비·코랄·아이스)',
+  ...(PRIV ? { jev: PRIV.styles.jev } : {}),
+};
+// 레퍼런스 자막 자료 — 방송 자막의 «느낌»(모양·움직임)만 참고한 견본 6가지. recipe = 받는 AI가 그대로 만들 수 있게 쓴 설명
+const CAPREF = [
+  { k: 'chakeul', name: '차이나는 클라스 느낌', prog: 'JTBC 「차이나는 클라스」', tags: '눌렸다 튀어 오르는 큰 자막 · 남색 이름표 띠 · 쾅 줄어드는 강조 · 빨간 글자판',
+    recipe: '큰 자막 = 굵은 네모 고딕(예: Black Han Sans) 흰 글자 + 남색(#0D1E62) 두꺼운 테두리 + 아래 짙은 그림자, 핵심어는 «남색 글자 + 흰 테두리»로 뒤집거나 노랑→주황 그러데이션, 왼쪽 위에 주황빨강(#DF4C17) 작은 머리표 · 나타날 때 납작하게 눌렸다가 0.2초 만에 살짝 커졌다 제자리 · 대사 자막 = «이름 | 대사» 남색 반투명 띠(이름과 대사 사이 하늘색 세로줄), 딱 바뀜 · 중요한 뒷말은 띠 안에서 큰 주황 글자로 크게 떴다가 0.12초 만에 쾅 줄어듦 · 반응 = 글자마다 빨간 네모 한 칸, 0.1초 간격으로 켜짐 · 풀이 = 남색 상자 + 왼쪽 하늘색 비스듬한 줄' },
+  { k: 'eojjeoda', name: '어쩌다 어른 느낌', prog: 'tvN 「어쩌다 어른」', tags: '크림 글자 + 갈색 입체 그림자 · 핵심어 위 ▼ · 작은 조사 · 손글씨 시',
+    recipe: '자막 = 넓적하고 굵은 고딕(예: 이사만루 Bold) 크림 흰 글자 + 아래·오른쪽으로 짙은 갈색(#241E17) 입체 그림자 · 핵심어는 민트·보라·금 그러데이션 + 글자마다 위에 작은 ▼ · 조사(의·도·을·로)는 70% 크기로 작게 · 오른쪽에서 흐리게 밀려 들어옴(0.2초), 나갈 때 흐려짐 · 문장 끝 이모지 하나 · 시·혼잣말 = 펜 손글씨 두 줄(둘째 줄 연보라) · 용어 = 찢긴 회청색 종이 띠에 바탕체 + 한자 · 구호 = 작은 앞줄 + 큰 뒷줄을 3도 기울임' },
+  { k: 'bookread', name: '책 읽어드립니다 느낌', prog: 'tvN 「요즘책방: 책 읽어드립니다」', tags: '번지며 미끄러지는 큰 자막 · 빨간 기울임 강조 · 붓 글씨 인용 + 출처',
+    recipe: '자막 = 좁고 키 큰 고딕(예: 넥슨 Lv2 고딕 Bold) 흰 글자 + 얇은 검은 테두리 + 그림자 · 핵심어 노랑(#FFF23A)·하늘 · 가장 센 말은 빨간 그러데이션 기울인 글자 + 흰 테두리, 위에 분홍 머리표 · 큰 자막은 왼쪽에서 번지며 0.15초 만에 미끄러져 들어옴 · 인용 = 붓 느낌 글씨 “ ” + 앞말 딱지(번호) + 오른쪽 아래 «‑ <출처> 中», 아래에서 천천히 떠오름 · 반응 = 빨간 붓 손글씨 + 흰 테두리, 툭 떨어지듯' },
+  { k: 'naked', name: '벌거벗은 세계사 느낌', prog: 'tvN 「벌거벗은 세계사」', tags: '엇갈린 두 줄 자막 · 검은 알약 머리표 · 양피지 카드 · 퀴즈 판',
+    recipe: '자막 = 단단한 고딕(예: 에스코어드림 8) 흰 글자 + 진회색(#2B2B2B) 입체 그림자(테두리 없음) · 두 줄을 엇갈려 쌓기(둘째 줄 오른쪽으로) + 위에 «• 글» 검은 알약 머리표, 두 줄이 함께 딱 나타남 · 핵심어 연두·하늘 그러데이션 · 인물·용어 = 찢긴 양피지 카드(이름 뒤 주황 붓칠) · 물음 = 남색 판 + 금테 «Q.» · 반응 = 아주 큰 연두 글자를 화면 양쪽에 벌려 놓기(얼굴은 가운데 비움) · 외침 = 작은 윗줄 + 굵은 아랫줄 4도 기울임' },
+  { k: 'hobbysci', name: '취미는 과학 느낌', prog: 'EBS 「취미는 과학」', tags: '왼쪽 맞춤 · 굵은·가는 글씨 섞기 · 민트 상자 · 네온 글자 · Q 물음',
+    recipe: '자막 = 가운데가 아니라 왼쪽 아래 맞춤, 아주 굵은 글씨(Pretendard Black)와 가는 글씨(Light)를 한 줄에 섞기 · 핵심어는 민트(#33CF9A) 상자 속 흰 글자(상자가 왼쪽부터 0.12초 만에 늘어남) · 위에 «✦ 글» + 민트 휘어진 밑줄 머리표 · 본문은 아래에서 위로 0.1초 걷히며 · 대사 자막 = 이름을 가는 흰 선 괄호로 감싸고 대사 아래 긴 밑줄 · 물음 = 민트 «Q» 아이콘 + 가는 글씨 두 줄 · 강조 = 속 빈 네온 글자(민트·분홍), 깜빡이며 켜짐' },
+  { k: 'docuin', name: '다큐 인사이트 느낌', prog: 'KBS 「다큐 인사이트」', tags: '꾸밈 최소 · 금색 선 이름표 · 글자 띄운 장 제목 · 바탕체 인용',
+    recipe: '꾸밈 최소 · 대사 자막 = 상자 없는 작고 깔끔한 흰 글씨(가운데 아래), 어려운 낱말 위에 작은 풀이 · 이름표 = 얼굴 옆 빈자리에 작은 소속 줄 + 금색(#E5A63B) 가는 선 + 큰 이름 + 금색 선, 0.5초 흐려지며 · 장 제목 = 가는 글씨를 글자마다 띄워 한 자씩 켜짐 · 인용 = 바탕체 따옴표 문장 + 주황 가는 선 + 주황 출처 · 장소 = 굵은 흰 글씨 + 작은 괄호' },
+];
+const CAPREF_LOCAL = PRIV ? PRIV.capref : null;   // 공개판엔 로컬 경로 없음
+const POSN = { 1: '좌상', 2: '위 가운데', 3: '우상', 4: '왼쪽', 5: '가운데', 6: '오른쪽', 7: '좌하', 8: '아래 가운데', 9: '우하', full: '화면 전체', auto: '알아서(얼굴·글자 피해서)' };
+const SIZES = { auto: '알아서', s: '작게', m: '중간', l: '크게', full: '화면 전체' };
+const SRCS = {
+  claude: [AI + '가 알아서', ''],
+  web: ['웹 검색 사진', PRIV ? PRIV.src.web : '검색어 (예: 동네 전통시장 풍경)'],
+  codex: [PUB ? 'AI 이미지 생성' : '코덱스 이미지 생성', '그림 설명 (그림 안에 글자는 넣지 않습니다)'],
+  file: ['내 파일', PRIV ? PRIV.src.file : '파일 이름 — AI에게 줄 때 영상과 같은 폴더에 두세요'],
+  capture: ['화면 캡처', '캡처할 주소(URL) 또는 어떤 화면인지'],
+  logo: ['로고', PRIV ? PRIV.src.logo : '어느 로고인지 (예: 우리 가게 로고)'],
+};
+const OPTS = {
+  motion: ['움직임', [['calm', '차분 — 등장 1회 후 정지'], ['normal', '보통'], ['lively', '화려 (표지·전환에만 권장)']]],
+  inT: ['들어올 때', [['soft', '부드럽게'], ['cut', '딱']]],
+  outT: ['나갈 때', [['soft', '부드럽게'], ['cut', '딱 끊기']]],
+  base: ['원래 화면', [['keep', '그대로'], ['dim', '어둡게'], ['blur', '흐리게'], ['zoom', '살짝 확대']]],
+  sfx: ['효과음', [['none', '없음'], ['light', '가볍게'], ['strong', '강조']]],
+  cap: ['말자막', [['keep', '그대로'], ['hide', '이 구간 숨김']]],
+  bug: ['채널 버그', [['auto', '자동(화면 전체면 숨김)'], ['show', '계속 보임'], ['hide', '숨김']]],
+};
+const OPT_DEF = { motion: 'calm', inT: 'soft', outT: 'soft', base: 'keep', sfx: 'none', cap: 'keep', bug: 'auto' };
+const CTA_T = {
+  sub: ['구독·알림', '도움이 되셨다면 구독과 알림 설정 부탁드려요'],
+  free: ['무료 자료 받기', '오늘 쓴 자료는 설명란 링크에서 무료로 받으세요'],
+  ...(PRIV ? { story: PRIV.story } : {}),
+  comment: ['댓글 질문', PUB ? '여러분은 어떠세요? 댓글로 알려 주세요' : '여러분 업무에서는 어떤가요? 댓글로 알려 주세요'],
+  next: ['다음 편 예고', '다음 편: '],
+  custom: ['직접 쓰기', ''],
+};
+// self = 내 홍보(내 사이트·연락처) — «남의 영상(납품용)»이면 자동으로 끔
+const END_DEF = PRIV ? PRIV.end : [
+  ['sub', '구독·좋아요·알림', '구독 · 좋아요 · 알림 설정', 1, 0, 0],
+  ['next', '다음 편 예고', '다음 편: (제목)', 1, 0, 0],
+  ['site', '내 사이트·연락처', '(내 사이트 주소 · 연락처를 적어 주세요)', 0, 0, 1],
+  ['comment', '댓글 질문 유도', '여러분은 어떠세요? 댓글로 알려 주세요', 1, 1, 0],
+  ['pinned', '고정 댓글·설명란 링크', '링크는 고정 댓글과 설명란에 있어요', 0, 1, 0],
+  ['playlist', '재생목록 이어보기', '이어서 보기: (재생목록 이름)', 0, 1, 0],
+  ['ad', '유료 광고 포함 표시', '유료 광고 포함', 0, 0, 0],
+];
+const BUG_DEF = PRIV ? PRIV.bug : '';
+// ───────── 앞뒤 예고편 오프닝 (대표 전용 · 10/7 [남은 결정 다시] L7) ─────────
+// 틀 6종 = 예고편 엔진 references/trailer_styles.json 의 recommend 와 같은 규칙 · 공개판(PUB)에선 칸·글 모두 안 나옴
+const OPEN_T = {
+  notto: ['놀토형 — 예능', '도구·실습·데모', /도구|실습|데모|따라 ?해|눌러|클릭|설치|보세요|보셨죠|보이시죠|이렇게 하면|만들어 ?보|화면/g, { 감탄: 3, 개념: 2, 숫자: 2, 결론: 1, 질문: 1 }],
+  yuquiz: ['유퀴즈형 — 인터뷰', '강사 소개·사람 이야기·경험', /경험담|제 경험|처음 강의|그때 제가|강사 생활|강사로|인생|어릴 때|살아오면서|아버지|어머니/g, { 질문: 3, 인용: 3, 결론: 2 }],
+  uju: ['우주떡집형 — 줄거리', '문제→해결 사례·만든 이야기', /문제|실수|불편|해결|만들게|만들었|고민|힘들/g, { 질문: 2, 결론: 2, 숫자: 1, 인용: 1, 떡밥: 2 }],
+  sixth: ['식스센스형 — 영화 예고', '비교·반전·궁금증', /진짜|가짜|비교|차이|반전|최악|오히려|사실은|과연/g, { 숫자: 3, 질문: 3, 떡밥: 2 }],
+  golden: ['골든벨형 — 첫 회 소개', '시리즈 1편·개념 퀴즈', /뭐냐면|이란|개념|퀴즈|1편|첫 번째|시리즈|배울/g, { 질문: 3, 개념: 3 }],
+  sete: ['세테형 — 다큐', '현장·브이로그·차분한 생각', /현장|출강|강의장|교육장|풍경|여기는|오늘은|기관/g, { 결론: 3, 숫자: 1 }],
+};
+const OPEN_VT = { field: 'sete', vlog: 'sete', screen: 'notto', explain: 'golden', talk: 'yuquiz' };   // 낱말이 거의 없을 때 영상 종류로
+const LINE_T = [['질문', /\?|뭐냐면|뭘까|왜 |어떻게|무엇|할까요|인가요|습니까/], ['인용', /라고 (하더라|했|말|그러)|하더라고|그러면서/], ['숫자', /\d|하나|둘|셋|넷|두 개|세 개|네 개|퍼센트|프로|분째|시간/],
+  ['결론', /^그래서|결국|한마디로|정리하면|핵심|중요한 건/], ['감탄', /보세요|보셨죠|보이시죠|대박|신기|재밌/], ['개념', /에이전트|스킬|메모리|자동화|AI|클로드|도구|프롬프트/], ['떡밥', /최악|실수|진짜|과연|비밀|사실은/]];
+const defOpen = () => ({ on: true, style: 'auto', lines: null, linesFor: '', end: false, nextTitle: '', nextDate: '' });
+function recOpen() {   // 자막 낱말 + 영상 종류 → 틀 하나
+  const txt = CUES.filter(() => !S.fakeCues).map((c) => c.t).join('\n');
+  const sc = {}, hits = {};
+  for (const [k, [, , re]] of Object.entries(OPEN_T)) {
+    const m = txt.match(re) || [];
+    sc[k] = m.length * (OPEN_VT[S.g.vtype] === k ? 1.3 : 1);
+    const f = {}; m.forEach((w) => (f[w] = (f[w] || 0) + 1));
+    hits[k] = Object.entries(f).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([w]) => w);
+  }
+  const best = Object.keys(sc).sort((a, b) => sc[b] - sc[a])[0];
+  if (!txt || sc[best] < 3) return { k: OPEN_VT[S.g.vtype] || 'notto', why: `자막 낱말이 적어 영상 종류 «${VTYPES[S.g.vtype][0]}»로 골랐어요` };
+  return { k: best, why: `자막에 «${hits[best].join('·')}» 같은 말이 ${Math.round(sc[best])}번 — «${OPEN_T[best][1]}» 영상으로 봤어요` };
+}
+function pickLines(k) {   // 대사 7마디 — 짧고 센 말 · 틀마다 좋아하는 유형 · 15초 이상 떨어뜨려
+  const W = OPEN_T[k][3];
+  const cand = CUES.filter((c) => !S.fakeCues && c.t.length >= 6 && c.t.length <= 28 && !/구독|좋아요|감사합니다|알림 설정/.test(c.t)).map((c) => {
+    let v = 0; for (const [n, re] of LINE_T) if (re.test(c.t)) v += W[n] || 0;
+    if (c.t.length <= 16) v += 1;
+    const t = c.t.replace(/["」”]+$/, '').trim();
+    if (/뭐냐면,?$/.test(t)) v += 1;                                                     // 말 끊기 떡밥 — 예고편에 딱
+    else if (/(하는 건|하는 게|가지고|이라고|라고|는데|해서|그리고|고|,)$/.test(t)) v -= 2;   // 덜 끝난 말 조각
+    else if (/(다|요|죠|까|니다|[?!])\.?$/.test(t)) v += 1;                               // 끝난 문장
+    return { c, v };
+  }).filter((x) => x.v >= 2).sort((a, b) => b.v - a.v || a.c.s - b.c.s);
+  const out = [];
+  for (const x of cand) { if (out.length >= 7) break; if (out.some((y) => Math.abs(y.s - x.c.s) < 15)) continue; out.push({ s: x.c.s, t: x.c.t, on: true }); }
+  return out.sort((a, b) => a.s - b.s);
+}
+function openBlock(g) {
+  const o = g.open, ext = g.external;
+  const key = S.srt && !S.fakeCues ? `${S.srt.name}|${S.srt.n}` : '';
+  const r = recOpen(), k = o.style === 'auto' ? r.k : o.style;
+  if (key && (o.linesFor !== key || !o.lines || o.linesK !== k)) { o.lines = pickLines(k); o.linesFor = key; o.linesK = k; }
+  if (!key) o.lines = null;
+  const sel = `<select data-g="open.style"><option value="auto" ${o.style === 'auto' ? 'selected' : ''}>자동 추천 — ${esc(OPEN_T[r.k][0])}</option>${Object.entries(OPEN_T).map(([kk, [l, use]]) => `<option value="${kk}" ${o.style === kk ? 'selected' : ''}>${esc(l)} (${esc(use)})</option>`).join('')}</select>`;
+  const lines = o.lines ? (o.lines.length ? o.lines.map((x, i) => `<label class="ol"><input type="checkbox" data-g="open.lines.${i}.on" ${x.on ? 'checked' : ''}><button class="btn sm" type="button" data-gact="openGo" data-i="${i}" title="이 대사로 이동">${fmt(x.s)}</button><span>${esc(x.t)}</span></label>`).join('') : '<span class="hint">짧고 센 대사를 못 찾았어요 — 만들 때 제가 자막을 보고 고릅니다</span>') : '<span class="hint">SRT 자막을 넣으면 대사 7마디를 골라 둡니다</span>';
+  return `<div class="f full" style="${ext ? 'opacity:.45' : ''}"><label>앞뒤 예고편 오프닝 <span style="font-weight:500;color:var(--mute)">— 방송 예고편 문법 6종 · 약 21~26초 · 끝 빨간 «${esc(PRIV.sign)}» 2초</span></label>
+      <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center">
+        <label class="chk"><input type="checkbox" data-g="open.on" ${o.on && !ext ? 'checked' : ''} ${ext ? 'disabled' : ''}> 넣기</label> ${sel}
+        <button class="btn sm" type="button" data-gact="openRepick">대사 다시 고르기</button></div>
+      <span class="hint">${ext ? '외부 발주 영상이라 넣지 않습니다(자사 마무리 화면이 들어가서)' : o.style === 'auto' ? esc(r.why) : '직접 고른 틀'}${k === 'sete' ? ' · 세테형은 대사 1마디만 씁니다' : ''}</span>
+      <div class="oplines" style="${o.on && !ext ? '' : 'opacity:.45'}">${lines}</div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:6px">
+        <label class="chk"><input type="checkbox" data-g="open.end" ${o.end && !ext ? 'checked' : ''} ${ext ? 'disabled' : ''}> 끝에 «다음 편 예고» 엔딩(약 17초)도 붙이기</label>
+        <input type="text" data-g="open.nextTitle" value="${esc(o.nextTitle)}" placeholder="다음 편 제목 (비우면 가제)" style="flex:1;min-width:180px">
+        <input type="text" data-g="open.nextDate" value="${esc(o.nextDate)}" placeholder="공개일 (예: 10/14 화)" style="width:150px"></div></div>`;
+}
+// R2 내 AI 도구 · R3 결과물 — 주문서 머리말에 들어감(모션 사전 «내 AI 도구» 3칸과 같은 말)
+const AI_T = { common: ['공통 (어떤 AI든)', '하이퍼프레임(HyperFrames)으로'], claude: ['클로드 코드', '클로드 코드에서 /hyperframes 스킬로'], codex: ['코덱스', '코덱스에서 $hyperframes 스킬로'] };
+const OUT_T = {
+  video: ['효과를 영상 파일로 (투명 겹치기)', '구간마다 투명 배경 겹치기 영상(알파 포함 .mov 또는 .webm) + 편집 지시 목록(몇 초에 어떤 파일을 어디에)'],
+  list: ['편집 지시 목록만 (내가 직접 편집)', '편집 지시 목록만(시각·효과·글자·위치·색) — 제가 편집 프로그램에서 직접 넣습니다'],
+  full: ['효과까지 넣은 새 영상 한 편', '그래픽·자막·✂️ 편집 효과를 모두 넣은 새 영상 파일 한 편(원본은 그대로) + 편집 지시 목록(몇 초에 무엇을)'],
+};
+const defG = () => ({
+  vtype: PUB ? 'talk' : 'field', style: PRIV ? 'keep' : 'auto', external: false, credit: true, memo: '', capref: '',
+  ai: PUB ? 'common' : 'claude', out: 'video',
+  bug: { on: !!PRIV, text: BUG_DEF, corner: 'TL', hideFull: true },
+  mid: [],
+  color: { mode: 'auto', panel: '#0f1d3a', acc: '#ffb020', sample: null },   // 10/4 대표 승인: 영상 배경·옷 색에 맞춤
+  open: PUB ? null : defOpen(),
+  end: { on: !PUB, sec: PUB ? 15 : 20, endscreen: true, items: END_DEF.map(([k, l, t, on, rec, self]) => ({ k, l, t, on: !!on && !(PUB && k === 'next'), rec: !!rec, self: !!self })) },
+});
+const STORE = (typeof window.__BL_UID === 'string' && /^[0-9a-f-]{36}$/.test(window.__BL_UID)) ? 'io1u:' + window.__BL_UID + ':' : null;   // 회원별 저장(R3)
+
+// ───────────────────────── 상태 ─────────────────────────
+let S = { v: null, srt: null, g: defG(), orders: [], seq: 0 };
+let CUES = [];
+let pendIn = null;           // I 로 찍은 시작
+let rsel = null;             // 자막 여러 줄 구간 { a: 시작 줄, b: 끝 줄 } (CUES 칸 번호 · b=null 이면 끝 줄 고르는 중)
+let focusId = null;
+let pickFor = null;          // 샘플 고를 주문 id (null = 둘러보기)
+let pk = { g: 'all', s: '', q: '' };   // 효과 고르기 창: 묶음(g)·작은 칸(s)·찾기(q)
+let playStop = null;         // ▶ 구간 보기 끝 시각
+let pkLive = null;           // P2: 샘플 창 «내 장면 위 실시간» 재료 { img(장면 data URL·없으면 예시 장면), pal, text }
+
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const r1 = (t) => Math.round(t * 10) / 10;
+function fmt(t) {
+  if (t == null || isNaN(t)) return '--:--';
+  t = r1(Math.max(0, t));
+  const h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), s = (t % 60).toFixed(1).padStart(4, '0');
+  return h ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${String(m).padStart(2, '0')}:${s}`;
+}
+function parseT(x) {
+  if (typeof x === 'number') return x;
+  const s = String(x || '').trim().replace(',', '.').replace(/[^\d:.]/g, '');
+  if (!s) return NaN;
+  const p = s.split(':').map(Number);
+  if (p.some(isNaN) || p.length > 3) return NaN;
+  return p.reduce((a, b) => a * 60 + b, 0);
+}
+const fsize = (n) => n > 1e9 ? (n / 1e9).toFixed(2) + 'GB' : (n / 1e6).toFixed(1) + 'MB';
+const V = $('#v');
+const dur = () => (S.v && S.v.dur) || V.duration || 0;
+const now = () => V.currentTime || 0;
+function msg(t, ms = 3500) { const m = $('#msg'); m.textContent = t; clearTimeout(msg._t); if (ms) msg._t = setTimeout(() => (m.textContent = ''), ms); }
+
+// ───────────────────────── 저장 ─────────────────────────
+const keyOf = (v) => (v && STORE) ? STORE + v.name + '|' + v.size : null;
+let saveT = 0;
+function save() {
+  clearTimeout(saveT);
+  saveT = setTimeout(() => {
+    const k = keyOf(S.v); if (!k) return;
+    try {
+      localStorage.setItem(k, JSON.stringify({ S, CUES }));
+      localStorage.setItem(STORE + 'last', JSON.stringify({ name: S.v.name, size: S.v.size, n: S.orders.length, at: Date.now() }));
+      $('#saved').textContent = '자동 저장됨 ' + new Date().toTimeString().slice(0, 5);
+    } catch (e) { $('#saved').textContent = '⚠️ 자동 저장 실패(브라우저 저장 공간)'; }
+  }, 250);
+}
+function loadFor(v) {
+  try {
+    const o = JSON.parse(localStorage.getItem(keyOf(v)) || 'null');
+    if (o && o.S && Array.isArray(o.S.orders)) return o;
+  } catch (e) { /* 무시 */ }
+  return null;
+}
+function showLast() {
+  try {
+    const l = STORE ? JSON.parse(localStorage.getItem(STORE + 'last') || 'null') : null;
+    if (l) $('#lastInfo').textContent = `지난번 작성: ${l.name} (주문 ${l.n}건, ${new Date(l.at).toLocaleString('ko-KR')}) — 같은 영상을 다시 넣으면 이어서 씁니다.`;
+  } catch (e) { /* 무시 */ }
+}
+
+// ───────────────────────── 파일 넣기 ─────────────────────────
+const isVid = (f) => /^video\//.test(f.type) || /\.(mp4|mov|m4v|webm|mkv)$/i.test(f.name);
+const isSub = (f) => /\.(srt|vtt)$/i.test(f.name);
+function takeFiles(list) {
+  const fs = [...list];
+  const vf = fs.find(isVid), sf = fs.find(isSub);
+  if (!vf && !sf) { msg('영상(mp4 등)이나 자막(srt·vtt) 파일이 아닙니다'); return; }
+  if (vf) openVideo(vf);
+  if (sf) openSubs(sf);
+}
+function openVideo(f) {
+  const meta = { name: f.name, size: f.size, type: f.type || '', dur: 0, w: 0, h: 0, mtime: f.lastModified };
+  const same = S.v && S.v.name === f.name && S.v.size === f.size;
+  if (!same) {
+    const first = !S.v;   // 자막을 먼저 넣고 영상을 나중에 넣은 경우 → 그 자막을 그대로 씀
+    const o = loadFor(meta);
+    if (o) {
+      S = o.S; S.v = { ...o.S.v, ...meta, dur: o.S.v.dur || 0 }; CUES = o.CUES || [];
+      S.orders.forEach(normOrder);
+      msg(`지난번 작성 내용을 불러왔습니다 (주문 ${S.orders.length}건)`, 6000);
+    } else {
+      // 새 영상: 전체 설정(영상 종류·채널 버그·끝 안내)은 이어 쓰고, 중간 CTA 시각·주문은 비움
+      S = { v: meta, srt: first ? S.srt : null, g: { ...S.g, mid: [], color: { ...(S.g.color || {}), sample: null } }, orders: [], seq: 0 };
+      if (!first) CUES = [];
+    }
+    const D = defG();
+    S.g = { ...D, ...S.g, bug: { ...D.bug, ...(S.g.bug || {}) }, end: { ...D.end, ...(S.g.end || {}) }, color: { ...D.color, ...(S.g.color || {}) } };
+    fixG();
+    focusId = null; pendIn = null; $('#pend').textContent = '';
+  }
+  if (V.src) URL.revokeObjectURL(V.src);
+  $('#vErr').style.display = 'none';
+  V.src = URL.createObjectURL(f);
+  V2.src = V.src; THUMBS.clear();
+  V.addEventListener('loadeddata', () => { if ((S.g.color || {}).mode === 'auto' && !S.g.color.sample) grabGlobal(Math.min((V.duration || 0) * 0.15, 20)); }, { once: true });
+  $('#work').hidden = false;
+  $('#drop').classList.remove('empty0');
+  $('#drop').style.padding = '14px 20px';
+  $('#drop').querySelector('h2').textContent = '다른 영상·자막으로 바꾸려면 여기에 끌어다 놓으세요';
+  renderAll();
+}
+function openSubs(f) {
+  const rd = new FileReader();
+  rd.onload = () => {
+    const cues = parseSubs(String(rd.result || ''));
+    if (!cues.length) { msg('자막을 읽지 못했습니다 — SRT 형식인지 확인해 주세요', 6000); return; }
+    CUES = cues; S.fakeCues = false; REC_UI.clear();
+    S.srt = { name: f.name, size: f.size, n: cues.length, last: cues[cues.length - 1].e };
+    S.orders.forEach((o) => (o.cue = anchorOf(o.start)));
+    renderAll(); save();
+    msg(`자막 ${cues.length}줄을 읽었습니다`);
+  };
+  rd.readAsText(f, 'utf-8');
+}
+function parseSubs(txt) {
+  txt = txt.replace(/^﻿/, '').replace(/\r/g, '');
+  const re = /(?:(\d{1,2}):)?(\d{1,2}):(\d{1,2})[,.](\d{1,3})\s*-->\s*(?:(\d{1,2}):)?(\d{1,2}):(\d{1,2})[,.](\d{1,3})/;
+  const T = (h, m, s, ms) => (+h || 0) * 3600 + (+m) * 60 + (+s) + (+ms.padEnd(3, '0')) / 1000;
+  const out = [];
+  for (const b of txt.split(/\n\s*\n/)) {
+    const ls = b.split('\n').filter((l) => l.trim() !== '');
+    const i = ls.findIndex((l) => re.test(l)); if (i < 0) continue;
+    const m = ls[i].match(re);
+    const t = ls.slice(i + 1).join(' ').replace(/<[^>]+>/g, '').replace(/\{\\[^}]*\}/g, '').trim();
+    out.push({ s: T(m[1], m[2], m[3], m[4]), e: T(m[5], m[6], m[7], m[8]), t });
+  }
+  return out.sort((a, b) => a.s - b.s).map((c, i) => ({ id: i + 1, s: r3(c.s), e: r3(c.e), t: c.t }));
+}
+function r3(x) { return Math.round(x * 1000) / 1000; }
+function makeTicks() {   // E5: 자막 파일이 없으면 10초 눈금 줄로 — 줄을 눌러 이동·[+주문]은 그대로
+  const D = dur(); if (!D || (CUES.length && !S.fakeCues)) return;
+  const step = D > 1800 ? 30 : 10, out = [];
+  for (let t = 0, i = 1; t < D - 0.05; t += step, i++) out.push({ id: i, s: r3(t), e: r3(Math.min(D, t + step)), t: '' });
+  CUES = out; S.fakeCues = true; renderSubs(); renderFileline(); save();
+}
+function cueIdx(t) {   // t 이하에서 시작하는 마지막 자막
+  let lo = 0, hi = CUES.length - 1, ans = -1;
+  while (lo <= hi) { const mid = (lo + hi) >> 1; if (CUES[mid].s <= t + 1e-6) { ans = mid; lo = mid + 1; } else hi = mid - 1; }
+  return ans;
+}
+function cueAt(t) { const i = cueIdx(t); return i >= 0 && t < CUES[i].e ? CUES[i] : null; }
+function anchorOf(t) {     // 주문 시작의 기준 자막: 그 시각 자막 → 2초 안의 다음 자막 → 바로 앞 자막
+  if (!CUES.length) return null;
+  const c = cueAt(t + 0.05); if (c) return { id: c.id, s: c.s, t: c.t };   // +0.05 = 시각을 0.1초로 반올림해 줄 시작보다 살짝 이른 경우
+  const i = cueIdx(t), nx = CUES[i + 1];
+  if (nx && nx.s - t <= 2) return { id: nx.id, s: nx.s, t: nx.t };
+  if (i >= 0) return { id: CUES[i].id, s: CUES[i].s, t: CUES[i].t, before: true };
+  return nx ? { id: nx.id, s: nx.s, t: nx.t } : null;
+}
+
+// ───────────────────────── 주문 ─────────────────────────
+function newOrder(st, en, extra = {}, quiet = false) {
+  const D = dur() || Infinity;
+  st = Math.max(0, r1(st)); en = Math.min(D, r1(en));
+  if (en <= st) en = Math.min(D, st + 4);
+  const o = {
+    id: 'o' + (++S.seq), on: true, start: st, end: en, kind: 'motion', sample: null, pos: 'auto', size: 'auto',
+    text: '', dir: '', src: { type: 'claude', q: '', credit: '' }, opt: { ...OPT_DEF }, color: { mode: 'global' }, cta: '', memo: '', fv: {}, cue: anchorOf(st), ...extra,
+  };
+  S.orders.push(o); sortOrders(); dismissTip();
+  if (quiet) return o;   // 여러 건을 한꺼번에 넣는 쪽(✨ 추천·짝꿍)이 마지막에 한 번 그림
+  focusId = o.id;
+  renderOrders(); renderTL(); renderSubsUsed(); save();
+  requestAnimationFrame(() => { const el = $(`.ord[data-id="${o.id}"]`); if (el) { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } });
+  return o;
+}
+function sortOrders() { S.orders.sort((a, b) => a.start - b.start || a.end - b.end); }
+const byId = (id) => S.orders.find((o) => o.id === id);
+const noOf = (id) => S.orders.findIndex((o) => o.id === id) + 1;
+
+function kindRow(o) {   // I3: «무엇을 할까요?» 묶음 5 + 그 묶음의 작은 칸
+  const K = KMAP[o.kind] || KMAP.card, G = GMAP[K.g];
+  return `<div class="kgrp"><span class="kq">무엇을 할까요?</span>${GROUPS.map((g) => `<button type="button" data-act="grp" data-v="${g.k}" class="${g.k === G.k ? 'on' : ''}" style="${g.k === G.k ? `background:${g.c}` : ''}">${g.ic} ${g.l}</button>`).join('')}</div>`
+    + `<div class="ksub" style="--kc:${G.c}">${G.sub.map(([k, l]) => `<button type="button" data-act="kind" data-v="${k}" class="${o.kind === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+}
+// ───────── 칸(fields) — 편집 효과 사전 규칙(compose-edit.js)과 같은 자리표시 {이름}·{이름?}·[[ … ]] (한글 칸 이름도 됨) ─────────
+const PH = /\{([^{}?\s]+)(\?)?\}/g, SEG = /\[\[([\s\S]*?)\]\]/g;
+const PARAM = /(배율|세기|속도|길이|투명|각도|dB|몇 초|조용함|횟수|간격|강도|배속)/;   // «값» 칸 — 예시를 기본값으로 채워 둠(고쳐도 됨)
+const FILEK = /^(file|파일|video|영상)$/, TIMEK = /^(at|시각|시작|time)$/, DURK = /^(dur|길이|지속)$/;
+const IMGK = /^(img|imgs|image|images|photo|photos|logo|shot|screen|rec|video2|table|ok_image|error_image|table_image|before|after|그림|사진)$/;
+function parseFields(it) {
+  return ((it && it.fields) || []).map((f) => { const key = String((f && f[0]) || ''), opt = /\?$/.test(key); return { k: opt ? key.slice(0, -1) : key, opt, label: String((f && f[1]) || ''), ex: String(f && f[2] != null ? f[2] : '') }; }).filter((f) => f.k);
+}
+// 칸 값: 내가 적은 값 > 주문에서 저절로(파일·시각·길이·자막 글자) > «값» 칸 기본값 > ''(주문서엔 «(알아서)»)
+function fieldVals(it, tab, o) {
+  const fs = parseFields(it), v = {}, how = {};
+  const lines = o ? textOf(o).split(/\n|\s\/\s/).map((x) => x.trim()).filter(Boolean) : [];
+  const NOT = /^(file|img|imgs|image|images|photo|photos|logo|shot|screen|rec|video2|table|ok|err|at|dur|pos|mode|kind|keys|times|corners|before|after|range)$/;
+  const tf = fs.filter((f) => !NOT.test(f.k) && !FILEK.test(f.k) && !TIMEK.test(f.k) && !DURK.test(f.k) && f.k !== '구간' && !PARAM.test(f.label));
+  const main = tf.find((f) => MAINK.includes(f.k)) || tf[0], other = tf.find((f) => f !== main);
+  const num = it && it.code === 'F16' && tab === 'frames' && lines[0] ? lines[0].match(/(\d[\d,.]*)\s*([^\d\s]*)/) : null;
+  for (const f of fs) {
+    const k = f.k, own = o && o.fv && o.fv[k] != null ? String(o.fv[k]).trim() : '';
+    let x = '', h = '';
+    if (own) { x = own; h = 'own'; }
+    else if (FILEK.test(k)) { x = S.v ? S.v.name : ''; h = x ? 'auto' : ''; }
+    else if (o) {
+      if (num && k === 'num') x = num[1];
+      else if (num && k === 'unit') x = num[2] || '';
+      else if (num && main && k === main.k) x = lines[1] || '';
+      else if (TIMEK.test(k)) x = /^\d+(\.\d+)?$/.test(f.ex) ? String(r1(o.start)) : fmt(o.start);
+      else if (k === 'range' || k === '구간') x = `${fmt(o.start)}~${fmt(o.end)}`;
+      else if (DURK.test(k) && tab !== 'edit') x = `${r1(o.end - o.start)}초`;
+      else if (k === 'pos') x = o.pos === 'auto' ? '' : (POSN[o.pos] || '');
+      else if (main && k === main.k) x = lines[0] || '';
+      else if (other && k === other.k) x = lines[1] || '';
+      if (x) h = 'auto';
+      else if (PARAM.test(f.label) && f.ex) { x = f.ex; h = 'def'; }
+    }
+    v[k] = x; how[k] = h;
+  }
+  return { fs, v, how };
+}
+function fieldsHtml(o) {   // I4·I5: 고른 효과·샘플의 칸 — 파일·그림·시각 칸은 빼고(저절로·소재 칸), 글자·값 칸만
+  const tab = o.sample && o.sample.tab, it = o.sample && findSample(tab, o.sample.code);
+  if (!it || !it.tpl) return '';
+  const { fs, v, how } = fieldVals(it, tab, o);
+  const show = fs.filter((f) => !FILEK.test(f.k) && !IMGK.test(f.k) && !TIMEK.test(f.k) && !(DURK.test(f.k) && tab !== 'edit') && !['pos', 'range', '구간'].includes(f.k));
+  if (!show.length) return '';
+  return `<div class="fgrid">${show.map((f) => {
+    const own = how[f.k] === 'own', tag = own ? '' : how[f.k] === 'auto' ? '<i>자막·시각에서 저절로</i>' : how[f.k] === 'def' ? '<i>기본값 — 고쳐도 돼요</i>' : '';
+    return `<label class="fl2"><span>${esc(f.label || f.k)}${f.opt ? '<em>선택</em>' : ''}${tag}</span><input type="text" data-f="fv.${esc(f.k)}" value="${esc(v[f.k] || '')}" placeholder="${esc('비우면 ' + AI + '가 알아서 — 예: ' + f.ex)}"></label>`;
+  }).join('')}</div>`;
+}
+const LIBN = { frames: '방송 틀', motion: '모션', edit: '편집 효과', past: '지난 작업' };
+const siteOf = (it) => { const u = String((it && it.site) || ''); return u.replace(/^https:\/\/nondev-thinking\.web\.app/, 'https://edu.aiacademykim.co.kr').replace(/^\//, 'https://edu.aiacademykim.co.kr/'); };
+function effectBox(o) {   // I4: ✂️ 편집 효과 — 고른 효과(편집 효과 사전 카드)
+  const it = o.sample && o.sample.tab === 'edit' ? findSample('edit', o.sample.code) : null;
+  if (!it) return `<div class="efx"><div class="ph0"></div><div><button class="btn sm pri" type="button" data-act="pick">효과 고르기</button><div class="hint" style="margin-top:3px">편집 효과 사전 ${CAT.edit.length}가지 중 «${esc((KMAP[o.kind] || {}).l || '')}» — 고르면 그 효과에 맞는 칸이 나와요</div></div></div>`;
+  const need = it.hf === 'X' && it.ff === 'X' ? '🤖 하이퍼프레임·ffmpeg 혼자서는 안 돼요 — 사전 카드의 «필요한 AI»를 확인하세요' : '';
+  return `<div class="efx">${it.poster ? `<img src="${esc(it.poster)}" alt="">` : '<div class="ph0"></div>'}<div><div class="nm">${esc(it.code)} ${esc(it.name)}<small>${esc(it.en || '')}${it.plain ? ' · ' + esc(it.plain) : ''}</small></div>
+    ${need ? `<div class="need">${need}</div>` : ''}
+    <span style="display:flex;gap:4px;margin-top:4px;flex-wrap:wrap"><button class="btn sm" type="button" data-act="pick">바꾸기</button><button class="btn sm" type="button" data-act="unpick">빼기</button>${it.site ? `<a class="btn sm" href="${esc(siteOf(it))}" target="_blank" rel="noopener" title="새 탭으로 — 넣어 둔 영상은 그대로">↗ 사전에서 견본 보기</a>` : ''}</span></div></div>`;
+}
+// I6 디렉션 «자주 쓰는 말» — 누르면 정식 용어(영어)로 디렉션에 들어감
+const QUICK = {
+  emph: ['팝 인(pop-in)으로 톡', '형광펜 강조(highlight)', '글자 흔들기(shake) 한 번', '타자기(typewriter)처럼 한 글자씩'],
+  chapter: ['흰 번쩍(white flash) 뒤 등장', '왼쪽에서 밀려 들어오기(slide in)', '밑줄이 그어지며'],
+  name: ['로어 서드(lower third) — 왼쪽 아래', '이름 먼저, 직함은 0.3초 뒤'],
+  show: ['예능 자막처럼 통통 튀게(bounce)', '말풍선(speech bubble)으로'],
+  cta: ['구독 버튼 누르는 손(구독 애니메이션)', '마지막 3초만'],
+  card: ['얼굴 반대편 여백에', '등장 1회 후 멈춤', '살짝 튕기며 등장(bounce)'],
+  motion: ['화면 가운데 크게', '천천히(ease-in-out)', '등장 1회 후 멈춤'],
+  sticker: ['화살표(arrow)로 가리키기', '동그라미(circle)로 강조', '이모지 팝(emoji pop)'],
+  full: ['디졸브(dissolve)로 들어가고 나오기', '원래 화면은 흐리게(blur)'],
+  photo: ['천천히 확대(Ken Burns)', '폴라로이드처럼 툭(drop)', '원래 화면은 어둡게(dim)'],
+  screen: ['중요한 칸만 밝히기(spotlight)', '천천히 스크롤(scroll)', '누를 곳에 동그라미'],
+  cut: ['말끝 0.1초 남기고 자르기', '숨소리·쉼까지 잘라 빠르게', '쉼은 0.3초만 남기기'],
+  move: ['0.08초 만에 확(punch-in)', '얼굴 쪽으로', '문장 끝까지 유지', '1.1배만 살짝'],
+  trans: ['0.3초 짧게', '흰 번쩍(white flash)', '소리도 같이 넘기기(크로스페이드)'],
+  color: ['이 구간만', '살짝 따뜻하게(warm)', '흑백(black & white)으로'],
+  sound: ['작게(-6dB)', '딱 한 번만', '말소리 밑으로 깔기(더킹 ducking)'],
+};
+const quickHtml = (o) => (QUICK[o.kind] || []).length ? `<div class="qchips">${QUICK[o.kind].map((q) => `<button type="button" data-act="quick" data-v="${esc(q)}">+ ${esc(q)}</button>`).join('')}</div>` : '';
+// I9 짝꿍 — 이 주문에 곁들이면 좋은 편집 효과(누르면 같은 시각에 주문 하나 더) · I10 효과음은 큰 강조·전환·CTA 에만
+const PAIRS = {
+  'frames:F28': { fx: [['edit', 'C03'], ['edit', 'G07']], why: '핵심 한 줄엔 펀치 인 + «쿵» — 큰 강조라 효과음 OK' },
+  'frames:F31': { fx: [['edit', 'C03']], why: '강조 자막엔 펀치 인 한 번 — 같은 순간 화면도 당기면 힘이 실려요' },
+  'frames:F24': { fx: [['edit', 'E28'], ['edit', 'G05']], why: '질문 화면엔 생각할 시간(카운트다운) + 정답 때 «띠링» 한 번' },
+  'frames:F25': { fx: [['edit', 'D03'], ['edit', 'G03']], why: '새 단락은 흰 번쩍 전환 + «휙»으로 넘어가면 또렷해요' },
+  'frames:F16': { fx: [['edit', 'C03']], why: '큰 숫자가 뜰 때 화면을 살짝 당기면 숫자가 더 꽂혀요' },
+  'edit:C03': { fx: [['frames', 'F31'], ['edit', 'G07']], why: '펀치 인과 같은 순간에 단어 강조 자막 — 큰 강조일 때만 «쿵»' },
+  'edit:A02': { fx: [['edit', 'C03']], why: '점프 컷이 이어지면 한 번씩 펀치 인으로 번갈아 — 끊긴 느낌이 줄어요' },
+  'edit:D03': { fx: [['edit', 'G03']], why: '번쩍 전환엔 «휙» 한 번' },
+};
+const PAIR_KIND = {
+  emph: { fx: [['edit', 'C03']], why: '강조할 땐 화면도 살짝 당기기(펀치 인)' },
+  chapter: { fx: [['edit', 'D03'], ['edit', 'G03']], why: '소제목은 전환과 함께 — 이야기가 바뀐 게 또렷해요' },
+  full: { fx: [['edit', 'D01'], ['edit', 'G03']], why: '화면 전체 장면은 디졸브로 들어가고 «휙» 한 번으로 돌아오기' },
+  motion: { fx: [['edit', 'D01']], why: '큰 그래픽은 디졸브로 부드럽게' },
+  photo: { fx: [['edit', 'C04'], ['edit', 'D01']], why: '사진은 천천히 당기고(켄 번즈) 디졸브로 넘어가기' },
+  cta: { fx: [['edit', 'E10'], ['edit', 'G05']], why: '구독 안내엔 버튼 애니메이션 + «띠링» 한 번' },
+  screen: { fx: [['edit', 'E24']], why: '화면 자료는 누를 곳을 밝히고 확대(커서 강조)' },
+  cut: { fx: [['edit', 'C03']], why: '자른 자리엔 한 번씩 펀치 인 — 끊긴 느낌이 줄어요' },
+  move: { fx: [['frames', 'F31']], why: '당기는 순간 단어 강조 자막을 같이' },
+  trans: { fx: [['edit', 'G03']], why: '전환엔 «휙» 한 번' },
+};
+const soundNear = (t, exceptId) => S.orders.some((z) => z.on && z.id !== exceptId && z.kind === 'sound' && Math.abs(z.start - t) < 8);
+function spanFor(kind, s, e) {   // 효과 종류에 맞는 길이 — 소리 1초 · 전환 1초(바뀌는 곳 앞뒤) · 나머지는 그 구간(최소 2초)
+  if (kind === 'sound') return [s, s + 1];
+  if (kind === 'trans') return [Math.max(0, s - 0.2), s + 0.8];
+  return [s, Math.max(e, s + 2)];
+}
+function pairHtml(o) {
+  if (ZONE(o.kind)) return '';
+  const P = (o.sample && PAIRS[`${o.sample.tab}:${o.sample.code}`]) || PAIR_KIND[o.kind]; if (!P) return '';
+  const chips = P.fx.map(([tab, code]) => {
+    const it = findSample(tab, code); if (!it) return '';
+    const k = itemKind(tab, it), dupe = S.orders.some((z) => z !== o && z.sample && z.sample.tab === tab && z.sample.code === code && Math.abs(z.start - o.start) < 0.6);
+    const sfx = k === 'sound' && soundNear(o.start, o.id);
+    return `<button type="button" data-act="pair" data-v="${tab}:${esc(code)}" ${dupe || sfx ? 'disabled' : ''} title="${dupe ? '이미 넣었어요' : sfx ? '8초 안에 효과음이 이미 있어요 — 효과음은 아껴 써요' : '같은 시각에 주문 하나 더'}">＋ ${esc(code)} ${esc(it.card_name || it.name)}${dupe ? ' ✓' : ''}</button>`;
+  }).join('');
+  return chips ? `<div class="pairs"><b>✨ 곁들이면 좋은 효과</b>${chips}<span class="why">${esc(P.why)}</span></div>` : '';
+}
+const nudge = (k) => `<span class="nud"><button type="button" data-act="nud" data-k="${k}" data-v="-0.5" title="0.5초 앞으로">−0.5</button><button type="button" data-act="nud" data-k="${k}" data-v="0.5" title="0.5초 뒤로">+0.5</button></span>`;
+function segG(act, cur, list, extra = '') {
+  return `<div class="seg-g">${list.map(([v, l]) => `<button type="button" data-act="${act}" data-v="${v}" ${extra} class="${cur === v ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+}
+function sampleBox(o) {
+  if (!o.sample) return `<div class="smp"><div class="ph0"></div><div><button class="btn sm" type="button" data-act="pick">샘플 고르기</button><div class="hint" style="font-size:12px;color:var(--mute);margin-top:3px">안 골라도 됩니다(${AI}가 알아서)</div></div></div>`;
+  const it = findSample(o.sample.tab, o.sample.code);
+  const img = it && it.poster ? `<img src="${esc(it.poster)}" alt="">` : '<div class="ph0"></div>';
+  return `<div class="smp">${img}<div class="nm">${esc(o.sample.code)} ${esc(o.sample.name)}<small><span class="lib ${esc(o.sample.tab)}">${esc(LIBN[o.sample.tab] || '')}</span> «이 느낌으로»${it && it.site ? ` · <a href="${esc(siteOf(it))}" target="_blank" rel="noopener">↗ 사전</a>` : ''}</small>
+    <span style="display:flex;gap:4px;margin-top:4px;flex-wrap:wrap"><button class="btn sm" type="button" data-act="pick">바꾸기</button><button class="btn sm" type="button" data-act="unpick">빼기</button>${o.sample.tab === 'frames' ? '<button class="btn sm pri" type="button" data-act="preview" title="지금 영상의 이 주문 시각 장면 위에, 색을 맞춰 재생해 봅니다">▶ 이 장면에 얹어 보기</button>' : ''}</span></div></div>`;
+}
+const swatch = (c, l) => `<span class="sw"><i style="background:${esc(c)}"></i>${esc(l)} <code>${esc(c)}</code></span>`;
+const cmode = (o) => (o.color && o.color.mode) || 'global';
+function optCount(o) { return Object.keys(OPT_DEF).filter((k) => o.opt[k] !== OPT_DEF[k]).length + (cmode(o) !== 'global' ? 1 : 0); }
+function colorRow(o) {
+  const cm = cmode(o), c = o.color || {};
+  return `<div><span class="lab">색 (영상 배경·옷에 맞추기)</span>${segG('ocolor', cm, [['global', '전체 설정 따름'], ['scene', '이 주문 장면에서 뽑기'], ['manual', '직접 고르기']])}
+    ${cm === 'scene' ? (c.pal ? `<div class="palrow">${swatch(c.pal.panel, '판')}${swatch(c.pal.acc, '강조')}${swatch(c.pal.paper, '종이')}<span class="hint">${esc(palPlain(c.info || { why: c.why }))}</span></div>` : '<div class="hint">뽑는 중…</div>') : ''}
+    ${cm === 'manual' ? `<div class="palrow">판 <input type="color" class="colin" data-f="color.panel" value="${esc(c.panel || '#0f1d3a')}"> 강조 <input type="color" class="colin" data-f="color.acc" value="${esc(c.acc || '#ffb020')}"></div>` : ''}</div>`;
+}
+function cueTail(o, c) {   // 주문이 여러 줄에 걸치면 «… #10까지 · 8줄»
+  const j = cueIdx(o.end - 0.05);
+  return !c.before && j > c.id - 1 && CUES[j].s < o.end ? ` <span style="color:var(--sel);font-weight:700">… #${CUES[j].id}까지 · ${j - c.id + 2}줄</span>` : '';
+}
+function orderHTML(o) {
+  const n = noOf(o.id), K = KMAP[o.kind] || KMAP.card, d = r1(o.end - o.start);
+  const c = o.cue;
+  const cue = (S.v ? `<img class="thumb" data-thumb="${o.id}" alt="">` : '') + '<span>' + (!CUES.length ? '자막을 넣으면 이 시각의 대사가 여기에 붙습니다'
+    : S.fakeCues ? '자막 파일 없음 — 10초 눈금으로 쓰는 중 (SRT를 넣으면 대사가 붙어요)'
+    : c ? `자막 #${c.id} <span style="font-variant-numeric:tabular-nums">${fmt(c.s)}</span>${c.before ? ' (앞 자막)' : ''} 「<b>${esc(c.t)}</b>」${cueTail(o, c)}` : '이 시각에 자막 없음') + '</span>';
+  const ws = orderWarns(o);
+  let main = '';
+  if (ZONE(o.kind)) {
+    main = `<div class="f"><label>이유·메모</label><textarea data-f="dir" rows="2" placeholder="${o.kind === 'never' ? '예: 판서 살림 · 얼굴 클로즈업 · 기존 인서트 있음' : '예: 여기는 꼭 그림 하나 — 내용은 ' + AI + '가 자막 보고'}">${esc(o.dir)}</textarea></div>`;
+  } else if (EDITK(o.kind)) {   // I4: ✂️ 편집 효과 — 효과 + 그 효과의 칸 + 디렉션만(위치·크기·화면 글자·소재 숨김)
+    main = `<div class="f"><label>효과</label>${effectBox(o)}</div>
+      ${fieldsHtml(o)}
+      <div class="f"><label>디렉션 <span style="font-weight:500;color:var(--mute)">— 선택 · 아래 칩을 누르면 정식 용어로 들어가요</span></label><textarea data-f="dir" rows="2" placeholder="덧붙일 말 — 예: 얼굴이 화면 가운데 오게">${esc(o.dir)}</textarea>${quickHtml(o)}</div>
+      <div class="hidenote">✂️ 편집 효과는 영상 자체를 고쳐요 — 위치·크기·화면 글자·소재 칸은 필요 없어 숨겼어요(빈 칸 때문에 원치 않는 글자가 얹히지 않게).</div>`;
+  } else {
+    const srcSel = Object.entries(SRCS).map(([k, [l]]) => `<option value="${k}" ${o.src.type === k ? 'selected' : ''}>${l}</option>`).join('');
+    const pos9 = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => `<button type="button" data-act="pos" data-v="${i}" class="${String(o.pos) === String(i) ? 'on' : ''}" title="${POSN[i]}">${i}</button>`).join('');
+    const ctaPre = o.kind === 'cta' ? `<div class="f"><label>CTA 문구 고르기</label>${segG('ctapre', o.cta, Object.entries(CTA_T).map(([k, [l]]) => [k, l]))}</div>` : '';
+    const fh = fieldsHtml(o);   // I5: 샘플을 고르면 그 샘플의 칸(숫자·단위·이름·직함…)이 «화면 글자» 자리에
+    main = `<div class="g2">
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <div class="f"><label>샘플</label>${sampleBox(o)}</div>
+        <div class="f"><label>위치</label><div class="posrow"><div class="pos9">${pos9}</div><div class="posx">
+          <button type="button" class="btn sm ${o.pos === 'full' ? 'pri' : ''}" data-act="pos" data-v="full">화면 전체</button>
+          <button type="button" class="btn sm ${o.pos === 'auto' ? 'pri' : ''}" data-act="pos" data-v="auto">알아서</button></div>
+          <span class="hint" style="font-size:12px;color:var(--mute);max-width:120px">${esc(POSN[o.pos] || '')}</span></div></div>
+        <div class="f"><label>크기</label>${segG('size', o.size, Object.entries(SIZES))}</div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        ${ctaPre}
+        ${fh ? `<div class="f"><label>${esc(o.sample.code)} 칸 <span style="font-weight:500;color:var(--mute)">— 고른 샘플에 들어갈 글자 · 숫자·영문은 실제 표기대로</span></label>${fh}</div>`
+          : `<div class="f"><label>화면 글자 <span style="font-weight:500;color:var(--mute)">— 숫자·영문은 실제 표기대로 (예: 2026년 · CS · AI)</span></label><textarea data-f="text" rows="2" placeholder="화면에 띄울 글자 — 두 줄이면 줄바꿈 (비우면 ${AI}가 자막 보고 요약)">${esc(o.text)}</textarea></div>`}
+        <div class="f"><label>디렉션 <span style="font-weight:500;color:var(--mute)">— 아래 칩을 누르면 정식 용어로 들어가요</span></label><textarea data-f="dir" rows="3" placeholder="어떻게 보여줄지 — 예: 왼쪽에서 폰 화면이 밀려 들어오고 게시물 스크롤, 마지막에 «핵심» 도장">${esc(o.dir)}</textarea>${quickHtml(o)}</div>
+        ${K.g === 'txt' ? '' : `<div class="f"><label>소재</label><div style="display:grid;grid-template-columns:170px 1fr;gap:6px">
+          <select data-f="src.type">${srcSel}</select>
+          <input type="text" data-f="src.q" value="${esc(o.src.q)}" placeholder="${esc(SRCS[o.src.type][1] || '비워 두면 ' + AI + '가 알아서 고릅니다')}" ${o.src.type === 'claude' ? 'disabled' : ''}></div>
+          ${o.src.type === 'web' ? `<input type="text" data-f="src.credit" value="${esc(o.src.credit)}" placeholder="출처 (아시면 — 비우면 찾은 곳을 자동 표기)">` : ''}</div>`}
+      </div></div>
+      <details class="opts" ${optCount(o) ? 'open' : ''}><summary>추가 옵션 ${optCount(o) ? `(기본과 다름 ${optCount(o)}개)` : '(모두 기본값)'}</summary>
+        <div class="optg">${colorRow(o)}${Object.entries(OPTS).map(([k, [l, ch]]) => `<div><span class="lab">${l}</span>${segG('opt', o.opt[k], ch, `data-k="${k}"`)}</div>`).join('')}</div>
+      </details>`;
+  }
+  return `<article class="ord ${o.on ? '' : 'off'} ${focusId === o.id ? 'focus' : ''}" data-id="${o.id}" style="--kc:${K.c}">
+    <button type="button" class="tog" data-act="tog" title="누르면 넣음/뺌이 바뀝니다"><span class="big">${o.on ? '✔' : '✕'}</span>${o.on ? '넣음' : '뺌'}</button>
+    <div class="body">
+      <div class="r1">
+        <span class="no">#${n}</span>
+        <input class="t" type="text" data-f="start" value="${fmt(o.start)}" title="시작 — 1:11.2 · 71.2 처럼 고쳐도 됩니다">${nudge('start')}
+        <span>~</span>
+        <input class="t" type="text" data-f="end" value="${fmt(o.end)}" title="끝">${nudge('end')}
+        <span class="dur">${d}초</span>
+        <button class="btn sm" type="button" data-act="setS" title="시작 = 지금 재생 위치">⇤ 지금</button>
+        <button class="btn sm" type="button" data-act="setE" title="끝 = 지금 재생 위치">지금 ⇥</button>
+        <button class="btn sm" type="button" data-act="nextCue" title="끝을 다음 자막 끝까지 늘리기">+다음 줄</button>
+        <button class="btn sm" type="button" data-act="play">▶ 구간 보기</button>
+        <span class="sp"></span>
+        <button class="btn sm" type="button" data-act="dup" title="같은 주문을 하나 더 — 시각만 바꾸면 돼요">복제</button>
+        <button class="btn sm danger" type="button" data-act="del">삭제</button>
+      </div>
+      <div class="cueln">${cue}</div>
+      <div class="kinds">${kindRow(o)}</div>
+      ${main}
+      ${pairHtml(o)}
+      ${ws.length ? `<div class="warnl">⚠️ ${ws.map(esc).join(' · ')}</div>` : ''}
+      <input type="text" class="memo" data-f="memo" value="${esc(o.memo)}" placeholder="기타 의견 (자유롭게)">
+    </div></article>`;
+}
+function renderOrders() {
+  const box = $('#orders');
+  if (!S.orders.length) {
+    box.innerHTML = `<div class="card empty">아직 주문이 없습니다. ${S.v ? '자막 목록의 <b>[+주문]</b>, 또는 재생하며 <kbd>I</kbd> → <kbd>O</kbd>.' : '먼저 위에 영상과 SRT를 넣어 주세요.'}</div>`;
+  } else box.innerHTML = S.orders.map(orderHTML).join('');
+  renderCounts(); fillThumbs();
+}
+function rerenderOne(id) {
+  const o = byId(id), el = $(`.ord[data-id="${id}"]`);
+  if (!o || !el) return renderOrders();
+  el.outerHTML = orderHTML(o);
+  renderCounts(); fillThumbs();
+}
+
+// ───────────────────────── 경고 ─────────────────────────
+function overlap(a, b) { return a.start < b.end && b.start < a.end; }
+function orderWarns(o) {
+  const w = [];
+  if (o.end <= o.start) w.push('끝이 시작보다 빠름');
+  if (dur() && o.end > dur() + 0.05) w.push('끝이 영상 길이를 넘음');
+  if (!o.on) return w;
+  if (!ZONE(o.kind)) {
+    if (S.orders.some((z) => z.on && z.kind === 'never' && overlap(o, z))) w.push('⛔ 넣지 말 구간과 겹침');
+    const ed = EDITK(o.kind);
+    const other = S.orders.filter((z) => z !== o && z.on && !ZONE(z.kind) && overlap(o, z) && (ed ? z.kind === o.kind : !EDITK(z.kind)));
+    if (other.length) w.push(`#${other.map((z) => noOf(z.id)).join('·#')}와 시간이 겹침(동시에 넣을지 확인)`);
+    if (!ed && KMAP[o.kind].g !== 'txt' && o.src.type === 'web' && !o.src.q.trim()) w.push('웹 사진 검색어가 비어 있음');
+    if (!ed && KMAP[o.kind].g !== 'txt' && o.src.type === 'file' && !o.src.q.trim()) w.push('내 파일 경로가 비어 있음');
+    if (!ed && o.end - o.start > 15 && o.pos !== 'full') w.push('15초가 넘는 긴 인서트');
+    if (ed && !o.sample && !o.dir.trim()) w.push('편집 효과를 고르거나 디렉션을 적어 주세요');
+    if (o.kind === 'sound' && soundNear(o.start, o.id)) w.push('8초 안에 효과음이 또 있음 — 효과음은 큰 강조에만(거슬릴 수 있어요)');
+  }
+  return w;
+}
+function allWarns() {
+  const w = [];
+  S.orders.forEach((o) => orderWarns(o).forEach((x) => w.push(`#${noOf(o.id)} ${fmt(o.start)} — ${x}`)));
+  S.g.mid.forEach((m, i) => { if (S.orders.some((z) => z.on && z.kind === 'never' && m.t >= z.start && m.t < z.end)) w.push(`중간 CTA ${i + 1} (${fmt(m.t)}) — ⛔ 넣지 말 구간 안`); });
+  if (S.srt && dur() && S.srt.last > dur() + 2) w.push(`자막이 영상보다 깁니다(자막 끝 ${fmt(S.srt.last)} · 영상 ${fmt(dur())}) — 다른 판의 자막일 수 있어요`);
+  if (S.g.end.on && dur()) {
+    const es = dur() - S.g.end.sec;
+    if (S.g.end.sec * 2 > dur()) w.push(`끝 안내(마지막 ${S.g.end.sec}초)가 영상(${fmt(dur())})의 절반을 넘습니다 — 초를 줄이거나 끄세요`);
+    const hit = S.orders.filter((z) => z.on && z.end > es + 0.05);
+    if (hit.length) w.push(`끝 안내(${fmt(es)}~)와 겹치는 주문: #${hit.map((z) => noOf(z.id)).join('·#')}`);
+  }
+  return w;
+}
+function renderCounts() {
+  const on = S.orders.filter((o) => o.on), c = (k) => on.filter((o) => o.kind === k).length;
+  const vis = on.filter((o) => !ZONE(o.kind) && !EDITK(o.kind)).length, eds = on.filter((o) => EDITK(o.kind)).length;
+  $('#cnt').innerHTML = `주문 <b>${S.orders.length}</b>건 · 넣음 <b>${on.length}</b> (그림·자막 ${vis} · ✂️편집 ${eds} · ✅반드시 ${c('must')} · ⛔넣지 말 ${c('never')}) · 뺌 ${S.orders.length - on.length} · 중간 CTA ${S.g.mid.length} · 끝 안내 ${S.g.end.on ? '켬' : '끔'}`;
+  const stp = !S.v ? 1 : !S.orders.length ? 2 : 3;   // G1: 지금 몇 단계인지
+  $$('#steps3 li').forEach((li) => { const n = +li.dataset.s; li.classList.toggle('on', n === stp); li.classList.toggle('done', n < stp); });
+  $('#osum').textContent = S.orders.length + '건';
+  const w = allWarns(), b = $('#wBtn'), ul = $('#warns');
+  b.hidden = !w.length; b.textContent = `⚠️ 확인할 것 ${w.length}`;
+  ul.innerHTML = w.map((x) => `<li>${esc(x)}</li>`).join('');
+  if (!w.length) ul.classList.remove('on');
+}
+
+// ───────────────────────── 자막 목록 ─────────────────────────
+function renderSubs() {
+  const ol = $('#subs');
+  $('#subN').textContent = CUES.length + '줄';
+  rsel = null;
+  RECS = S.fakeCues || !CUES.length ? [] : recommend(CUES, dur() || (CUES.length ? CUES[CUES.length - 1].e : 0));
+  if (!CUES.length) { ol.innerHTML = `<div class="none">SRT 자막을 넣으면 여기에 대사가 시간순으로 나옵니다.<br>줄을 누르면 그 시간으로 이동, <b>[+주문]</b>은 그 대사 시간으로 주문.<br>여러 줄은 왼쪽 <b>○</b>를 시작 줄 → 끝 줄 순서로 누르세요.</div>`; renderRange(); return; }
+  const first = new Map(), gapAfter = new Map();
+  RECS.forEach((r) => { if (r.type === 'cut') gapAfter.set(r.after, r); else if (r.i0 != null && !first.has(r.i0)) first.set(r.i0, r); });
+  ol.innerHTML = CUES.map((c, i) => {
+    const r = first.get(i), g = gapAfter.get(i);
+    return `<li data-i="${c.id}"><button type="button" class="rg" data-rg="${c.id}" title="여러 줄 구간 — 시작 줄에서 한 번, 끝 줄에서 한 번"></button><span class="tm">${fmt(c.s)}</span>`
+      + `<span class="tx${S.fakeCues ? ' tick' : ''}">${S.fakeCues ? '(자막 없음 — 10초 눈금)' : esc(c.t)}</span>`
+      + `<button type="button" class="sug${r && r.star ? ' star' : ''}" data-sug="${c.id}"${r ? ` data-rec="${r.id}" title="${esc(r.why + ' — 누르면 ✨ 효과 추천 창에서 바로 넣기')}"` : ''}>${r ? '✨ ' + esc(RTITLE[r.type].replace(/^\S+\s/, '')) : ''}</button>`
+      + `<button type="button" class="btn sm add" data-add="${c.id}">+주문</button></li>`
+      + (g ? `<li class="gap" data-gap="${g.id}"><button type="button" data-rec="${g.id}" title="${esc(g.why)}">✂️ 말 없는 ${g.gap.toFixed(1)}초 — ${g.gap >= 1.5 ? '무음 구간 삭제' : '점프 컷'} 추천</button></li>` : '');
+  }).join('');
+  filterSubs(); renderSubsUsed(); renderRange(); maybeTip();
+}
+// ───────── I7·I8·I10 ✨ 효과 추천 — 자막 글자 + 시간만 봄(화면은 안 봄) · 브라우저 안 · 무료 ─────────
+//   검토표 시제품(2026-10-10, 예시 30초 = 8곳·⭐6)과 같은 규칙. 효과는 세 사전(방송 틀·모션·편집 효과)에 있는 것만.
+let RECS = [];
+const REC_UI = new Map();   // 추천별 «넣기/안 넣기»·뺀 효과(시각으로 기억 — 자막을 새로 넣으면 비움)
+const KNUM = { 하나: 1, 한: 1, 둘: 2, 두: 2, 셋: 3, 세: 3, 넷: 4, 네: 4, 다섯: 5, 여섯: 6, 일곱: 7, 여덟: 8, 아홉: 9, 열: 10, 스무: 20 };
+const RUNIT = '(칸|개|가지|배|명|번|시간|분|초|년|살|곳|단계|원|퍼센트|%|주|일|달|개월|등|위)';
+const RX = {
+  reveal: /(핵심|결론|정리하면|요약하면|중요한 건|기억하세요|포인트는|비결은|정답은)/,
+  setup: /(는|은|한|할|던)\s?(게|건|것|거)\s*$|뭐냐면\s*$|이유는\s*$/,
+  answer: /(이에요|예요|입니다|거든요|잖아요|이죠|래요)\s*[.!]?\s*$/,
+  q: /\?\s*$|(일까요|인가요|을까요|할까요|볼까요|나요)\s*\??\s*$|무엇|뭘까|^왜\s/,
+  numD: new RegExp('(\\d[\\d,.]*)\\s*' + RUNIT),
+  numK: new RegExp('(' + Object.keys(KNUM).sort((a, b) => b.length - a.length).join('|') + ')\\s?' + RUNIT + '(?!째)'),
+  order: /^(그리고\s+|자,?\s+|이제\s+)?(첫\s?번째|두\s?번째|세\s?번째|네\s?번째|첫째|둘째|셋째|마지막으로|다음은|다음으로|[1-9]\s?단계)/,
+  point: /(보시면|보세요|봐\s?주세요|이\s?부분|화면|맨\s?위|아래쪽|오른쪽|왼쪽|클릭|누르)/,
+  term: /[‘“「『]([^’”」』]{2,20})[’”」』]/,
+  wow: /(와[!~]|대박|헐|진짜요|ㅋㅋ|하하|반전)/,
+  cmp: /(보다\s|반면|차이|비교|\bvs\b|VS|전·후)/,
+};
+const RTITLE = { reveal: '💡 핵심 순간', q: '❓ 질문 강조', num: '🔢 큰 숫자', sec: '📑 새 단락', pt: '👉 가리키며 이름표', point: '👉 가리키기', term: '📖 용어 카드', wow: '😆 예능 자막', cmp: '⚖️ 비교', cut: '✂️ 말 없는 곳', pace: '🐢 같은 화면이 길어요', hook: '🎬 첫 3초', end: '🔔 끝 안내' };
+const stripEnd = (t) => String(t).replace(/[.!?~…\s]+$/, '').replace(/(이에요|예요|입니다|이죠|죠|잖아요|거든요|래요|요)$/, '').trim();
+function numOf(t) { let m = RX.numD.exec(t); if (m) return m[1] + m[2]; m = RX.numK.exec(t); const v = m ? KNUM[m[1]] + m[2] : ''; return v === '1번' ? '' : v; }   // «한 번 보세요» 같은 말버릇은 숫자 아님
+function recommend(cues, D) {
+  const recs = [];
+  for (let i = 0; i < cues.length; i++) {
+    const c = cues[i], p = cues[i - 1], t = c.t;
+    if (RX.reveal.test(t) || (p && RX.setup.test(p.t) && RX.answer.test(t) && t.length <= 16)) {
+      let j = i; const lines = [t];
+      while (cues[j + 1] && cues[j + 1].s - cues[j].e < 0.6 && cues[j + 1].t.length <= 10 && RX.answer.test(cues[j + 1].t)) { j++; lines.push(cues[j].t); }
+      recs.push({ type: 'reveal', p: 4, s: c.s, e: cues[j].e, i0: i, i1: j, lines, text: lines.map(stripEnd).join(' · '), why: p && RX.setup.test(p.t) ? `앞 줄 «${p.t}»에서 묻고 이 줄에서 답해요 — 영상의 핵심 순간` : '«핵심·정리»를 말하는 줄', fx: [['frames', 'F28'], ['edit', 'C03'], ['edit', 'G07']] });
+      i = j; continue;
+    }
+    let r = null;
+    if (RX.q.test(t)) r = { type: 'q', p: 3, why: '시청자에게 묻는 줄 — 잠깐 멈춰 같이 생각하게', fx: [['frames', 'F24'], ['edit', 'C03']] };
+    else if (RX.order.test(t)) r = { type: 'sec', p: 3, why: `«${t}» — 이야기가 바뀌는 곳`, fx: [['frames', 'F25'], ['edit', 'D03'], ['edit', 'G03']] };
+    else if (numOf(t)) r = { type: 'num', p: 3, num: numOf(t), why: `숫자 «${numOf(t)}» — 큰 글자로 보이면 기억에 남아요`, fx: [['frames', 'F16'], ['edit', 'B22']], alt: ['B22'] };
+    else if (RX.cmp.test(t)) r = { type: 'cmp', p: 2, why: '둘을 견주는 줄 — 나란히 보여 주면 한눈에', fx: [['frames', 'F29'], ['edit', 'A23']], alt: ['A23'] };
+    else if (RX.term.test(t)) r = { type: 'term', p: 2, term: RX.term.exec(t)[1], why: `«${RX.term.exec(t)[1]}» — 처음 나오는 말`, fx: [['frames', 'F06']] };
+    else if (RX.point.test(t)) r = { type: 'point', p: 2, why: `«${t}» — 어디를 보라는지 화살표로`, fx: [['edit', 'E04'], ['edit', 'E24']], alt: ['E24'] };
+    else if (RX.wow.test(t)) r = { type: 'wow', p: 1, why: '감탄·반전 — 예능 자막 한 번', fx: [['frames', 'F26']] };
+    if (!r) continue;
+    Object.assign(r, { s: c.s, e: c.e, i0: i, i1: i, lines: [t] });
+    const last = recs[recs.length - 1];
+    if (last && last.type === r.type && c.s - last.e < 3 && (r.type !== 'num' || last.num === r.num)) { last.e = c.e; last.i1 = i; last.lines.push(t); continue; }   // 질문 두 줄 · 같은 숫자는 한 추천으로
+    if (last && r.type === 'num' && last.type === 'num' && last.num === r.num && c.s - last.s < 6) { last.e = c.e; last.i1 = i; last.lines.push(t); continue; }
+    if (last && ((last.type === 'point' && r.type === 'term') || (last.type === 'term' && r.type === 'point')) && c.s - last.e < 3) {   // 가리킴 + 용어 = «가리키며 이름표»
+      const term = last.term || r.term, ptLine = (last.type === 'point' ? last : r).lines[0];
+      Object.assign(last, { type: 'pt', e: c.e, i1: i, term, why: `«${ptLine}» + «${term}» — 화살표로 가리키며 이름표를 붙여요`, fx: [['edit', 'E04'], ['frames', 'F06']], alt: [] });
+      last.lines.push(t); continue;
+    }
+    recs.push(r);
+  }
+  const content = [];   // 이웃 간격: 내용 추천끼리 2초 안이면 센 것 하나만
+  for (const r of recs.sort((a, b) => a.s - b.s)) {
+    const k = content[content.length - 1];
+    if (k && r.s - k.s < 2) { if (r.p > k.p) content[content.length - 1] = r; continue; }
+    content.push(r);
+  }
+  // I10 효과음 아끼기: 큰 강조 먼저, 8초 안에 두 번 안 넣음, 영상 20초당 1번 꼴
+  const kept = [];
+  content.filter((r) => r.fx.some(([tab, c]) => tab === 'edit' && c[0] === 'G')).sort((a, b) => b.p - a.p).forEach((r) => {
+    if (kept.some((k) => Math.abs(k.s - r.s) < 8) || kept.length >= Math.max(1, Math.round(D / 20))) { r.offFx = r.fx.filter(([tab, c]) => tab === 'edit' && c[0] === 'G').map(([, c]) => c); r.offWhy = '효과음은 바로 옆 큰 강조와 겹쳐서 뺐어요'; }
+    else kept.push(r);
+  });
+  const cuts = [];   // 말 없는 곳(자막 사이 빈틈 0.8초 이상)
+  for (let i = 0; i + 1 < cues.length; i++) {
+    const g = cues[i + 1].s - cues[i].e;
+    if (g >= 0.8) cuts.push({ type: 'cut', p: g >= 1.5 ? 3 : 2, s: cues[i].e, e: cues[i + 1].s, after: i, gap: g, lines: [],
+      why: `말 없는 ${g.toFixed(1)}초 — 잘라내면 그만큼 빨라져요${g >= 3 ? ' (그 사이 화면을 보여 주는 중이면 자르지 말고 B롤로 덮기)' : ''}`,
+      fx: g >= 1.5 ? [['edit', 'A03']].concat(g >= 3 ? [['edit', 'A09']] : []) : [['edit', 'A02']], alt: ['A09'] });
+  }
+  const marks = [0, ...content.map((r) => r.s), D].sort((a, b) => a - b);   // 같은 화면이 20초 넘게(추천 없는 구간) → 한 번 당기기
+  for (let i = 0; i + 1 < marks.length; i++) if (marks[i + 1] - marks[i] >= 20) {
+    const t0 = marks[i] + 10, ci = cueIdx(t0);
+    content.push({ type: 'pace', p: 2, s: r1(t0), e: r1(t0 + 4), i0: null, lines: ci >= 0 ? [cues[ci].t] : [], why: '20초 넘게 같은 화면 — 한 번 당기거나 다른 장면을 끼우면 덜 지루해요', fx: [['edit', 'C03'], ['edit', 'A09']], alt: ['A09'] });
+  }
+  if (D >= 60) {
+    content.push({ type: 'hook', p: 2, s: 0, e: 3, i0: null, lines: [], why: '첫 3초 — 무엇에 관한 영상인지 큰 글자로', fx: [['motion', 'T03'], ['edit', 'B16']], alt: ['B16'] });
+    content.push({ type: 'end', p: 1, s: r1(Math.max(0, D - 8)), e: r1(D), i0: null, lines: [], why: '끝 8초 — 구독·다음 편 안내(전체 설정 «끝 안내»로도 돼요)', fx: [['motion', 'B18'], ['edit', 'E10']], alt: ['E10'] });
+  }
+  return [...content, ...cuts].map((r) => Object.assign(r, { fx: r.fx.filter(([tab, c]) => !!findSample(tab, c)) })).filter((r) => r.fx.length)
+    .sort((a, b) => a.s - b.s).map((r, i) => Object.assign(r, { id: i + 1, star: r.p >= 3 }));
+}
+const recKey = (r) => `${r.type}@${r.s}`;
+function recUI(r) { const k = recKey(r); if (!REC_UI.has(k)) REC_UI.set(k, { on: r.p >= 2, off: new Set([...(r.offFx || []), ...(r.alt || [])]) }); return REC_UI.get(k); }   // 대체 효과(alt)는 처음엔 빠진 채 — «또는 …» 칩을 누르면 들어감
+const recStartOf = (r, tab, c) => (r.type === 'cut' ? r.s : spanFor(itemKind(tab, findSample(tab, c)), r.s, r.e)[0]);
+const recDone = (r) => r.fx.every(([tab, c]) => recUI(r).off.has(c) || S.orders.some((z) => z.sample && z.sample.tab === tab && z.sample.code === c && Math.abs(z.start - recStartOf(r, tab, c)) < 0.6));
+function recToOrders(r) {   // 추천 하나 → 효과마다 주문 하나(이미 같은 효과·같은 시각이면 건너뜀)
+  let n = 0;
+  for (const [tab, code] of r.fx) {
+    if (recUI(r).off.has(code)) continue;
+    const it = findSample(tab, code); if (!it) continue;
+    const kind = itemKind(tab, it), [a, b] = r.type === 'cut' ? [r.s, r.e] : spanFor(kind, r.s, r.e);
+    if (S.orders.some((z) => z.sample && z.sample.tab === tab && z.sample.code === code && Math.abs(z.start - a) < 0.6)) continue;
+    const text = EDITK(kind) ? '' : (r.type === 'reveal' ? r.text : r.type === 'num' ? r.num : (r.type === 'pt' || r.type === 'term') ? (r.term || '') : '');
+    newOrder(a, b, { kind, sample: { tab, code, name: it.card_name || it.name }, text, memo: `✨ 추천 — ${r.why}` }, true);
+    n++;
+  }
+  return n;
+}
+function openRec(focusRec) {
+  if (!S.v) { msg('먼저 영상과 자막을 넣어 주세요 — «▶ 예시 영상으로 해 보기»로 바로 볼 수 있어요', 7000); return; }
+  $('#rec').classList.add('on'); renderRec(focusRec);
+}
+function closeRec() { $('#rec').classList.remove('on'); }
+function renderRec(focusRec) {
+  const box = $('#recList');
+  if (!CUES.length || S.fakeCues) { $('#recTitle').textContent = '✨ 효과 추천'; box.innerHTML = '<div class="mnote">자막(SRT)이 있어야 추천할 수 있어요 — 자막 파일을 같이 넣어 주세요.</div>'; return; }
+  if (!RECS.length) { $('#recTitle').textContent = '✨ 효과 추천'; box.innerHTML = '<div class="mnote">이 자막에선 추천할 곳을 못 찾았어요 — 줄마다 [+주문]으로 직접 넣어 주세요.</div>'; return; }
+  const on = RECS.filter((r) => recUI(r).on).length, star = RECS.filter((r) => r.star).length;
+  $('#recTitle').textContent = `✨ 효과 추천 ${RECS.length}곳 · ⭐ ${star} · 넣을 것 ${on}`;
+  box.innerHTML = RECS.map((r) => {
+    const u = recUI(r), done = recDone(r);
+    const lab = r.type === 'num' ? ` «${esc(r.num)}»` : r.type === 'reveal' ? ` «${esc(r.text)}»` : (r.type === 'pt' || r.type === 'term') ? ` «${esc(r.term || '')}»` : r.type === 'cut' ? ` ${r.gap.toFixed(1)}초` : '';
+    const chips = r.fx.map(([tab, c]) => { const it = findSample(tab, c), alt = (r.alt || []).includes(c), off = u.off.has(c);
+      return `<button type="button" class="fxc${off ? (alt ? ' alt' : ' off') : ''}" data-fx="${r.id}|${esc(c)}" title="${off ? (alt ? '다른 방법 — 누르면 이것도 넣기' : '다시 넣기') : '이 효과만 빼기'}">${alt && off ? '또는 ' : ''}<span class="lib ${tab}">${LIBN[tab]}</span>${esc(c)} ${esc(it.card_name || it.name)}</button>`; }).join('');
+    return `<div class="ri${r.type === 'cut' ? ' cut' : ''}${done ? ' done' : ''}" data-r="${r.id}"><button type="button" class="tm" data-seek="${r.s}" title="이 시각으로 이동">${fmt(r.s)}<small>~${fmt(r.e)}</small></button>`
+      + `<div><div class="tt">${r.star ? '⭐ ' : ''}${RTITLE[r.type]}${lab}</div>${r.lines.length ? `<div class="ln">「${r.lines.map(esc).join(' / ')}」</div>` : ''}<div class="fxs">${chips}</div>`
+      + `<div class="why">${esc(r.why)}${r.offWhy ? ' · ' + esc(r.offWhy) : ''}${done ? ' · ✓ 주문에 넣음' : ''}</div></div>`
+      + `<div class="rbtns"><button type="button" class="tg2${u.on ? ' on' : ''}" data-rtog="${r.id}" title="«고른 것 넣기»에 넣을지">${u.on ? '넣기 ✓' : '안 넣기'}</button><button type="button" class="btn sm" data-rone="${r.id}" ${done ? 'disabled' : ''}>이것만 넣기</button></div></div>`;
+  }).join('');
+  if (focusRec) { const el = box.querySelector(`[data-r="${focusRec}"]`); if (el) { el.scrollIntoView({ block: 'center' }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1800); } }
+}
+function recInsert(which) {   // which: 'star' | 'on'
+  const list = RECS.filter((r) => which === 'star' ? r.star : recUI(r).on);
+  let n = 0; list.forEach((r) => { n += recToOrders(r); });
+  if (!n) { msg('넣을 새 주문이 없어요 — 이미 넣었거나 «안 넣기»로 두셨어요', 6000); renderRec(); return; }
+  sortOrders(); renderOrders(); renderTL(); renderSubsUsed(); renderCounts(); save(); renderRec();
+  msg(`✨ 추천 ${list.length}곳에서 주문 ${n}건을 넣었습니다 — 아래 주문 목록에서 칸을 확인하세요 (필요 없는 건 ✕로 빼면 돼요)`, 9000);
+}
+function maybeTip() {   // G5: 공개판 첫 방문 1회 풍선
+  if (!PUB || S.orders.length || !CUES.length || $('#tip1')) return;
+  try { if (localStorage.getItem('io1:tip1')) return; } catch (e) { return; }
+  const box = $('.subs'); if (!box) return;
+  box.insertAdjacentHTML('beforeend', '<div class="tip1" id="tip1">자막 줄 오른쪽 <b>[+주문]</b>이나 <b>✨ 추천</b>을 눌러 첫 주문을 만들어 보세요 <button type="button" aria-label="안내 닫기">✕</button></div>');
+  $('#tip1 button').addEventListener('click', dismissTip);
+}
+function dismissTip() { const t = $('#tip1'); if (t) t.remove(); try { if (PUB) localStorage.setItem('io1:tip1', '1'); } catch (e) { /* 무시 */ } }
+function filterSubs() {
+  const q = $('#subQ').value.trim().replace(/\s+/g, '');
+  $$('#subs li').forEach((li) => { const tx = li.querySelector('.tx'); li.hidden = !!q && (!tx || !tx.textContent.replace(/\s+/g, '').includes(q)); });
+}
+function renderSubsUsed() {   // 주문 시간에 걸친 자막 줄 전부 ● (여러 줄 주문은 모든 줄)
+  const used = new Set(S.orders.filter((o) => o.cue).map((o) => o.cue.id));
+  S.orders.forEach((o) => CUES.forEach((c) => { if (c.s < o.end && o.start < c.e) used.add(c.id); }));
+  $$('#subs li').forEach((li) => li.classList.toggle('used', used.has(+li.dataset.i)));
+}
+
+// 여러 줄 구간 — 첫 번째 누른 줄 = 시작, 두 번째 = 끝 (또 누르면 끝만 바뀜)
+function rangeLoHi() {
+  if (!rsel) return null;
+  const b = rsel.b == null ? rsel.a : rsel.b;
+  if (Math.max(rsel.a, b) >= CUES.length) { rsel = null; return null; }   // 자막이 바뀌었으면 구간 버림
+  return [Math.min(rsel.a, b), Math.max(rsel.a, b)];
+}
+function pickRange(i, shift) {
+  if (!rsel) rsel = { a: i, b: null };
+  else if (!shift && rsel.b == null && i === rsel.a) rsel = null;   // 시작 줄을 한 번 더 = 취소
+  else rsel.b = i;
+  renderRange();
+}
+function renderRange() {
+  const bar = $('#rbar'), lh = rangeLoHi();
+  $$('#subs li').forEach((li) => {
+    const i = +li.dataset.i - 1;
+    li.classList.toggle('rsel', !!lh && i >= lh[0] && i <= lh[1]);
+    li.classList.toggle('ranchor', !!rsel && i === rsel.a);
+    li.classList.toggle('rend', !!rsel && rsel.b != null && i === rsel.b);
+  });
+  if (!lh) { bar.hidden = true; bar.innerHTML = ''; renderTL(); return; }
+  const [lo, hi] = lh, s = CUES[lo].s, e = CUES[hi].e;
+  bar.hidden = false;
+  bar.innerHTML = rsel.b == null
+    ? `<span><b>시작 줄 #${CUES[lo].id}</b> ${fmt(s)} — 이제 <b>끝 줄의 ○</b>를 누르세요</span><span class="sp"></span>
+       <button type="button" class="btn sm" data-ract="go">이 줄만 주문</button><button type="button" class="btn sm" data-ract="clear">취소</button>`
+    : `<span><b>자막 #${CUES[lo].id} ~ #${CUES[hi].id}</b> · ${fmt(s)} ~ ${fmt(e)} · <b>${r1(e - s)}초</b> · ${hi - lo + 1}줄</span><span class="sp"></span>
+       <button type="button" class="btn sm" data-ract="play">▶ 구간 보기</button><button type="button" class="btn sm pri" data-ract="go">이 구간으로 주문</button><button type="button" class="btn sm" data-ract="clear">취소</button>`;
+  renderTL();
+}
+function rangeOrder() {
+  const lh = rangeLoHi(); if (!lh) return;
+  const [lo, hi] = lh, s = CUES[lo].s, e = lo === hi ? Math.max(CUES[lo].e, s + 4) : CUES[hi].e;   // 한 줄이면 [+주문]과 같게
+  rsel = null; renderRange();
+  newOrder(s, e);
+  msg(`#${noOf(focusId)} 주문을 만들었습니다 (자막 #${CUES[lo].id}${hi > lo ? ` ~ #${CUES[hi].id} · ${hi - lo + 1}줄` : ''}) — 아래에서 칸을 채워 주세요`);
+}
+let lastCur = -1, userScrollAt = 0;
+function markCur(t) {
+  const c = cueAt(t), id = c ? c.id : -1;
+  if (id === lastCur) return;
+  lastCur = id;
+  $$('#subs li.cur').forEach((li) => li.classList.remove('cur'));
+  if (id < 0) return;
+  const li = $(`#subs li[data-i="${id}"]`); if (!li) return;
+  li.classList.add('cur');
+  if ($('#follow').checked && Date.now() - userScrollAt > 2500 && !li.hidden) li.scrollIntoView({ block: 'center' });
+}
+
+// ───────────────────────── 타임라인 ─────────────────────────
+function renderTL() {
+  const D = dur(), tl = $('#tl');
+  if (!D) { tl.innerHTML = ''; return; }
+  const P = (t) => (Math.max(0, Math.min(D, t)) / D * 100).toFixed(3) + '%';
+  const W = (a, b) => (Math.max(0, Math.min(D, b) - Math.max(0, a)) / D * 100).toFixed(3) + '%';
+  let h = '';
+  if (S.g.end.on) h += `<div class="zone end" style="left:${P(D - S.g.end.sec)};width:${W(D - S.g.end.sec, D)}" title="끝 안내·CTA"></div>`;
+  S.orders.filter((o) => ZONE(o.kind)).forEach((o) => { h += `<div class="zone ${o.kind}" data-o="${o.id}" style="left:${P(o.start)};width:${W(o.start, o.end)};${o.on ? '' : 'opacity:.3'}" title="#${noOf(o.id)} ${KMAP[o.kind].l}"></div>`; });
+  S.orders.filter((o) => !ZONE(o.kind)).forEach((o) => { h += `<div class="seg ${o.on ? '' : 'off'} ${EDITK(o.kind) ? 'ed' : ''}" data-o="${o.id}" style="left:${P(o.start)};width:${W(o.start, o.end)};background:${KMAP[o.kind].c}" title="#${noOf(o.id)} ${fmt(o.start)}~${fmt(o.end)} ${esc(kindLabel(o.kind))}${o.sample ? ' · ' + esc(o.sample.code + ' ' + o.sample.name) : ''}"></div>`; });
+  S.g.mid.forEach((m, i) => { h += `<div class="cta" style="left:${P(m.t)}" title="중간 CTA ${i + 1} ${fmt(m.t)}"></div>`; });
+  const step = D > 1800 ? 300 : D > 600 ? 60 : D > 180 ? 30 : 10;
+  let tk = ''; for (let t = step; t < D; t += step) tk += `<span style="left:${P(t)}">${fmt(t).replace(/\.\d$/, '')}</span>`;
+  h += `<div class="ticks">${tk}</div>`;
+  if (pendIn != null) h += `<div class="pd" style="left:${P(pendIn)}"></div>`;
+  const lh = rangeLoHi();
+  if (lh) h += `<div class="zone rsel" style="left:${P(CUES[lh[0]].s)};width:${W(CUES[lh[0]].s, CUES[lh[1]].e)}"></div>`;
+  h += `<div class="ph" id="ph" style="left:${P(now())}"></div>`;
+  tl.innerHTML = h;
+}
+function movePH() { const ph = $('#ph'), D = dur(); if (ph && D) ph.style.left = (now() / D * 100).toFixed(3) + '%'; }
+
+// ───────────────────────── 전체 설정 ─────────────────────────
+function renderG() {
+  const g = S.g, ext = g.external;
+  const vt = Object.entries(VTYPES).map(([k, [l]]) => [k, l]);
+  const corners = [['TL', '왼쪽 위'], ['TR', '오른쪽 위'], ['BL', '왼쪽 아래'], ['BR', '오른쪽 아래']];
+  const ctaSel = (m, i) => `<select data-g="mid.${i}.type">${Object.entries(CTA_T).map(([k, [l]]) => `<option value="${k}" ${m.type === k ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
+  fixG();
+  $('#gbody').innerHTML = `
+    <div class="f"><label>내 AI 도구 <span style="font-weight:500;color:var(--mute)">— 주문서 첫머리가 이 도구 말투로</span></label>${segG('g-ai', g.ai, Object.entries(AI_T).map(([k, [l]]) => [k, l]))}</div>
+    <div class="f"><label>결과물</label>${segG('g-out', g.out, Object.entries(OUT_T).map(([k, [l]]) => [k, l]))}<span class="hint">${g.out === 'list' ? '효과 파일 없이 «몇 초에 무엇을 어디에» 목록만 받아 직접 편집해요' : g.out === 'full' ? 'AI가 효과를 다 넣은 새 영상 한 편을 만들어 줘요 — 원본은 그대로' : 'AI가 효과를 투명 배경 영상으로 만들어 줘요 — 편집 프로그램에서 영상 위에 얹기만'}${edCount() && g.out === 'video' ? ` · <b>✂️ 편집 효과 ${edCount()}건</b>은 겹치기로 못 만들어 «새 영상 파일»로 받아요` : ''}</span></div>
+    <div class="f"><label>영상 종류</label>${segG('g-vtype', g.vtype, vt)}<span class="hint">${esc(VTYPES[g.vtype][1])}</span></div>
+    <div class="f"><label>인서트 스타일</label><select data-g="style">${Object.entries(STYLES).map(([k, l]) => `<option value="${k}" ${g.style === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
+      <span class="hint">${PRIV ? '새 시리즈면 «기존 유지»여도 클로드가 처음에 시안 비교를 보여 드립니다.' : '고르지 않으면 AI가 영상 분위기에 맞게 정해요.'}</span></div>
+    ${colorBlock(g)}
+    <div class="f"><label>${PUB ? '남의 영상(납품용)인가요?' : '외부 발주 영상인가요?'}</label>
+      <label class="chk"><input type="checkbox" data-g="external" ${ext ? 'checked' : ''}><span>${PUB ? '예 — 기관·회사에 납품하는 영상 (채널 이름·내 사이트·연락처 안내를 <b>자동으로 뺌</b>)' : '예 — 기관·기업에 납품하는 영상 (채널 버그·연구소·사이트 홍보 <b>전부 자동으로 뺌</b>)'}</span></label></div>
+    <div class="f"><label>웹 사진 출처 표기</label>
+      <label class="chk"><input type="checkbox" data-g="credit" ${g.credit ? 'checked' : ''}><span>사진 아래 작게 «출처: ○○» 자동 표기</span></label>
+      <span class="hint">출처를 적어도 저작권 허락은 아닙니다 — 뉴스·공식 사진은 신고되면 삭제·수익 정지가 될 수 있어요.</span></div>
+    <div class="f full" style="${ext ? 'opacity:.45' : ''}"><label>채널 버그 (화면 구석 상시 표시)</label>
+      <div class="bugrow" style="display:grid;grid-template-columns:auto 1fr auto auto;gap:8px;align-items:center">
+        <label class="chk"><input type="checkbox" data-g="bug.on" ${g.bug.on && !ext ? 'checked' : ''} ${ext ? 'disabled' : ''}> 켬</label>
+        <input type="text" data-g="bug.text" value="${esc(g.bug.text)}" placeholder="예: ● 내 채널 이름" ${ext ? 'disabled' : ''}>
+        <select data-g="bug.corner" ${ext ? 'disabled' : ''}>${corners.map(([k, l]) => `<option value="${k}" ${g.bug.corner === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
+        <label class="chk"><input type="checkbox" data-g="bug.hideFull" ${g.bug.hideFull ? 'checked' : ''} ${ext ? 'disabled' : ''}> 화면 전체 인서트 때 숨김</label>
+      </div></div>
+    <div class="f full"><label>중간 CTA 자막 <span style="font-weight:500;color:var(--mute)">— 영상 중간에 잠깐 뜨는 행동 유도 (구독·자료·댓글 등)</span></label>
+      <div>${g.mid.map((m, i) => `<div class="ctarow">
+          <input type="text" data-g="mid.${i}.t" value="${fmt(m.t)}" title="시각">${ctaSel(m, i)}
+          <input type="text" data-g="mid.${i}.text" value="${esc(m.text)}" placeholder="문구">
+          <input type="text" data-g="mid.${i}.dur" value="${m.dur}" title="몇 초">
+          <span style="display:flex;gap:4px"><button class="btn sm" type="button" data-gact="midGo" data-i="${i}">이동</button><button class="btn sm danger" type="button" data-gact="midDel" data-i="${i}">빼기</button></span></div>`).join('') || '<span class="hint">아직 없음</span>'}</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm" type="button" data-gact="midAdd">+ 지금 시각에 추가</button>
+        <button class="btn sm" type="button" data-gact="midRec">추천 위치 넣기 (영상 약 35%·65% 지점의 대사 사이)</button></div></div>
+    <div class="f full"><label>끝 안내·CTA</label>
+      <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center">
+        <label class="chk"><input type="checkbox" data-g="end.on" ${g.end.on ? 'checked' : ''}> 넣기</label>
+        <label class="chk">마지막 <input type="text" data-g="end.sec" value="${g.end.sec}" style="width:56px;text-align:center"> 초</label>
+        <label class="chk"><input type="checkbox" data-g="end.endscreen" ${g.end.endscreen ? 'checked' : ''}> 유튜브 최종 화면(구독 버튼·추천 영상) 자리 비워 두기</label>
+      </div>
+      <div class="enditems" style="${g.end.on ? '' : 'opacity:.45'}">${g.end.items.map((it, i) => {
+        const dis = ext && it.self;
+        return `<div class="ei ${dis ? 'dis' : ''}"><input type="checkbox" data-g="end.items.${i}.on" ${it.on && !dis ? 'checked' : ''} ${dis ? 'disabled' : ''}>
+          <span>${esc(it.l)} ${it.rec ? '<span class="badge rec">추천</span>' : ''}${it.self ? ` <span class="badge self">${PUB ? '내 홍보' : '자사'}</span>` : ''}</span>
+          <input type="text" data-g="end.items.${i}.t" value="${esc(it.t)}" ${dis ? 'disabled' : ''}></div>`; }).join('')}</div>
+      <span class="hint">${PUB ? '내 사이트·연락처는 직접 적어 주세요. 체크한 항목만 주문서에 들어가요.' : '연락처·주소는 처음 한 번 확인해 주세요. 콘텐츠 유료화 문구는 넣지 않습니다(무료 공개 원칙).'}</span></div>
+    ${PUB ? '' : openBlock(g)}
+    <div class="f full"><label>전체 메모 (영상 전체에 대한 기타 의견)</label><textarea data-g="memo" rows="2" placeholder="예: 전체적으로 차분하게, 3분 지점 이후는 인서트 적게">${esc(g.memo)}</textarea></div>`;
+  $('#gsum').textContent = `${AI_T[g.ai][0]} · ${VTYPES[g.vtype][0]} · ${STYLES[g.style]}${ext ? (PUB ? ' · 납품용' : ' · 외부 발주') : ''}`;
+}
+const edCount = () => S.orders.filter((o) => o.on && EDITK(o.kind)).length;
+function fixG() {   // 저장된 설정에 없는 값(예: 공개판에 없는 스타일) 바로잡기
+  const g = S.g;
+  if (!(g.style in STYLES)) g.style = Object.keys(STYLES)[0];
+  if (!CAPREF.some((c) => c.k === g.capref)) g.capref = '';
+  if (!(g.ai in AI_T)) g.ai = PUB ? 'common' : 'claude';
+  if (!(g.out in OUT_T)) g.out = 'video';
+  if (!(g.vtype in VTYPES)) g.vtype = 'talk';
+  if (!PUB && !g.open) g.open = defOpen();
+  if (g.open && g.open.style !== 'auto' && !(g.open.style in OPEN_T)) g.open.style = 'auto';
+}
+function colorBlock(g) {
+  const gc = g.color || { mode: 'auto' }, s = gc.sample;
+  return `<div class="f full"><label>색 맞춤 — 영상 배경·옷 색에 맞추기</label>
+    ${segG('g-color', gc.mode, [['auto', '자동 — 장면에서 뽑기 (추천)'], ['brand', PUB ? '기본색 (남색 + 호박)' : '연구소 기본색'], ['manual', '직접 고르기']])}
+    ${gc.mode === 'auto' ? `<div class="palrow">${s ? `${swatch(s.bgHex, '배경 ' + s.bg)}${swatch(s.clothHex, '옷 ' + s.cloth)} → ${swatch(s.panel, '판')}${swatch(s.acc, '강조')}${swatch(s.paper, '종이')}` : '<span class="hint">영상을 넣으면 한 장면에서 견본을 뽑아 보여 드립니다</span>'}
+        <button class="btn sm" type="button" data-gact="colorGrab">지금 장면에서 다시 뽑기</button></div>
+      ${s ? `<span class="hint"><b>${esc(palPlain(s))}</b> — ${fmt(s.t)} 장면 기준</span>` : ''}
+      <span class="hint">자동이면 만들 때 <b>주문마다 그 시각 장면</b>에서 다시 뽑아 맞춰요(강조 = 장면에서 더 또렷한 색 — 옷 또는 배경, 판 = 나머지 색을 짙게).</span>` : ''}
+    ${gc.mode === 'manual' ? `<div class="palrow">판 <input type="color" class="colin" data-g="color.panel" value="${esc(gc.panel)}"> 강조 <input type="color" class="colin" data-g="color.acc" value="${esc(gc.acc)}"><span class="hint">종이·글자 색은 이 두 색에 맞춰 계산합니다</span></div>` : ''}
+    ${gc.mode === 'brand' ? `<div class="palrow">${swatch('#0f1d3a', '판 남색')}${swatch('#ffb020', '강조 호박색')}</div>` : ''}</div>`;
+}
+// ───────── 장면 색 뽑기 (양식 안 영상에서 바로 — 밖으로 보내지 않음) ─────────
+function seekTo(t) {
+  return new Promise((res) => {
+    if (Math.abs(V.currentTime - t) < 0.02) return res();
+    const on = () => { V.removeEventListener('seeked', on); setTimeout(res, 80); };
+    V.addEventListener('seeked', on); V.currentTime = t;
+  });
+}
+function grabCanvas(w) { const c = document.createElement('canvas'); c.width = w; c.height = Math.round(w * (V.videoHeight || 9) / (V.videoWidth || 16)); c.getContext('2d').drawImage(V, 0, 0, c.width, c.height); return c; }
+async function scenePalAt(t, withImage) {
+  if (!S.v || !V.videoWidth || !window.NDPALETTE) { msg('영상을 먼저 넣어 주세요'); return null; }
+  const back = V.currentTime, wasPlaying = !V.paused; V.pause();
+  try {
+    await seekTo(Math.max(0, Math.min(dur() - 0.05, t)));
+    const c = grabCanvas(withImage ? 1280 : 640), r = NDPALETTE.fromScene(c);
+    const out = { t: r1(t), pal: slimPal(r.pal), why: r.why, scene: r.scene, info: palInfo(r), img: withImage ? c.toDataURL('image/jpeg', 0.85) : null };
+    await seekTo(back); if (wasPlaying) V.play();
+    return out;
+  } catch (e) { msg('장면 색을 읽지 못했습니다: ' + e.message, 6000); return null; }
+}
+function slimPal(p) { const o = { ...p }; delete o.meta; delete o.check; return o; }
+function palInfo(r) { const m = (r.pal && r.pal.meta) || {}, sc = r.scene || {}; return { mode: m.mode || '', accFrom: m.accFrom || '', panFrom: m.panFrom || '', bg: (sc.bg || {}).name || '', cloth: (sc.cloth || {}).name || '', why: r.why || '' }; }
+const josa = (w, a, b) => { const c = String(w).charCodeAt(String(w).length - 1); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 ? a : b; };
+function palPlain(x) {   // P3: 색 맞춤 이유를 사람 말로
+  x = x || {};
+  const bg = x.bg || '배경색', cl = x.cloth || '옷 색';
+  if (x.mode === 'auto-brand') return `배경(${bg})과 옷(${cl})이 둘 다 무채색이라 기본색(남색 판 + 호박색 강조)을 썼어요`;
+  if (x.mode !== 'auto') return x.why || '';
+  const acc = x.accFrom === 'cloth' ? `옷이 ${cl}${josa(cl, '이라', '라')} 강조색은 그 색` : `배경이 ${bg}${josa(bg, '이라', '라')} 강조색은 그 색`;
+  const pan = x.panFrom === 'bg' ? `판은 배경(${bg}) 색을 짙게` : x.panFrom === 'cloth' ? `판은 옷(${cl}) 색을 짙게` : '판은 기본 남색으로';
+  return `${acc}, ${pan} 했어요`;
+}
+async function grabGlobal(t) {
+  const r = await scenePalAt(t == null ? now() : t); if (!r) return;
+  S.g.color.sample = { t: r.t, panel: r.pal.panel, acc: r.pal.acc, paper: r.pal.paper, why: r.why, bg: r.scene.bg.name, cloth: r.scene.cloth.name, bgHex: r.scene.bg.hex || '#888888', clothHex: r.scene.cloth.hex || '#888888', mode: r.info.mode, accFrom: r.info.accFrom, panFrom: r.info.panFrom };
+  renderG(); save();
+}
+async function pickScenePal(o) {
+  rerenderOne(o.id);
+  const r = await scenePalAt(o.start); if (!r) return;
+  o.color = { mode: 'scene', pal: r.pal, why: r.why, info: r.info, t: r.t };
+  rerenderOne(o.id); save(); msg(`#${noOf(o.id)} 색을 ${fmt(o.start)} 장면에서 뽑았습니다`);
+}
+// ───────── 방송 틀 미리보기 — 같은 문서 안 «그림자 영역»에 1920×1080 무대(사이트 모션 사전 prev-frames.js 와 같은 방식, iframe 안 씀) ─────────
+function mountNDF(host) {
+  const root = host.shadowRoot || host.attachShadow({ mode: 'open' });
+  root.innerHTML = `<style>:host{display:block;position:absolute;inset:0;overflow:hidden}${NDFRAMES.CSS}.ndf{transform-origin:0 0}</style><div class="ndf"></div>`;
+  return root.querySelector('.ndf');
+}
+function fitNDF(host, stage) { stage.style.transform = `scale(${(host.clientWidth || 1) / 1920})`; }
+const LIVE = new Set();     // 움직이는 무대들 { stage, len, t0, paused, onT }
+(function liveLoop() {
+  const tn = performance.now();
+  LIVE.forEach((L) => {
+    if (!L.stage.isConnected) { LIVE.delete(L); return; }
+    if (L.paused) return;
+    const t = Math.min(((tn - L.t0) / 1000) % (L.len + 1.2), L.len);   // 등장 → 끝에서 1.2초 멈춤 → 처음부터
+    NDFRAMES.seek(L.stage, t); if (L.onT) L.onT(t);
+  });
+  requestAnimationFrame(liveLoop);
+})();
+// 내 글자 → 틀 칸: 카드 칸 순서 우선, 첫 줄은 «주 글자» 칸(MAINK 순서)으로 · 둘째 줄은 다음 글자 칸 · 나머지는 예시 그대로
+const MAINK = ['text', 'line', 'claim', 'q', 'quote', 'said', 'term', 'name', 'title', 'head', 'headline', 'label', 'caption'];
+const SKIPK = /^(image|images|img|imgs|before|after|scene|bg|mode|side|pos|corner|kind|icon|color|person_layer|pen|method|verdict|ans|hide|corners|push|target|r|zoom|bubble|mark|x|y|size|dim|run|speed|real_seconds|flip_at|word_times|max_chars|bottom|show_a|consent_checked|num|widths|col|row|check_points|zones|paras|lines|bars|points|nodes|items|steps|cols|head|rows|opts|key|keys|scale|step|ok_image|error_image|table_image|source|checked_on|as_of|tag|chip)$/;
+function textKeys(code) {
+  const f = window.NDFRAMES && NDFRAMES.FR[code]; if (!f) return [];
+  const D = f.D || {}, it = findSample('frames', code) || {};
+  const ok = (k) => typeof D[k] === 'string' && D[k] && !/^(ph|bg)_/.test(D[k]) && !SKIPK.test(k);
+  const fromCard = (it.fields || []).map((x) => String(x[0]).replace(/\?$/, '')).filter((k) => k in D && ok(k));
+  return [...fromCard, ...Object.keys(D).filter((k) => ok(k) && !fromCard.includes(k))].slice(0, 2);
+}
+const textOf = (o) => String((o && o.text) || '').trim() || (o && o.cue && !S.fakeCues ? o.cue.t : '');
+function frameData(code, text) {
+  const lines = String(text || '').split(/\n|\s\/\s/).map((x) => x.trim()).filter(Boolean), d = {};
+  if (!lines.length) return d;
+  if (code === 'F16') { const m = lines[0].match(/(\d[\d,.]*)\s*([^\d\s]*)/); if (m) { d.num = +m[1].replace(/,/g, '') || 0; d.unit = m[2] || ''; } if (lines[1]) d.label = lines[1]; return d; }
+  const ks = textKeys(code), main = MAINK.find((k) => ks.includes(k)) || ks[0], other = ks.find((k) => k !== main);
+  if (main) d[main] = lines[0];
+  if (other && lines[1]) d[other] = lines[1];
+  return d;
+}
+function fvFrame(o) {   // 샘플 칸에 직접 적은 값 → 틀 미리보기 자료(숫자 칸은 숫자로)
+  const d = {};
+  Object.entries((o && o.fv) || {}).forEach(([k, v]) => { v = String(v == null ? '' : v).trim(); if (v) d[k] = k === 'num' ? (+v.replace(/,/g, '') || 0) : v; });
+  return d;
+}
+function resolvePal(o, r) {   // 주문의 색 규칙(주문별 > 전체 설정 > 장면 자동)
+  const cm = cmode(o), gm = (S.g.color || {}).mode || 'auto';
+  if (cm === 'manual') return slimPal(NDPALETTE.fromColors(o.color.panel || '#0f1d3a', o.color.acc || '#ffb020'));
+  if (cm === 'scene' && o.color.pal) return o.color.pal;
+  if (gm === 'brand') return NDPALETTE.brand();
+  if (gm === 'manual') return slimPal(NDPALETTE.fromColors(S.g.color.panel, S.g.color.acc));
+  return r && r.pal ? r.pal : NDPALETTE.brand();
+}
+function palNote(o, r) {
+  const cm = cmode(o), gm = (S.g.color || {}).mode || 'auto';
+  return cm === 'scene' ? '이 주문 장면에서 뽑은 색 — ' + palPlain(o.color.info || { why: o.color.why }) : cm === 'manual' ? '이 주문에 직접 고른 색'
+    : gm === 'brand' ? (PUB ? '기본색(남색 판 + 호박색 강조)' : '연구소 기본색') : gm === 'manual' ? '전체 설정에서 직접 고른 색' : palPlain(r && r.info);
+}
+let PV = null;   // P4 얹어 보기 { o, r, L, k }
+async function openPreview(o, at) {
+  if (!o.sample || o.sample.tab !== 'frames') return;
+  const r = await scenePalAt(at == null ? o.start : at, true); if (!r) return;
+  const code = o.sample.code, f = NDFRAMES.FR[code]; if (!f) { msg('이 틀을 찾지 못했습니다'); return; }
+  const pal = resolvePal(o, r);
+  $('#pvTitle').textContent = `#${noOf(o.id)} ${code} ${o.sample.name} — ${fmt(r.t)} 장면에 얹어 보기`;
+  $('#pv').classList.add('on');
+  const host = $('#pvStage'), st = mountNDF(host);
+  NDFRAMES.render(st, code, { ...frameData(code, textOf(o)), ...fvFrame(o) }, { pal, base: ASSET, bg: f.overlay ? r.img : undefined, noEx: true });
+  fitNDF(host, st);
+  if (PV && PV.L) LIVE.delete(PV.L);
+  const L = { stage: st, len: f.len, t0: performance.now(), onT: (t) => { $('#pvT').value = t; $('#pvTxt').textContent = t.toFixed(1) + '초'; } };
+  PV = { o, r, L, k: PV && PV.o === o ? PV.k : 0 }; LIVE.add(L);
+  $('#pvT').max = f.len; $('#pvPlay').textContent = '❚❚ 멈춤';
+  $('#pvWhy').textContent = '색: ' + (palNote(o, r) || '고른 색');
+}
+function closePreview() { $('#pv').classList.remove('on'); if (PV && PV.L) LIVE.delete(PV.L); }
+// ───────── E4 장면 작은 그림 — 두 번째(숨은) 영상에서 찍어 본 화면 재생을 건드리지 않음 ─────────
+const V2 = document.createElement('video'); V2.muted = true; V2.preload = 'auto'; V2.playsInline = true;
+const THUMBS = new Map(); let thumbQ = Promise.resolve(null);
+function thumbAt(t) {
+  const k = r1(t); if (THUMBS.has(k)) return Promise.resolve(THUMBS.get(k));
+  thumbQ = thumbQ.then(() => new Promise((res) => {
+    if (!V2.src) return res(null);
+    let done = false; const fin = (u) => { if (done) return; done = true; res(u); };
+    setTimeout(() => fin(null), 4000);
+    const go = () => {
+      const on = () => { V2.removeEventListener('seeked', on); try { const c = document.createElement('canvas'); c.width = 192; c.height = Math.round(192 * (V2.videoHeight || 9) / (V2.videoWidth || 16)); c.getContext('2d').drawImage(V2, 0, 0, c.width, c.height); const u = c.toDataURL('image/jpeg', 0.7); THUMBS.set(k, u); fin(u); } catch (e) { fin(null); } };
+      V2.addEventListener('seeked', on); V2.currentTime = Math.max(0, Math.min((V2.duration || k + 1) - 0.05, k));
+    };
+    if (V2.readyState >= 1) go(); else V2.addEventListener('loadedmetadata', go, { once: true });
+  }));
+  return thumbQ;
+}
+function fillThumbs() {
+  $$('img.thumb[data-thumb]').forEach((im) => { const o = byId(im.dataset.thumb); if (!o || !S.v) return; thumbAt(o.start).then((u) => { if (u && im.isConnected) im.src = u; }); });
+}
+function setPath(obj, path, val) { const ks = path.split('.'); let o = obj; for (let i = 0; i < ks.length - 1; i++) o = o[ks[i]]; o[ks[ks.length - 1]] = val; }
+function recMid() {
+  const D = dur(); if (!D) { msg('영상을 먼저 넣어 주세요'); return; }
+  const out = [];
+  for (const f of [0.35, 0.65]) {
+    let t = D * f;
+    if (CUES.length) {   // 목표 시각 근처에서 대사가 끝나고 다음 대사가 시작하는 지점(문장 사이)
+      let best = null;
+      for (let i = 0; i < CUES.length - 1; i++) {
+        const gapAt = CUES[i + 1].s, dd = Math.abs(gapAt - t);
+        if (dd < 25 && (!best || dd < best.dd)) best = { t: gapAt, dd };
+      }
+      if (best) t = best.t;
+    }
+    let guard = 0;
+    while (guard++ < 20 && S.orders.some((z) => z.on && (z.kind === 'never' || !ZONE(z.kind)) && t >= z.start - 0.5 && t < z.end + 0.5)) {
+      const z = S.orders.find((z) => z.on && t >= z.start - 0.5 && t < z.end + 0.5); t = z.end + 1;
+    }
+    out.push({ t: r1(t), type: 'sub', text: CTA_T.sub[1], dur: 4 });
+  }
+  S.g.mid.push(...out); S.g.mid.sort((a, b) => a.t - b.t);
+  renderG(); renderTL(); renderCounts(); save(); msg('중간 CTA 추천 위치 2곳을 넣었습니다 — 문구·시각은 고쳐도 됩니다');
+}
+
+// ───────────────────────── 효과 고르기 창(I2 — 세 사전을 «무엇을 할까요?» 묶음으로 한 창에서) ─────────────────────────
+const FNAME = PUB ? '방송 틀·예능 자막' : '공중파식 틀';
+const tabName = (t) => ({ motion: '모션그래픽', frames: FNAME, past: '지난 작업', edit: '편집 효과 사전' }[t] || t);
+function findSample(tab, code) { return (CAT[tab] || []).find((x) => x.code === code); }
+const GORD = { txt: 0, gfx: 1, pic: 2, edit: 3, zone: 4 };
+const ALLI = [];   // { tab, it, kind, g } — 방송 틀·모션·편집 효과(+ 로컬판 지난 작업)
+['frames', 'motion', 'edit', 'past'].forEach((tab) => (CAT[tab] || []).forEach((it) => { const kind = itemKind(tab, it); ALLI.push({ tab, it, kind, g: KMAP[kind].g }); }));
+ALLI.sort((a, b) => GORD[a.g] - GORD[b.g]);
+const nAllEff = () => ALLI.filter((x) => x.tab !== 'past').length;
+// P5: 처음이라면 이것부터 — 방송 틀 5(이름 자막·요점 한 줄 띠·큰 숫자·용어 카드·소제목) + 편집 효과 5(무음 구간 삭제·점프 컷·팝 인·펀치 인 줌·디졸브)
+const FIRST = ['frames:F20', 'frames:F28', 'frames:F16', 'frames:F06', 'frames:F25', 'edit:A03', 'edit:A02', 'edit:B07', 'edit:C03', 'edit:D01'];
+let talkPal = null;
+function defaultLive() {   // 영상이 없을 때: 모션 사전과 같은 예시 장면 위에, 예시 글자로
+  if (!talkPal) { talkPal = NDPALETTE.brand(); const im = new Image(); im.onload = () => { try { talkPal = NDPALETTE.fromScene(im).pal; if (pkLive && !pkLive.img) { pkLive.pal = talkPal; } } catch (e) { /* 파일로 열면 그림 색을 못 읽음 — 기본색 */ } }; im.src = ASSET + 'bg_talk.jpg'; }
+  return { img: null, pal: talkPal, text: '' };
+}
+let vidIO = null;
+function openPicker(forId, opt = {}) {
+  pickFor = forId;
+  pk.q = ''; $('#pkQ').value = '';   // 지난번 검색어가 남아 샘플이 안 보이는 일 방지
+  const o = forId && byId(forId);
+  if (o && !ZONE(o.kind)) { pk.g = KMAP[o.kind].g; pk.s = o.kind; }   // 주문에서 열면 그 주문의 묶음·칸으로
+  else { pk.g = opt.g || 'all'; pk.s = opt.s || ''; }
+  $('#pkTitle').textContent = o ? `#${noOf(forId)} 주문의 ${EDITK(o.kind) ? '효과' : '샘플'} 고르기` : '🔎 효과 고르기';
+  pkLive = defaultLive();
+  $('#picker').classList.add('on');
+  renderPicker(); setTimeout(() => $('#pkQ').focus(), 50);
+  // P2: 주문에서 열었고 영상이 있으면 → 그 주문 시각 장면 + 내 글자로 바꿔 다시 그림(방송 틀 카드)
+  if (o && S.v && V.videoWidth) scenePalAt(o.start, true).then((r) => {
+    if (!r || pickFor !== forId) return;
+    pkLive = { img: r.img, pal: resolvePal(o, r), text: textOf(o), mine: true };
+    renderPicker();
+  });
+}
+function closePicker() { $('#picker').classList.remove('on'); $$('#pkGrid video').forEach((v) => { v.pause(); v.removeAttribute('src'); v.load(); }); $$('#pkGrid .vid[data-live]').forEach((v) => { if (v._L) LIVE.delete(v._L); }); pickFor = null; }
+let liveIO = null;
+function renderPicker() {
+  const cnt = (g) => ALLI.filter((x) => x.tab !== 'past' && (g === 'all' || x.g === g)).length;
+  $('#pkG').innerHTML = `<button type="button" data-g="all" class="${pk.g === 'all' ? 'on' : ''}">전체<span class="c">${cnt('all')}</span></button>`
+    + GROUPS.filter((g) => g.k !== 'zone').map((g) => `<button type="button" data-g="${g.k}" class="${pk.g === g.k ? 'on' : ''}">${g.ic} ${g.l}<span class="c">${cnt(g.k)}</span></button>`).join('')
+    + (CAT.past.length ? `<button type="button" data-g="past" class="${pk.g === 'past' ? 'on' : ''}">📁 지난 작업<span class="c">${CAT.past.length}</span></button>` : '');
+  const G = GMAP[pk.g];
+  $('#pkS').innerHTML = G ? [['', '전체'], ...G.sub].map(([k, l]) => { const n = k ? ALLI.filter((x) => x.tab !== 'past' && x.kind === k).length : 1; return n ? `<button type="button" data-s="${k}" class="${pk.s === k ? 'on' : ''}">${esc(l)}${k ? ` <span style="opacity:.6">${n}</span>` : ''}</button>` : ''; }).join('')
+    : '<span class="hint">묶음을 고르면 작은 칸이 나와요 · 찾기는 세 사전을 한꺼번에 찾아요</span>';
+  const q = pk.q.trim().toLowerCase().replace(/\s+/g, '');
+  // 찾기는 묶음·칸과 상관없이 세 사전 전체에서(묶음 안에서만 찾으면 «없다»로 보여 헷갈림)
+  let list = q ? ALLI.filter((x) => pk.g === 'past' ? x.tab === 'past' : x.tab !== 'past') : ALLI.filter((x) => pk.g === 'past' ? x.tab === 'past' : x.tab !== 'past' && (pk.g === 'all' || x.g === pk.g) && (!pk.s || x.kind === pk.s));
+  if (q) list = list.filter((x) => { const it = x.it; return [it.code, it.name, it.card_name, it.en, it.alias, it.plain, it.card_plain, it.use, it.card_use, it.src, it.family, KMAP[x.kind].l, LIBN[x.tab]].join(' ').toLowerCase().replace(/\s+/g, '').includes(q); });
+  const keyOfX = (x) => `${x.tab}:${x.it.code}`;
+  const first = !q && pk.g === 'all';
+  if (first) list = [...FIRST.map((k) => list.find((x) => keyOfX(x) === k)).filter(Boolean), ...list.filter((x) => !FIRST.includes(keyOfX(x)))];
+  const o = pickFor && byId(pickFor), cur = o && o.sample;
+  const grid = $('#pkGrid');
+  if (!list.length) { grid.innerHTML = '<div class="mnote">찾는 효과가 없어요 — 다른 말로 찾거나 «전체»를 눌러 보세요.</div>'; return; }
+  const live = !!window.NDFRAMES && pkLive;
+  const head = `<div class="mhint">${q ? `🔎 «${esc(pk.q.trim())}» — <b>세 사전 전체</b>에서 ${list.length}개 · ` : ''}${first ? '⭐ <b>처음이라면 이것부터</b> — 이름 자막·요점 한 줄 띠·큰 숫자 + 무음 구간 삭제·점프 컷·펀치 인 · ' : ''}`
+    + (pickFor ? `<b>이걸로</b> = 이 주문에(종류도 저절로 맞춰져요)` : `<b>＋ 넣기</b> = 지금 재생 위치${S.v ? `(${fmt(now())})` : ''}에 주문으로`)
+    + ` · <b>📋 복사</b> = 요청 문장을 바로 내 AI에 · <b>↗</b> = 사전을 새 탭으로(넣어 둔 영상은 그대로)${pkLive && pkLive.mine ? ' · 방송 틀은 <b>내 영상 이 주문 장면 위에, 내 글자로</b> 움직여요' : ''}</div>`;
+  grid.innerHTML = head + list.map((x) => {
+    const it = x.it, tab = x.tab, key = keyOfX(x), sel = cur && cur.tab === tab && cur.code === it.code;
+    const isF = tab === 'frames' && live && NDFRAMES.FR[it.code];
+    const media = (it.clip && !isF) ? `<video muted loop playsinline preload="none" poster="${esc(it.poster)}" data-src="${esc(it.clip)}"></video>`
+      : it.poster ? `<img src="${esc(it.poster)}" alt="" loading="lazy">` : '<div class="na">그림 준비 중</div>';
+    const meta = tab === 'motion' ? `${it.len || ''}${it.d3 ? ' · 3D' : ''}` : tab === 'past' ? esc(it.src) : tab === 'edit' ? esc(it.en || '') : PUB ? esc(it.len_s || '')
+      : `${it.pending ? '<b style="color:var(--warn)">심화 · 판정 전</b> · ' : ''}${it.rec ? '<b style="color:var(--ok)">추천</b> · ' : ''}${it.merge ? `<b>${esc(it.merge)} 보강</b> · ` : ''}${esc(it.family || '')}`;
+    const desc = tab === 'motion' ? (it.plain || '') + (it.use ? ' — ' + it.use : '') : tab === 'edit' ? (it.plain || '') + (it.alias ? ` (현장말: ${it.alias})` : '') : (it.card_plain || it.plain || it.our_use || it.typical_use || '') + (it.card_use ? ' — ' + it.card_use : '');
+    const nm = tab === 'frames' ? (it.card_name || it.name) : it.name, K = KMAP[x.kind];
+    const nk = tab === 'edit' ? `insert:copy:edit:${it.code}` : `insert:copy:${it.code}`;   // 통계 이름 — 편집 효과 코드는 방송 틀·모션과 겹쳐서(F01·B01…) 앞에 edit
+    return `<div class="sc ${sel ? 'pick' : ''}" data-key="${esc(key)}"><div class="vid"${isF ? ` data-live="${esc(it.code)}"` : ''}>${media}${isF ? '<div class="live" hidden></div>' : ''}<span class="cd">${esc(it.code)}</span>${isF && pkLive.mine ? '<span class="lv">내 장면 · 실시간</span>' : ''}<span class="lib ${tab}">${esc(LIBN[tab])}</span>${first && FIRST.includes(key) ? '<span class="star">⭐ 처음이라면</span>' : ''}</div>
+      <div class="tx"><b>${esc(nm)}</b><span class="meta">${K.ic} ${esc(K.l)}${meta ? ' · ' + meta : ''}</span><p>${esc(desc)}</p>
+      <div class="act">${pickFor ? `<button class="btn sm pri" type="button" data-choose="${esc(key)}">이걸로</button>` : `<button class="btn sm add" type="button" data-add2="${esc(key)}" title="${S.v ? '지금 재생 위치에 이 효과로 주문을 넣어요' : '영상을 넣으면 지금 시각에 바로 넣을 수 있어요'}">＋ 넣기</button>`}
+      ${it.tpl ? `<button class="btn sm copy-btn" type="button" data-copy="${esc(key)}" data-nd-kind="${esc(nk)}" title="이 효과의 요청 문장을 복사 — 내 AI에 붙여 넣으면 바로 만들어 줘요${pickFor ? ' (이 주문의 글자·시각이 들어감)' : ''}">📋 복사</button>` : ''}
+      ${it.site ? `<a class="btn sm" href="${esc(siteOf(it))}" target="_blank" rel="noopener" title="새 탭으로 — 넣어 둔 영상은 그대로">↗ ${tab === 'edit' ? '편집 효과 사전' : '모션 사전'}</a>` : ''}</div></div></div>`;
+  }).join('');
+  if (liveIO) liveIO.disconnect();
+  if (window.NDFRAMES) {
+    liveIO = new IntersectionObserver((es) => es.forEach((e) => {   // P2: 보이는 카드만 실시간으로(안 보이면 멈춤)
+      const v = e.target, code = v.dataset.live, f = NDFRAMES.FR[code];
+      if (e.isIntersecting) {
+        if (!v._L) {
+          const host = v.querySelector('.live'); host.hidden = false;
+          const st = mountNDF(host);
+          NDFRAMES.render(st, code, frameData(code, pkLive.text), { pal: pkLive.pal, base: ASSET, bg: f.overlay && pkLive.img ? pkLive.img : undefined, noEx: true });
+          fitNDF(host, st);
+          v._L = { stage: st, len: f.len, t0: performance.now() };
+        }
+        LIVE.add(v._L);
+      } else if (v._L) LIVE.delete(v._L);
+    }), { root: grid, rootMargin: '80px' });
+    $$('.vid[data-live]', grid).forEach((v) => liveIO.observe(v));
+  }
+  if (vidIO) vidIO.disconnect();
+  vidIO = new IntersectionObserver((es) => es.forEach((e) => {
+    const v = e.target;
+    if (e.isIntersecting) { if (!v.src && v.dataset.src) { v.src = v.dataset.src; } v.play().catch(() => {}); }
+    else v.pause();
+  }), { root: grid, rootMargin: '100px' });
+  $$('video', grid).forEach((v) => vidIO.observe(v));
+}
+function chooseSample(o, tab, code) {   // I5: 샘플·효과를 고르면 종류가 저절로(구간 표시 주문은 그대로)
+  const it = findSample(tab, code); if (!o || !it) return null;
+  o.sample = { tab, code: it.code, name: it.card_name || it.name };
+  if (!ZONE(o.kind)) o.kind = itemKind(tab, it);
+  return it;
+}
+
+// ───────────────────────── 주문서 글 ─────────────────────────
+function snapshot() {
+  return {
+    schema: 'insert-order/1', made: new Date().toISOString(), public: PUB,
+    video: S.v && { name: S.v.name, size: S.v.size, dur: r1(S.v.dur || 0), w: S.v.w, h: S.v.h },
+    srt: S.srt && { name: S.srt.name, size: S.srt.size, n: S.srt.n },
+    global: S.g,
+    orders: S.orders.map((o, i) => ({ no: i + 1, ...o })),
+    warnings: allWarns(),
+  };
+}
+function optText(o) {
+  const d = Object.keys(OPT_DEF).filter((k) => o.opt[k] !== OPT_DEF[k]);
+  return d.map((k) => `${OPTS[k][0]} ${OPTS[k][1].find(([v]) => v === o.opt[k])[1]}`).join(' · ');
+}
+function composeReq(it, o, tab) {   // 요청 문장 조립 — 사전 카드 tpl 에 주문 값을 넣음(칸 값 규칙은 fieldVals 한 곳) · o 가 없으면(둘러보기) 필수 칸은 그 칸의 예시로
+  if (!it || !it.tpl) return '';
+  tab = tab || (o && o.sample && o.sample.tab) || '';
+  const { fs, v } = fieldVals(it, tab, o);
+  const ex = (k) => (fs.find((f) => f.k === k) || {}).ex || '';
+  let t = String(it.tpl).replace(SEG, (m, seg) => ([...seg.matchAll(PH)].every((x) => !!v[x[1]]) ? seg : ''));
+  t = t.replace(PH, (m, k) => v[k] || (o ? '(알아서)' : ex(k)));
+  return t.replace(/\s+/g, ' ').trim();
+}
+function requestOf(o) {   // R1: 주문서 안 «요청 문장»
+  return o.sample ? composeReq(findSample(o.sample.tab, o.sample.code), o, o.sample.tab) : '';
+}
+function promptFor(tab, code, o) {   // 📋 복사용 — 앞에 «내 AI 도구» 말투 · 영상이 있으면 화면 비율
+  const body = composeReq(findSample(tab, code), o, tab); if (!body) return '';
+  const ratio = S.v && S.v.w ? ` 화면 비율: ${S.v.w > S.v.h ? '가로' : S.v.w < S.v.h ? '세로' : '정사각'} ${S.v.w}×${S.v.h}.` : '';
+  return `${AI_T[(S.g && S.g.ai) || 'common'][1]} ${body}${ratio}`;
+}
+async function copyText(t) {
+  try { await navigator.clipboard.writeText(t); return true; } catch (e) {
+    try { const ta = document.createElement('textarea'); ta.value = t; ta.style.cssText = 'position:fixed;left:-9999px;top:0'; document.body.appendChild(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove(); return !!ok; } catch (e2) { return false; }
+  }
+}
+async function copyBtn(b, t) {   // 버튼 글자로 결과 표시 · 막히면 글상자를 띄워 직접 복사
+  if (!t) return;
+  const ok = await copyText(t), was = b.dataset.lab || b.textContent;
+  b.dataset.lab = was;
+  b.textContent = ok ? '복사됨 ✓' : '복사가 막힘';
+  setTimeout(() => { if (b.isConnected) b.textContent = b.dataset.lab; }, 1600);
+  if (!ok) { const fb = $('#pkFb'); if (fb) { fb.value = t; fb.hidden = false; fb.focus(); fb.select(); } }
+  msg(ok ? '요청 문장을 복사했습니다 — 내 AI에 붙여 넣으면 바로 만들어 줘요' : '자동 복사가 막혔습니다 — 글상자를 ⌘C 로 복사해 주세요', 5000);
+}
+function orderText() {
+  const g = S.g, L = [];
+  const v = S.v ? `${S.v.name} (${fmt(S.v.dur)} · ${S.v.w}×${S.v.h} · ${fsize(S.v.size)})` : '(영상 없음)';
+  const s = S.srt ? `${S.srt.name} (${S.srt.n}줄)` : '(자막 없음)';
+  L.push(`[인서트 주문서 v1] ${new Date().toLocaleString('ko-KR')}`);
+  const edN = edCount();
+  L.push(edN ? `이 글은 «영상 편집 주문서»입니다. 정한 시각마다 ① 그래픽·자막은 영상 위에 얹고 ② ✂️ 편집 효과(컷·줌·전환·색·소리) ${edN}건은 영상 자체에 넣어 주세요 — 원본은 그대로 두고 새 파일로.`
+    : '이 글은 «영상 편집 주문서»입니다. 아래 영상의 정한 시각마다 적힌 효과를 만들어 영상 위에 얹어 주세요.');
+  L.push(`만드는 도구: ${AI_T[g.ai || 'common'][1]}`);
+  L.push(`결과물: ${OUT_T[g.out || 'video'][1]}${edN && g.out === 'video' ? ` · ✂️ 편집 효과 ${edN}건은 겹치기로 못 만드니 그 효과를 넣은 새 영상 파일로(원본 그대로)` : ''}`);
+  L.push('진행: 한 건씩 만들고 확인받은 뒤 다음 건 · 「」 안 글자·숫자는 적은 그대로 · 효과는 등장 1회 후 정지 · 화면 아래 자막 자리는 비움 · 비워 둔 칸·«(알아서)»는 그 시각 대사를 보고 채우되 숫자·출처·이름은 지어내지 말 것 · 색은 영상 배경·옷 색에 맞춤');
+  L.push('우선순위: ⛔ 넣지 말 구간 > 사용자가 쓴 디렉션·위치 > «요청 문장» 속 예시 위치·모양 (서로 부딪히면 앞의 것)');
+  L.push('파일: 아래 이름의 영상·자막 파일을 작업 폴더에 함께 두었습니다 — 못 찾으면 사용자에게 위치를 물어보세요');
+  L.push('');
+  L.push(`영상: ${v}`);
+  L.push(`자막: ${s}`);
+  L.push(`전체: 영상 종류=${VTYPES[g.vtype][0]} · 스타일=${STYLES[g.style]} · ${PUB ? '납품용' : '외부 발주'}=${g.external ? (PUB ? '예(내 홍보 전부 뺌)' : '예(자사 홍보 전부 뺌)') : '아니오'} · 웹 사진 출처 표기=${g.credit ? '켬' : '끔'}`);
+  L.push(`채널 버그: ${g.bug.on && !g.external ? `켬 「${g.bug.text}」 ${{ TL: '왼쪽 위', TR: '오른쪽 위', BL: '왼쪽 아래', BR: '오른쪽 아래' }[g.bug.corner]}${g.bug.hideFull ? ' · 화면 전체 인서트 때 숨김' : ''}` : '끔'}`);
+  const gc = g.color || { mode: 'auto' };
+  L.push(`색 맞춤: ${gc.mode === 'auto' ? '자동 — 주문마다 그 시각 장면의 배경·옷 색에서 뽑기' + (gc.sample ? ` (견본 ${fmt(gc.sample.t)}: 판 ${gc.sample.panel} · 강조 ${gc.sample.acc} — ${palPlain(gc.sample)})` : '') : gc.mode === 'brand' ? (PUB ? '기본색(남색 판 + 호박색 강조)' : '연구소 기본색(남색 판 + 호박색 강조)') : `직접 — 판 ${gc.panel} · 강조 ${gc.acc}`}`);
+  const cr = CAPREF.find((c) => c.k === g.capref);
+  L.push(`자막 느낌(레퍼런스): ${cr ? `«${cr.name}»(참고: ${cr.prog}) — ${cr.recipe} · 원본 방송의 화면·로고·글꼴 파일은 쓰지 말고 모양·움직임 느낌만(글꼴은 비슷한 무료 글꼴로) · 큰 자막이 뜨는 동안 대사 자막은 빼고 얼굴은 가리지 않게${CAPREF_LOCAL ? ` · ${CAPREF_LOCAL}${cr.k}/` : ''}` : '고르지 않음(평소 방식)'}`);
+  L.push(`중간 CTA: ${g.mid.length ? g.mid.map((m) => `${fmt(m.t)} ${CTA_T[m.type][0]} 「${m.text}」 ${m.dur}초`).join(' / ') : '없음'}`);
+  if (g.end.on) {
+    const its = g.end.items.filter((it) => it.on && !(g.external && it.self));
+    L.push(`끝 안내·CTA: 마지막 ${g.end.sec}초${g.end.endscreen ? ' · 유튜브 최종 화면 자리 비움' : ''} — ${its.map((it) => `${it.l} 「${it.t}」`).join(' / ') || '(항목 없음)'}`);
+  } else L.push('끝 안내·CTA: 끔');
+  if (!PUB && g.open) {
+    const o = g.open;
+    if (o.on && !g.external) {
+      const r = recOpen(), k = o.style === 'auto' ? r.k : o.style;
+      o.rec = r.k; o.recWhy = r.why;   // 주문서 JSON 에도 «자동 추천 결과»가 남게
+      L.push(`앞뒤 예고편 오프닝: 켬 — 틀 «${OPEN_T[k][0]}»${o.style === 'auto' ? ` (자동 추천: ${r.why})` : ' (대표 선택)'} · 약 21~26초 · 끝 빨간 마무리 «${PRIV.sign}» 2초 · 엔진 ${PRIV.trailer} (styles/${k}.json 을 본떠 이 영상 설계도를 새로 만듦)`);
+      const ls = (o.lines || []).filter((x) => x.on);
+      L.push(`   대사 후보${k === 'sete' ? '(1마디만 씀)' : ''}: ${ls.length ? ls.map((x) => `${fmt(x.s)} 「${x.t}」`).join(' / ') : '(없음 — 자막을 보고 고를 것)'}`);
+    } else L.push(`앞뒤 예고편 오프닝: 끔${g.external ? '(외부 발주)' : ''}`);
+    if (o.end && !g.external) L.push(`   끝 엔딩: «다음 편 예고» 붙임(약 17초 · 견본 styles/next_ending.json) — 다음 편 「${o.nextTitle.trim() || '가제: 다음 업무 도구'}」 · 공개 「${o.nextDate.trim() || '곧 공개'}」`);
+  }
+  if (g.memo.trim()) L.push(`전체 메모: ${g.memo.trim()}`);
+  L.push('');
+  const on = S.orders.filter((o) => o.on).length;
+  L.push(`주문 (넣음 ${on}건 · 뺌 ${S.orders.length - on}건)`);
+  S.orders.forEach((o, i) => {
+    const K = kindLabel(o.kind);
+    const head = `${i + 1}. ${o.on ? '' : '[뺌] '}${fmt(o.start)}~${fmt(o.end)} (${r1(o.end - o.start)}초) · ${K}`;
+    if (ZONE(o.kind)) { L.push(head + (o.dir.trim() ? ` · ${o.dir.trim()}` : '')); }
+    else if (EDITK(o.kind)) {   // ✂️ 편집 효과 — 영상 자체를 고침(위치·글자·소재 없음)
+      L.push(head + (o.sample ? ` · 효과 ${o.sample.code} ${o.sample.name}(${tabName(o.sample.tab)})` : ' · 효과는 디렉션대로'));
+      const rq = requestOf(o); if (rq) L.push(`   요청 문장: ${rq}`);
+      if (o.dir.trim()) L.push(`   디렉션: ${o.dir.trim().replace(/\n/g, ' / ')}`);
+      // 효과음 카드 문장 중엔 «화면 당기기»까지 든 것이 있음(G07 등) — 같은 시각 줌 주문이 따로 있으면 두 번 당기지 않게
+      const zm = o.kind === 'sound' && /당겨|펀치 인|줌/.test(rq) ? S.orders.find((z) => z !== o && z.on && z.kind === 'move' && Math.abs(z.start - o.start) < 0.6) : null;
+      if (zm) L.push(`   ※ 같은 시각에 줌 주문(#${noOf(zm.id)})이 따로 있어요 — 화면은 한 번만 당기고, 이 주문은 소리만 넣어 주세요`);
+    }
+    else {
+      const bits = [];
+      if (o.sample) bits.push(`샘플 ${o.sample.code} ${o.sample.name}(${tabName(o.sample.tab)})`);
+      bits.push(`위치 ${o.pos === 'auto' || o.pos === 'full' ? POSN[o.pos] : o.pos + '(' + POSN[o.pos] + ')'}`);
+      if (o.size !== 'auto') bits.push(`크기 ${SIZES[o.size]}`);
+      L.push(head + ' · ' + bits.join(' · '));
+      if (o.text.trim()) L.push(`   화면 글자: 「${o.text.trim().replace(/\n/g, ' / ')}」`);
+      if (o.dir.trim()) L.push(`   디렉션: ${o.dir.trim().replace(/\n/g, ' / ')}`);
+      const rq = requestOf(o); if (rq) L.push(`   요청 문장: ${rq}`);
+      if (o.src.type !== 'claude' || o.src.q.trim()) L.push(`   소재: ${SRCS[o.src.type][0]}${o.src.q.trim() ? ` — ${o.src.q.trim()}` : ''}${o.src.credit.trim() ? ` (출처: ${o.src.credit.trim()})` : ''}`);
+      const ot = optText(o); if (ot) L.push(`   옵션: ${ot}`);
+      const oc = o.color || {};
+      if (oc.mode === 'scene') L.push(`   색: 이 주문 장면에서 뽑음 — 판 ${oc.pal ? oc.pal.panel : '?'} · 강조 ${oc.pal ? oc.pal.acc : '?'}${oc.why ? ' (' + oc.why + ')' : ''}`);
+      else if (oc.mode === 'manual') L.push(`   색: 직접 — 판 ${oc.panel} · 강조 ${oc.acc}`);
+    }
+    if (o.cue && !S.fakeCues) L.push(`   자막 #${o.cue.id} ${fmt(o.cue.s)} 「${o.cue.t}」`);
+    if (o.memo.trim()) L.push(`   메모: ${o.memo.trim()}`);
+  });
+  const w = allWarns();
+  if (w.length) { L.push(''); L.push('⚠️ 확인할 것'); w.forEach((x) => L.push('- ' + x)); }
+  // 자막 전체 — 짧으면 그대로 붙임(받는 AI가 대사 흐름을 보고 «(알아서)» 칸을 채우게), 길면 파일로
+  if (CUES.length && !S.fakeCues) {
+    const all = CUES.map((c) => `${fmt(c.s)} ${c.t}`).join('\n');
+    L.push(''); if (all.length <= 4000) { L.push(`자막 전체 (${CUES.length}줄)`); L.push(all); } else L.push(`자막 전체: ${CUES.length}줄 — 길어서 생략, 같은 폴더의 «${S.srt ? S.srt.name : '자막 파일'}»을 읽어 주세요`);
+  }
+  L.push('');
+  L.push('```json');
+  L.push(JSON.stringify(snapshot()));
+  L.push('```');
+  return L.join('\n');
+}
+
+// ───────────────────────── 화면 전체 다시 그리기 ─────────────────────────
+function renderFileline() {
+  const fl = $('#fileline'); if (!S.v) { fl.innerHTML = ''; return; }
+  const sb = S.srt ? `<span>📝 <b>${esc(S.srt.name)}</b> · ${S.srt.n}줄</span>` : S.fakeCues ? '<span>📝 자막 파일 없음 — 10초 눈금으로 쓰는 중 (SRT를 넣으면 대사로 바뀌어요)</span>' : '<span class="bad">📝 자막(SRT)이 아직 없습니다 — 같이 끌어다 놓아 주세요</span>';
+  fl.innerHTML = `<span>🎞️ <b>${esc(S.v.name)}</b> · ${S.v.dur ? fmt(S.v.dur) : '…'} · ${S.v.w ? S.v.w + '×' + S.v.h : ''} · ${fsize(S.v.size)}</span>${sb}`;
+}
+function renderAll() { renderFileline(); renderSubs(); renderG(); renderOrders(); renderTL(); renderGrid(); if ($('#crefGrid').children.length) markCref(); }
+function renderGrid() {   // 9칸 격자: 켜 두었거나, 고른 주문에 위치가 정해져 있으면 그 칸을 밝혀 보여 줌
+  const g = $('#grid9'), o = focusId && byId(focusId);
+  const shown = $('#g9').checked || (o && !ZONE(o.kind) && o.pos !== 'auto');
+  g.classList.toggle('on', !!shown);
+  g.classList.toggle('full', !!o && o.pos === 'full');
+  g.innerHTML = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => `<div class="${o && String(o.pos) === String(i) ? 'hi' : ''}">${i}</div>`).join('');
+}
+
+// ───────────────────────── 이벤트 ─────────────────────────
+const drop = $('#drop');
+['dragenter', 'dragover'].forEach((ev) => window.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach((ev) => window.addEventListener(ev, (e) => { e.preventDefault(); if (ev === 'drop' || e.target === document.documentElement) drop.classList.remove('over'); }));
+window.addEventListener('drop', (e) => { drop.classList.remove('over'); if (e.dataTransfer && e.dataTransfer.files.length) takeFiles(e.dataTransfer.files); });
+$('#fileIn').addEventListener('change', (e) => { takeFiles(e.target.files); e.target.value = ''; });
+['#vidIn', '#subIn'].forEach((id) => $(id).addEventListener('change', (e) => { takeFiles(e.target.files); e.target.value = ''; }));   // G4: 폰은 하나씩
+$('#loadIn').addEventListener('change', (e) => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  const rd = new FileReader();
+  rd.onload = () => {
+    try {
+      const o = JSON.parse(rd.result);
+      if (o.schema !== 'insert-order/1') throw new Error('주문서 파일이 아닙니다');
+      S.g = { ...defG(), ...o.global }; fixG();
+      S.orders = o.orders.map(({ no, ...r }) => normOrder(r));
+      S.seq = Math.max(0, ...S.orders.map((x) => +String(x.id).slice(1) || 0));
+      if (!S.v && o.video) S.v = { ...o.video };
+      if (!S.srt && o.srt) S.srt = o.srt;
+      renderAll(); save();
+      msg(`주문서를 불러왔습니다 (주문 ${S.orders.length}건)${o.video ? ` — 영상 «${o.video.name}»을 넣으면 화면에서 볼 수 있어요` : ''}`, 7000);
+    } catch (err) { msg('불러오기 실패: ' + err.message, 6000); }
+  };
+  rd.readAsText(f, 'utf-8');
+});
+V.addEventListener('loadedmetadata', () => {
+  if (!S.v) return;
+  S.v.dur = V.duration; S.v.w = V.videoWidth; S.v.h = V.videoHeight;
+  renderFileline(); renderTL(); renderCounts(); save();
+  if (!CUES.length) setTimeout(() => { if (!CUES.length) makeTicks(); }, 700);   // E5: 함께 넣은 자막을 먼저 읽게 잠깐 기다린 뒤
+});
+V.addEventListener('error', () => { $('#vErr').style.display = 'flex'; });
+function tick() {
+  const t = now();
+  $('#now').textContent = `${fmt(t)} / ${fmt(dur())}`;
+  movePH(); markCur(t);
+  if (playStop != null && t >= playStop) { V.pause(); playStop = null; }
+}
+V.addEventListener('timeupdate', tick);
+V.addEventListener('seeked', tick);
+(function raf() { if (!V.paused) tick(); requestAnimationFrame(raf); })();
+$('#subs').addEventListener('wheel', () => (userScrollAt = Date.now()), { passive: true });
+$('#subs').addEventListener('click', (e) => {
+  const rc = e.target.closest('[data-rec]');
+  if (rc) { dismissTip(); openRec(+rc.dataset.rec); return; }   // I7: 줄별 ✨·말 없는 곳 → ✨ 효과 추천 창(그 추천에 밑줄)에서 바로 넣기
+  if (e.target.closest('[data-sug]')) return;   // 추천 없는 줄의 빈 ✨ 칸
+  const a = e.target.closest('[data-add]');
+  if (a) { const c = CUES[+a.dataset.add - 1]; newOrder(c.s, Math.max(c.e, c.s + 4)); msg(`#${noOf(focusId)} 주문을 만들었습니다 — 아래에서 칸을 채워 주세요`); return; }
+  const r = e.target.closest('[data-rg]');
+  if (r) { pickRange(+r.dataset.rg - 1, false); return; }
+  const li = e.target.closest('li'); if (!li || !li.dataset.i) return;
+  if (e.shiftKey) { pickRange(+li.dataset.i - 1, true); return; }   // Shift+클릭 = 끝 줄
+  const c = CUES[+li.dataset.i - 1]; V.currentTime = c.s; tick();
+});
+$('#subs').addEventListener('mousedown', (e) => { if (e.shiftKey) e.preventDefault(); });   // Shift+클릭 때 글자 선택 막기
+$('#rbar').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-ract]'); if (!b) return;
+  const act = b.dataset.ract, lh = rangeLoHi();
+  if (act === 'go') rangeOrder();
+  else if (act === 'clear') { rsel = null; renderRange(); }
+  else if (act === 'play' && lh) { V.currentTime = CUES[lh[0]].s; playStop = CUES[lh[1]].e; V.play(); }
+});
+$('#subQ').addEventListener('input', filterSubs);
+$('#tl').addEventListener('click', (e) => {
+  const seg = e.target.closest('[data-o]');
+  if (seg) { focusOrder(seg.dataset.o, true); return; }
+  const r = $('#tl').getBoundingClientRect(); if (!dur()) return;
+  V.currentTime = (e.clientX - r.left) / r.width * dur(); tick();
+});
+function markIn() { pendIn = r1(now()); $('#pend').textContent = `시작 ${fmt(pendIn)} 찍힘 → O 누르면 주문 (Esc 취소)`; renderTL(); }
+function markOut() {
+  if (pendIn == null) { msg('먼저 I로 시작을 찍어 주세요'); return; }
+  const a = pendIn, b = r1(now()); pendIn = null; $('#pend').textContent = '';
+  newOrder(Math.min(a, b), Math.max(a, b));
+}
+$('#bI').addEventListener('click', markIn);
+$('#bO').addEventListener('click', markOut);
+$('#bAdd').addEventListener('click', () => newOrder(now(), now() + 4));
+$('#bAdd2').addEventListener('click', () => { if (!S.v) { msg('먼저 영상을 넣어 주세요'); return; } newOrder(now(), now() + 4); });
+$('#g9').addEventListener('change', renderGrid);
+$('#helpBtn').addEventListener('click', () => {
+  if (PUB) { const m = $('#manual'); m.open = !m.open; if (m.open) m.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+  else $('#help').hidden = !$('#help').hidden;
+});
+$('#browse').addEventListener('click', () => openPicker(null));
+$('#recBtn').addEventListener('click', () => openRec());
+$('#wBtn').addEventListener('click', () => $('#warns').classList.toggle('on'));
+
+function focusOrder(id, scroll) {
+  focusId = id;
+  $$('.ord').forEach((el) => el.classList.toggle('focus', el.dataset.id === id));
+  renderGrid();
+  if (scroll) { const el = $(`.ord[data-id="${id}"]`); if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); const o = byId(id); if (o) { V.currentTime = o.start; tick(); } }
+}
+const box = $('#orders');
+box.addEventListener('focusin', (e) => { const el = e.target.closest('.ord'); if (el && el.dataset.id !== focusId) focusOrder(el.dataset.id); });
+box.addEventListener('input', (e) => {
+  const f = e.target.dataset.f; if (!f || f === 'start' || f === 'end') return;
+  const o = byId(e.target.closest('.ord').dataset.id);
+  setPath(o, f, e.target.value);
+  if (f === 'src.type') { rerenderOne(o.id); }
+  renderCounts(); save();
+});
+box.addEventListener('change', (e) => {
+  const f = e.target.dataset.f; if (f !== 'start' && f !== 'end') return;
+  const o = byId(e.target.closest('.ord').dataset.id), t = parseT(e.target.value);
+  if (isNaN(t)) { msg('시간 형식: 1:11.2 또는 71.2'); e.target.value = fmt(o[f]); return; }
+  o[f] = r1(t); if (f === 'start') o.cue = anchorOf(o.start);
+  sortOrders(); renderOrders(); renderTL(); renderSubsUsed(); save();
+});
+box.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const el = b.closest('.ord'), o = byId(el.dataset.id), act = b.dataset.act, v = b.dataset.v;
+  focusId = o.id;
+  switch (act) {
+    case 'tog': o.on = !o.on; break;
+    case 'grp': {   // I3: 묶음을 바꾸면 그 묶음 첫 칸으로 — 고른 샘플이 그 묶음 것이 아니면 뺌
+      const G = GMAP[v]; if (!G || KMAP[o.kind].g === v) break;
+      o.kind = G.sub[0][0];
+      if (o.sample) { const it = findSample(o.sample.tab, o.sample.code); if (!it || KMAP[itemKind(o.sample.tab, it)].g !== v) o.sample = null; }
+      if (o.kind === 'cta' && !o.text) { o.cta = 'sub'; o.text = CTA_T.sub[1]; }
+      break;
+    }
+    case 'kind':
+      o.kind = v;
+      if (o.sample) { const it = findSample(o.sample.tab, o.sample.code); if (!it || KMAP[itemKind(o.sample.tab, it)].g !== KMAP[v].g) o.sample = null; }
+      if (v === 'cta' && !o.text) { o.cta = 'sub'; o.text = CTA_T.sub[1]; }
+      break;
+    case 'quick': o.dir = (o.dir.trim() ? o.dir.trim() + ', ' : '') + v; break;   // I6
+    case 'pair': {   // I9: 짝꿍 — 같은 시각에 주문 하나 더(화면은 그대로)
+      const [tab, code] = v.split(':'), it = findSample(tab, code); if (!it) return;
+      const kind = itemKind(tab, it), [a, b2] = spanFor(kind, o.start, o.end);
+      newOrder(a, b2, { kind, sample: { tab, code: it.code, name: it.card_name || it.name }, memo: `✨ 짝꿍 — #${noOf(o.id)}에 곁들임` }, true);
+      sortOrders(); focusId = o.id; renderOrders(); renderTL(); renderSubsUsed(); renderCounts(); save();
+      msg(`${code} ${it.card_name || it.name}을 ${fmt(a)}에 넣었습니다 — 주문 목록에서 확인하세요`, 6000);
+      return;
+    }
+    case 'pos': o.pos = v; if (v === 'full') o.size = 'full'; else if (o.size === 'full') o.size = 'auto'; break;
+    case 'size': o.size = v; if (v === 'full') o.pos = 'full'; break;
+    case 'opt': o.opt[b.dataset.k] = v; break;
+    case 'ctapre': o.cta = v; o.text = CTA_T[v][1]; break;
+    case 'pick': openPicker(o.id); return;
+    case 'nud': {   // E4: ±0.5초
+      const k = b.dataset.k, dv = +b.dataset.v;
+      o[k] = r1(Math.max(0, Math.min(dur() || Infinity, o[k] + dv)));
+      if (o.end <= o.start) { if (k === 'start') o.start = r1(Math.max(0, o.end - 0.1)); else o.end = r1(o.start + 0.1); }
+      if (k === 'start') o.cue = anchorOf(o.start);
+      V.currentTime = o[k]; tick();
+      sortOrders(); renderOrders(); renderTL(); renderSubsUsed(); save(); return;
+    }
+    case 'dup': {   // E2: 복제 — 지금 재생 위치(그 주문 구간 안이면 그 뒤)에 같은 주문 하나 더
+      const d0 = o.end - o.start, tn = now(), at = tn >= o.start && tn < o.end ? o.end + 0.5 : tn;
+      const { id, start, end, cue, ...rest } = JSON.parse(JSON.stringify(o));
+      newOrder(at, at + d0, rest); msg(`#${noOf(focusId)}로 복제했습니다 — 시각만 바꾸면 돼요`); return;
+    }
+    case 'unpick': o.sample = null; break;
+    case 'ocolor':
+      if (v === 'scene') { o.color = { mode: 'scene' }; pickScenePal(o); return; }
+      o.color = { ...(o.color || {}), mode: v };
+      if (v === 'manual') { o.color.panel = o.color.panel || (S.g.color && S.g.color.sample ? S.g.color.sample.panel : '#0f1d3a'); o.color.acc = o.color.acc || (S.g.color && S.g.color.sample ? S.g.color.sample.acc : '#ffb020'); }
+      break;
+    case 'preview': openPreview(o); return;
+    case 'setS': o.start = r1(now()); if (o.end <= o.start) o.end = r1(Math.min(dur(), o.start + 4)); o.cue = anchorOf(o.start); sortOrders(); renderOrders(); renderTL(); renderSubsUsed(); save(); return;
+    case 'setE': o.end = r1(now()); if (o.end <= o.start) { msg('끝이 시작보다 빠릅니다 — 재생 위치를 확인해 주세요'); } renderOrders(); renderTL(); save(); return;
+    case 'nextCue': {
+      if (!CUES.length) { msg('자막이 있어야 쓸 수 있어요'); return; }
+      const i = cueIdx(o.end - 0.01), nx = CUES[i + 1];
+      if (nx) { o.end = r1(nx.e); rerenderOne(o.id); renderTL(); save(); } return;
+    }
+    case 'play': V.currentTime = o.start; playStop = o.end; V.play(); return;
+    case 'del':
+      if (!b.classList.contains('armed')) { b.classList.add('armed'); b.textContent = '한 번 더 누르면 삭제'; setTimeout(() => { if (b.isConnected) { b.classList.remove('armed'); b.textContent = '삭제'; } }, 3000); return; }
+      S.orders = S.orders.filter((x) => x !== o); focusId = null; renderOrders(); renderTL(); renderSubsUsed(); renderGrid(); save(); return;
+  }
+  if (act === 'tog' || act === 'kind' || act === 'grp') renderOrders(); else rerenderOne(o.id);   // 넣음/뺌·종류는 다른 주문의 겹침 경고도 바뀜
+  renderTL(); renderGrid(); save();
+});
+const gb = $('#gbody');
+gb.addEventListener('input', (e) => {   // 글자 칸만 — 체크·선택·시간 칸은 change 에서
+  const p = e.target.dataset.g; if (!p) return;
+  if (e.target.type === 'checkbox' || e.target.tagName === 'SELECT') return;
+  if (/^mid\.\d+\.(t|dur)$/.test(p) || p === 'end.sec') return;
+  setPath(S.g, p, e.target.value); renderCounts(); save();
+});
+gb.addEventListener('change', (e) => {
+  const p = e.target.dataset.g; if (!p) return;
+  if (e.target.type === 'checkbox') setPath(S.g, p, e.target.checked);
+  else if (/^mid\.\d+\.t$/.test(p)) { const t = parseT(e.target.value); if (isNaN(t)) { msg('시간 형식: 4:12 또는 252'); renderG(); return; } setPath(S.g, p, r1(t)); S.g.mid.sort((a, b) => a.t - b.t); }
+  else if (/^mid\.\d+\.dur$/.test(p) || p === 'end.sec') { const n = parseFloat(e.target.value); if (isNaN(n) || n <= 0) { renderG(); return; } setPath(S.g, p, n); }
+  else if (/^mid\.\d+\.type$/.test(p)) { const i = +p.split('.')[1]; S.g.mid[i].type = e.target.value; if (CTA_T[e.target.value][1]) S.g.mid[i].text = CTA_T[e.target.value][1]; }
+  else if (e.target.tagName === 'SELECT') setPath(S.g, p, e.target.value);
+  else if (e.target.type === 'color') setPath(S.g, p, e.target.value);
+  else return;   // 글자 칸은 input 에서 이미 저장
+  renderG(); renderTL(); renderCounts(); save();
+});
+gb.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-act],[data-gact]'); if (!b) return;
+  if (b.dataset.act === 'g-vtype') { S.g.vtype = b.dataset.v; renderG(); save(); return; }
+  if (b.dataset.act === 'g-ai') { S.g.ai = b.dataset.v; renderG(); save(); return; }
+  if (b.dataset.act === 'g-out') { S.g.out = b.dataset.v; renderG(); save(); return; }
+  if (b.dataset.act === 'g-color') { S.g.color.mode = b.dataset.v; renderG(); save(); if (b.dataset.v === 'auto' && !S.g.color.sample && S.v) grabGlobal(); return; }
+  if (b.dataset.gact === 'colorGrab') { grabGlobal(); return; }
+  const a = b.dataset.gact, i = +b.dataset.i;
+  if (a === 'midAdd') { if (!S.v) { msg('먼저 영상을 넣어 주세요'); return; } S.g.mid.push({ t: r1(now()), type: 'sub', text: CTA_T.sub[1], dur: 4 }); S.g.mid.sort((x, y) => x.t - y.t); }
+  else if (a === 'midDel') S.g.mid.splice(i, 1);
+  else if (a === 'midGo') { V.currentTime = S.g.mid[i].t; tick(); return; }
+  else if (a === 'midRec') { recMid(); return; }
+  else if (a === 'openRepick') { S.g.open.lines = null; S.g.open.linesFor = ''; }
+  else if (a === 'openGo') { V.currentTime = S.g.open.lines[i].s; tick(); return; }
+  renderG(); renderTL(); renderCounts(); save();
+});
+$('#gReset').addEventListener('click', (e) => {
+  e.preventDefault();
+  const b = e.currentTarget;
+  if (!b.classList.contains('armed')) { b.classList.add('armed'); b.textContent = '한 번 더 누르면 전체 설정을 기본값으로'; setTimeout(() => { b.classList.remove('armed'); b.textContent = '기본 세팅으로 자동 입력'; }, 3000); return; }
+  b.classList.remove('armed'); b.textContent = '기본 세팅으로 자동 입력';
+  S.g = defG(); renderG(); renderTL(); renderCounts(); markCref(); save(); msg('전체 설정을 기본값으로 넣었습니다 (주문은 그대로)');
+});
+
+// 샘플 창
+$('#picker').addEventListener('click', (e) => {
+  if (e.target.id === 'picker') { closePicker(); return; }
+  const g = e.target.closest('#pkG [data-g]'); if (g) { pk.g = g.dataset.g; pk.s = ''; renderPicker(); $('#pkGrid').scrollTop = 0; return; }
+  const sb = e.target.closest('#pkS [data-s]'); if (sb) { pk.s = sb.dataset.s; renderPicker(); $('#pkGrid').scrollTop = 0; return; }
+  const cp = e.target.closest('[data-copy]');
+  if (cp) { const [tab, code] = cp.dataset.copy.split(':'); copyBtn(cp, promptFor(tab, code, pickFor ? byId(pickFor) : null)); return; }
+  const ch = e.target.closest('[data-choose]');
+  if (ch && pickFor) {
+    const [tab, code] = ch.dataset.choose.split(':'), o = byId(pickFor), it = chooseSample(o, tab, code); if (!it) return;
+    const id = pickFor; closePicker(); renderOrders(); renderTL(); save(); msg(`#${noOf(id)}에 ${it.code} ${it.card_name || it.name}을 골랐습니다 — 종류: ${kindLabel(o.kind)}`);
+    return;
+  }
+  const ad = e.target.closest('[data-add2]');
+  if (ad) {   // I2: 둘러보다가 바로 — 지금 재생 위치에 그 효과로 주문
+    if (!S.v) { msg('먼저 영상을 넣어 주세요 — 위 «▶ 예시 영상으로 해 보기»로 바로 해 볼 수 있어요', 7000); return; }
+    const [tab, code] = ad.dataset.add2.split(':'), it = findSample(tab, code); if (!it) return;
+    const kind = itemKind(tab, it), [a, b2] = spanFor(kind, now(), now() + 4);
+    closePicker(); newOrder(a, b2, { kind, sample: { tab, code: it.code, name: it.card_name || it.name } });
+    msg(`#${noOf(focusId)} ${it.code} ${it.card_name || it.name}을 ${fmt(a)}에 넣었습니다 — 종류: ${kindLabel(kind)}`, 7000);
+  }
+});
+$('#pkQ').addEventListener('input', (e) => { pk.q = e.target.value; renderPicker(); });
+// ✨ 효과 추천 창
+$('#rec').addEventListener('click', (e) => {
+  if (e.target.id === 'rec') { closeRec(); return; }
+  const tg = e.target.closest('[data-rtog]'); if (tg) { const r = RECS.find((x) => x.id === +tg.dataset.rtog); if (r) { recUI(r).on = !recUI(r).on; renderRec(); } return; }
+  const fx = e.target.closest('[data-fx]'); if (fx) { const [rid, code] = fx.dataset.fx.split('|'), r = RECS.find((x) => x.id === +rid); if (r) { const off = recUI(r).off; if (off.has(code)) off.delete(code); else off.add(code); renderRec(); } return; }
+  const sk = e.target.closest('[data-seek]'); if (sk) { V.currentTime = +sk.dataset.seek; tick(); return; }
+  const one = e.target.closest('[data-rone]');
+  if (one) {   // 이 추천 하나만 바로 — 창을 닫고 첫 주문으로
+    const r = RECS.find((x) => x.id === +one.dataset.rone); if (!r) return;
+    const before = new Set(S.orders.map((o) => o.id)), n = recToOrders(r);
+    if (!n) { msg('이미 넣었거나 뺀 효과뿐이에요', 5000); renderRec(); return; }
+    const made = S.orders.filter((o) => !before.has(o.id)); focusId = made.length ? made[0].id : focusId;
+    sortOrders(); closeRec(); renderOrders(); renderTL(); renderSubsUsed(); renderCounts(); save();
+    requestAnimationFrame(() => { const el = $(`.ord[data-id="${focusId}"]`); if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); });
+    msg(`✨ ${RTITLE[r.type]} — 주문 ${n}건을 넣었습니다 (${made.map((o) => '#' + noOf(o.id)).join('·')})`, 8000);
+  }
+});
+$('#recClose').addEventListener('click', closeRec);
+$('#recStar').addEventListener('click', () => recInsert('star'));
+$('#recGo').addEventListener('click', () => recInsert('on'));
+$('#pkClose').addEventListener('click', closePicker);
+$('#pvClose').addEventListener('click', closePreview);
+$('#pv').addEventListener('click', (e) => { if (e.target.id === 'pv') closePreview(); });
+$('#pvAgain').addEventListener('click', () => { if (!PV) return; PV.L.paused = false; PV.L.t0 = performance.now(); $('#pvPlay').textContent = '❚❚ 멈춤'; LIVE.add(PV.L); });
+$('#pvCopy').addEventListener('click', (e) => { if (PV && PV.o && PV.o.sample) { e.currentTarget.dataset.ndKind = 'insert:copy:' + PV.o.sample.code; copyBtn(e.currentTarget, promptFor('frames', PV.o.sample.code, PV.o)); } });
+$('#pvPlay').addEventListener('click', () => {
+  if (!PV) return; const L = PV.L;
+  if (L.paused) { L.paused = false; L.t0 = performance.now() - (+$('#pvT').value || 0) * 1000; $('#pvPlay').textContent = '❚❚ 멈춤'; }
+  else { L.paused = true; $('#pvPlay').textContent = '▶ 재생'; }
+});
+$('#pvT').addEventListener('input', (e) => { if (!PV) return; PV.L.paused = true; $('#pvPlay').textContent = '▶ 재생'; const t = +e.target.value; NDFRAMES.seek(PV.L.stage, t); $('#pvTxt').textContent = t.toFixed(1) + '초'; });
+$('#pvRegrab').addEventListener('click', () => {   // 구간 안 다른 장면(시작 → 가운데 → 끝)으로 다시 뽑아 얹기
+  if (!PV) return; const o = PV.o; PV.k = (PV.k + 1) % 3;
+  openPreview(o, o.start + PV.k * (o.end - o.start) / 2 - (PV.k === 2 ? 0.1 : 0));
+});
+// R4 다음 할 일
+function openNext() {
+  try { if (localStorage.getItem('io1:nxoff')) return; } catch (e) { /* 무시 */ }
+  $('#nxFiles').textContent = S.v ? `«${S.v.name}»${S.srt ? `·«${S.srt.name}»` : ''}` : '영상·자막 파일';
+  $('#nx').classList.add('on');
+}
+$('#nxClose').addEventListener('click', () => $('#nx').classList.remove('on'));
+$('#nx').addEventListener('click', (e) => { if (e.target.id === 'nx') $('#nx').classList.remove('on'); });
+// G3 예시 영상으로 해 보기(공개판) — 사이트 /insert/demo/ 의 30초 영상·자막을 받아 «내 파일처럼» 넣음
+async function loadDemo() {
+  msg('예시 영상을 불러오는 중…', 0);
+  try {
+    const get = async (u, type) => { const r = await fetch(u); if (!r.ok) throw new Error(r.status + ' ' + u); return new File([await r.blob()], u.split('/').pop(), { type }); };
+    const [vf, sf] = await Promise.all([get('demo/demo-30s.mp4', 'video/mp4'), get('demo/demo-30s.srt', 'text/plain')]);
+    takeFiles([vf, sf]);
+    msg('예시 영상을 넣었습니다 — 오른쪽 자막 줄의 [+주문]이나 ✨ 추천을 눌러 보세요', 9000);
+    setTimeout(() => { const w = $('#work'); if (w) w.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 300);
+  } catch (e) { msg('예시 영상을 불러오지 못했습니다 — ' + e.message, 9000); }
+}
+['#demoBtn', '#demoBtn2'].forEach((id) => { const b = $(id); if (b) b.addEventListener('click', loadDemo); });
+// 아래 바 높이 → 사이트 떠 있는 버튼이 바 위로(공개판)
+try { new ResizeObserver(() => document.documentElement.style.setProperty('--barh', $('#bar').offsetHeight + 'px')).observe($('#bar')); } catch (e) { /* 무시 */ }
+window.addEventListener('resize', () => {
+  if (PV && PV.L) fitNDF($('#pvStage'), PV.L.stage);
+  $$('#pkGrid .vid[data-live]').forEach((v) => { if (v._L) fitNDF(v.querySelector('.live'), v._L.stage); });
+});
+
+// 키보드
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') { if ($('#nx').classList.contains('on')) $('#nx').classList.remove('on'); else if ($('#pv').classList.contains('on')) closePreview(); else if ($('#picker').classList.contains('on')) closePicker(); else if ($('#rec').classList.contains('on')) closeRec(); else if (pendIn != null) { pendIn = null; $('#pend').textContent = ''; renderTL(); } else if (rsel) { rsel = null; renderRange(); } return; }
+  const tg = e.target, typing = tg && (tg.tagName === 'INPUT' || tg.tagName === 'TEXTAREA' || tg.tagName === 'SELECT' || tg.isContentEditable);
+  if (typing || $('#picker').classList.contains('on') || $('#rec').classList.contains('on') || $('#pv').classList.contains('on') || $('#nx').classList.contains('on') || !S.v || e.metaKey || e.ctrlKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (e.code === 'Space') { e.preventDefault(); if (V.paused) { playStop = null; V.play(); } else V.pause(); }
+  else if (k === 'i') { e.preventDefault(); markIn(); }
+  else if (k === 'o') { e.preventDefault(); markOut(); }
+  else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); const st = e.shiftKey ? 0.1 : 1; V.currentTime = Math.max(0, Math.min(dur(), now() + (e.key === 'ArrowLeft' ? -st : st))); tick(); }
+});
+
+// 아래 버튼
+$('#bCopy').addEventListener('click', async () => {
+  if (!S.v && !S.orders.length) { msg('아직 적은 내용이 없습니다'); return; }
+  const t = orderText(), fb = $('#fallback');
+  try { await navigator.clipboard.writeText(t); fb.classList.remove('on'); msg(`주문서를 복사했습니다 (주문 ${S.orders.length}건) — ${PUB ? '내 AI 대화창에' : '클로드 채팅에'} 붙여 넣어 주세요`, 7000); if (PUB) openNext(); }
+  catch (err) { fb.value = t; fb.classList.add('on'); fb.focus(); fb.select(); msg('자동 복사가 막혔습니다 — 아래 글상자가 선택돼 있으니 ⌘C 로 복사해 주세요', 9000); }
+});
+$('#bSave').addEventListener('click', () => {
+  if (!S.v && !S.orders.length) { msg('아직 적은 내용이 없습니다'); return; }
+  const d = new Date(), p = (n) => String(n).padStart(2, '0');
+  const nm = `인서트주문서_${(S.v ? S.v.name.replace(/\.[^.]+$/, '') : '영상없음')}_${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.json`;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(snapshot(), null, 1)], { type: 'application/json' }));
+  a.download = nm; document.body.appendChild(a); a.click(); a.remove();
+  msg(`«${nm}»로 저장했습니다(다운로드 폴더)`, 7000);
+});
+$('#bNew').addEventListener('click', (e) => {
+  const b = e.currentTarget;
+  if (!b.classList.contains('armed')) { b.classList.add('armed'); b.textContent = '한 번 더 누르면 이 영상 주문을 비웁니다'; setTimeout(() => { b.classList.remove('armed'); b.textContent = '새로 시작'; }, 3000); return; }
+  b.classList.remove('armed'); b.textContent = '새로 시작';
+  S.orders = []; S.seq = 0; S.g.mid = []; focusId = null; pendIn = null; $('#pend').textContent = '';
+  renderAll(); save(); msg('이 영상의 주문을 비웠습니다 (전체 설정은 그대로)');
+});
+const cpBtn = document.getElementById('closePage');   // 로컬판만(공개판은 publish_form.py 가 버튼을 뺌)
+if (cpBtn) cpBtn.addEventListener('click', () => { window.close(); setTimeout(() => { const m = document.getElementById('msg'); if (m) m.textContent = ' 브라우저가 닫기를 막았습니다 — ⌘W 로 닫아 주세요'; }, 300); });
+
+// 레퍼런스 자막 자료 — 카드는 한 번만 그리고(재생 중인 영상이 끊기지 않게) 고른 표시만 바꾼다
+function renderCref() {
+  $('#crefGrid').innerHTML = CAPREF.map((c) => `<div class="ci" data-ck="${c.k}"><button class="cplay" type="button" data-play="${c.k}" title="견본 재생(소리 없음)"><img src="samples/capref/${c.k}.jpg" alt="${esc(c.name)} 견본 첫 화면" loading="lazy"><span>▶ 견본 13.6초 · 소리 없음</span></button>`
+    + `<div class="cb"><div class="cn">${esc(c.name)}</div><div class="cp">참고한 방송: ${esc(c.prog)}</div><div class="cl">${esc(c.tags)}</div>`
+    + `<button class="btn cbtn" type="button" data-cref="${c.k}" aria-pressed="false">이 느낌으로 주문</button></div></div>`).join('');
+  markCref();
+}
+function markCref() {
+  const k = S.g.capref || '';
+  document.querySelectorAll('#crefGrid .ci').forEach((el) => {
+    const on = el.dataset.ck === k; el.classList.toggle('on', on);
+    const b = el.querySelector('[data-cref]'); b.setAttribute('aria-pressed', on); b.textContent = on ? '✓ 이 느낌으로 주문 중' : '이 느낌으로 주문';
+  });
+  const c = CAPREF.find((x) => x.k === k); $('#crefSum').textContent = c ? `고름: ${c.name}` : '방송 6가지 느낌 · 고르지 않음';
+}
+$('#crefGrid').addEventListener('click', (e) => {
+  const pl = e.target.closest('[data-play]');   // 처음엔 그림만(재생 막대가 아래 자막을 가리지 않게) → 누르면 그 자리에서 재생
+  if (pl) { const v = document.createElement('video'); v.controls = true; v.playsInline = true; v.src = `samples/capref/${pl.dataset.play}.mp4`; pl.replaceWith(v); v.play().catch(() => {}); return; }
+  const b = e.target.closest('[data-cref]'); if (!b) return;
+  S.g.capref = S.g.capref === b.dataset.cref ? '' : b.dataset.cref;
+  markCref(); save();
+  const c = CAPREF.find((x) => x.k === S.g.capref);
+  msg(c ? `자막 느낌 «${c.name}»을 주문서에 넣었어요 — 다시 누르면 취소` : '자막 느낌을 뺐어요(평소 방식)');
+});
+renderCref();
+
+// 시작
+if (!window.IO_CATALOG) msg('⚠️ 샘플 목록(catalog.js)을 찾지 못했습니다 — 샘플 창이 비어 보일 수 있어요', 0);
+$('#nAll').textContent = ` ${nAllEff()}가지`;
+showLast(); renderAll();
+</script>
+<script data-nd-browse-hash>(function(){function go(){if(location.hash==='#browse'){var b=document.getElementById('browse');if(b)b.click();}}window.addEventListener('load',function(){setTimeout(go,60);});window.addEventListener('hashchange',go);})();</script>
+<script src="https://www.buylife.xyz/storage-widget.js" defer></script>
+</body>
+</html>
