@@ -1,0 +1,5 @@
+PASS 첫 방문 받기 지연 중 클릭 — 서버 ["single-column-layout","two-column-layout","three-column-layout","holy-grail-layout"] / 기대 ["single-column-layout","two-column-layout","three-column-layout","holy-grail-layout"] / PUT 1번
+PASS 받기 실패 뒤 복구 — 실패 중 서버 ["single-column-layout","two-column-layout","three-column-layout"] / 복구 뒤 ["single-column-layout","two-column-layout","three-column-layout","holy-grail-layout"] / 기대 ["single-column-layout","two-column-layout","three-column-layout","holy-grail-layout"]
+PASS 서버 줄 없음 첫 클릭 — 서버 ["master-detail-layout","sidebar-layout","sticky-header","bento-grid","bottom-tab-layout","single-column-layout"]
+PASS 옛 주소 /sync 미전송분 저장 — 서버 ["single-column-layout","two-column-layout","saved-filter-views"] / 기대 ["single-column-layout","two-column-layout","saved-filter-views"] / 안내 띠 true
+PASS 첫 방문 받기만 — PUT 0번

@@ -1,0 +1,8 @@
+PASS 1 첫 조회 지연 중 클릭 — 서버 ["single-column-layout","two-column-layout","three-column-layout","holy-grail-layout"] 별 켜짐 true GET 2
+FAIL 2 실패 중 클릭 취소 → 복구 — 서버 ["two-column-layout","three-column-layout"] PUT 1
+FAIL 3 옛 /sync 기준 없는 대기 — 제안 전 서버 ["single-column-layout","two-column-layout","dashboard-layout"] PUT 0→ 더하기 뒤 ["single-column-layout","two-column-layout","dashboard-layout"]
+FAIL 4 B 계정 주문서·설정 분리 — 주문서 수 1 숨김 false 누출 false 색 #be185d 원본 보존 true
+FAIL 5 기준 있는 대기 + 다른 기기 변경 — 서버 ["single-column-layout","two-column-layout","three-column-layout","dashboard-layout"]
+PASS 6 무조작 PUT 0 — PUT 0/0
+PASS 7 실패 중 클릭 → 복구 — 실패 중 ["single-column-layout","two-column-layout","three-column-layout"] 복구 뒤 ["single-column-layout","two-column-layout","three-column-layout","holy-grail-layout"]
+PASS 8 줄 없음 첫 클릭·B 불변 — A ["master-detail-layout","sidebar-layout","sticky-header","bento-grid","bottom-tab-layout","single-column-layout"] B ["tree-navigation"]

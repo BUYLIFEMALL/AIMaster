@@ -1,0 +1,16 @@
+import fs from 'node:fs';
+const src = fs.readFileSync(process.argv[2], 'utf8');
+const m = src.match(/function nextAt\([\s\S]*?\n}\n/);
+const body = m[0].replace(/: string \| null/,'').replace(/: number = /,' = ').replace(/\): string \{/,') {');
+const nextAt = new Function(body + '; return nextAt;')();
+const out = [];
+const t = Date.parse('2026-12-16T09:00:00.123Z');
+out.push(['같은 밀리초 고정, 이전 at 같은 시각', nextAt('2026-12-16T09:00:00.123+00:00', t)]);
+out.push(['마이크로초 이전 at', nextAt('2026-12-16T09:00:00.123456+00:00', t)]);
+out.push(['시계가 이전보다 뒤', nextAt('2026-12-16T09:00:05.000+00:00', t)]);
+out.push(['시계가 앞섬', nextAt('2026-12-16T08:00:00+00:00', t)]);
+out.push(['이전 없음', nextAt(null, t)]);
+out.push(['잘못된 값', nextAt('xx', t)]);
+for (const [k,v] of out) console.log(k, '→', v);
+const a = '2026-12-16T09:00:00.123456+00:00';
+console.log('엄격히 큼:', Date.parse(nextAt(a,t)) > Date.parse(a) && nextAt(a,t) !== a);

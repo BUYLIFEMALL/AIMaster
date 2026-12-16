@@ -1,0 +1,68 @@
+--- r4-base-screen-word-note/app/api/favorites/route.ts	2026-12-16 18:35:23.932112000 +0900
++++ screen-word-note/app/api/favorites/route.ts	2026-12-16 18:35:54.174938500 +0900
+@@ -43,6 +43,16 @@
+ /** 저장 순서 표식(at) = updated_at. 쓸 때마다 서버가 새 값을 정하고, 화면은 마지막으로 받은 값을 다음 저장에 함께 보낸다 */
+ const view = (row: Row | null) => ({ slugs: row ? clean(row.slugs) ?? [] : null, at: row?.updated_at ?? null });
+ 
++/**
++ * 새 표식은 이전 표식보다 반드시 크게 정한다(R5).
++ * 서버 시계만 쓰면 같은 밀리초에 쓴 저장이 이전과 같은 표식을 가져, 같은 표식으로 온 두 번째 저장도 「확인하고 쓰기」를 통과했다.
++ * 이전 표식 + 1ms 이상이면 먼저 쓴 저장이 표식을 바꿔 놓으므로, 같은 표식으로 온 나머지는 반드시 409가 된다.
++ */
++function nextAt(prev: string | null, nowMs: number = Date.now()): string {
++  const p = prev ? Date.parse(prev) : NaN;
++  return new Date(Number.isFinite(p) ? Math.max(nowMs, p + 1) : nowMs).toISOString();
++}
++
+ export async function GET() {
+   const access = await checkProgramAccessApi();
+   if (!access.allowed) return json({ ok: false, error: access.error }, access.status);
+@@ -57,7 +67,7 @@
+  * 저장. body = { slugs, at }
+  *   at: 화면이 마지막으로 받은 순서 표식(줄이 없다고 알면 null). 서버의 지금 표식과 같을 때만 쓴다(확인하고 쓰기).
+  *       다르면 409 { conflict:true, slugs, at } — 늦게 닿은 이전 저장이 새 목록을 덮지 못하게.
+- *   at이 아예 없으면(이전 화면) 예전처럼 그대로 덮어쓴다.
++ *   at이 아예 없으면(R4 전 화면): 줄이 없을 때만 새로 넣는다. 줄이 이미 있으면 409 — 표식 없는 늦은 저장이 새 목록을 덮지 못하게(R5).
+  */
+ export async function PUT(req: Request) {
+   if (!sameOrigin(req)) return json({ ok: false, error: "허용되지 않은 요청입니다." }, 403);
+@@ -80,7 +90,6 @@
+     return json({ ok: false, error: "at 값이 올바르지 않습니다." }, 400);
+   }
+   const uid = access.user.id;
+-  const now = new Date().toISOString();
+   const supabase = await createClient();
+   const fail = () => json({ ok: false, error: "서버 저장을 쓸 수 없습니다." }, 503);
+   const conflict = async () => {
+@@ -89,25 +98,17 @@
+     return json({ ok: false, conflict: true, error: "다른 저장이 먼저 반영됐습니다.", ...view(data as Row | null) }, 409);
+   };
+ 
+-  if (!hasAt) {
+-    const { data, error } = await supabase
+-      .from(TABLE)
+-      .upsert({ user_id: uid, slugs, updated_at: now }, { onConflict: "user_id" })
+-      .select("slugs, updated_at")
+-      .single();
+-    if (error) return fail();
+-    return json({ ok: true, ...view(data as Row) });
+-  }
+-  if (b.at === null) {
+-    // 줄이 없다고 알고 보냄 → 새로 넣기. 그사이 다른 저장이 줄을 만들었으면 409
+-    const { data, error } = await supabase.from(TABLE).insert({ user_id: uid, slugs, updated_at: now }).select("slugs, updated_at").single();
++  if (!hasAt || b.at === null) {
++    // 줄이 없다고 알고 보냄(또는 표식 없는 R4 전 화면) → 새로 넣기만. 줄이 이미 있으면(23505) 409
++    const { data, error } = await supabase.from(TABLE).insert({ user_id: uid, slugs, updated_at: nextAt(null) }).select("slugs, updated_at").single();
+     if (error) return error.code === "23505" ? conflict() : fail();
+     return json({ ok: true, ...view(data as Row) });
+   }
+-  // 알던 표식과 지금 표식이 같을 때만 바꿈(한 문장 UPDATE라 동시에 와도 하나만 성공)
++  // 알던 표식과 지금 표식이 같을 때만 바꿈. 새 표식은 알던 표식보다 반드시 크므로,
++  // 같은 표식으로 동시에 온 저장은 한 문장 UPDATE의 행 잠금 뒤 다시 비교할 때 맞지 않아 하나만 성공한다
+   const { data, error } = await supabase
+     .from(TABLE)
+-    .update({ slugs, updated_at: now })
++    .update({ slugs, updated_at: nextAt(b.at as string) })
+     .eq("user_id", uid)
+     .eq("updated_at", b.at as string)
+     .select("slugs, updated_at");

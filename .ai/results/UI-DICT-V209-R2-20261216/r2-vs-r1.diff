@@ -1,0 +1,81 @@
+diff -ru /d/PDS/_tmp/claude-class/UI-DICT-V209-R1/screen-word-note/content/app.js ./content/app.js
+--- /d/PDS/_tmp/claude-class/UI-DICT-V209-R1/screen-word-note/content/app.js	2026-12-16 18:42:38.120622900 +0900
++++ ./content/app.js	2026-12-16 18:52:10.156183900 +0900
+@@ -744,11 +744,19 @@
+     return hit;
+   }
+ 
+-  var moreIO = null;
++  var moreIO = null, listShown = 0;
++  /* 목록을 떠나기 직전에 펼친 개수·스크롤 위치를 그 목록의 기록에 남겨, 뒤로 오면 그대로 되살린다(v2.09 R2) */
++  function saveListPlace() {
++    if (location.pathname !== "/" || !listShown) return;
++    var s = history.state && typeof history.state === "object" ? history.state : {};
++    try { history.replaceState(Object.assign({}, s, { swnShown: listShown, swnY: window.scrollY }), ""); } catch (e) {}
++  }
+   function freshApp() { var f = app.cloneNode(false); app.parentNode.replaceChild(f, app); app = f; onResize = null; listRedraw = null; if (moreIO) { moreIO.disconnect(); moreIO = null; } }
+   function renderList() {
+     freshApp();
+     var st = readQuery(), browse = st.view === "all", favv = st.view === "fav", wide = browse || favv, STEP = wide ? 48 : PAGE, shown = STEP;
++    var back = history.state && history.state.swnShown;
++    if (typeof back === "number" && back > STEP) shown = back;
+     var asked = function () { return !!(st.q || st.cat || st.sub || st.type); };
+     app.innerHTML =
+       '<section class="hero"><h1>바이브코딩 디자인/UI사전</h1><p class="lead">만들 화면을 AI에게 어떻게 말해야 할지 막막하다면? 문제를 고르고, 직접 눌러 보고, 주문서를 복사하세요.</p>' +
+@@ -803,6 +811,7 @@
+       document.getElementById("filters").innerHTML = (browse ? '<span>분류</span><div class="flist cats">' + catBtns + "</div>" : "") + '<span>유형</span><div class="flist">' + types + "</div><span>강조색</span>" + swatchesHTML() + "<span>모양</span>" + shapesHTML();
+     }
+     function drawGrid() {
++      listShown = shown;
+       var list = hits.slice(0, shown);
+       document.getElementById("grid").innerHTML = list.length ? list.map(card).join("") : (favv && !favList().length ? '<div class="empty" style="grid-column:1/-1">아직 즐겨찾는 UI가 없어요. 카드나 상세 화면의 ☆를 누르면 여기에 모입니다. <button type="button" class="btn" data-view="all">전체 UI 둘러보기 →</button></div>' : '<div class="empty" style="grid-column:1/-1">찾는 화면이 없습니다. 더 짧은 말로 적거나 「조건 지우기」를 눌러 전체에서 둘러보세요.</div>');
+       var mo = document.getElementById("more");
+@@ -977,6 +986,7 @@
+       var types = ["기본", "변형", "패턴"].filter(function (t) { return list.some(function (i) { return i.type === t; }); });
+       midState = { key: key, q: "", type: "" };
+       mid.setAttribute("data-cat", key);
++      mid.setAttribute("data-view", view || "");
+       mid.innerHTML = '<div class="mid-h"><h2>' + esc(title) + (full ? " <em>" + list.length + "</em>" : "") + "</h2>" + (full ? '<label class="sr" for="midq">' + esc(title) + ' 안에서 찾기</label><input id="midq" type="search" autocomplete="off" placeholder="' + esc(title) + ' 안에서 찾기">' : '<p class="mid-sub">' + (key === "fav" ? "내가 고른 화면 " + list.length + "가지" + (list.length ? "" : " · 카드의 ☆로 넣어요") : "많이 찾는 화면 다섯 가지") + "</p>") +
+         (full && types.length > 1 ? '<div class="mid-t"><button type="button" data-mt="" class="on" aria-pressed="true">전체</button>' + types.map(function (t) { return '<button type="button" data-mt="' + t + '" aria-pressed="false">' + t + "</button>"; }).join("") + "</div>" : "") +
+         '</div><div class="mid-l">' + list.map(function (it) {
+@@ -985,6 +995,7 @@
+         }).join("") + '<p class="mid-none" hidden>맞는 항목이 없어요. 다른 말로 찾거나 「전체」를 눌러 보세요.</p>' +
+         (cat ? '<a class="mid-all" href="/?cat=' + esc(cat) + '">이 분류를 큰 그림으로 모두 보기 →</a>' : key === "all" ? "" : '<a class="mid-all" href="' + (view === "all" ? "/?view=fav" : "/?view=all") + '">' + (view === "all" ? "즐겨찾는 UI 크게 보기 →" : "전체 " + D.items.length + "가지 둘러보기 →") + "</a>") + "</div>";
+     } else if (!cat && key === "fav") {
++      mid.setAttribute("data-view", view || "");
+       var ma = mid.querySelector(".mid-all");
+       if (ma) {
+         var toFav = view === "all";
+@@ -1005,8 +1016,11 @@
+     var p = location.pathname, slug = p.indexOf("/u/") === 0 ? decodeURIComponent(p.slice(3)) : "";
+     var it = slug ? bySlug(slug) : null, cat = it ? it.cat : (readQuery().cat || "");
+     /* 전체·즐겨찾기 목록에서 항목을 열면 가운데 목록은 그대로 두고 그 항목만 표시(보던 자리를 잃지 않게) */
+-    var keep = it && mid ? mid.getAttribute("data-cat") : "";
+-    if (keep === "all" || (keep === "fav" && isFav(slug))) renderMid("", slug, keep);
++    /* 전체 UI 둘러보기에서 띄운 가운데 즐겨찾기는 즐겨찾기에 없는 항목을 열어도 그대로 둔다(v2.09 R2) */
++    var keep = it && mid ? mid.getAttribute("data-cat") : "", keepView = mid ? mid.getAttribute("data-view") || "" : "";
++    if (keep === "all") renderMid("", slug, keep);
++    else if (keep === "fav" && keepView === "all") renderMid("", slug, "all");
++    else if (keep === "fav" && isFav(slug)) renderMid("", slug, keep);
+     else renderMid(cat, slug, slug ? "" : readQuery().view);
+     window.SWN_CAT = cat; // 셸 스크립트가 나중에 실행될 때도 같은 분류를 표시하게
+     if (window.swnNavSync) window.swnNavSync(cat);
+@@ -1035,12 +1049,16 @@
+     var u = new URL(a.href, location.href);
+     if (u.origin !== location.origin || !(u.pathname === "/" || u.pathname.indexOf("/u/") === 0)) return;
+     e.preventDefault();
+-    if (u.pathname + u.search !== location.pathname + location.search) history.pushState(null, "", u.pathname + u.search);
++    if (u.pathname + u.search !== location.pathname + location.search) { saveListPlace(); history.pushState(null, "", u.pathname + u.search); }
+     route();
+     var target = u.hash ? document.getElementById(u.hash.slice(1)) : null;
+     if (target) target.scrollIntoView(); else window.scrollTo(0, 0);
+   });
+-  window.addEventListener("popstate", route);
++  window.addEventListener("popstate", function () {
++    route();
++    var y = location.pathname === "/" && history.state && history.state.swnY;
++    if (typeof y === "number") window.scrollTo(0, y);
++  });
+   window.addEventListener("resize", function () { if (onResize) onResize(); });
+ 
+   applyPrefs();

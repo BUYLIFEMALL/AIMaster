@@ -1,0 +1,99 @@
+diff -ru /d/PDS/_tmp/claude-class/UI-DICT-V210-R1/screen-word-note/content/shell.html ./content/shell.html
+--- /d/PDS/_tmp/claude-class/UI-DICT-V210-R1/screen-word-note/content/shell.html	2026-12-16 19:11:33.840056500 +0900
++++ ./content/shell.html	2026-12-16 19:23:02.543205300 +0900
+@@ -18,7 +18,7 @@
+   <div class="sb-head">
+     <a class="sb-brand" href="/"><span>바이브코딩</span><span>디자인/UI사전 <i class="ver">v2.10</i></span></a>
+     <button type="button" class="sb-x" id="mclose" aria-label="메뉴 닫기">✕</button>
+-    <a class="sb-back" href="https://www.buylife.xyz/programs">← 다른 프로그램 보기</a>
++    <div class="sb-backs"><a class="sb-back" href="https://www.buylife.xyz/class">← AI Class 보기</a><a class="sb-back" href="https://www.buylife.xyz/programs">← 다른 프로그램 보기</a></div>
+   </div>
+   <div class="sb-menu">
+     <a class="sb-home" href="/" data-view=""><i aria-hidden="true">🔎</i><span>문제로 찾기<small>상황을 고르면 맞는 화면 추천</small></span></a>
+diff -ru /d/PDS/_tmp/claude-class/UI-DICT-V210-R1/screen-word-note/content/style.css ./content/style.css
+--- /d/PDS/_tmp/claude-class/UI-DICT-V210-R1/screen-word-note/content/style.css	2026-12-16 19:11:42.237195900 +0900
++++ ./content/style.css	2026-12-16 19:23:02.543205300 +0900
+@@ -224,6 +224,8 @@
+ .ver{display:inline-block;font-style:normal;font-size:11px;font-weight:700;color:var(--accent);background:#eff6ff;border-radius:6px;padding:1px 6px;vertical-align:2px}
+ .sb-back{display:inline-block;margin:6px 0 10px;font-size:12.5px;color:var(--soft);text-decoration:none}
+ .sb-back:hover{color:var(--accent)}
++.sb-backs{display:flex;flex-direction:column;align-items:flex-start;margin:6px 0 10px}
++.sb-backs .sb-back{margin:0;padding:3px 0}
+ .sb-x{display:none;position:absolute;right:0;top:0;border:0;background:none;font-size:18px;padding:4px 8px}
+ .sb-menu{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 2px 4px}
+ .sb-home{display:flex;gap:10px;align-items:center;padding:8px;border-radius:10px;text-decoration:none;color:#334155;font-weight:700}
+diff -ru /d/PDS/_tmp/claude-class/UI-DICT-V210-R1/screen-word-note/lib/access.ts ./lib/access.ts
+--- /d/PDS/_tmp/claude-class/UI-DICT-V210-R1/screen-word-note/lib/access.ts	2026-12-16 19:10:53.385515300 +0900
++++ ./lib/access.ts	2026-12-16 19:21:52.220292400 +0900
+@@ -4,7 +4,7 @@
+ import { createClient } from "@/lib/supabase/server";
+ 
+ /**
+- * AIMaster 바이브코딩 디자인/UI사전(screen-word-note) 이용 권한. 로그인이 필수이고 판정 순서는 루트 이용 권한 정책을 따른다.
++ * AIMaster 바이브코딩 디자인/UI사전(폴더 class-ui-dict, DB slug는 screen-word-note 유지) 이용 권한. 로그인이 필수이고 판정 순서는 루트 이용 권한 정책을 따른다.
+  */
+ type SupabaseLike = {
+   from: (table: string) => any; // eslint-disable-line @typescript-eslint/no-explicit-any
+diff -ru /d/PDS/_tmp/claude-class/UI-DICT-V210-R1/screen-word-note/middleware.ts ./middleware.ts
+--- /d/PDS/_tmp/claude-class/UI-DICT-V210-R1/screen-word-note/middleware.ts	2026-12-16 19:10:53.403697900 +0900
++++ ./middleware.ts	2026-12-16 19:21:50.397968800 +0900
+@@ -3,12 +3,17 @@
+ import { cookieDomainForHost } from "@/lib/supabase/cookieDomain";
+ 
+ // 도메인 통일(SSO): *.vercel.app 주소로 들어온 화면 요청은 buylife.xyz 주소로 보낸다(로그인 쿠키는 .buylife.xyz에서만 공유).
+-const NEW_ORIGIN = "https://screen-word-note.buylife.xyz";
++// AI Class 이관(2026-12-16 정책 docs/AI_CLASS_PROGRAM_POLICY.md): 새 주소 class-ui-dict, 옛 주소 screen-word-note는 화면만 새 주소로 넘긴다.
++const NEW_ORIGIN = "https://class-ui-dict.buylife.xyz";
++const OLD_HOST = "screen-word-note.buylife.xyz";
+ 
+ export async function middleware(request: NextRequest) {
+-  const reqHost = request.headers.get("x-forwarded-host") ?? request.headers.get("host") ?? "";
+-  if (reqHost.endsWith(".vercel.app")) {
+-    return NextResponse.redirect(`${NEW_ORIGIN}${request.nextUrl.pathname}${request.nextUrl.search}`, 308);
++  const reqHost = (request.headers.get("x-forwarded-host") ?? request.headers.get("host") ?? "").split(":")[0].toLowerCase();
++  const { pathname: path, search } = request.nextUrl;
++  // 옛 주소: 화면(GET·HEAD)만 영구 이동. /api·/logout 은 옛 탭이 그대로 쓸 수 있게 넘기지 않는다(다른 주소로 넘기면 저장 요청이 막힘).
++  const pageGet = (request.method === "GET" || request.method === "HEAD") && !path.startsWith("/api/") && path !== "/logout";
++  if (reqHost.endsWith(".vercel.app") || (reqHost === OLD_HOST && pageGet)) {
++    return NextResponse.redirect(`${NEW_ORIGIN}${path}${search}`, 308);
+   }
+   const cookieDomain = cookieDomainForHost(reqHost);
+   let response = NextResponse.next({ request });
+diff -ru /d/PDS/_tmp/claude-class/UI-DICT-V210-R1/screen-word-note/package.json ./package.json
+--- /d/PDS/_tmp/claude-class/UI-DICT-V210-R1/screen-word-note/package.json	2026-12-16 19:10:53.405214200 +0900
++++ ./package.json	2026-12-16 19:20:53.513316400 +0900
+@@ -1,5 +1,5 @@
+ {
+-  "name": "screen-word-note",
++  "name": "class-ui-dict",
+   "version": "1.0.0",
+   "private": true,
+   "scripts": {
+diff -ru /d/PDS/_tmp/claude-class/UI-DICT-V210-R1/screen-word-note/package-lock.json ./package-lock.json
+--- /d/PDS/_tmp/claude-class/UI-DICT-V210-R1/screen-word-note/package-lock.json	2026-12-16 19:10:53.405214200 +0900
++++ ./package-lock.json	2026-12-16 19:20:53.583167200 +0900
+@@ -1,11 +1,11 @@
+ {
+-  "name": "screen-word-note",
++  "name": "class-ui-dict",
+   "version": "1.0.0",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+-      "name": "screen-word-note",
++      "name": "class-ui-dict",
+       "version": "1.0.0",
+       "dependencies": {
+         "@supabase/ssr": "^0.12.7",
+diff -ru /d/PDS/_tmp/claude-class/UI-DICT-V210-R1/screen-word-note/README.md ./README.md
+--- /d/PDS/_tmp/claude-class/UI-DICT-V210-R1/screen-word-note/README.md	2026-12-16 19:10:53.373274800 +0900
++++ ./README.md	2026-12-16 19:21:59.669523000 +0900
+@@ -1,4 +1,6 @@
+-# AIMaster 바이브코딩 디자인/UI사전 (screen-word-note) v1.00
++# AIMaster 바이브코딩 디자인/UI사전 (class-ui-dict, 옛 이름 screen-word-note)
++
++> 2026-12-16 AI Class 이관 후보: 폴더 `class-ui-dict`, 새 주소 https://class-ui-dict.buylife.xyz . 옛 주소 screen-word-note.buylife.xyz 는 화면만 새 주소로 308 이동(middleware). DB slug `screen-word-note`·즐겨찾기 표는 그대로. 아래 설치 기록은 옛 이름 기준 원문.
+ 
+ 화면 부품을 눌러 보며 이름을 익히고, 바이브코딩에 쓰는 AI 요청문을 만듭니다. 출처·소유권: BUYLIFE.
+ 

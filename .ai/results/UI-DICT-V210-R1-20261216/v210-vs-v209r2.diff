@@ -1,0 +1,83 @@
+diff -ru /d/PDS/_tmp/claude-class/UI-DICT-V209-R2/screen-word-note/content/app.js ./content/app.js
+--- /d/PDS/_tmp/claude-class/UI-DICT-V209-R2/screen-word-note/content/app.js	2026-12-16 18:52:10.156183900 +0900
++++ ./content/app.js	2026-12-16 19:11:34.262334300 +0900
+@@ -759,7 +759,8 @@
+     if (typeof back === "number" && back > STEP) shown = back;
+     var asked = function () { return !!(st.q || st.cat || st.sub || st.type); };
+     app.innerHTML =
+-      '<section class="hero"><h1>바이브코딩 디자인/UI사전</h1><p class="lead">만들 화면을 AI에게 어떻게 말해야 할지 막막하다면? 문제를 고르고, 직접 눌러 보고, 주문서를 복사하세요.</p>' +
++      /* 제목·설명은 위쪽 제목 띠(shell.html .tband)에 있으므로 여기 제목은 화면 읽기용으로만 둔다(v2.10) */
++      '<section class="hero"><h1 class="sr">바이브코딩 디자인/UI사전</h1>' +
+       '<form class="search" role="search"><label class="sr" for="q" hidden>찾을 화면</label><input id="q" name="q" type="search" placeholder="예) 옆 메뉴를 접었다 폈다 하고 싶어요" autocomplete="off" value="' + esc(st.q) + '"><button class="btn pri">검색</button></form>' +
+       '<div class="exrow"><span class="muted">예시 검색어</span>' + D.examples.map(function (x) { return '<button type="button" class="chip" data-q="' + esc(x) + '">' + esc(x) + "</button>"; }).join("") + "</div>" +
+       '<div class="steps"><span><b>1</b>찾기</span><span><b>2</b>눌러 보기</span><span><b>3</b>주문서를 복사해 내 AI에 붙여 넣기</span><span>FREE · AIMaster 회원</span></div>' +
+diff -ru /d/PDS/_tmp/claude-class/UI-DICT-V209-R2/screen-word-note/content/shell.html ./content/shell.html
+--- /d/PDS/_tmp/claude-class/UI-DICT-V209-R2/screen-word-note/content/shell.html	2026-12-16 18:51:46.882164000 +0900
++++ ./content/shell.html	2026-12-16 19:11:33.840056500 +0900
+@@ -16,7 +16,7 @@
+ <div class="shell">
+ <aside class="sb" id="sb" aria-label="UI사전 메뉴">
+   <div class="sb-head">
+-    <a class="sb-brand" href="/"><span>바이브코딩</span><span>디자인/UI사전 <i class="ver">v2.09</i></span></a>
++    <a class="sb-brand" href="/"><span>바이브코딩</span><span>디자인/UI사전 <i class="ver">v2.10</i></span></a>
+     <button type="button" class="sb-x" id="mclose" aria-label="메뉴 닫기">✕</button>
+     <a class="sb-back" href="https://www.buylife.xyz/programs">← 다른 프로그램 보기</a>
+   </div>
+@@ -33,10 +33,16 @@
+   </div>
+   <div class="sb-acct"><span class="who">{{email}}</span><form method="post" action="/logout"><button>로그아웃</button></form></div>
+ </aside>
++<div class="mbar"><a href="/">바이브코딩 디자인/UI사전 <i class="ver">v2.10</i></a><span class="mbar-r"><button type="button" class="mo-btn" data-motion title="목록 그림의 움직임을 켜고 끕니다">⏸ 움직임 끄기</button><button type="button" id="mopen" aria-label="메뉴 열기" aria-expanded="false" aria-controls="sb">☰</button></span></div>
++<div class="stage">
++<!-- 제목 띠: 가운데 서브 메뉴와 오른쪽 상세 위를 가로로 길게(v2.10, 주인님 12-16) -->
++<header class="tband">
++  <div class="tb-txt"><a class="tb-title" href="/">바이브코딩 디자인/UI사전</a><p class="tb-lead">만들 화면을 AI에게 어떻게 말해야 할지 막막하다면? 문제를 고르고, 직접 눌러 보고, 주문서를 복사하세요.</p></div>
++  <div class="mo-top"><button type="button" class="mo-btn" data-motion title="목록 그림의 움직임을 켜고 끕니다">⏸ 움직임 끄기</button></div>
++</header>
++<div class="stage-b">
+ <section class="mid" id="mid" aria-label="항목 목록"></section>
+-<div class="mbar"><a href="/">바이브코딩 디자인/UI사전 <i class="ver">v2.09</i></a><span class="mbar-r"><button type="button" class="mo-btn" data-motion title="목록 그림의 움직임을 켜고 끕니다">⏸ 움직임 끄기</button><button type="button" id="mopen" aria-label="메뉴 열기" aria-expanded="false" aria-controls="sb">☰</button></span></div>
+ <div class="mainc">
+-<div class="mo-top"><button type="button" class="mo-btn" data-motion title="목록 그림의 움직임을 켜고 끕니다">⏸ 움직임 끄기</button></div>
+ {{body}}
+ <footer class="own wrap">
+   <p>© BUYLIFE (바이라이프). 출처·소유권: BUYLIFE · <a href="https://www.buylife.xyz">buylife.xyz</a></p>
+@@ -44,11 +50,13 @@
+ </footer>
+ </div>
+ </div>
++</div>
++</div>
+ <script>
+ // 왼쪽 메뉴: 휴대폰 펼침, 지금 위치 표시. 사용 매뉴얼 화면에서도 쓰므로 셸에 둔다
+ (function(){
+   var sb=document.getElementById("sb"),tree=document.getElementById("tree"),op=document.getElementById("mopen");
+-  var main=document.querySelector(".mainc"),cl=document.getElementById("mclose");
++  var main=document.querySelector(".stage"),cl=document.getElementById("mclose");
+   function isOpen(){return document.body.classList.contains("menu-open");}
+   // 휴대폰 메뉴: 열면 메뉴 안으로 포커스, 본문은 잠시 못 누르게, 닫으면 ☰ 단추로 포커스를 돌려준다
+   function menu(open,keepFocus){
+diff -ru /d/PDS/_tmp/claude-class/UI-DICT-V209-R2/screen-word-note/content/style.css ./content/style.css
+--- /d/PDS/_tmp/claude-class/UI-DICT-V209-R2/screen-word-note/content/style.css	2026-12-16 18:51:46.882164000 +0900
++++ ./content/style.css	2026-12-16 19:11:42.237195900 +0900
+@@ -478,10 +478,18 @@
+ .dm svg g[data-act][tabindex]:focus-visible>:is(path,polyline,rect,circle,line){stroke:#0f172a;stroke-width:2.5}
+ /* 움직임 켜기·끄기: 페이지 오른쪽 위 한 곳(휴대폰은 위쪽 줄) */
+ .mainc{position:relative}
+-.mo-top{position:absolute;top:16px;right:24px;z-index:5}
+ .mbar-r{display:flex;align-items:center;gap:8px}
+ .mbar .mo-btn{min-height:44px;padding:4px 12px;font-size:12px}
+-@media (max-width:767px){.mo-top{display:none}}
++/* v2.10 제목 띠: 왼쪽 메뉴 오른쪽 전체 폭, 그 아래 왼쪽 서브 메뉴(.mid)·오른쪽 상세(.mainc) */
++.stage{flex:1;min-width:0;display:flex;flex-direction:column}
++.stage-b{display:flex;align-items:flex-start;min-width:0}
++.tband{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 28px 16px;border-bottom:1px solid var(--line);background:#fff}
++.tb-txt{min-width:0}
++.tb-title{display:block;font-size:34px;font-weight:800;line-height:1.2;letter-spacing:-.02em;color:var(--ink);text-decoration:none}
++.tb-lead{margin:6px 0 0;font-size:16px;color:#334155}
++.mo-top{flex-shrink:0}
++@media (max-width:1099px){.tb-title{font-size:28px}}
++@media (max-width:767px){.mo-top{display:none}.tband{padding:12px 14px}.tb-title{display:none}.tb-lead{margin:0;font-size:14px}}
+ /* 즐겨찾는 UI */
+ .cardw{position:relative;display:flex;min-width:0}
+ .cardw>.card{flex:1;min-width:0}

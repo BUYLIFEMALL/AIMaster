@@ -1,0 +1,11 @@
+GET  screen-word-note.buylife.xyz   /?view=all       → 308 https://class-ui-dict.buylife.xyz/?view=all
+GET  screen-word-note.buylife.xyz   /?view=fav       → 308 https://class-ui-dict.buylife.xyz/?view=fav
+GET  screen-word-note.buylife.xyz   /?cat=layout     → 308 https://class-ui-dict.buylife.xyz/?cat=layout
+GET  screen-word-note.buylife.xyz   /u/data-table    → 308 https://class-ui-dict.buylife.xyz/u/data-table
+GET  screen-word-note.buylife.xyz   /guide           → 308 https://class-ui-dict.buylife.xyz/guide
+GET  screen-word-note.buylife.xyz   /robots.txt      → 308 https://class-ui-dict.buylife.xyz/robots.txt
+PUT  screen-word-note.buylife.xyz   /api/favorites   → 이동 없음
+GET  screen-word-note.buylife.xyz   /api/favorites   → 이동 없음
+POST screen-word-note.buylife.xyz   /logout          → 이동 없음
+GET  x-buylife.vercel.app           /u/a?b=1         → 308 https://class-ui-dict.buylife.xyz/u/a?b=1
+GET  class-ui-dict.buylife.xyz      /?view=all       → 이동 없음

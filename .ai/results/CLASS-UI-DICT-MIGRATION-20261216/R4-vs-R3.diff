@@ -1,0 +1,130 @@
+diff -ruN CLASS-UI-DICT-R3/class-ui-dict/app/sync/route.ts CLASS-UI-DICT-R4/class-ui-dict/app/sync/route.ts
+--- CLASS-UI-DICT-R3/class-ui-dict/app/sync/route.ts	1970-01-01 09:00:00.000000000 +0900
++++ CLASS-UI-DICT-R4/class-ui-dict/app/sync/route.ts	2026-12-16 19:52:10.316679200 +0900
+@@ -0,0 +1,8 @@
++// 옛 주소 전용 동기화 화면(R4). 새 주소에서는 middleware 가 / 로 보낸다.
++import { renderPage } from "@/lib/render";
++
++export const dynamic = "force-dynamic";
++export const fetchCache = "force-no-store";
++export const runtime = "nodejs";
++
++export const GET = () => renderPage({ kind: "list" });
+diff -ruN CLASS-UI-DICT-R3/class-ui-dict/content/app.js CLASS-UI-DICT-R4/class-ui-dict/content/app.js
+--- CLASS-UI-DICT-R3/class-ui-dict/content/app.js	2026-12-16 19:27:22.941497400 +0900
++++ CLASS-UI-DICT-R4/class-ui-dict/content/app.js	2026-12-16 19:52:10.315665000 +0900
+@@ -541,6 +541,16 @@
+   function favPending() { return store.get(FAVPEND, 0) === 1; }
+   function favSetPending(on) { if (on) store.set(FAVPEND, 1); else try { localStorage.removeItem(FAVPEND); } catch (e) {} }
+   var favSrv = { on: false, t: 0, wait: false, q: Promise.resolve() };
++  /* 첫 방문 보호(R4): 이 브라우저가 서버 목록을 아직 받지 못했을 때(목록 저장 기록 없음) 누른 별은 「바꾼 것」으로만 따로 남긴다.
++     서버 목록을 받은 뒤 그 위에 다시 얹어 저장한다 → 기본 다섯 개로 서버의 기존 목록을 덮지 않는다. 받기가 실패하면 PUT 없이 남겨 두고 다음 기회에 */
++  var FAVOPS = "swn-fav-ops" + (WHO ? ":" + WHO.toLowerCase() : "");
++  function favOps() { var v = store.get(FAVOPS, null); return Array.isArray(v) && v.length ? v : null; }
++  function favRebase(base) {
++    var l = (Array.isArray(base) ? base : D.starters).filter(function (x) { return !!bySlug(x); }).slice();
++    (favOps() || []).forEach(function (o) { var i = l.indexOf(o.s); if (o.on && i < 0) l.push(o.s); else if (!o.on && i >= 0) l.splice(i, 1); });
++    store.set(FAVKEY, l); try { localStorage.removeItem(FAVOPS); } catch (e) {}
++    return l;
++  }
+   /* 저장 순서는 서버가 판단한다(R4). 저장마다 서버가 새 순서 표식(at)을 주고, 화면은 마지막으로 받은 at을 함께 보낸다.
+      서버는 지금 at과 같을 때만 쓰고, 다르면 409 + 지금 목록·at을 준다 → 늦게 닿은 이전 저장(다른 페이지 것 포함)은 새 목록을 덮지 못한다.
+      409를 받으면 새 at으로 이 브라우저의 최신 목록을 다시 보낸다(연속 3번까지, 넘으면 대기 표시를 남겨 다음 기회에).
+@@ -576,6 +586,16 @@
+         });
+       }, function (e) { favSeq.open--; throw e; });
+     }
++    if (favOps()) {
++      if (keep) return Promise.resolve(null); // 떠나는 중에는 서버 목록을 받을 수 없으니 보내지 않고 남겨 둔다
++      return fetch("/api/favorites", { credentials: "same-origin", cache: "no-store" })
++        .then(function (r) { return r.ok ? r.json() : null; })
++        .then(function (j) {
++          if (!j || !j.ok) { favSrv.on = false; throw new Error("no-base"); }
++          favSrv.on = true; favSrv.at = j.at === undefined ? null : j.at;
++          list = favRebase(j.slugs); favRefresh(null); return go();
++        });
++    }
+     if (keep || favSrv.at !== undefined) return go();
+     // 아직 at을 모르면 먼저 서버의 지금 at만 받아 온다(목록은 덮지 않음)
+     return fetch("/api/favorites", { credentials: "same-origin", cache: "no-store" })
+@@ -602,6 +622,7 @@
+       .then(function (j) {
+         if (!j || !j.ok) return;
+         favSrv.on = true; favSrv.at = j.at === undefined ? null : j.at;
++        if (favOps()) { favRebase(j.slugs); favSetPending(true); favRefresh(null); favPush(); return; }
+         var local = store.get(FAVKEY, null);
+         // 못 보낸 변경이 있거나 서버에 아직 줄이 없으면 이 브라우저 목록을 올림(브라우저 쪽이 최신)
+         if (favPending() || !Array.isArray(j.slugs)) { if (favPending() || Array.isArray(local)) favPush(); return; }
+@@ -626,8 +647,10 @@
+     var b = e.target.closest("[data-fav]"); if (!b) return;
+     e.preventDefault(); e.stopPropagation();
+     var slug = b.getAttribute("data-fav"), l = favList(), i = l.indexOf(slug);
++    var unknown = !Array.isArray(store.get(FAVKEY, null)) || !!favOps();
+     if (i >= 0) l.splice(i, 1); else l.push(slug);
+     store.set(FAVKEY, l);
++    if (unknown) { var ops = favOps() || []; ops.push({ s: slug, on: i < 0 }); store.set(FAVOPS, ops); }
+     favSetPending(true); favPush();
+     favRefresh(b);
+   }, true);
+@@ -1067,5 +1090,12 @@
+   route();
+   renderCartButton();
+   applyFav();
++  // 옛 주소(/sync 만 열림): 이 브라우저에 남은 저장 못 한 즐겨찾기는 아래 favPull 이 내 계정에 저장한다. 주문서·설정은 옮기지 않고 안내만
++  if (location.hostname === "screen-word-note.buylife.xyz") {
++    var mv = document.createElement("div");
++    mv.className = "movenote"; mv.setAttribute("role", "status");
++    mv.innerHTML = '<b>이 주소는 옮겨졌습니다.</b> 새 주소: <a href="https://class-ui-dict.buylife.xyz/">class-ui-dict.buylife.xyz</a><br>이 화면은 이 브라우저에 남아 있던 저장 못 한 즐겨찾기를 내 계정에 저장합니다. 담은 주문서와 화면 설정은 이 주소의 브라우저에만 있어 새 주소로 옮겨지지 않으니, 필요하면 여기서 주문서를 열어 복사해 두세요.';
++    app.parentNode.insertBefore(mv, app);
++  }
+   favPull();
+ })();
+diff -ruN CLASS-UI-DICT-R3/class-ui-dict/content/style.css CLASS-UI-DICT-R4/class-ui-dict/content/style.css
+--- CLASS-UI-DICT-R3/class-ui-dict/content/style.css	2026-12-16 19:27:22.941497400 +0900
++++ CLASS-UI-DICT-R4/class-ui-dict/content/style.css	2026-12-16 19:52:10.315665000 +0900
+@@ -503,3 +503,6 @@
+ .fav.big span{font-size:13.5px;font-weight:700;color:#334155}
+ .sb-home .favn{font-weight:600;font-size:11.5px;color:var(--soft);margin-left:2px}
+ .sb-home[data-view=fav] i{color:#f59e0b}
++/* 옛 주소 /sync 안내 띠(R4) */
++.movenote{margin:16px auto 0;max-width:1120px;padding:12px 16px;border:1.5px solid #fcd34d;background:#fffbeb;border-radius:12px;color:#78350f;font-size:14px;line-height:1.6}
++.movenote a{color:#92400e;font-weight:700}
+diff -ruN CLASS-UI-DICT-R3/class-ui-dict/middleware.ts CLASS-UI-DICT-R4/class-ui-dict/middleware.ts
+--- CLASS-UI-DICT-R3/class-ui-dict/middleware.ts	2026-12-16 19:27:23.016694300 +0900
++++ CLASS-UI-DICT-R4/class-ui-dict/middleware.ts	2026-12-16 19:52:10.315665000 +0900
+@@ -15,7 +15,9 @@
+   }
+   // 옛 주소: 최초 전환은 화면(GET·HEAD)만 임시 307 + 캐시 금지(되돌릴 때 브라우저·중간 캐시에 이동이 남지 않게).
+   // /api/*·/logout 은 넘기지 않는다(열린 옛 탭의 즐겨찾기 저장·로그아웃 유지, 다른 주소로 넘기면 저장 요청이 막힘).
+-  if (reqHost === OLD_HOST && (request.method === "GET" || request.method === "HEAD") && !path.startsWith("/api/") && path !== "/logout") {
++  // 옛 주소 /sync 는 남긴다(R4): 그 브라우저에 남은 저장 못 한 즐겨찾기를 회원이 열어서 다시 보내는 좁은 경로. 새 주소의 /sync 는 첫 화면으로
++  if (reqHost !== OLD_HOST && path === "/sync") return NextResponse.redirect(new URL("/", request.url), 307);
++  if (reqHost === OLD_HOST && (request.method === "GET" || request.method === "HEAD") && !path.startsWith("/api/") && path !== "/logout" && path !== "/sync") {
+     const res = NextResponse.redirect(`${NEW_ORIGIN}${path}${search}`, 307);
+     res.headers.set("Cache-Control", "no-store, max-age=0");
+     return res;
+@@ -47,10 +49,10 @@
+   } = await supabase.auth.getUser();
+   const { pathname } = request.nextUrl;
+ 
+-  const protectedPath = pathname === "/" || pathname === "/guide" || pathname.startsWith("/u/");
++  const protectedPath = pathname === "/" || pathname === "/guide" || pathname === "/sync" || pathname.startsWith("/u/");
+   if (!user && protectedPath) return NextResponse.redirect(new URL("/login", request.url));
+   if (user && pathname === "/login") return NextResponse.redirect(new URL("/", request.url));
+   return response;
+ }
+ 
+-export const config = { matcher: ["/", "/guide", "/u/:path*", "/logout", "/login", "/api/favorites"] };
++export const config = { matcher: ["/", "/guide", "/sync", "/u/:path*", "/logout", "/login", "/api/favorites"] };
+diff -ruN CLASS-UI-DICT-R3/class-ui-dict/next.config.mjs CLASS-UI-DICT-R4/class-ui-dict/next.config.mjs
+--- CLASS-UI-DICT-R3/class-ui-dict/next.config.mjs	2026-12-16 19:27:22.962037900 +0900
++++ CLASS-UI-DICT-R4/class-ui-dict/next.config.mjs	2026-12-16 19:52:15.394058600 +0900
+@@ -1,7 +1,7 @@
+ /** @type {import('next').NextConfig} */
+ const content = ["./content/**"];
+ const nextConfig = {
+-  experimental: { outputFileTracingIncludes: { "/": content, "/guide": content, "/u/[slug]": content } },
++  experimental: { outputFileTracingIncludes: { "/": content, "/guide": content, "/sync": content, "/u/[slug]": content } },
+   async headers() {
+     return [{ source: "/:path*", headers: [{ key: "X-Robots-Tag", value: "noai, noimageai" }] }];
+   },

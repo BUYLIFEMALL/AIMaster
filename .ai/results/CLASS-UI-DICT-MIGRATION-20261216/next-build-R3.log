@@ -1,0 +1,37 @@
+  ▲ Next.js 14.2.35
+
+   Creating an optimized production build ...
+<w> [webpack.cache.PackFileCacheStrategy] Serializing big strings (133kiB) impacts deserialization performance (consider using Buffer instead and decode when needed)
+Browserslist: caniuse-lite is outdated. Please run:
+  npx update-browserslist-db@latest
+  Why you should do it regularly: https://github.com/browserslist/update-db#readme
+ ✓ Compiled successfully
+   Linting and checking validity of types ...
+   Collecting page data ...
+   Generating static pages (0/4) ...
+   Generating static pages (1/4) 
+   Generating static pages (2/4) 
+   Generating static pages (3/4) 
+ ✓ Generating static pages (4/4)
+   Finalizing page optimization ...
+   Collecting build traces ...
+
+Route (app)                              Size     First Load JS
+┌ ƒ /                                    0 B                0 B
+├ ○ /_not-found                          872 B          88.1 kB
+├ ƒ /api/favorites                       0 B                0 B
+├ ƒ /guide                               0 B                0 B
+├ ○ /login                               2.68 kB        89.9 kB
+├ ƒ /logout                              0 B                0 B
+└ ƒ /u/[slug]                            0 B                0 B
++ First Load JS shared by all            87.2 kB
+  ├ chunks/252-0d9cbc3e1df4d2aa.js       31.7 kB
+  ├ chunks/97570a91-7c33b898c3006755.js  53.6 kB
+  └ other shared chunks (total)          1.86 kB
+
+
+ƒ Middleware                             74.7 kB
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+

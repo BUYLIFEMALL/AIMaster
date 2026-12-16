@@ -1,0 +1,19 @@
+diff -ruN CLASS-UI-DICT-R5/class-ui-dict/content/app.js CLASS-UI-DICT-R6/class-ui-dict/content/app.js
+--- CLASS-UI-DICT-R5/class-ui-dict/content/app.js	2026-12-16 20:05:25.754460900 +0900
++++ CLASS-UI-DICT-R6/class-ui-dict/content/app.js	2026-12-16 20:16:09.967802600 +0900
+@@ -639,11 +639,12 @@
+   addEventListener("online", function () { if (favPending()) favPush(); });
+   function favPull() {
+     if (!window.fetch) return;
+-    favGet().then(function (M) { if (M) favPush(); }).catch(function () {});
++    favGet().then(function (M) { favLegacyNote(); if (M) favPush(); }).catch(function () { favLegacyNote(); });
+   }
+-  /* 옛 목록 제안: 이 계정 키에만 있던 항목을 회원이 눌러야 더한다(빼는 것은 하지 않음) */
++  /* 옛 목록 제안: 이 계정 키에만 있던 항목을 회원이 눌러야 더한다(빼는 것은 하지 않음).
++     「닫기」는 이번 화면에서만 숨긴다. 보관된 제안이 남아 있으면 이 화면을 다시 열 때마다 다시 보여 준다(R6). 이미 내 목록에 있는 항목은 빼고 보여 준다 */
+   function favLegacyNote() {
+-    var ex = valid(store.get(FAVLEGACY, null)), old = document.getElementById("favlegacy");
++    var now = favList(), ex = valid(store.get(FAVLEGACY, null)).filter(function (x) { return now.indexOf(x) < 0; }), old = document.getElementById("favlegacy");
+     if (old) old.parentNode.removeChild(old);
+     if (!ex.length) return;
+     var d = document.createElement("div");

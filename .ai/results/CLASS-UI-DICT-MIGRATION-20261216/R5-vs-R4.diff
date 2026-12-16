@@ -1,0 +1,264 @@
+diff -ruN CLASS-UI-DICT-R4/class-ui-dict/content/app.js CLASS-UI-DICT-R5/class-ui-dict/content/app.js
+--- CLASS-UI-DICT-R4/class-ui-dict/content/app.js	2026-12-16 19:52:10.315665000 +0900
++++ CLASS-UI-DICT-R5/class-ui-dict/content/app.js	2026-12-16 20:05:25.754460900 +0900
+@@ -26,8 +26,12 @@
+     get: function (k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+     set: function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+   };
+-  var prefs = store.get("swn-prefs", { acc: COLORS[0][0], shape: "기본" });
+-  var cart = store.get("swn-cart", []);
++  /* 계정별 저장(R5): 주문서·화면 설정·움직임 설정은 로그인 계정마다 따로 둔다. 계정 구분 없이 저장된 예전 키(swn-prefs·swn-cart·swn-motion)는
++     누구 것인지 알 수 없어 읽지도 옮기지도 지우지도 않는다(원본 보존) */
++  var WHO = ((document.querySelector(".sb-acct .who") || {}).textContent || "").trim();
++  var ACC = ":" + (WHO.toLowerCase() || "?");
++  var prefs = store.get("swn-prefs" + ACC, { acc: COLORS[0][0], shape: "기본" });
++  var cart = store.get("swn-cart" + ACC, []);
+ 
+   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }
+   function bySlug(s) { for (var i = 0; i < D.items.length; i++) if (D.items[i].slug === s) return D.items[i]; return null; }
+@@ -39,7 +43,7 @@
+     var r = document.documentElement.style;
+     r.setProperty("--accent", prefs.acc);
+     r.setProperty("--r", shapePx(prefs.shape) + "px");
+-    store.set("swn-prefs", prefs);
++    store.set("swn-prefs" + ACC, prefs);
+   }
+ 
+   function toast(msg) {
+@@ -501,7 +505,7 @@
+ 
+   /* 움직임 켜기·끄기: 고른 적이 없으면 기기 설정(동작 줄이기)을 따르고, 고르면 그 선택을 기억한다 */
+   var calm = window.matchMedia ? matchMedia("(prefers-reduced-motion: reduce)") : null;
+-  function motionOn() { var v = store.get("swn-motion", null); return v === "on" || (v !== "off" && !(calm && calm.matches)); }
++  function motionOn() { var v = store.get("swn-motion" + ACC, null); return v === "on" || (v !== "off" && !(calm && calm.matches)); }
+   function motionLabel() { return motionOn() ? "⏸ 움직임 끄기" : "▶ 움직임 켜기"; }
+   function motionBtn() { return '<button type="button" class="mo-btn" data-motion title="목록 그림의 움직임을 켜고 끕니다">' + motionLabel() + "</button>"; }
+   function applyMotion() {
+@@ -510,13 +514,12 @@
+   }
+   document.addEventListener("click", function (e) {
+     if (!e.target.closest("[data-motion]")) return;
+-    store.set("swn-motion", motionOn() ? "off" : "on");
++    store.set("swn-motion" + ACC, motionOn() ? "off" : "on");
+     applyMotion();
+   });
+   if (calm && calm.addEventListener) calm.addEventListener("change", applyMotion);
+ 
+   /* 즐겨찾는 UI: 계정마다 따로 기억(이 브라우저). 고른 적이 없으면 「처음이라면 이것부터」 다섯 가지가 기본 */
+-  var WHO = ((document.querySelector(".sb-acct .who") || {}).textContent || "").trim();
+   var FAVKEY = "swn-fav" + (WHO ? ":" + WHO.toLowerCase() : "");
+   var listRedraw = null;
+   function favList() { var v = store.get(FAVKEY, null); if (!Array.isArray(v)) v = D.starters.slice(); return v.filter(function (x) { return !!bySlug(x); }); }
+@@ -540,67 +543,86 @@
+   var FAVPEND = "swn-fav-pending" + (WHO ? ":" + WHO.toLowerCase() : "");
+   function favPending() { return store.get(FAVPEND, 0) === 1; }
+   function favSetPending(on) { if (on) store.set(FAVPEND, 1); else try { localStorage.removeItem(FAVPEND); } catch (e) {} }
+-  var favSrv = { on: false, t: 0, wait: false, q: Promise.resolve() };
+-  /* 첫 방문 보호(R4): 이 브라우저가 서버 목록을 아직 받지 못했을 때(목록 저장 기록 없음) 누른 별은 「바꾼 것」으로만 따로 남긴다.
+-     서버 목록을 받은 뒤 그 위에 다시 얹어 저장한다 → 기본 다섯 개로 서버의 기존 목록을 덮지 않는다. 받기가 실패하면 PUT 없이 남겨 두고 다음 기회에 */
+-  var FAVOPS = "swn-fav-ops" + (WHO ? ":" + WHO.toLowerCase() : "");
+-  function favOps() { var v = store.get(FAVOPS, null); return Array.isArray(v) && v.length ? v : null; }
+-  function favRebase(base) {
+-    var l = (Array.isArray(base) ? base : D.starters).filter(function (x) { return !!bySlug(x); }).slice();
+-    (favOps() || []).forEach(function (o) { var i = l.indexOf(o.s); if (o.on && i < 0) l.push(o.s); else if (!o.on && i >= 0) l.splice(i, 1); });
+-    store.set(FAVKEY, l); try { localStorage.removeItem(FAVOPS); } catch (e) {}
+-    return l;
+-  }
+-  /* 저장 순서는 서버가 판단한다(R4). 저장마다 서버가 새 순서 표식(at)을 주고, 화면은 마지막으로 받은 at을 함께 보낸다.
+-     서버는 지금 at과 같을 때만 쓰고, 다르면 409 + 지금 목록·at을 준다 → 늦게 닿은 이전 저장(다른 페이지 것 포함)은 새 목록을 덮지 못한다.
+-     409를 받으면 새 at으로 이 브라우저의 최신 목록을 다시 보낸다(연속 3번까지, 넘으면 대기 표시를 남겨 다음 기회에).
+-     대기 표시는 「서버가 확정한 목록 = 지금 목록 + 나간 저장이 더 없음」일 때만 지운다 */
++  var favSrv = { on: false, t: 0, wait: false, q: Promise.resolve(), get: null };
++  /* R5 저장 방식: 「기준」(FAVBASE) = 이 브라우저가 마지막으로 확인한 서버 목록. 보낼 때는 기준과 지금 목록을 비교해 더한 것·뺀 것만
++     최신 서버 목록에 얹는다 → 다른 기기의 변경과 서버의 기존 목록을 덮지 않고, 눌렀다 다시 눌러 취소한 별은 아무것도 바꾸지 않는다.
++     서버 조회는 한 번에 하나만(같은 조회를 함께 기다림), 이미 반영한 것보다 오래된 응답은 버린다. 대기 표시는 서버가 확정한 목록이 지금 목록과 같을 때만 지운다.
++     기준 없이 대기 표시만 남은 옛 형식(R5 이전 화면이 남긴 것)은 자동으로 보내거나 지우지 않고, 이 계정 키에 있던 항목 중 서버에 없는 것만 「더하기」로 제안한다 */
++  var SUF = WHO ? ":" + WHO.toLowerCase() : "";
++  var FAVBASE = "swn-fav-base" + SUF, FAVLEGACY = "swn-fav-legacy" + SUF, FAVLEGACYSRC = "swn-fav-legacy-src" + SUF;
++  function valid(l) { return (Array.isArray(l) ? l : []).filter(function (x) { return !!bySlug(x); }); }
++  function same(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
++  function favMerge(base, local, srv) {
++    var b = valid(base), l = valid(local), out = valid(srv).slice();
++    b.forEach(function (x) { if (l.indexOf(x) < 0) { var i = out.indexOf(x); if (i >= 0) out.splice(i, 1); } });
++    l.forEach(function (x) { if (b.indexOf(x) < 0 && out.indexOf(x) < 0) out.push(x); });
++    return out;
++  }
+   favSrv.at = undefined; // undefined = 아직 모름, null = 서버에 줄 없음
+   var favSeq = { open: 0, miss: 0 };
+-  function favSettle(slugs) {
+-    if (favSeq.open === 0 && JSON.stringify(slugs) === JSON.stringify(favList())) { favSeq.miss = 0; favSetPending(false); }
++  function favSettle(slugs) { if (favSeq.open === 0 && same(valid(slugs), favList())) { favSeq.miss = 0; favSetPending(false); } }
++  /* 서버 목록 반영(조회·409 공통). 돌려주는 값: 이 브라우저가 보내야 할 목록, 보낼 것이 없으면 null */
++  function favApply(j) {
++    var at = j.at === undefined ? null : j.at;
++    if (typeof favSrv.at === "string" && typeof at === "string" && at < favSrv.at) return null;
++    favSrv.on = true; favSrv.at = at;
++    var S = Array.isArray(j.slugs) ? valid(j.slugs) : null, L = store.get(FAVKEY, null), B = store.get(FAVBASE, null);
++    var noBase = !Array.isArray(B);
++    if (noBase && Array.isArray(L) && (favPending() || !S)) {
++      // 기준 없는 옛 목록: 원본은 따로 보관, 서버에 없는 항목만 제안, 서버 목록·대기 표시는 건드리지 않음(자동 저장·삭제 없음)
++      store.set(FAVLEGACYSRC, L);
++      var extra = valid(L).filter(function (x) { return !S || S.indexOf(x) < 0; });
++      if (extra.length) store.set(FAVLEGACY, extra);
++      favSetPending(false);
++      store.set(FAVBASE, S || valid(D.starters));
++      if (S) store.set(FAVKEY, S); else try { localStorage.removeItem(FAVKEY); } catch (e) {}
++      favRefresh(null); favLegacyNote(); return null;
++    }
++    if (!favPending()) {
++      store.set(FAVBASE, S || valid(D.starters));
++      if (S && !same(valid(L), S)) { store.set(FAVKEY, S); favRefresh(null); }
++      return null;
++    }
++    var M = favMerge(noBase ? D.starters : B, Array.isArray(L) ? L : D.starters, S || D.starters);
++    store.set(FAVBASE, S || valid(D.starters));
++    if (!same(valid(L), M)) { store.set(FAVKEY, M); favRefresh(null); }
++    if (same(M, S || valid(D.starters))) { favSettle(M); return null; }
++    return M;
++  }
++  function favGet() {
++    if (favSrv.get) return favSrv.get;
++    favSrv.get = fetch("/api/favorites", { credentials: "same-origin", cache: "no-store" })
++      .then(function (r) { return r.ok ? r.json() : null; })
++      .then(function (j) { favSrv.get = null; if (!j || !j.ok) { favSrv.on = false; throw new Error("no-get"); } return favApply(j); },
++        function (e) { favSrv.get = null; throw e; });
++    return favSrv.get;
+   }
+   function favPut(body, keep) {
+     return fetch("/api/favorites", { method: "PUT", credentials: "same-origin", keepalive: !!keep, headers: { "content-type": "application/json" }, body: body });
+   }
+   function favSend(keep) {
+-    var list = favList();
+-    function go() {
++    function go(list) {
+       favSeq.open++;
+       var p;
+-      // 떠나는 중이라 at을 모르면 null(줄 없음)로 보낸다: 줄이 있으면 409로 막히고, 대기 표시가 남아 다음에 다시 보낸다
+       try { p = favPut(JSON.stringify({ slugs: list, at: favSrv.at === undefined ? null : favSrv.at }), keep); }
+       catch (e) { favSeq.open--; return Promise.reject(e); }
+       return p.then(function (r) {
+         return r.json().catch(function () { return null; }).then(function (j) {
+           favSeq.open--;
+-          if (r.ok && j && j.ok) { favSrv.on = true; favSrv.at = j.at; favSeq.miss = 0; favSettle(j.slugs); return r; }
+-          if (r.status === 409 && j && j.conflict) {
+-            favSrv.on = true; favSrv.at = j.at;
+-            if (JSON.stringify(j.slugs) === JSON.stringify(favList())) { favSettle(j.slugs); return r; }
+-            favSetPending(true);
+-            if (++favSeq.miss <= 3) favPush();
+-            return r;
+-          }
++          if (r.ok && j && j.ok) { favSrv.on = true; favSrv.at = j.at; store.set(FAVBASE, valid(j.slugs)); favSeq.miss = 0; favSettle(j.slugs); return r; }
++          if (r.status === 409 && j && j.conflict) { if (favApply(j) && ++favSeq.miss <= 3) favPush(); return r; }
+           favSrv.on = false; return r;
+         });
+       }, function (e) { favSeq.open--; throw e; });
+     }
+-    if (favOps()) {
+-      if (keep) return Promise.resolve(null); // 떠나는 중에는 서버 목록을 받을 수 없으니 보내지 않고 남겨 둔다
+-      return fetch("/api/favorites", { credentials: "same-origin", cache: "no-store" })
+-        .then(function (r) { return r.ok ? r.json() : null; })
+-        .then(function (j) {
+-          if (!j || !j.ok) { favSrv.on = false; throw new Error("no-base"); }
+-          favSrv.on = true; favSrv.at = j.at === undefined ? null : j.at;
+-          list = favRebase(j.slugs); favRefresh(null); return go();
+-        });
+-    }
+-    if (keep || favSrv.at !== undefined) return go();
+-    // 아직 at을 모르면 먼저 서버의 지금 at만 받아 온다(목록은 덮지 않음)
+-    return fetch("/api/favorites", { credentials: "same-origin", cache: "no-store" })
+-      .then(function (r) { return r.ok ? r.json() : null; })
+-      .then(function (j) { if (!j || !j.ok) { favSrv.on = false; throw new Error("no-at"); } favSrv.at = j.at === undefined ? null : j.at; list = favList(); return go(); });
++    // 기준이나 순서 표식을 모르면 먼저 서버 목록을 받아 합친다. 떠나는 중이면 보내지 않고 다음 기회에
++    if (favSrv.at === undefined || !Array.isArray(store.get(FAVBASE, null))) {
++      if (keep) return Promise.resolve(null);
++      return favGet().then(function (M) { return M ? go(M) : null; });
++    }
++    var L = favList();
++    if (same(valid(store.get(FAVBASE, null)), L)) { favSettle(L); return Promise.resolve(null); }
++    return go(L);
+   }
+   /* 잠깐 모았다가 보내고(빠르게 여러 번 눌러도 한 번), 보낸 순서대로 처리. 떠나기 직전 남은 것은 바로 보냄 */
+   function favPush() {
+@@ -617,19 +639,30 @@
+   addEventListener("online", function () { if (favPending()) favPush(); });
+   function favPull() {
+     if (!window.fetch) return;
+-    fetch("/api/favorites", { credentials: "same-origin", cache: "no-store" })
+-      .then(function (r) { return r.ok ? r.json() : null; })
+-      .then(function (j) {
+-        if (!j || !j.ok) return;
+-        favSrv.on = true; favSrv.at = j.at === undefined ? null : j.at;
+-        if (favOps()) { favRebase(j.slugs); favSetPending(true); favRefresh(null); favPush(); return; }
+-        var local = store.get(FAVKEY, null);
+-        // 못 보낸 변경이 있거나 서버에 아직 줄이 없으면 이 브라우저 목록을 올림(브라우저 쪽이 최신)
+-        if (favPending() || !Array.isArray(j.slugs)) { if (favPending() || Array.isArray(local)) favPush(); return; }
+-        if (JSON.stringify(local) === JSON.stringify(j.slugs)) return;
+-        store.set(FAVKEY, j.slugs); favRefresh(null);
+-      }).catch(function () {});
++    favGet().then(function (M) { if (M) favPush(); }).catch(function () {});
++  }
++  /* 옛 목록 제안: 이 계정 키에만 있던 항목을 회원이 눌러야 더한다(빼는 것은 하지 않음) */
++  function favLegacyNote() {
++    var ex = valid(store.get(FAVLEGACY, null)), old = document.getElementById("favlegacy");
++    if (old) old.parentNode.removeChild(old);
++    if (!ex.length) return;
++    var d = document.createElement("div");
++    d.id = "favlegacy"; d.className = "movenote"; d.setAttribute("role", "status");
++    d.innerHTML = "<b>이 브라우저에만 남아 있던 즐겨찾기 " + ex.length + "개</b>: " + ex.map(function (x) { return esc(bySlug(x).ko); }).join(", ") +
++      '<br><button type="button" class="lg-btn" data-legacy="add">내 즐겨찾기에 더하기</button> <button type="button" class="lg-btn lg-ghost" data-legacy="close">닫기</button>';
++    app.parentNode.insertBefore(d, app);
+   }
++  document.addEventListener("click", function (e) {
++    var b = e.target.closest("[data-legacy]"); if (!b) return;
++    var box = document.getElementById("favlegacy");
++    if (b.getAttribute("data-legacy") === "add") {
++      var l = favList();
++      valid(store.get(FAVLEGACY, null)).forEach(function (x) { if (l.indexOf(x) < 0) l.push(x); });
++      store.set(FAVKEY, l); try { localStorage.removeItem(FAVLEGACY); } catch (er) {}
++      favSetPending(true); favPush(); favRefresh(null);
++    }
++    if (box) box.parentNode.removeChild(box);
++  });
+   /* 목록이 바뀐 뒤 화면 맞추기. b: 누른 ☆(키보드 초점 옮기기용) */
+   function favRefresh(b) {
+     applyFav();
+@@ -647,10 +680,10 @@
+     var b = e.target.closest("[data-fav]"); if (!b) return;
+     e.preventDefault(); e.stopPropagation();
+     var slug = b.getAttribute("data-fav"), l = favList(), i = l.indexOf(slug);
+-    var unknown = !Array.isArray(store.get(FAVKEY, null)) || !!favOps();
++    // 처음 보는 브라우저(목록·기준 모두 없음): 지금 보이는 기본 목록을 기준으로 잡아, 서버 목록을 받으면 바꾼 것만 얹는다
++    if (!Array.isArray(store.get(FAVBASE, null)) && !Array.isArray(store.get(FAVKEY, null))) store.set(FAVBASE, l.slice());
+     if (i >= 0) l.splice(i, 1); else l.push(slug);
+     store.set(FAVKEY, l);
+-    if (unknown) { var ops = favOps() || []; ops.push({ s: slug, on: i < 0 }); store.set(FAVOPS, ops); }
+     favSetPending(true); favPush();
+     favRefresh(b);
+   }, true);
+@@ -674,7 +707,7 @@
+   }
+ 
+   /* ---------- 담은 주문서 ---------- */
+-  function saveCart() { store.set("swn-cart", cart); renderCartButton(); }
++  function saveCart() { store.set("swn-cart" + ACC, cart); renderCartButton(); }
+   function addToCart(it, text) {
+     var found = false;
+     cart.forEach(function (c) { if (c.slug === it.slug) { c.text = text; found = true; } });
+@@ -1094,7 +1127,7 @@
+   if (location.hostname === "screen-word-note.buylife.xyz") {
+     var mv = document.createElement("div");
+     mv.className = "movenote"; mv.setAttribute("role", "status");
+-    mv.innerHTML = '<b>이 주소는 옮겨졌습니다.</b> 새 주소: <a href="https://class-ui-dict.buylife.xyz/">class-ui-dict.buylife.xyz</a><br>이 화면은 이 브라우저에 남아 있던 저장 못 한 즐겨찾기를 내 계정에 저장합니다. 담은 주문서와 화면 설정은 이 주소의 브라우저에만 있어 새 주소로 옮겨지지 않으니, 필요하면 여기서 주문서를 열어 복사해 두세요.';
++    mv.innerHTML = '<b>이 주소는 옮겨졌습니다.</b> 새 주소: <a href="https://class-ui-dict.buylife.xyz/">class-ui-dict.buylife.xyz</a><br>이 화면은 이 브라우저에 남아 있던 저장 못 한 즐겨찾기를 내 계정에 저장합니다. 담은 주문서와 화면 설정은 이 주소의 브라우저에 계정별로만 있어 새 주소로 옮겨지지 않으니, 필요하면 여기서 주문서를 열어 복사해 두세요. 예전에 계정 구분 없이 저장된 주문서·설정은 누구 것인지 확인할 수 없어 보여 드리지 않고 이 브라우저에 그대로 둡니다.';
+     app.parentNode.insertBefore(mv, app);
+   }
+   favPull();
+diff -ruN CLASS-UI-DICT-R4/class-ui-dict/content/style.css CLASS-UI-DICT-R5/class-ui-dict/content/style.css
+--- CLASS-UI-DICT-R4/class-ui-dict/content/style.css	2026-12-16 19:52:10.315665000 +0900
++++ CLASS-UI-DICT-R5/class-ui-dict/content/style.css	2026-12-16 20:05:25.754460900 +0900
+@@ -506,3 +506,5 @@
+ /* 옛 주소 /sync 안내 띠(R4) */
+ .movenote{margin:16px auto 0;max-width:1120px;padding:12px 16px;border:1.5px solid #fcd34d;background:#fffbeb;border-radius:12px;color:#78350f;font-size:14px;line-height:1.6}
+ .movenote a{color:#92400e;font-weight:700}
++.movenote .lg-btn{margin-top:8px;min-height:40px;padding:0 14px;border-radius:8px;border:1px solid #92400e;background:#92400e;color:#fff;font:inherit;font-weight:700;cursor:pointer}
++.movenote .lg-btn.lg-ghost{background:#fff;color:#92400e}

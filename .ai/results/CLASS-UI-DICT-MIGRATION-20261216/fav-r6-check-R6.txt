@@ -1,0 +1,9 @@
+PASS 1 첫 조회 지연 중 클릭 — 서버 ["single-column-layout","two-column-layout","three-column-layout","holy-grail-layout"] 별 켜짐 true GET 1
+PASS 2 실패 중 클릭 취소 → 복구 — 서버 ["single-column-layout","two-column-layout","three-column-layout"] PUT 0
+PASS 3 옛 /sync 기준 없는 대기 — 제안 전 서버 ["single-column-layout","two-column-layout","sticky-sidebar"] PUT 0→ 더하기 뒤 ["single-column-layout","two-column-layout","sticky-sidebar","dashboard-layout"]
+PASS 4 B 계정 주문서·설정 분리 — 주문서 수 0 숨김 true 누출 false 색 #2563eb 원본 보존 true
+PASS 5 기준 있는 대기 + 다른 기기 변경 — 서버 ["single-column-layout","two-column-layout","three-column-layout","sticky-sidebar","dashboard-layout"]
+PASS 6 무조작 PUT 0 — PUT 0/0
+PASS 7 실패 중 클릭 → 복구 — 실패 중 ["single-column-layout","two-column-layout","three-column-layout"] 복구 뒤 ["single-column-layout","two-column-layout","three-column-layout","holy-grail-layout"]
+PASS 8 줄 없음 첫 클릭·B 불변 — A ["master-detail-layout","sidebar-layout","sticky-header","bento-grid","bottom-tab-layout","single-column-layout"] B ["tree-navigation"]
+PASS 9 닫기 뒤 재방문 더하기·B 미표시 — 첫 표시 true 닫힘 true B 표시 false 재방문 표시 true 더하기 전 PUT 0 서버 ["single-column-layout","two-column-layout","sticky-sidebar","dashboard-layout"]
