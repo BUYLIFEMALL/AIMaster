@@ -519,10 +519,10 @@
   });
   if (calm && calm.addEventListener) calm.addEventListener("change", applyMotion);
 
-  /* 즐겨찾는 UI: 계정마다 따로 기억(이 브라우저). 고른 적이 없으면 「처음이라면 이것부터」 다섯 가지가 기본 */
+  /* 즐겨찾는 UI: 계정마다 따로 기억. 고른 적이 없으면 비어 있다 — 회원이 ☆로 직접 고른 것만(주인님 12-16, R16). 첫 화면의 추천 다섯은 따로 */
   var FAVKEY = "swn-fav" + (WHO ? ":" + WHO.toLowerCase() : "");
   var listRedraw = null;
-  function favList() { var v = store.get(FAVKEY, null); if (!Array.isArray(v)) v = D.starters.slice(); return v.filter(function (x) { return !!bySlug(x); }); }
+  function favList() { var v = store.get(FAVKEY, null); if (!Array.isArray(v)) v = []; return v.filter(function (x) { return !!bySlug(x); }); }
   function isFav(slug) { return favList().indexOf(slug) >= 0; }
   function favBtn(slug, big) {
     var on = isFav(slug);
@@ -574,19 +574,19 @@
       var extra = valid(L).filter(function (x) { return !S || S.indexOf(x) < 0; });
       if (extra.length) store.set(FAVLEGACY, extra);
       favSetPending(false);
-      store.set(FAVBASE, S || valid(D.starters));
+      store.set(FAVBASE, S || []);
       if (S) store.set(FAVKEY, S); else try { localStorage.removeItem(FAVKEY); } catch (e) {}
       favRefresh(null); favLegacyNote(); return null;
     }
     if (!favPending()) {
-      store.set(FAVBASE, S || valid(D.starters));
+      store.set(FAVBASE, S || []);
       if (S && !same(valid(L), S)) { store.set(FAVKEY, S); favRefresh(null); }
       return null;
     }
-    var M = favMerge(noBase ? D.starters : B, Array.isArray(L) ? L : D.starters, S || D.starters);
-    store.set(FAVBASE, S || valid(D.starters));
+    var M = favMerge(noBase ? [] : B, Array.isArray(L) ? L : [], S || []);
+    store.set(FAVBASE, S || []);
     if (!same(valid(L), M)) { store.set(FAVKEY, M); favRefresh(null); }
-    if (same(M, S || valid(D.starters))) { favSettle(M); return null; }
+    if (same(M, S || [])) { favSettle(M); return null; }
     return M;
   }
   function favGet() {
@@ -667,7 +667,17 @@
   /* 목록이 바뀐 뒤 화면 맞추기. b: 누른 ☆(키보드 초점 옮기기용) */
   function favRefresh(b) {
     applyFav();
-    if (mid && mid.getAttribute("data-cat") === "fav") { mid.removeAttribute("data-cat"); syncSide(); }
+    if (mid && mid.getAttribute("data-cat") === "fav") {
+      var mb = mid.querySelector(".mid-l"), keepM = { q: midState.q, type: midState.type, top: mb ? mb.scrollTop : 0 };
+      mid.removeAttribute("data-cat"); syncSide();
+      if (midState.key === "fav") { // 다시 그린 뒤 회원이 정한 찾기·유형·위치를 되살린다(R16)
+        midState.q = keepM.q;
+        midState.type = mid.querySelector('[data-mt="' + keepM.type + '"]') ? keepM.type : "";
+        var kq = mid.querySelector("#midq"); if (kq) kq.value = midState.q;
+        midFilter();
+        var kb = mid.querySelector(".mid-l"); if (kb) kb.scrollTop = keepM.top;
+      }
+    }
     if (listRedraw) {
       var had = !!b && document.activeElement === b, all = [].slice.call(document.querySelectorAll("#grid .fav")), at = all.indexOf(b);
       listRedraw();
@@ -681,7 +691,7 @@
     var b = e.target.closest("[data-fav]"); if (!b) return;
     e.preventDefault(); e.stopPropagation();
     var slug = b.getAttribute("data-fav"), l = favList(), i = l.indexOf(slug);
-    // 처음 보는 브라우저(목록·기준 모두 없음): 지금 보이는 기본 목록을 기준으로 잡아, 서버 목록을 받으면 바꾼 것만 얹는다
+    // 처음 보는 브라우저(목록·기준 모두 없음): 지금 보이는 목록(고른 적 없으면 빈 목록)을 기준으로 잡아, 서버 목록을 받으면 바꾼 것만 얹는다
     if (!Array.isArray(store.get(FAVBASE, null)) && !Array.isArray(store.get(FAVKEY, null))) store.set(FAVBASE, l.slice());
     if (i >= 0) l.splice(i, 1); else l.push(slug);
     store.set(FAVKEY, l);
@@ -781,7 +791,8 @@
     var p = new URLSearchParams();
     if (st.view) p.set("view", st.view); if (st.q) p.set("q", st.q); if (st.cat) p.set("cat", st.cat); if (st.sub) p.set("sub", st.sub); if (st.type) p.set("type", st.type);
     var s = p.toString();
-    history.replaceState(null, "", s ? "/?" + s : "/");
+    // 목록 조건만 바꾸는 갱신: 펼친 개수·스크롤 기록은 비우되 기록 번호(swnId)는 남긴다(R12)
+    history.replaceState(history.state && history.state.swnId ? { swnId: history.state.swnId } : null, "", s ? "/?" + s : "/");
   }
   function hay(it) { return [it.ko, it.en, it.summary, it.problem, it.tags.join(" "), (it.keys || []).join(" "), catName(it.cat)].join(" ").toLowerCase(); }
   function matches(it, q) {
@@ -803,10 +814,12 @@
 
   var moreIO = null, listShown = 0;
   /* 목록을 떠나기 직전에 펼친 개수·스크롤 위치를 그 목록의 기록에 남겨, 뒤로 오면 그대로 되살린다(v2.09 R2) */
+  /* 가운데 목록의 찾기·유형·스크롤도 떠나기 전 기록에 남겨 뒤로 오면 되살린다(R10, 검수 msg_f8c7635de9bf) */
   function saveListPlace() {
-    if (location.pathname !== "/" || !listShown) return;
-    var s = history.state && typeof history.state === "object" ? history.state : {};
-    try { history.replaceState(Object.assign({}, s, { swnShown: listShown, swnY: window.scrollY }), ""); } catch (e) {}
+    var s = history.state && typeof history.state === "object" ? history.state : {}, add = {};
+    if (location.pathname === "/" && listShown) { add.swnShown = listShown; add.swnY = window.scrollY; }
+    try { history.replaceState(Object.assign({}, s, add), ""); } catch (e) {}
+    saveMidNow();
   }
   function freshApp() { var f = app.cloneNode(false); app.parentNode.replaceChild(f, app); app = f; onResize = null; listRedraw = null; if (moreIO) { moreIO.disconnect(); moreIO = null; } }
   function renderList() {
@@ -1021,7 +1034,34 @@
   }
 
   /* ---------- B안 가운데 목록: 고른 분류의 항목을 도면과 함께 ---------- */
-  var mid = document.getElementById("mid"), midState = { key: null, q: "", type: "" };
+  var mid = document.getElementById("mid"), midState = { key: null, q: "", type: "" }, midRestoring = false;
+  /* 기록마다 고유 번호(swnId)를 두고 가운데 상태는 그 번호로 sessionStorage 에 바로 쓴다 — 기록 갱신 횟수 제한 없이 스크롤 직후 뒤로 가도 마지막 위치가 남는다(R12) */
+  function newEntryId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+  function entryId() {
+    var s = history.state && typeof history.state === "object" ? history.state : null;
+    if (s && s.swnId) return s.swnId;
+    var id = newEntryId();
+    try { history.replaceState(Object.assign({}, s || {}, { swnId: id }), ""); } catch (e) {}
+    return id;
+  }
+  /* curEntry: 지금 화면에 그려진 기록의 번호. 뒤로·앞으로 때는 history.state 가 이미 다음 기록이므로, 떠나는 기록에는 이 번호로 저장한다(R13) */
+  var curEntry = null;
+  function saveMidNow(forId) {
+    var box = mid && mid.querySelector(".mid-l");
+    if (!box || !midState.key) return;
+    if (typeof forId !== "string") forId = ""; // 기록 번호는 화면 전환 때 문자열로만 받는다(R14)
+    var v = { key: midState.key, q: midState.q, type: midState.type, top: box.scrollTop };
+    try { sessionStorage.setItem("swn-mid:" + (forId || entryId()), JSON.stringify(v)); }
+    catch (e) {
+      /* 세션 저장소를 못 쓰면 지금 기록에만 예전 방식으로 남긴다(떠나는 기록에는 남길 수 없음 — 기본 이동은 그대로) */
+      if (!forId) { var s = history.state && typeof history.state === "object" ? history.state : {}; try { history.replaceState(Object.assign({}, s, { swnMid: v }), ""); } catch (e2) {} }
+    }
+  }
+  function readMidSaved() {
+    var s = history.state && typeof history.state === "object" ? history.state : null;
+    if (s && s.swnId) { try { var v = sessionStorage.getItem("swn-mid:" + s.swnId); if (v) return JSON.parse(v); } catch (e) {} }
+    return s && s.swnMid ? s.swnMid : null;
+  }
   function midFilter() {
     if (!mid) return;
     var q = midState.q.trim().toLowerCase(), n = 0;
@@ -1034,11 +1074,11 @@
   }
   function renderMid(cat, slug, view) {
     if (!mid) return;
-    /* 전체 UI 둘러보기에서는 오른쪽이 전체 카드이므로 가운데는 즐겨찾는 UI를 보여 준다(주인님 12-16) */
-    var key = cat || (view === "fav" || view === "all" ? "fav" : "start");
+    /* 가운데 목록(주인님 12-16 확정): / 는 처음 다섯, ?view=fav 는 즐겨찾기, ?view=all 은 전체 UI 목록(개수·안에서 찾기·유형 탭) */
+    var key = cat || (view === "all" ? "all" : view === "fav" ? "fav" : "start");
     if (mid.getAttribute("data-cat") !== key) {
       /* full: 분류 하나 또는 전체 — 개수·안에서 찾기·유형 탭이 붙는 긴 목록 */
-      var full = !!cat || key === "all";
+      var full = !!cat || key === "all" || key === "fav"; // 즐겨찾기도 전체 목록과 같은 모양(주인님 12-16, R15)
       var list = cat ? D.items.filter(function (i) { return i.cat === cat; }) : key === "all" ? D.items.slice() : (key === "fav" ? favList() : D.starters).map(bySlug).filter(Boolean);
       var title = cat ? catName(cat) : key === "all" ? "전체 UI" : key === "fav" ? "즐겨찾는 UI" : "처음이라면 이것부터";
       var types = ["기본", "변형", "패턴"].filter(function (t) { return list.some(function (i) { return i.type === t; }); });
@@ -1046,12 +1086,13 @@
       mid.setAttribute("data-cat", key);
       mid.setAttribute("data-view", view || "");
       mid.innerHTML = '<div class="mid-h"><h2>' + esc(title) + (full ? " <em>" + list.length + "</em>" : "") + "</h2>" + (full ? '<label class="sr" for="midq">' + esc(title) + ' 안에서 찾기</label><input id="midq" type="search" autocomplete="off" placeholder="' + esc(title) + ' 안에서 찾기">' : '<p class="mid-sub">' + (key === "fav" ? "내가 고른 화면 " + list.length + "가지" + (list.length ? "" : " · 카드의 ☆로 넣어요") : "많이 찾는 화면 다섯 가지") + "</p>") +
-        (full && types.length > 1 ? '<div class="mid-t"><button type="button" data-mt="" class="on" aria-pressed="true">전체</button>' + types.map(function (t) { return '<button type="button" data-mt="' + t + '" aria-pressed="false">' + t + "</button>"; }).join("") + "</div>" : "") +
+        (full && (types.length > 1 || (key === "fav" && types.length)) ? '<div class="mid-t"><button type="button" data-mt="" class="on" aria-pressed="true">전체</button>' + types.map(function (t) { return '<button type="button" data-mt="' + t + '" aria-pressed="false">' + t + "</button>"; }).join("") + "</div>" : "") +
         '</div><div class="mid-l">' + list.map(function (it) {
           var k = [it.ko, it.en, it.id].concat(it.keys || [], it.tags).join(" ").toLowerCase();
           return '<a class="li" href="/u/' + esc(it.slug) + '" data-slug="' + esc(it.slug) + '" data-type="' + esc(it.type) + '" data-k="' + esc(k) + '"><span class="lw" aria-hidden="true">' + wire(it) + "</span><span><b>" + esc(it.ko) + "</b><small>" + esc(it.type) + " · " + esc(it.id) + "</small></span></a>";
         }).join("") + '<p class="mid-none" hidden>맞는 항목이 없어요. 다른 말로 찾거나 「전체」를 눌러 보세요.</p>' +
-        (cat ? '<a class="mid-all" href="/?cat=' + esc(cat) + '">이 분류를 큰 그림으로 모두 보기 →</a>' : key === "all" ? "" : '<a class="mid-all" href="' + (view === "all" ? "/?view=fav" : "/?view=all") + '">' + (view === "all" ? "즐겨찾는 UI 크게 보기 →" : "전체 " + D.items.length + "가지 둘러보기 →") + "</a>") + "</div>";
+        (key === "fav" && !list.length ? '<p class="mid-sub">아직 고른 화면이 없어요 · 카드의 ☆로 넣어요</p>' : "") +
+        (cat ? '<a class="mid-all" href="/?cat=' + esc(cat) + '">이 분류를 큰 그림으로 모두 보기 →</a>' : key === "all" || key === "fav" ? "" : '<a class="mid-all" href="' + (view === "all" ? "/?view=fav" : "/?view=all") + '">' + (view === "all" ? "즐겨찾는 UI 크게 보기 →" : "전체 " + D.items.length + "가지 둘러보기 →") + "</a>") + "</div>";
     } else if (!cat && key === "fav") {
       mid.setAttribute("data-view", view || "");
       var ma = mid.querySelector(".mid-all");
@@ -1063,21 +1104,30 @@
     }
     var cur = null;
     mid.querySelectorAll(".li").forEach(function (a) { var on = a.getAttribute("data-slug") === slug; a.classList.toggle("on", on); if (on) { a.setAttribute("aria-current", "page"); cur = a; } else a.removeAttribute("aria-current"); });
-    if (cur && cur.hidden) { midState.q = ""; midState.type = ""; var mq = mid.querySelector("#midq"); if (mq) mq.value = ""; midFilter(); }
-    if (cur) { var box = mid.querySelector(".mid-l"), r = cur.getBoundingClientRect(), br = box.getBoundingClientRect(); if (r.top < br.top || r.bottom > br.bottom) box.scrollTop += r.top - br.top - br.height / 3; }
+    /* 뒤로·앞으로 왔을 때: 그 기록에 남긴 가운데 찾기·유형·스크롤을 그대로 되살린다 */
+    var back = midRestoring && readMidSaved();
+    if (back && back.key === midState.key) {
+      midState.q = back.q || ""; midState.type = back.type || "";
+      var bq = mid.querySelector("#midq"); if (bq) bq.value = midState.q;
+      midFilter();
+      var bb = mid.querySelector(".mid-l"); if (bb) bb.scrollTop = back.top || 0;
+      return;
+    }
+    /* 고른 항목이 찾기·유형에 걸려 숨어 있어도 회원이 정한 찾기·유형은 지우지 않는다(R10) */
+    if (cur && !cur.hidden) { var box = mid.querySelector(".mid-l"), r = cur.getBoundingClientRect(), br = box.getBoundingClientRect(); if (r.top < br.top || r.bottom > br.bottom) box.scrollTop += r.top - br.top - br.height / 3; }
   }
   if (mid) {
-    mid.addEventListener("input", function (e) { if (e.target.id === "midq") { midState.q = e.target.value; midFilter(); } });
-    mid.addEventListener("click", function (e) { var b = e.target.closest("[data-mt]"); if (b) { midState.type = b.getAttribute("data-mt"); midFilter(); } });
+    /* 가운데 찾기·유형·스크롤이 바뀔 때마다 지금 기록 번호로 바로 남긴다(R11 → R12 즉시 저장) */
+    mid.addEventListener("input", function (e) { if (e.target.id === "midq") { midState.q = e.target.value; midFilter(); saveMidNow(); } });
+    mid.addEventListener("click", function (e) { var b = e.target.closest("[data-mt]"); if (b) { midState.type = b.getAttribute("data-mt"); midFilter(); saveMidNow(); } });
+    mid.addEventListener("scroll", function () { saveMidNow(); }, true); // 인자 없이: 지금 기록에 저장(R14)
   }
   function syncSide() {
     var p = location.pathname, slug = p.indexOf("/u/") === 0 ? decodeURIComponent(p.slice(3)) : "";
     var it = slug ? bySlug(slug) : null, cat = it ? it.cat : (readQuery().cat || "");
     /* 전체·즐겨찾기 목록에서 항목을 열면 가운데 목록은 그대로 두고 그 항목만 표시(보던 자리를 잃지 않게) */
-    /* 전체 UI 둘러보기에서 띄운 가운데 즐겨찾기는 즐겨찾기에 없는 항목을 열어도 그대로 둔다(v2.09 R2) */
-    var keep = it && mid ? mid.getAttribute("data-cat") : "", keepView = mid ? mid.getAttribute("data-view") || "" : "";
+    var keep = it && mid ? mid.getAttribute("data-cat") : "";
     if (keep === "all") renderMid("", slug, keep);
-    else if (keep === "fav" && keepView === "all") renderMid("", slug, "all");
     else if (keep === "fav" && isFav(slug)) renderMid("", slug, keep);
     else renderMid(cat, slug, slug ? "" : readQuery().view);
     window.SWN_CAT = cat; // 셸 스크립트가 나중에 실행될 때도 같은 분류를 표시하게
@@ -1107,13 +1157,17 @@
     var u = new URL(a.href, location.href);
     if (u.origin !== location.origin || !(u.pathname === "/" || u.pathname.indexOf("/u/") === 0)) return;
     e.preventDefault();
-    if (u.pathname + u.search !== location.pathname + location.search) { saveListPlace(); history.pushState(null, "", u.pathname + u.search); }
+    if (u.pathname + u.search !== location.pathname + location.search) { saveListPlace(); history.pushState({ swnId: newEntryId() }, "", u.pathname + u.search); }
     route();
+    curEntry = entryId();
     var target = u.hash ? document.getElementById(u.hash.slice(1)) : null;
     if (target) target.scrollIntoView(); else window.scrollTo(0, 0);
   });
   window.addEventListener("popstate", function () {
-    route();
+    if (curEntry) saveMidNow(curEntry); // 화면을 다시 그리기 전, 떠나는 기록에 지금 가운데 상태를 남긴다
+    midRestoring = true;
+    try { route(); } finally { midRestoring = false; }
+    curEntry = entryId();
     var y = location.pathname === "/" && history.state && history.state.swnY;
     if (typeof y === "number") window.scrollTo(0, y);
   });
@@ -1122,6 +1176,7 @@
   applyPrefs();
   applyMotion();
   route();
+  curEntry = entryId();
   renderCartButton();
   applyFav();
   // 옛 주소(/sync 만 열림): 이 브라우저에 남은 저장 못 한 즐겨찾기는 아래 favPull 이 내 계정에 저장한다. 주문서·설정은 옮기지 않고 안내만

@@ -1,0 +1,23 @@
+diff -ruN CLASS-UI-DICT-R10/class-ui-dict/content/app.js CLASS-UI-DICT-R11/class-ui-dict/content/app.js
+--- CLASS-UI-DICT-R10/class-ui-dict/content/app.js	2026-12-16 21:11:14.911889600 +0900
++++ CLASS-UI-DICT-R11/class-ui-dict/content/app.js	2026-12-16 21:17:09.271921900 +0900
+@@ -1079,8 +1079,17 @@
+     if (cur && !cur.hidden) { var box = mid.querySelector(".mid-l"), r = cur.getBoundingClientRect(), br = box.getBoundingClientRect(); if (r.top < br.top || r.bottom > br.bottom) box.scrollTop += r.top - br.top - br.height / 3; }
+   }
+   if (mid) {
+-    mid.addEventListener("input", function (e) { if (e.target.id === "midq") { midState.q = e.target.value; midFilter(); } });
+-    mid.addEventListener("click", function (e) { var b = e.target.closest("[data-mt]"); if (b) { midState.type = b.getAttribute("data-mt"); midFilter(); } });
++    /* 가운데 찾기·유형·스크롤이 바뀔 때마다 지금 화면의 기록에 바로 남긴다 — 상세 화면에서 바꾼 뒤 뒤로·앞으로 와도 그대로(R11) */
++    var midSaveT = 0;
++    var saveMidNow = function () {
++      var box = mid.querySelector(".mid-l");
++      if (!box || !midState.key) return;
++      var s = history.state && typeof history.state === "object" ? history.state : {};
++      try { history.replaceState(Object.assign({}, s, { swnMid: { key: midState.key, q: midState.q, type: midState.type, top: box.scrollTop } }), ""); } catch (e) {}
++    };
++    mid.addEventListener("input", function (e) { if (e.target.id === "midq") { midState.q = e.target.value; midFilter(); saveMidNow(); } });
++    mid.addEventListener("click", function (e) { var b = e.target.closest("[data-mt]"); if (b) { midState.type = b.getAttribute("data-mt"); midFilter(); saveMidNow(); } });
++    mid.addEventListener("scroll", function () { clearTimeout(midSaveT); midSaveT = setTimeout(saveMidNow, 120); }, true);
+   }
+   function syncSide() {
+     var p = location.pathname, slug = p.indexOf("/u/") === 0 ? decodeURIComponent(p.slice(3)) : "";

@@ -1,0 +1,78 @@
+diff -ruN CLASS-UI-DICT-R15/class-ui-dict/content/app.js CLASS-UI-DICT-R16/class-ui-dict/content/app.js
+--- CLASS-UI-DICT-R15/class-ui-dict/content/app.js	2026-12-16 21:52:05.165829100 +0900
++++ CLASS-UI-DICT-R16/class-ui-dict/content/app.js	2026-12-16 21:58:44.630246600 +0900
+@@ -519,10 +519,10 @@
+   });
+   if (calm && calm.addEventListener) calm.addEventListener("change", applyMotion);
+ 
+-  /* 즐겨찾는 UI: 계정마다 따로 기억(이 브라우저). 고른 적이 없으면 「처음이라면 이것부터」 다섯 가지가 기본 */
++  /* 즐겨찾는 UI: 계정마다 따로 기억. 고른 적이 없으면 비어 있다 — 회원이 ☆로 직접 고른 것만(주인님 12-16, R16). 첫 화면의 추천 다섯은 따로 */
+   var FAVKEY = "swn-fav" + (WHO ? ":" + WHO.toLowerCase() : "");
+   var listRedraw = null;
+-  function favList() { var v = store.get(FAVKEY, null); if (!Array.isArray(v)) v = D.starters.slice(); return v.filter(function (x) { return !!bySlug(x); }); }
++  function favList() { var v = store.get(FAVKEY, null); if (!Array.isArray(v)) v = []; return v.filter(function (x) { return !!bySlug(x); }); }
+   function isFav(slug) { return favList().indexOf(slug) >= 0; }
+   function favBtn(slug, big) {
+     var on = isFav(slug);
+@@ -574,19 +574,19 @@
+       var extra = valid(L).filter(function (x) { return !S || S.indexOf(x) < 0; });
+       if (extra.length) store.set(FAVLEGACY, extra);
+       favSetPending(false);
+-      store.set(FAVBASE, S || valid(D.starters));
++      store.set(FAVBASE, S || []);
+       if (S) store.set(FAVKEY, S); else try { localStorage.removeItem(FAVKEY); } catch (e) {}
+       favRefresh(null); favLegacyNote(); return null;
+     }
+     if (!favPending()) {
+-      store.set(FAVBASE, S || valid(D.starters));
++      store.set(FAVBASE, S || []);
+       if (S && !same(valid(L), S)) { store.set(FAVKEY, S); favRefresh(null); }
+       return null;
+     }
+-    var M = favMerge(noBase ? D.starters : B, Array.isArray(L) ? L : D.starters, S || D.starters);
+-    store.set(FAVBASE, S || valid(D.starters));
++    var M = favMerge(noBase ? [] : B, Array.isArray(L) ? L : [], S || []);
++    store.set(FAVBASE, S || []);
+     if (!same(valid(L), M)) { store.set(FAVKEY, M); favRefresh(null); }
+-    if (same(M, S || valid(D.starters))) { favSettle(M); return null; }
++    if (same(M, S || [])) { favSettle(M); return null; }
+     return M;
+   }
+   function favGet() {
+@@ -667,7 +667,17 @@
+   /* 목록이 바뀐 뒤 화면 맞추기. b: 누른 ☆(키보드 초점 옮기기용) */
+   function favRefresh(b) {
+     applyFav();
+-    if (mid && mid.getAttribute("data-cat") === "fav") { mid.removeAttribute("data-cat"); syncSide(); }
++    if (mid && mid.getAttribute("data-cat") === "fav") {
++      var mb = mid.querySelector(".mid-l"), keepM = { q: midState.q, type: midState.type, top: mb ? mb.scrollTop : 0 };
++      mid.removeAttribute("data-cat"); syncSide();
++      if (midState.key === "fav") { // 다시 그린 뒤 회원이 정한 찾기·유형·위치를 되살린다(R16)
++        midState.q = keepM.q;
++        midState.type = mid.querySelector('[data-mt="' + keepM.type + '"]') ? keepM.type : "";
++        var kq = mid.querySelector("#midq"); if (kq) kq.value = midState.q;
++        midFilter();
++        var kb = mid.querySelector(".mid-l"); if (kb) kb.scrollTop = keepM.top;
++      }
++    }
+     if (listRedraw) {
+       var had = !!b && document.activeElement === b, all = [].slice.call(document.querySelectorAll("#grid .fav")), at = all.indexOf(b);
+       listRedraw();
+@@ -681,7 +691,7 @@
+     var b = e.target.closest("[data-fav]"); if (!b) return;
+     e.preventDefault(); e.stopPropagation();
+     var slug = b.getAttribute("data-fav"), l = favList(), i = l.indexOf(slug);
+-    // 처음 보는 브라우저(목록·기준 모두 없음): 지금 보이는 기본 목록을 기준으로 잡아, 서버 목록을 받으면 바꾼 것만 얹는다
++    // 처음 보는 브라우저(목록·기준 모두 없음): 지금 보이는 목록(고른 적 없으면 빈 목록)을 기준으로 잡아, 서버 목록을 받으면 바꾼 것만 얹는다
+     if (!Array.isArray(store.get(FAVBASE, null)) && !Array.isArray(store.get(FAVKEY, null))) store.set(FAVBASE, l.slice());
+     if (i >= 0) l.splice(i, 1); else l.push(slug);
+     store.set(FAVKEY, l);
+@@ -1076,7 +1086,7 @@
+       mid.setAttribute("data-cat", key);
+       mid.setAttribute("data-view", view || "");
+       mid.innerHTML = '<div class="mid-h"><h2>' + esc(title) + (full ? " <em>" + list.length + "</em>" : "") + "</h2>" + (full ? '<label class="sr" for="midq">' + esc(title) + ' 안에서 찾기</label><input id="midq" type="search" autocomplete="off" placeholder="' + esc(title) + ' 안에서 찾기">' : '<p class="mid-sub">' + (key === "fav" ? "내가 고른 화면 " + list.length + "가지" + (list.length ? "" : " · 카드의 ☆로 넣어요") : "많이 찾는 화면 다섯 가지") + "</p>") +
+-        (full && types.length > 1 ? '<div class="mid-t"><button type="button" data-mt="" class="on" aria-pressed="true">전체</button>' + types.map(function (t) { return '<button type="button" data-mt="' + t + '" aria-pressed="false">' + t + "</button>"; }).join("") + "</div>" : "") +
++        (full && (types.length > 1 || (key === "fav" && types.length)) ? '<div class="mid-t"><button type="button" data-mt="" class="on" aria-pressed="true">전체</button>' + types.map(function (t) { return '<button type="button" data-mt="' + t + '" aria-pressed="false">' + t + "</button>"; }).join("") + "</div>" : "") +
+         '</div><div class="mid-l">' + list.map(function (it) {
+           var k = [it.ko, it.en, it.id].concat(it.keys || [], it.tags).join(" ").toLowerCase();
+           return '<a class="li" href="/u/' + esc(it.slug) + '" data-slug="' + esc(it.slug) + '" data-type="' + esc(it.type) + '" data-k="' + esc(k) + '"><span class="lw" aria-hidden="true">' + wire(it) + "</span><span><b>" + esc(it.ko) + "</b><small>" + esc(it.type) + " · " + esc(it.id) + "</small></span></a>";

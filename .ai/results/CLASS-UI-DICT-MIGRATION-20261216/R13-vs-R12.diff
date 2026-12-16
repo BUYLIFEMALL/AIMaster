@@ -1,0 +1,47 @@
+diff -ruN CLASS-UI-DICT-R12/class-ui-dict/content/app.js CLASS-UI-DICT-R13/class-ui-dict/content/app.js
+--- CLASS-UI-DICT-R12/class-ui-dict/content/app.js	2026-12-16 21:21:22.030523700 +0900
++++ CLASS-UI-DICT-R13/class-ui-dict/content/app.js	2026-12-16 21:27:41.192440000 +0900
+@@ -1034,10 +1034,17 @@
+     try { history.replaceState(Object.assign({}, s || {}, { swnId: id }), ""); } catch (e) {}
+     return id;
+   }
+-  function saveMidNow() {
++  /* curEntry: 지금 화면에 그려진 기록의 번호. 뒤로·앞으로 때는 history.state 가 이미 다음 기록이므로, 떠나는 기록에는 이 번호로 저장한다(R13) */
++  var curEntry = null;
++  function saveMidNow(forId) {
+     var box = mid && mid.querySelector(".mid-l");
+     if (!box || !midState.key) return;
+-    try { sessionStorage.setItem("swn-mid:" + entryId(), JSON.stringify({ key: midState.key, q: midState.q, type: midState.type, top: box.scrollTop })); } catch (e) {}
++    var v = { key: midState.key, q: midState.q, type: midState.type, top: box.scrollTop };
++    try { sessionStorage.setItem("swn-mid:" + (forId || entryId()), JSON.stringify(v)); }
++    catch (e) {
++      /* 세션 저장소를 못 쓰면 지금 기록에만 예전 방식으로 남긴다(떠나는 기록에는 남길 수 없음 — 기본 이동은 그대로) */
++      if (!forId) { var s = history.state && typeof history.state === "object" ? history.state : {}; try { history.replaceState(Object.assign({}, s, { swnMid: v }), ""); } catch (e2) {} }
++    }
+   }
+   function readMidSaved() {
+     var s = history.state && typeof history.state === "object" ? history.state : null;
+@@ -1140,12 +1147,15 @@
+     e.preventDefault();
+     if (u.pathname + u.search !== location.pathname + location.search) { saveListPlace(); history.pushState({ swnId: newEntryId() }, "", u.pathname + u.search); }
+     route();
++    curEntry = entryId();
+     var target = u.hash ? document.getElementById(u.hash.slice(1)) : null;
+     if (target) target.scrollIntoView(); else window.scrollTo(0, 0);
+   });
+   window.addEventListener("popstate", function () {
++    if (curEntry) saveMidNow(curEntry); // 화면을 다시 그리기 전, 떠나는 기록에 지금 가운데 상태를 남긴다
+     midRestoring = true;
+     try { route(); } finally { midRestoring = false; }
++    curEntry = entryId();
+     var y = location.pathname === "/" && history.state && history.state.swnY;
+     if (typeof y === "number") window.scrollTo(0, y);
+   });
+@@ -1154,6 +1164,7 @@
+   applyPrefs();
+   applyMotion();
+   route();
++  curEntry = entryId();
+   renderCartButton();
+   applyFav();
+   // 옛 주소(/sync 만 열림): 이 브라우저에 남은 저장 못 한 즐겨찾기는 아래 favPull 이 내 계정에 저장한다. 주문서·설정은 옮기지 않고 안내만

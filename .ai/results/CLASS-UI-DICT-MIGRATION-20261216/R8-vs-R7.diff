@@ -1,0 +1,12 @@
+diff -ruN CLASS-UI-DICT-R7/class-ui-dict/app/layout.tsx CLASS-UI-DICT-R8/class-ui-dict/app/layout.tsx
+--- CLASS-UI-DICT-R7/class-ui-dict/app/layout.tsx	2026-12-16 20:37:17.421001800 +0900
++++ CLASS-UI-DICT-R8/class-ui-dict/app/layout.tsx	2026-12-16 20:49:45.672291300 +0900
+@@ -4,7 +4,7 @@
+ 
+ export const metadata: Metadata = {
+   title: "AIMaster 바이브코딩 디자인/UI사전",
+-  description: "화면 부품 이름을 눌러 보며 익히고 AI 요청문을 만듭니다.",
++  description: "화면 구성 요소 이름을 눌러 보며 익히고 AI 요청문을 만듭니다.",
+   authors: [{ name: "BUYLIFE" }],
+ };
+ 

@@ -1,0 +1,88 @@
+diff -ruN CLASS-UI-DICT-R11/class-ui-dict/content/app.js CLASS-UI-DICT-R12/class-ui-dict/content/app.js
+--- CLASS-UI-DICT-R11/class-ui-dict/content/app.js	2026-12-16 21:17:09.271921900 +0900
++++ CLASS-UI-DICT-R12/class-ui-dict/content/app.js	2026-12-16 21:21:22.030523700 +0900
+@@ -781,7 +781,8 @@
+     var p = new URLSearchParams();
+     if (st.view) p.set("view", st.view); if (st.q) p.set("q", st.q); if (st.cat) p.set("cat", st.cat); if (st.sub) p.set("sub", st.sub); if (st.type) p.set("type", st.type);
+     var s = p.toString();
+-    history.replaceState(null, "", s ? "/?" + s : "/");
++    // 목록 조건만 바꾸는 갱신: 펼친 개수·스크롤 기록은 비우되 기록 번호(swnId)는 남긴다(R12)
++    history.replaceState(history.state && history.state.swnId ? { swnId: history.state.swnId } : null, "", s ? "/?" + s : "/");
+   }
+   function hay(it) { return [it.ko, it.en, it.summary, it.problem, it.tags.join(" "), (it.keys || []).join(" "), catName(it.cat)].join(" ").toLowerCase(); }
+   function matches(it, q) {
+@@ -807,9 +808,8 @@
+   function saveListPlace() {
+     var s = history.state && typeof history.state === "object" ? history.state : {}, add = {};
+     if (location.pathname === "/" && listShown) { add.swnShown = listShown; add.swnY = window.scrollY; }
+-    var box = mid && mid.querySelector(".mid-l");
+-    if (box) add.swnMid = { key: midState.key, q: midState.q, type: midState.type, top: box.scrollTop };
+     try { history.replaceState(Object.assign({}, s, add), ""); } catch (e) {}
++    saveMidNow();
+   }
+   function freshApp() { var f = app.cloneNode(false); app.parentNode.replaceChild(f, app); app = f; onResize = null; listRedraw = null; if (moreIO) { moreIO.disconnect(); moreIO = null; } }
+   function renderList() {
+@@ -1025,6 +1025,25 @@
+ 
+   /* ---------- B안 가운데 목록: 고른 분류의 항목을 도면과 함께 ---------- */
+   var mid = document.getElementById("mid"), midState = { key: null, q: "", type: "" }, midRestoring = false;
++  /* 기록마다 고유 번호(swnId)를 두고 가운데 상태는 그 번호로 sessionStorage 에 바로 쓴다 — 기록 갱신 횟수 제한 없이 스크롤 직후 뒤로 가도 마지막 위치가 남는다(R12) */
++  function newEntryId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
++  function entryId() {
++    var s = history.state && typeof history.state === "object" ? history.state : null;
++    if (s && s.swnId) return s.swnId;
++    var id = newEntryId();
++    try { history.replaceState(Object.assign({}, s || {}, { swnId: id }), ""); } catch (e) {}
++    return id;
++  }
++  function saveMidNow() {
++    var box = mid && mid.querySelector(".mid-l");
++    if (!box || !midState.key) return;
++    try { sessionStorage.setItem("swn-mid:" + entryId(), JSON.stringify({ key: midState.key, q: midState.q, type: midState.type, top: box.scrollTop })); } catch (e) {}
++  }
++  function readMidSaved() {
++    var s = history.state && typeof history.state === "object" ? history.state : null;
++    if (s && s.swnId) { try { var v = sessionStorage.getItem("swn-mid:" + s.swnId); if (v) return JSON.parse(v); } catch (e) {} }
++    return s && s.swnMid ? s.swnMid : null;
++  }
+   function midFilter() {
+     if (!mid) return;
+     var q = midState.q.trim().toLowerCase(), n = 0;
+@@ -1067,7 +1086,7 @@
+     var cur = null;
+     mid.querySelectorAll(".li").forEach(function (a) { var on = a.getAttribute("data-slug") === slug; a.classList.toggle("on", on); if (on) { a.setAttribute("aria-current", "page"); cur = a; } else a.removeAttribute("aria-current"); });
+     /* 뒤로·앞으로 왔을 때: 그 기록에 남긴 가운데 찾기·유형·스크롤을 그대로 되살린다 */
+-    var back = midRestoring && history.state && history.state.swnMid;
++    var back = midRestoring && readMidSaved();
+     if (back && back.key === midState.key) {
+       midState.q = back.q || ""; midState.type = back.type || "";
+       var bq = mid.querySelector("#midq"); if (bq) bq.value = midState.q;
+@@ -1079,17 +1098,10 @@
+     if (cur && !cur.hidden) { var box = mid.querySelector(".mid-l"), r = cur.getBoundingClientRect(), br = box.getBoundingClientRect(); if (r.top < br.top || r.bottom > br.bottom) box.scrollTop += r.top - br.top - br.height / 3; }
+   }
+   if (mid) {
+-    /* 가운데 찾기·유형·스크롤이 바뀔 때마다 지금 화면의 기록에 바로 남긴다 — 상세 화면에서 바꾼 뒤 뒤로·앞으로 와도 그대로(R11) */
+-    var midSaveT = 0;
+-    var saveMidNow = function () {
+-      var box = mid.querySelector(".mid-l");
+-      if (!box || !midState.key) return;
+-      var s = history.state && typeof history.state === "object" ? history.state : {};
+-      try { history.replaceState(Object.assign({}, s, { swnMid: { key: midState.key, q: midState.q, type: midState.type, top: box.scrollTop } }), ""); } catch (e) {}
+-    };
++    /* 가운데 찾기·유형·스크롤이 바뀔 때마다 지금 기록 번호로 바로 남긴다(R11 → R12 즉시 저장) */
+     mid.addEventListener("input", function (e) { if (e.target.id === "midq") { midState.q = e.target.value; midFilter(); saveMidNow(); } });
+     mid.addEventListener("click", function (e) { var b = e.target.closest("[data-mt]"); if (b) { midState.type = b.getAttribute("data-mt"); midFilter(); saveMidNow(); } });
+-    mid.addEventListener("scroll", function () { clearTimeout(midSaveT); midSaveT = setTimeout(saveMidNow, 120); }, true);
++    mid.addEventListener("scroll", saveMidNow, true);
+   }
+   function syncSide() {
+     var p = location.pathname, slug = p.indexOf("/u/") === 0 ? decodeURIComponent(p.slice(3)) : "";
+@@ -1126,7 +1138,7 @@
+     var u = new URL(a.href, location.href);
+     if (u.origin !== location.origin || !(u.pathname === "/" || u.pathname.indexOf("/u/") === 0)) return;
+     e.preventDefault();
+-    if (u.pathname + u.search !== location.pathname + location.search) { saveListPlace(); history.pushState(null, "", u.pathname + u.search); }
++    if (u.pathname + u.search !== location.pathname + location.search) { saveListPlace(); history.pushState({ swnId: newEntryId() }, "", u.pathname + u.search); }
+     route();
+     var target = u.hash ? document.getElementById(u.hash.slice(1)) : null;
+     if (target) target.scrollIntoView(); else window.scrollTo(0, 0);

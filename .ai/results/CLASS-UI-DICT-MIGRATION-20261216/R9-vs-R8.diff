@@ -1,0 +1,26 @@
+diff -ruN CLASS-UI-DICT-R8/class-ui-dict/content/app.js CLASS-UI-DICT-R9/class-ui-dict/content/app.js
+--- CLASS-UI-DICT-R8/class-ui-dict/content/app.js	2026-12-16 20:49:40.238387200 +0900
++++ CLASS-UI-DICT-R9/class-ui-dict/content/app.js	2026-12-16 20:56:41.761248900 +0900
+@@ -1034,8 +1034,8 @@
+   }
+   function renderMid(cat, slug, view) {
+     if (!mid) return;
+-    /* 전체 UI 둘러보기에서는 오른쪽이 전체 카드이므로 가운데는 즐겨찾는 UI를 보여 준다(주인님 12-16) */
+-    var key = cat || (view === "fav" || view === "all" ? "fav" : "start");
++    /* 가운데 목록(주인님 12-16 확정): / 는 처음 다섯, ?view=fav 는 즐겨찾기, ?view=all 은 전체 UI 목록(개수·안에서 찾기·유형 탭) */
++    var key = cat || (view === "all" ? "all" : view === "fav" ? "fav" : "start");
+     if (mid.getAttribute("data-cat") !== key) {
+       /* full: 분류 하나 또는 전체 — 개수·안에서 찾기·유형 탭이 붙는 긴 목록 */
+       var full = !!cat || key === "all";
+@@ -1074,10 +1074,8 @@
+     var p = location.pathname, slug = p.indexOf("/u/") === 0 ? decodeURIComponent(p.slice(3)) : "";
+     var it = slug ? bySlug(slug) : null, cat = it ? it.cat : (readQuery().cat || "");
+     /* 전체·즐겨찾기 목록에서 항목을 열면 가운데 목록은 그대로 두고 그 항목만 표시(보던 자리를 잃지 않게) */
+-    /* 전체 UI 둘러보기에서 띄운 가운데 즐겨찾기는 즐겨찾기에 없는 항목을 열어도 그대로 둔다(v2.09 R2) */
+-    var keep = it && mid ? mid.getAttribute("data-cat") : "", keepView = mid ? mid.getAttribute("data-view") || "" : "";
++    var keep = it && mid ? mid.getAttribute("data-cat") : "";
+     if (keep === "all") renderMid("", slug, keep);
+-    else if (keep === "fav" && keepView === "all") renderMid("", slug, "all");
+     else if (keep === "fav" && isFav(slug)) renderMid("", slug, keep);
+     else renderMid(cat, slug, slug ? "" : readQuery().view);
+     window.SWN_CAT = cat; // 셸 스크립트가 나중에 실행될 때도 같은 분류를 표시하게

@@ -1,0 +1,20 @@
+diff -ruN CLASS-UI-DICT-R13/class-ui-dict/content/app.js CLASS-UI-DICT-R14/class-ui-dict/content/app.js
+--- CLASS-UI-DICT-R13/class-ui-dict/content/app.js	2026-12-16 21:27:41.192440000 +0900
++++ CLASS-UI-DICT-R14/class-ui-dict/content/app.js	2026-12-16 21:32:13.789303400 +0900
+@@ -1039,6 +1039,7 @@
+   function saveMidNow(forId) {
+     var box = mid && mid.querySelector(".mid-l");
+     if (!box || !midState.key) return;
++    if (typeof forId !== "string") forId = ""; // 기록 번호는 화면 전환 때 문자열로만 받는다(R14)
+     var v = { key: midState.key, q: midState.q, type: midState.type, top: box.scrollTop };
+     try { sessionStorage.setItem("swn-mid:" + (forId || entryId()), JSON.stringify(v)); }
+     catch (e) {
+@@ -1108,7 +1109,7 @@
+     /* 가운데 찾기·유형·스크롤이 바뀔 때마다 지금 기록 번호로 바로 남긴다(R11 → R12 즉시 저장) */
+     mid.addEventListener("input", function (e) { if (e.target.id === "midq") { midState.q = e.target.value; midFilter(); saveMidNow(); } });
+     mid.addEventListener("click", function (e) { var b = e.target.closest("[data-mt]"); if (b) { midState.type = b.getAttribute("data-mt"); midFilter(); saveMidNow(); } });
+-    mid.addEventListener("scroll", saveMidNow, true);
++    mid.addEventListener("scroll", function () { saveMidNow(); }, true); // 인자 없이: 지금 기록에 저장(R14)
+   }
+   function syncSide() {
+     var p = location.pathname, slug = p.indexOf("/u/") === 0 ? decodeURIComponent(p.slice(3)) : "";

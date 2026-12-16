@@ -4,7 +4,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "AIMaster 바이브코딩 디자인/UI사전",
-  description: "화면 부품 이름을 눌러 보며 익히고 AI 요청문을 만듭니다.",
+  description: "화면 구성 요소 이름을 눌러 보며 익히고 AI 요청문을 만듭니다.",
   authors: [{ name: "BUYLIFE" }],
 };
 

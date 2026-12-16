@@ -1,0 +1,90 @@
+diff -ruN CLASS-UI-DICT-R9/class-ui-dict/content/app.js CLASS-UI-DICT-R10/class-ui-dict/content/app.js
+--- CLASS-UI-DICT-R9/class-ui-dict/content/app.js	2026-12-16 20:56:41.761248900 +0900
++++ CLASS-UI-DICT-R10/class-ui-dict/content/app.js	2026-12-16 21:11:14.911889600 +0900
+@@ -803,10 +803,13 @@
+ 
+   var moreIO = null, listShown = 0;
+   /* 목록을 떠나기 직전에 펼친 개수·스크롤 위치를 그 목록의 기록에 남겨, 뒤로 오면 그대로 되살린다(v2.09 R2) */
++  /* 가운데 목록의 찾기·유형·스크롤도 떠나기 전 기록에 남겨 뒤로 오면 되살린다(R10, 검수 msg_f8c7635de9bf) */
+   function saveListPlace() {
+-    if (location.pathname !== "/" || !listShown) return;
+-    var s = history.state && typeof history.state === "object" ? history.state : {};
+-    try { history.replaceState(Object.assign({}, s, { swnShown: listShown, swnY: window.scrollY }), ""); } catch (e) {}
++    var s = history.state && typeof history.state === "object" ? history.state : {}, add = {};
++    if (location.pathname === "/" && listShown) { add.swnShown = listShown; add.swnY = window.scrollY; }
++    var box = mid && mid.querySelector(".mid-l");
++    if (box) add.swnMid = { key: midState.key, q: midState.q, type: midState.type, top: box.scrollTop };
++    try { history.replaceState(Object.assign({}, s, add), ""); } catch (e) {}
+   }
+   function freshApp() { var f = app.cloneNode(false); app.parentNode.replaceChild(f, app); app = f; onResize = null; listRedraw = null; if (moreIO) { moreIO.disconnect(); moreIO = null; } }
+   function renderList() {
+@@ -1021,7 +1024,7 @@
+   }
+ 
+   /* ---------- B안 가운데 목록: 고른 분류의 항목을 도면과 함께 ---------- */
+-  var mid = document.getElementById("mid"), midState = { key: null, q: "", type: "" };
++  var mid = document.getElementById("mid"), midState = { key: null, q: "", type: "" }, midRestoring = false;
+   function midFilter() {
+     if (!mid) return;
+     var q = midState.q.trim().toLowerCase(), n = 0;
+@@ -1063,8 +1066,17 @@
+     }
+     var cur = null;
+     mid.querySelectorAll(".li").forEach(function (a) { var on = a.getAttribute("data-slug") === slug; a.classList.toggle("on", on); if (on) { a.setAttribute("aria-current", "page"); cur = a; } else a.removeAttribute("aria-current"); });
+-    if (cur && cur.hidden) { midState.q = ""; midState.type = ""; var mq = mid.querySelector("#midq"); if (mq) mq.value = ""; midFilter(); }
+-    if (cur) { var box = mid.querySelector(".mid-l"), r = cur.getBoundingClientRect(), br = box.getBoundingClientRect(); if (r.top < br.top || r.bottom > br.bottom) box.scrollTop += r.top - br.top - br.height / 3; }
++    /* 뒤로·앞으로 왔을 때: 그 기록에 남긴 가운데 찾기·유형·스크롤을 그대로 되살린다 */
++    var back = midRestoring && history.state && history.state.swnMid;
++    if (back && back.key === midState.key) {
++      midState.q = back.q || ""; midState.type = back.type || "";
++      var bq = mid.querySelector("#midq"); if (bq) bq.value = midState.q;
++      midFilter();
++      var bb = mid.querySelector(".mid-l"); if (bb) bb.scrollTop = back.top || 0;
++      return;
++    }
++    /* 고른 항목이 찾기·유형에 걸려 숨어 있어도 회원이 정한 찾기·유형은 지우지 않는다(R10) */
++    if (cur && !cur.hidden) { var box = mid.querySelector(".mid-l"), r = cur.getBoundingClientRect(), br = box.getBoundingClientRect(); if (r.top < br.top || r.bottom > br.bottom) box.scrollTop += r.top - br.top - br.height / 3; }
+   }
+   if (mid) {
+     mid.addEventListener("input", function (e) { if (e.target.id === "midq") { midState.q = e.target.value; midFilter(); } });
+@@ -1111,7 +1123,8 @@
+     if (target) target.scrollIntoView(); else window.scrollTo(0, 0);
+   });
+   window.addEventListener("popstate", function () {
+-    route();
++    midRestoring = true;
++    try { route(); } finally { midRestoring = false; }
+     var y = location.pathname === "/" && history.state && history.state.swnY;
+     if (typeof y === "number") window.scrollTo(0, y);
+   });
+diff -ruN CLASS-UI-DICT-R9/class-ui-dict/content/shell.html CLASS-UI-DICT-R10/class-ui-dict/content/shell.html
+--- CLASS-UI-DICT-R9/class-ui-dict/content/shell.html	2026-12-16 20:56:29.278608400 +0900
++++ CLASS-UI-DICT-R10/class-ui-dict/content/shell.html	2026-12-16 21:11:23.005607400 +0900
+@@ -7,6 +7,7 @@
+ <meta name="tdm-reservation" content="1">
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1">
++<meta name="description" content="화면 구성 요소 이름을 눌러 보며 익히고 AI 요청문을 만듭니다.">
+ <title>{{title}}</title>
+ <style>
+ {{css}}</style>
+diff -ruN CLASS-UI-DICT-R9/class-ui-dict/lib/catalog/layout.ts CLASS-UI-DICT-R10/class-ui-dict/lib/catalog/layout.ts
+--- CLASS-UI-DICT-R9/class-ui-dict/lib/catalog/layout.ts	2026-12-16 20:56:29.290167600 +0900
++++ CLASS-UI-DICT-R10/class-ui-dict/lib/catalog/layout.ts	2026-12-16 21:10:47.029058300 +0900
+@@ -283,14 +283,14 @@
+   },
+   {
+     id: L(13), slug: "container-query-layout", cat: "layout", ko: "들어간 칸 폭을 보고 모양을 바꾸는 카드", en: "Container query layout", type: "변형",
+-    tags: ["재사용 카드", "칸 폭 기준", "부품"], keys: ["컨테이너 쿼리", "칸 폭", "같은 카드"],
++    tags: ["재사용 카드", "칸 폭 기준", "구성 요소"], keys: ["컨테이너 쿼리", "칸 폭", "같은 카드"],
+     summary: "같은 카드가 넓은 칸에서는 가로형, 좁은 칸에서는 세로형으로 스스로 모양을 바꿉니다.",
+     problem: "같은 카드를 넓은 본문에도, 좁은 옆 칸에도 쓰는데 옆 칸에서는 글이 찌그러져요.",
+     solve: "카드가 화면 폭이 아니라 자기가 들어간 칸의 폭을 보고 모양을 고르게 하면 어디에 넣어도 알맞게 바뀝니다.",
+     bad: "화면 폭만 보고 바뀜 — 넓은 화면의 좁은 옆 칸에서 찌그러짐",
+     good: "들어간 칸 폭을 보고 가로형·세로형을 고름",
+     tip: "모양이 바뀌는 기준 폭은 카드 안 글이 실제로 깨지기 시작하는 폭으로 정하세요. 기기 폭 숫자를 그대로 가져오면 맞지 않습니다.",
+-    when: ["같은 카드 부품을 본문, 옆 칸, 팝업 등 여러 곳에 재사용할 때"],
++    when: ["같은 카드 구성 요소를 본문, 옆 칸, 팝업 등 여러 곳에 재사용할 때"],
+     avoid: ["카드가 늘 같은 자리에만 쓰일 때(일반 반응형으로 충분합니다)"],
+     how: ["‘옆 칸 넓히기’를 누르면 옆 칸 카드가 가로형으로 바뀝니다", "화면 폭은 그대로여도 칸 폭에 따라 모양이 다릅니다"],
+     req: ["카드가 들어간 칸의 폭을 기준으로 모양을 바꿔 주세요(CSS 컨테이너 쿼리)", "칸 폭 260px 이상이면 그림 왼쪽·글 오른쪽 가로형, 미만이면 그림 위·글 아래 세로형으로 해 주세요", "같은 카드 부품 하나로 본문과 옆 칸 모두에 써 주세요"],

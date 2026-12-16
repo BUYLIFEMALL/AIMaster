@@ -1,0 +1,22 @@
+diff -ruN CLASS-UI-DICT-R14/class-ui-dict/content/app.js CLASS-UI-DICT-R15/class-ui-dict/content/app.js
+--- CLASS-UI-DICT-R14/class-ui-dict/content/app.js	2026-12-16 21:32:13.789303400 +0900
++++ CLASS-UI-DICT-R15/class-ui-dict/content/app.js	2026-12-16 21:52:05.165829100 +0900
+@@ -1068,7 +1068,7 @@
+     var key = cat || (view === "all" ? "all" : view === "fav" ? "fav" : "start");
+     if (mid.getAttribute("data-cat") !== key) {
+       /* full: 분류 하나 또는 전체 — 개수·안에서 찾기·유형 탭이 붙는 긴 목록 */
+-      var full = !!cat || key === "all";
++      var full = !!cat || key === "all" || key === "fav"; // 즐겨찾기도 전체 목록과 같은 모양(주인님 12-16, R15)
+       var list = cat ? D.items.filter(function (i) { return i.cat === cat; }) : key === "all" ? D.items.slice() : (key === "fav" ? favList() : D.starters).map(bySlug).filter(Boolean);
+       var title = cat ? catName(cat) : key === "all" ? "전체 UI" : key === "fav" ? "즐겨찾는 UI" : "처음이라면 이것부터";
+       var types = ["기본", "변형", "패턴"].filter(function (t) { return list.some(function (i) { return i.type === t; }); });
+@@ -1081,7 +1081,8 @@
+           var k = [it.ko, it.en, it.id].concat(it.keys || [], it.tags).join(" ").toLowerCase();
+           return '<a class="li" href="/u/' + esc(it.slug) + '" data-slug="' + esc(it.slug) + '" data-type="' + esc(it.type) + '" data-k="' + esc(k) + '"><span class="lw" aria-hidden="true">' + wire(it) + "</span><span><b>" + esc(it.ko) + "</b><small>" + esc(it.type) + " · " + esc(it.id) + "</small></span></a>";
+         }).join("") + '<p class="mid-none" hidden>맞는 항목이 없어요. 다른 말로 찾거나 「전체」를 눌러 보세요.</p>' +
+-        (cat ? '<a class="mid-all" href="/?cat=' + esc(cat) + '">이 분류를 큰 그림으로 모두 보기 →</a>' : key === "all" ? "" : '<a class="mid-all" href="' + (view === "all" ? "/?view=fav" : "/?view=all") + '">' + (view === "all" ? "즐겨찾는 UI 크게 보기 →" : "전체 " + D.items.length + "가지 둘러보기 →") + "</a>") + "</div>";
++        (key === "fav" && !list.length ? '<p class="mid-sub">아직 고른 화면이 없어요 · 카드의 ☆로 넣어요</p>' : "") +
++        (cat ? '<a class="mid-all" href="/?cat=' + esc(cat) + '">이 분류를 큰 그림으로 모두 보기 →</a>' : key === "all" || key === "fav" ? "" : '<a class="mid-all" href="' + (view === "all" ? "/?view=fav" : "/?view=all") + '">' + (view === "all" ? "즐겨찾는 UI 크게 보기 →" : "전체 " + D.items.length + "가지 둘러보기 →") + "</a>") + "</div>";
+     } else if (!cat && key === "fav") {
+       mid.setAttribute("data-view", view || "");
+       var ma = mid.querySelector(".mid-all");
