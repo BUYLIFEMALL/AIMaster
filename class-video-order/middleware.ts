@@ -38,10 +38,15 @@ export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   const protectedPath = pathname === "/";
+  if (!user && pathname === "/effects") {
+    const login = new URL("/login", request.url);
+    login.searchParams.set("redirect", request.nextUrl.pathname + request.nextUrl.search);
+    return NextResponse.redirect(login);
+  }
   if (!user && protectedPath) return NextResponse.redirect(new URL("/login", request.url));
   // 이미 로그인한 회원이 로그인 화면을 열면 첫 화면으로. 로그인 전송(POST)은 넘기지 않는다(넘기면 POST / 가 되어 실패, UI사전 R7)
   if (user && pathname === "/login" && request.method === "GET") return NextResponse.redirect(new URL("/", request.url));
   return response;
 }
 
-export const config = { matcher: ["/", "/logout", "/login"] };
+export const config = { matcher: ["/", "/effects", "/logout", "/login"] };

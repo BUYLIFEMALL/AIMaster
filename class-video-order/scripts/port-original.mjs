@@ -7,6 +7,12 @@ import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+// 내부 사전과 AIMaster 견본을 이전 원본으로 덮지 않도록 일괄 이식을 중지한다.
+if (existsSync(join(root, "app", "effects", "route.ts"))) {
+  console.error("필요한 변경만 검토한 뒤 내부 사전과 AIMaster 견본에 반영해 주세요.");
+  process.exit(5);
+}
+
 const [srcHtml, assetDir, scriptDir] = process.argv.slice(2);
 if (!srcHtml || !assetDir || !scriptDir) {
   console.error("사용: node scripts/port-original.mjs <insert.html> <insert-assets 폴더> <insert-scrape 폴더>");

@@ -1,6 +1,6 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  experimental: { outputFileTracingIncludes: { "/": ["./content/**"] } },
+  experimental: { outputFileTracingIncludes: { "/": ["./content/**"], "/effects": ["./content/**"] } },
   async headers() {
     return [{ source: "/:path*", headers: [{ key: "X-Robots-Tag", value: "noai, noimageai" }] }];
   },

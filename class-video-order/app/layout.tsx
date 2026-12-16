@@ -3,8 +3,8 @@ import Script from "next/script";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "AIMaster 영상 편집 주문서",
-  description: "내 영상에 넣을 자막·틀·효과를 시간마다 골라 AI에게 줄 편집 주문서를 만듭니다.",
+  title: "AIMaster 영상 편집 사전",
+  description: "내 영상에 넣을 자막·틀·효과를 시간마다 골라 AI에게 줄 편집 사전을 만듭니다.",
   authors: [{ name: "BUYLIFE" }],
 };
 

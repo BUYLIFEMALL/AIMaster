@@ -1,12 +1,13 @@
 <!doctype html>
-<!-- © BUYLIFE AIMaster AI Class — 영상 편집 주문서. 원본 공개판을 scripts/port-original.mjs 로 옮긴 화면 -->
+<!-- © BUYLIFE AIMaster AI Class — 영상 편집 사전. 원본 공개판을 scripts/port-original.mjs 로 옮긴 화면 -->
 <html lang="ko" data-public>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>영상 편집 주문서 — 내 영상에 넣을 효과를 시간마다 골라 AI에게 주문 | AIMaster AI Class</title>
+<script>if (location.pathname.replace(/\/$/, "") === "/effects") document.documentElement.dataset.effectPage = "";</script>
+<title>영상 편집 사전 — 내 영상에 넣을 효과를 시간마다 골라 AI에게 주문 | AIMaster AI Class</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🎬%3C/text%3E%3C/svg%3E" />
-<meta name="description" content="내 영상과 자막을 넣고 시간을 찍어 방송 틀·예능 자막 67가지 중 고르면, 내 영상 장면 위에 내가 적은 글자로 바로 미리 보고 AI에게 줄 주문서가 완성돼요. 모션그래픽 88가지와 편집 효과 196가지(컷·줌·전환·색·소리)도 같은 창에서, 자막을 읽고 «여기엔 이런 효과»도 추천해 줘요. AIMaster 회원 무료, 영상은 내 컴퓨터 밖으로 나가지 않아요." />
+<meta name="description" content="내 영상과 자막을 넣고 시간을 찍어 방송 틀·예능 자막 67가지 중 고르면, 내 영상 장면 위에 내가 적은 글자로 바로 미리 보고 AI에게 줄 사전이 완성돼요. 모션그래픽 88가지와 편집 효과 196가지(컷·줌·전환·색·소리)도 같은 창에서, 자막을 읽고 «여기엔 이런 효과»도 추천해 줘요. AIMaster 회원 무료, 영상은 내 컴퓨터 밖으로 나가지 않아요." />
 <link rel="canonical" href="https://class-video-order.buylife.xyz/" />
 <meta name="robots" content="noindex,nofollow" />
 <style>
@@ -307,7 +308,7 @@ html[data-public] #ndst-pop{bottom:calc(var(--barh,64px) + 112px)!important}
   .blkhead{flex-wrap:wrap}.blkhead .badge{order:3;flex-basis:100%;white-space:normal}.bugrow{grid-template-columns:auto 1fr!important}
   .steps3{grid-template-columns:1fr}.wrap{padding:10px}#subs li{grid-template-columns:20px 54px 1fr auto}#subs li .sug{display:none}.enditems{grid-template-columns:1fr}.ei{grid-template-columns:22px 110px 1fr}.r1 input.t{width:80px}}
 .oplines{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 18px;margin-top:6px}.oplines .ol{display:flex;gap:8px;align-items:center;font-size:14px;cursor:pointer}.oplines .ol span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}@media (max-width:760px){.oplines{grid-template-columns:1fr}}
-/* ───── 10/10 대표 결정 [편집 사전 순위·주문서 개선] I1~I12 ───── */
+/* ───── 10/10 대표 결정 [편집 사전 순위·사전 개선] I1~I12 ───── */
 /* I1 위쪽 버튼 */
 header.top .btn small{font-weight:600;opacity:.75;margin-left:3px;font-size:12.5px}
 #recBtn{background:#fff8e1;border-color:#f6c453;color:#7a4b00}
@@ -411,32 +412,103 @@ header.top .btn small{font-weight:600;opacity:.75;margin-left:3px;font-size:12.5
 <script>window.__BL_UID = {{uid_json}};</script>
 <script src="catalog.js"></script>
 <style>
-.bl-top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;max-width:1100px;margin:0 auto;padding:12px 16px 0;font:600 13px/1.5 "Pretendard","Pretendard Variable",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:#5B6470;position:relative;z-index:2;word-break:keep-all}
-.bl-top a{color:#2B5FB8;text-decoration:none;font-weight:800}.bl-top a:hover{text-decoration:underline}
-.bl-top .bl-ver{font-size:11.5px;color:#8A93A0;font-weight:700}.bl-top .bl-sp{flex:1}
-.bl-top .bl-me{font-size:12.5px;color:#5B6470}.bl-top form{display:inline;margin:0}
-.bl-top button{font:inherit;font-size:12.5px;font-weight:800;color:#5B6470;background:#F1F3F6;border:1px solid #DDE1E7;border-radius:8px;padding:3px 10px;cursor:pointer}
-@media (max-width:560px){.bl-top .bl-me{display:none}}
+/* AI Class 표준 좌측 고정 사이드바(248px) + 모바일 ☰ 서랍 (AGY-classdesign, 2026-12-16) */
+.bl-sb{position:fixed;top:0;left:0;bottom:0;width:248px;z-index:30;background:#ffffff;border-right:1px solid #e2e8f0;display:flex;flex-direction:column;font-family:"Pretendard","Pretendard Variable",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:#0f172a}
+.bl-sb-head{flex-shrink:0;padding:18px 18px 14px;border-bottom:1px solid #e2e8f0}
+.bl-sb-title{margin:0;display:flex;align-items:center;gap:8px;font-size:15.5px;font-weight:800;color:#0f172a;letter-spacing:-.2px}
+.bl-sb-ver{display:inline-block;padding:2px 8px;border-radius:999px;background:#eff6ff;color:#2563eb;font-size:11px;font-weight:700}
+.bl-sb-link{display:block;margin-top:10px;font-size:13.5px;font-weight:700;color:#2563eb;text-decoration:none}
+.bl-sb-link:hover{color:#1d4ed8;text-decoration:underline}
+.bl-sb-link.sub{margin-top:5px;font-weight:600;color:#64748b}
+.bl-sb-link.sub:hover{color:#0f172a}
+.bl-sb-nav{flex:1;min-height:0;overflow-y:auto;padding:12px 10px;display:flex;flex-direction:column;gap:4px}
+.bl-sb-lab{margin:8px 10px 4px;font-size:11.5px;font-weight:700;color:#94a3b8}
+.bl-sb-btn{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:42px;padding:8px 12px;border:1px solid transparent;border-radius:10px;background:transparent;color:#334155;font-size:13.5px;font-weight:700;text-align:left;cursor:pointer;transition:background .12s,border-color .12s,color .12s}
+.bl-sb-btn:hover{background:#f8fafc;color:#0f172a;border-color:#e2e8f0}
+.bl-sb-btn.accent{background:#eff6ff;color:#1d4ed8;border-color:#dbeafe}
+.bl-sb-btn.accent:hover{background:#dbeafe}
+.bl-sb-btn.warn{background:#fffbeb;color:#b45309;border-color:#fde68a}
+.bl-sb-btn.warn:hover{background:#fef3c7}
+.bl-sb-btn small{font-size:11.5px;font-weight:700;color:#2563eb;background:#ffffff;padding:1px 7px;border-radius:999px;border:1px solid #dbeafe}
+.bl-sb-acct{flex-shrink:0;border-top:1px solid #e2e8f0;padding:12px 18px 64px;background:#ffffff}
+.bl-sb-me{display:block;font-size:12px;color:#64748b;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bl-sb-acct form{margin:6px 0 0}
+.bl-sb-acct button{font:inherit;font-size:12.5px;font-weight:700;color:#475569;background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:5px 12px;min-height:34px;cursor:pointer}
+.bl-sb-acct button:hover{color:#0f172a;border-color:#94a3b8}
+.bl-sb-x{display:none;position:absolute;top:10px;right:10px;width:44px;height:44px;align-items:center;justify-content:center;border:0;border-radius:10px;background:transparent;color:#475569;font-size:18px;cursor:pointer}
+.bl-sb-x:hover{background:#f8fafc;color:#0f172a}
+.bl-mbar{display:none}
+.bl-dim{display:none}
+.bl-sb a:focus-visible,.bl-sb button:focus-visible,.bl-mbar button:focus-visible{outline:2px solid #2563eb;outline-offset:2px}
+@media (min-width:768px){
+  .wrap{margin-left:248px;max-width:none}
+  #bar{left:248px}
+}
+@media (max-width:767px){
+  .bl-mbar{position:sticky;top:0;z-index:25;display:flex;align-items:center;justify-content:space-between;height:56px;padding:0 14px;background:#ffffff;border-bottom:1px solid #e2e8f0;color:#0f172a}
+  .bl-mbar-t{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:800}
+  .bl-mopen{width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;border:1px solid #e2e8f0;border-radius:10px;background:#ffffff;color:#0f172a;font-size:20px;cursor:pointer}
+  .bl-sb{transform:translateX(-100%);visibility:hidden;transition:transform .2s ease;width:276px;max-width:85vw;z-index:45;box-shadow:0 12px 32px rgba(15,23,42,.2)}
+  body.bl-menu-open .bl-sb{visibility:visible;transform:translateX(0)}
+  body.bl-menu-open .bl-dim{display:block;position:fixed;inset:0;z-index:40;background:rgba(15,23,42,.35);border:0;padding:0;cursor:pointer}
+  .bl-sb-x{display:inline-flex}
+  .bl-sb-head{padding-right:52px}
+}
+@media (prefers-reduced-motion:reduce){.bl-sb{transition:none}}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) :is(.bl-sb,.bl-sb-acct,.bl-mbar){background:var(--panel);color:var(--ink);border-color:var(--line)}:root:not([data-theme="light"]) :is(.bl-sb-title,.bl-sb-me,.bl-sb-btn:not(.accent,.warn)){color:var(--ink)}}
+</style>
+
+<style>
+.effect-home{display:none}
+html[data-effect-page] body > :not(#picker,[data-aimaster-storage],[data-aimaster-storage-nudge]){display:none!important}
+html[data-effect-page] #picker{position:static;background:none;min-height:100dvh;padding:16px;box-sizing:border-box}
+html[data-effect-page] #picker .mbox{width:min(100%,1100px);max-height:calc(100dvh - 32px);box-shadow:none}
+html[data-effect-page] #picker .effect-home{display:inline-flex}
+html[data-effect-page] #pkClose,html[data-effect-page] .effect-detail #pkQ,html[data-effect-page] .effect-detail #pkG,html[data-effect-page] .effect-detail #pkS{display:none}
+html[data-effect-page] .effect-detail .mgrid{grid-template-columns:minmax(0,1fr)}
+html[data-effect-page] .effect-detail .sc{width:min(100%,780px);justify-self:center}
+html[data-effect-page] .effect-detail .tx p{display:block;overflow:visible;-webkit-line-clamp:unset}
+html[data-effect-page] .effect-detail .tx{padding:12px 16px}
+.effect-request{margin-top:12px;padding:12px 14px;background:var(--panel);border:1px solid var(--line);border-radius:8px}.effect-request h2{margin:0 0 6px;font-size:14px}.effect-request p{margin:0;overflow-wrap:anywhere}
+.effect-guide{max-width:700px;grid-column:1/-1;margin:0 auto;padding:16px}
+.effect-guide h1{margin-top:0}
+.effect-guide li{margin-bottom:12px}
+@media(max-width:600px){html[data-effect-page] #picker{padding:6px}html[data-effect-page] #picker .mbox{max-height:calc(100dvh - 12px)}}
 </style>
 </head>
 <body>
-<nav class="bl-top" aria-label="AIMaster 메뉴"><a href="https://www.buylife.xyz/class">← AI Class 보기</a><a href="https://www.buylife.xyz/programs">← 다른 프로그램 보기</a><span class="bl-ver">영상 편집 주문서 {{version}}</span><span class="bl-sp"></span><span class="bl-me">{{email}}</span><form method="post" action="/logout"><button type="submit">로그아웃</button></form></nav>
+<div class="bl-mbar"><span class="bl-mbar-t">🎬 영상 편집 사전 <span class="bl-sb-ver">{{version}}</span></span><button type="button" class="bl-mopen" id="blMopen" aria-label="메뉴 열기" aria-expanded="false" aria-controls="blSb">☰</button></div>
+<button type="button" class="bl-dim" id="blDim" aria-label="메뉴 닫기" tabindex="-1"></button>
+<aside class="bl-sb" id="blSb" aria-label="영상 편집 사전 메뉴">
+  <button type="button" class="bl-sb-x" id="blMclose" aria-label="메뉴 닫기">✕</button>
+  <div class="bl-sb-head">
+    <p class="bl-sb-title"><span>영상 편집 사전</span><span class="bl-sb-ver">{{version}}</span></p>
+    <a class="bl-sb-link" href="https://www.buylife.xyz/class">← AI Class 보기</a>
+    <a class="bl-sb-link sub" href="https://www.buylife.xyz/programs">← 다른 프로그램 보기</a>
+  </div>
+  <div class="bl-sb-nav">
+    <p class="bl-sb-lab">주요 메뉴</p>
+    <button class="bl-sb-btn accent" id="browse" type="button" title="방송 틀·예능 자막 · 모션그래픽 · 편집 효과를 한 창에서 — 영상이 있으면 카드마다 «＋ 넣기»"><span>🔎 효과 고르기</span><small id="nAll"></small></button>
+    <button class="bl-sb-btn warn" id="recBtn" type="button" title="자막을 읽고 «여기엔 이런 효과»를 추천해요 — 자막 글자와 시간만 봐요"><span>✨ 효과 추천</span></button>
+    <button class="bl-sb-btn" id="helpBtn" type="button"><span>📖 도움말</span></button>
+  </div>
+  <div class="bl-sb-acct">
+    <span class="bl-sb-me" title="{{email}}">{{email}}</span>
+    <form method="post" action="/logout"><button type="submit">로그아웃</button></form>
+  </div>
+</aside>
 <div class="wrap">
   <header class="top">
-    <h1><span data-local-only>🎬 인서트 주문서</span><span data-pub-only>🎬 영상 편집 주문서</span></h1>
-    <span class="tag" data-local-only>영상 + SRT 넣고 → 시간·디렉션·옵션 적고 → 「주문서 복사하기」 → 클로드 채팅에 붙여 넣기</span>
-    <span class="tag" data-pub-only>내 영상에 넣을 효과를 시간마다 골라, AI에게 줄 주문서를 만들어요 · AIMaster 회원 무료 · 영상은 내 컴퓨터 밖으로 나가지 않아요</span>
-    <span class="sp"></span>
-    <button class="btn" id="browse" type="button" title="방송 틀·예능 자막 · 모션그래픽 · 편집 효과를 한 창에서 — 영상이 있으면 카드마다 «＋ 넣기»">🔎 효과 고르기<small id="nAll"></small></button>
-    <button class="btn" id="recBtn" type="button" title="자막을 읽고 «여기엔 이런 효과»를 추천해요 — 자막 글자와 시간만 봐요">✨ 효과 추천</button>
-    <button class="btn" id="helpBtn" type="button">도움말</button>
+    <h1><span data-local-only>🎬 인서트 사전</span><span data-pub-only>🎬 영상 편집 사전</span></h1>
+    <span class="tag" data-local-only>영상 + SRT 넣고 → 시간·디렉션·옵션 적고 → 「사전 복사하기」 → 클로드 채팅에 붙여 넣기</span>
+    <span class="tag" data-pub-only>내 영상에 넣을 효과를 시간마다 골라, AI에게 줄 사전을 만들어요 · AIMaster 회원 무료 · 영상은 내 컴퓨터 밖으로 나가지 않아요</span>
   </header>
 
   <section class="guide" data-pub-only aria-label="쓰는 순서">
     <ol class="steps3" id="steps3">
       <li data-s="1"><b>1</b><span><strong>영상·자막 넣기</strong><small>내 영상(mp4)과 자막(SRT) — 업로드 없이 이 브라우저에서만 열려요</small></span></li>
       <li data-s="2"><b>2</b><span><strong>시간 찍고 효과 고르기</strong><small>자막 줄 [+주문]이나 ✨ 효과 추천 → 효과 고르기(방송 틀·모션·편집 효과) → 내 장면 위에서 미리 보기</small></span></li>
-      <li data-s="3"><b>3</b><span><strong>주문서 복사해 내 AI에게</strong><small>클로드 코드·코덱스 같은 AI에 붙여 넣으면 한 건씩 만들어 줘요</small></span></li>
+      <li data-s="3"><b>3</b><span><strong>사전 복사해 내 AI에게</strong><small>클로드 코드·코덱스 같은 AI에 붙여 넣으면 한 건씩 만들어 줘요</small></span></li>
     </ol>
     <div class="gd-row">
       <details class="manual" id="manual"><summary>📖 처음이세요? <small>5단계 설명 · 자주 묻는 것</small></summary>
@@ -446,13 +518,13 @@ header.top .btn small{font-weight:600;opacity:.75;margin-left:3px;font-size:12.5
             <li><b>시간 찍기</b> — 오른쪽 자막 줄의 <b>[+주문]</b>을 누르거나, 재생하며 <kbd>I</kbd>(시작) → <kbd>O</kbd>(끝). 여러 줄은 줄 왼쪽 <b>○</b>를 시작 줄·끝 줄 순서로. 줄 옆 <b>✨</b>는 그 대사에 어울리는 효과 추천, 위쪽 <b>✨ 효과 추천</b>은 영상 전체를 한 번에 봐 줘요(말 없는 곳 자르기까지).</li>
             <li><b>효과 고르기</b> — 주문 카드의 <b>«무엇을 할까요?»</b>(자막·글자 / 그래픽 / 사진·화면 / ✂️ 편집 효과 / 구간)를 고른 뒤 «샘플 고르기». 고른 효과에 맞는 칸만 나와요. 방송 틀·예능 자막은 <b>내 영상 그 장면 위에, 내가 적은 글자로</b> 바로 움직여요.</li>
             <li><b>전체 설정</b> — «내 AI 도구»(공통·클로드 코드·코덱스)와 «결과물»(투명 겹치기 영상 / 편집 지시 목록)을 고르세요. 채널 이름·끝 안내는 필요할 때만.</li>
-            <li><b>주문서 복사 → 내 AI에 붙여 넣기</b> — AI가 한 건씩 만들어 보여 줘요. 처음이라면 <a href="https://edu.aiacademykim.co.kr/motion/#start" target="_blank" rel="noopener">하이퍼프레임 설치 안내(2분 영상)</a>부터.</li>
+            <li><b>사전 복사 → 내 AI에 붙여 넣기</b> — AI가 한 건씩 만들어 보여 줘요. 처음이라면 <a href="/effects?guide=install" target="_blank" rel="noopener">AIMaster 설치 안내</a>부터.</li>
           </ol>
           <details><summary>영상이 인터넷으로 올라가나요?</summary><p>아니요. 영상·자막은 이 브라우저 안에서만 열리고 어디에도 보내지 않아요. 적은 주문은 이 브라우저에 자동 저장돼요.</p></details>
-          <details><summary>돈이 드나요?</summary><p>AIMaster에 가입·로그인한 회원이면 무료로 쓸 수 있어요. 주문서를 붙여 넣는 AI는 각자 쓰는 서비스의 요금제를 따라요.</p></details>
+          <details><summary>돈이 드나요?</summary><p>AIMaster에 가입·로그인한 회원이면 무료로 쓸 수 있어요. 사전을 붙여 넣는 AI는 각자 쓰는 서비스의 요금제를 따라요.</p></details>
           <details><summary>AI가 효과를 못 만들면요?</summary><p>전체 설정의 «결과물»을 «편집 지시 목록만»으로 바꿔 다시 복사하세요. 몇 초에 무엇을 어디에 넣을지 목록을 받아 내 편집 프로그램에서 직접 넣을 수 있어요.</p></details>
           <details><summary>휴대폰에서도 되나요?</summary><p>볼 수는 있지만 영상 작업은 PC(크롬 브라우저)를 권해요. 휴대폰에선 «영상 고르기»·«자막 고르기» 버튼으로 하나씩 넣으세요.</p></details>
-          <details><summary>다른 컴퓨터에서 이어 할 수 있나요?</summary><p>자동 저장은 이 컴퓨터 이 브라우저에만 돼요. 아래 «파일로 저장»으로 받은 파일을 다른 컴퓨터에서 «저장한 주문서 불러오기»로 열면 이어서 쓸 수 있어요.</p></details>
+          <details><summary>다른 컴퓨터에서 이어 할 수 있나요?</summary><p>자동 저장은 이 컴퓨터 이 브라우저에만 돼요. 아래 «파일로 저장»으로 받은 파일을 다른 컴퓨터에서 «저장한 사전 불러오기»로 열면 이어서 쓸 수 있어요.</p></details>
         </div>
       </details>
       <button class="btn pri" id="demoBtn" type="button">▶ 예시 영상으로 해 보기</button>
@@ -468,7 +540,7 @@ header.top .btn small{font-weight:600;opacity:.75;margin-left:3px;font-size:12.5
         또는 재생하면서 <kbd>I</kbd>(시작) → <kbd>O</kbd>(끝)로 찍어도 됩니다.</li>
       <li>주문마다 <b>종류 · 샘플 · 위치 · 화면 글자 · 디렉션 · 소재</b>를 적고, 필요하면 «추가 옵션»을 엽니다. 비워 둔 칸은 클로드가 알아서 채웁니다.</li>
       <li>위쪽 <b>전체 설정</b>에서 영상 종류·채널 버그·중간 CTA·끝 안내를 한 번만 정합니다.</li>
-      <li>아래 <b>「주문서 복사하기」</b> → 클로드 채팅에 붙여 넣으면 됩니다. 제작 후엔 번호 붙은 검수표로 먼저 보여 드리고, 승인 뒤 최종 렌더합니다.</li>
+      <li>아래 <b>「사전 복사하기」</b> → 클로드 채팅에 붙여 넣으면 됩니다. 제작 후엔 번호 붙은 검수표로 먼저 보여 드리고, 승인 뒤 최종 렌더합니다.</li>
     </ol>
     단축키: <kbd>Space</kbd> 재생/정지 · <kbd>I</kbd> 시작 찍기 · <kbd>O</kbd> 끝 찍고 주문 · <kbd>←</kbd><kbd>→</kbd> 1초 · <kbd>Shift</kbd>+<kbd>←</kbd><kbd>→</kbd> 0.1초 · <kbd>Esc</kbd> 취소/닫기
   </div>
@@ -485,7 +557,7 @@ header.top .btn small{font-weight:600;opacity:.75;margin-left:3px;font-size:12.5
       <input id="subIn" type="file" accept=".srt,.vtt" hidden>
       <label class="btn" for="fileIn">두 파일 한꺼번에</label>
       <input id="fileIn" type="file" multiple accept="video/*,.mp4,.mov,.m4v,.webm,.srt,.vtt" hidden>
-      <label class="btn" for="loadIn">저장한 주문서(.json) 불러오기</label>
+      <label class="btn" for="loadIn">저장한 사전(.json) 불러오기</label>
       <input id="loadIn" type="file" accept=".json,application/json" hidden>
       <button class="btn" type="button" id="demoBtn2" data-pub-only>▶ 예시 영상으로 해 보기</button>
     </div>
@@ -540,7 +612,7 @@ header.top .btn small{font-weight:600;opacity:.75;margin-left:3px;font-size:12.5
 
   <details class="card blk cref" id="crefSec" open>
     <summary class="blkhead">📺 레퍼런스 자막 자료 <span class="badge" id="crefSum">방송 6가지 느낌</span><span class="sp"></span></summary>
-    <div class="cnote">방송 자막의 모양과 움직임을 참고해 새로 만든 견본이에요(같은 13.6초 무음 견본 화면에 느낌만 바꿔 얹음). 글꼴·로고·화면은 원본과 다르고, 해당 방송사와는 관계없어요. 하나를 고르면 주문서에 «자막 느낌»으로 함께 적혀요 — 다시 누르면 취소.</div>
+    <div class="cnote">방송 자막의 모양과 움직임을 참고해 새로 만든 견본이에요(같은 13.6초 무음 견본 화면에 느낌만 바꿔 얹음). 글꼴·로고·화면은 원본과 다르고, 해당 방송사와는 관계없어요. 하나를 고르면 사전에 «자막 느낌»으로 함께 적혀요 — 다시 누르면 취소.</div>
     <div class="cgrid" id="crefGrid"></div>
   </details>
 </div>
@@ -555,7 +627,7 @@ header.top .btn small{font-weight:600;opacity:.75;margin-left:3px;font-size:12.5
     <span class="cnt" id="saved"></span><span class="saveinfo" title="자동 저장은 이 컴퓨터 이 브라우저에만 됩니다">이 브라우저에만 자동 저장 · 다른 곳에서 이어 하려면 «파일로 저장»</span>
     <button class="btn" id="bNew" type="button">새로 시작</button>
     <button class="btn" id="bSave" type="button">파일로 저장</button>
-    <button class="btn pri" id="bCopy" type="button">주문서 복사하기</button>
+    <button class="btn pri" id="bCopy" type="button">사전 복사하기</button>
     
   </div>
   <div class="in" style="padding-top:0"><textarea id="fallback" readonly></textarea></div>
@@ -570,14 +642,14 @@ header.top .btn small{font-weight:600;opacity:.75;margin-left:3px;font-size:12.5
       <div class="hint">글자는 주문 칸(비어 있으면 그 시각 자막)에서 가져왔어요 — 사진·숫자 같은 나머지는 예시예요. 실제로 만들 땐 주문 내용대로 바뀝니다.</div></div></div></div>
 
 <div class="modal" id="nx" role="dialog" aria-modal="true" aria-label="다음 할 일">
-  <div class="mbox"><div class="mhead"><div class="mrow"><b>✅ 주문서를 복사했어요 — 이제 이렇게 하세요</b><span class="sp"></span><button class="btn" id="nxClose" type="button">닫기 (Esc)</button></div></div>
+  <div class="mbox"><div class="mhead"><div class="mrow"><b>✅ 사전을 복사했어요 — 이제 이렇게 하세요</b><span class="sp"></span><button class="btn" id="nxClose" type="button">닫기 (Esc)</button></div></div>
     <div class="nxb">
       <ol>
         <li><b>내 AI 대화창에 붙여 넣기</b> — 클로드 코드·코덱스 같은 AI 코딩 도구 대화창에 <kbd>⌘</kbd><kbd>V</kbd>(윈도는 <kbd>Ctrl</kbd><kbd>V</kbd>).</li>
         <li><b>영상·자막 파일을 같은 폴더에</b> — AI가 작업하는 폴더에 <span id="nxFiles">영상·자막 파일</span>을 함께 두세요.</li>
         <li><b>한 건씩 확인</b> — AI가 한 건 만들 때마다 보여 줘요. 마음에 안 들면 «2번 글자 더 크게»처럼 말하면 돼요.</li>
       </ol>
-      <p>처음이라면 → <a href="https://edu.aiacademykim.co.kr/motion/#start" target="_blank" rel="noopener">하이퍼프레임 설치 안내(2분 영상)</a> · AI가 영상 파일을 못 만들면 → 전체 설정 «결과물: 편집 지시 목록만»으로 바꿔 다시 복사.</p>
+      <p>처음이라면 → <a href="/effects?guide=install" target="_blank" rel="noopener">AIMaster 설치 안내</a> · AI가 영상 파일을 못 만들면 → 전체 설정 «결과물: 편집 지시 목록만»으로 바꿔 다시 복사.</p>
     </div></div></div>
 
 <div class="modal" id="rec" role="dialog" aria-modal="true" aria-label="효과 추천">
@@ -601,6 +673,7 @@ header.top .btn small{font-weight:600;opacity:.75;margin-left:3px;font-size:12.5
         <span class="sp"></span>
         <input type="search" id="pkQ" placeholder="찾기 — 예: 줌, 전환, 숫자, 자막, zoom">
         <button class="btn" id="pkClose" type="button">닫기 (Esc)</button>
+        <a class="btn effect-home" href="/">영상 편집 사전</a><a class="btn effect-home" href="/effects">전체 사전</a>
       </div>
       <div class="gchips" id="pkG"></div>
       <div class="cats" id="pkS"></div>
@@ -621,13 +694,11 @@ const PRIV0 = null;
 const PRIV = PUB ? null : PRIV0;     // 공개판 시험(?pub=1)에선 대표 전용 기본값을 쓰지 않음
 const AI = PUB ? 'AI' : '클로드';
 const ASSET = PUB ? '/motion/frames/' : 'frames/assets/';     // 방송 틀 그림(장면·예시 사진) 자리
-const SITE_MOTION = PUB ? 'https://edu.aiacademykim.co.kr/motion/' : 'https://edu.aiacademykim.co.kr/motion/';
-const SITE_EDIT = PUB ? 'https://edu.aiacademykim.co.kr/edit/' : 'https://edu.aiacademykim.co.kr/edit/';
 
 // ───────────────────────── 기본 정의 ─────────────────────────
 const CAT = window.IO_CATALOG || { cats: [], motion: [], frames: [], past: [] };
 if (PUB) CAT.past = [];
-CAT.edit = CAT.edit || [];   // 편집 효과 사전 196(10/10 I2) — build_catalog.py 가 nondev-thinking edit.json 에서 넣음
+CAT.edit = CAT.edit || [];   // AIMaster 편집 효과 196종
 // I3(10/10 대표 결정): 종류 = «무엇을 할까요?» 5묶음 > 작은 칸(kind). 예전 kind(motion·photo·emph·chapter·cta·card·full·must·never)는 그대로 살고,
 //   'frame'(방송 틀)만 고른 샘플에 따라 작은 칸으로 바뀜(normOrder). ✂️ 편집 효과는 영상 위에 얹지 않고 «영상 자체»를 고치는 것(컷·줌·전환·색·소리).
 const GROUPS = [
@@ -818,7 +889,7 @@ function openBlock(g) {
         <input type="text" data-g="open.nextTitle" value="${esc(o.nextTitle)}" placeholder="다음 편 제목 (비우면 가제)" style="flex:1;min-width:180px">
         <input type="text" data-g="open.nextDate" value="${esc(o.nextDate)}" placeholder="공개일 (예: 10/14 화)" style="width:150px"></div></div>`;
 }
-// R2 내 AI 도구 · R3 결과물 — 주문서 머리말에 들어감(모션 사전 «내 AI 도구» 3칸과 같은 말)
+// R2 내 AI 도구 · R3 결과물 — 사전 머리말에 들어감(모션 사전 «내 AI 도구» 3칸과 같은 말)
 const AI_T = { common: ['공통 (어떤 AI든)', '하이퍼프레임(HyperFrames)으로'], claude: ['클로드 코드', '클로드 코드에서 /hyperframes 스킬로'], codex: ['코덱스', '코덱스에서 $hyperframes 스킬로'] };
 const OUT_T = {
   video: ['효과를 영상 파일로 (투명 겹치기)', '구간마다 투명 배경 겹치기 영상(알파 포함 .mov 또는 .webm) + 편집 지시 목록(몇 초에 어떤 파일을 어디에)'],
@@ -843,6 +914,8 @@ let pendIn = null;           // I 로 찍은 시작
 let rsel = null;             // 자막 여러 줄 구간 { a: 시작 줄, b: 끝 줄 } (CUES 칸 번호 · b=null 이면 끝 줄 고르는 중)
 let focusId = null;
 let pickFor = null;          // 샘플 고를 주문 id (null = 둘러보기)
+const effectPage = document.documentElement.hasAttribute('data-effect-page');
+const effectParams = new URLSearchParams(location.search);
 let pk = { g: 'all', s: '', q: '' };   // 효과 고르기 창: 묶음(g)·작은 칸(s)·찾기(q)
 let playStop = null;         // ▶ 구간 보기 끝 시각
 let pkLive = null;           // P2: 샘플 창 «내 장면 위 실시간» 재료 { img(장면 data URL·없으면 예시 장면), pal, text }
@@ -1022,7 +1095,7 @@ const IMGK = /^(img|imgs|image|images|photo|photos|logo|shot|screen|rec|video2|t
 function parseFields(it) {
   return ((it && it.fields) || []).map((f) => { const key = String((f && f[0]) || ''), opt = /\?$/.test(key); return { k: opt ? key.slice(0, -1) : key, opt, label: String((f && f[1]) || ''), ex: String(f && f[2] != null ? f[2] : '') }; }).filter((f) => f.k);
 }
-// 칸 값: 내가 적은 값 > 주문에서 저절로(파일·시각·길이·자막 글자) > «값» 칸 기본값 > ''(주문서엔 «(알아서)»)
+// 칸 값: 내가 적은 값 > 주문에서 저절로(파일·시각·길이·자막 글자) > «값» 칸 기본값 > ''(사전엔 «(알아서)»)
 function fieldVals(it, tab, o) {
   const fs = parseFields(it), v = {}, how = {};
   const lines = o ? textOf(o).split(/\n|\s\/\s/).map((x) => x.trim()).filter(Boolean) : [];
@@ -1064,14 +1137,14 @@ function fieldsHtml(o) {   // I4·I5: 고른 효과·샘플의 칸 — 파일·�
   }).join('')}</div>`;
 }
 const LIBN = { frames: '방송 틀', motion: '모션', edit: '편집 효과', past: '지난 작업' };
-const siteOf = (it) => { const u = String((it && it.site) || ''); return u.replace(/^https:\/\/nondev-thinking\.web\.app/, 'https://edu.aiacademykim.co.kr').replace(/^\//, 'https://edu.aiacademykim.co.kr/'); };
+const effectHref = (key) => "/effects?effect=" + encodeURIComponent(key);
 function effectBox(o) {   // I4: ✂️ 편집 효과 — 고른 효과(편집 효과 사전 카드)
   const it = o.sample && o.sample.tab === 'edit' ? findSample('edit', o.sample.code) : null;
   if (!it) return `<div class="efx"><div class="ph0"></div><div><button class="btn sm pri" type="button" data-act="pick">효과 고르기</button><div class="hint" style="margin-top:3px">편집 효과 사전 ${CAT.edit.length}가지 중 «${esc((KMAP[o.kind] || {}).l || '')}» — 고르면 그 효과에 맞는 칸이 나와요</div></div></div>`;
   const need = it.hf === 'X' && it.ff === 'X' ? '🤖 하이퍼프레임·ffmpeg 혼자서는 안 돼요 — 사전 카드의 «필요한 AI»를 확인하세요' : '';
   return `<div class="efx">${it.poster ? `<img src="${esc(it.poster)}" alt="">` : '<div class="ph0"></div>'}<div><div class="nm">${esc(it.code)} ${esc(it.name)}<small>${esc(it.en || '')}${it.plain ? ' · ' + esc(it.plain) : ''}</small></div>
     ${need ? `<div class="need">${need}</div>` : ''}
-    <span style="display:flex;gap:4px;margin-top:4px;flex-wrap:wrap"><button class="btn sm" type="button" data-act="pick">바꾸기</button><button class="btn sm" type="button" data-act="unpick">빼기</button>${it.site ? `<a class="btn sm" href="${esc(siteOf(it))}" target="_blank" rel="noopener" title="새 탭으로 — 넣어 둔 영상은 그대로">↗ 사전에서 견본 보기</a>` : ''}</span></div></div>`;
+    <span style="display:flex;gap:4px;margin-top:4px;flex-wrap:wrap"><button class="btn sm" type="button" data-act="pick">바꾸기</button><button class="btn sm" type="button" data-act="unpick">빼기</button>${it.site ? `<a class="btn sm" href="${esc(effectHref("edit:" + it.code))}" target="_blank" rel="noopener" title="새 탭으로 — 넣어 둔 영상은 그대로">↗ 사전에서 견본 보기</a>` : ''}</span></div></div>`;
 }
 // I6 디렉션 «자주 쓰는 말» — 누르면 정식 용어(영어)로 디렉션에 들어감
 const QUICK = {
@@ -1141,7 +1214,7 @@ function sampleBox(o) {
   if (!o.sample) return `<div class="smp"><div class="ph0"></div><div><button class="btn sm" type="button" data-act="pick">샘플 고르기</button><div class="hint" style="font-size:12px;color:var(--mute);margin-top:3px">안 골라도 됩니다(${AI}가 알아서)</div></div></div>`;
   const it = findSample(o.sample.tab, o.sample.code);
   const img = it && it.poster ? `<img src="${esc(it.poster)}" alt="">` : '<div class="ph0"></div>';
-  return `<div class="smp">${img}<div class="nm">${esc(o.sample.code)} ${esc(o.sample.name)}<small><span class="lib ${esc(o.sample.tab)}">${esc(LIBN[o.sample.tab] || '')}</span> «이 느낌으로»${it && it.site ? ` · <a href="${esc(siteOf(it))}" target="_blank" rel="noopener">↗ 사전</a>` : ''}</small>
+  return `<div class="smp">${img}<div class="nm">${esc(o.sample.code)} ${esc(o.sample.name)}<small><span class="lib ${esc(o.sample.tab)}">${esc(LIBN[o.sample.tab] || '')}</span> «이 느낌으로»${it && it.site ? ` · <a href="${esc(effectHref(o.sample.tab + ":" + it.code))}" target="_blank" rel="noopener">↗ 사전</a>` : ''}</small>
     <span style="display:flex;gap:4px;margin-top:4px;flex-wrap:wrap"><button class="btn sm" type="button" data-act="pick">바꾸기</button><button class="btn sm" type="button" data-act="unpick">빼기</button>${o.sample.tab === 'frames' ? '<button class="btn sm pri" type="button" data-act="preview" title="지금 영상의 이 주문 시각 장면 위에, 색을 맞춰 재생해 봅니다">▶ 이 장면에 얹어 보기</button>' : ''}</span></div></div>`;
 }
 const swatch = (c, l) => `<span class="sw"><i style="background:${esc(c)}"></i>${esc(l)} <code>${esc(c)}</code></span>`;
@@ -1532,7 +1605,7 @@ function renderG() {
   const ctaSel = (m, i) => `<select data-g="mid.${i}.type">${Object.entries(CTA_T).map(([k, [l]]) => `<option value="${k}" ${m.type === k ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
   fixG();
   $('#gbody').innerHTML = `
-    <div class="f"><label>내 AI 도구 <span style="font-weight:500;color:var(--mute)">— 주문서 첫머리가 이 도구 말투로</span></label>${segG('g-ai', g.ai, Object.entries(AI_T).map(([k, [l]]) => [k, l]))}</div>
+    <div class="f"><label>내 AI 도구 <span style="font-weight:500;color:var(--mute)">— 사전 첫머리가 이 도구 말투로</span></label>${segG('g-ai', g.ai, Object.entries(AI_T).map(([k, [l]]) => [k, l]))}</div>
     <div class="f"><label>결과물</label>${segG('g-out', g.out, Object.entries(OUT_T).map(([k, [l]]) => [k, l]))}<span class="hint">${g.out === 'list' ? '효과 파일 없이 «몇 초에 무엇을 어디에» 목록만 받아 직접 편집해요' : g.out === 'full' ? 'AI가 효과를 다 넣은 새 영상 한 편을 만들어 줘요 — 원본은 그대로' : 'AI가 효과를 투명 배경 영상으로 만들어 줘요 — 편집 프로그램에서 영상 위에 얹기만'}${edCount() && g.out === 'video' ? ` · <b>✂️ 편집 효과 ${edCount()}건</b>은 겹치기로 못 만들어 «새 영상 파일»로 받아요` : ''}</span></div>
     <div class="f"><label>영상 종류</label>${segG('g-vtype', g.vtype, vt)}<span class="hint">${esc(VTYPES[g.vtype][1])}</span></div>
     <div class="f"><label>인서트 스타일</label><select data-g="style">${Object.entries(STYLES).map(([k, l]) => `<option value="${k}" ${g.style === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
@@ -1569,7 +1642,7 @@ function renderG() {
         return `<div class="ei ${dis ? 'dis' : ''}"><input type="checkbox" data-g="end.items.${i}.on" ${it.on && !dis ? 'checked' : ''} ${dis ? 'disabled' : ''}>
           <span>${esc(it.l)} ${it.rec ? '<span class="badge rec">추천</span>' : ''}${it.self ? ` <span class="badge self">${PUB ? '내 홍보' : '자사'}</span>` : ''}</span>
           <input type="text" data-g="end.items.${i}.t" value="${esc(it.t)}" ${dis ? 'disabled' : ''}></div>`; }).join('')}</div>
-      <span class="hint">${PUB ? '내 사이트·연락처는 직접 적어 주세요. 체크한 항목만 주문서에 들어가요.' : '연락처·주소는 처음 한 번 확인해 주세요. 콘텐츠 유료화 문구는 넣지 않습니다(무료 공개 원칙).'}</span></div>
+      <span class="hint">${PUB ? '내 사이트·연락처는 직접 적어 주세요. 체크한 항목만 사전에 들어가요.' : '연락처·주소는 처음 한 번 확인해 주세요. 콘텐츠 유료화 문구는 넣지 않습니다(무료 공개 원칙).'}</span></div>
     ${PUB ? '' : openBlock(g)}
     <div class="f full"><label>전체 메모 (영상 전체에 대한 기타 의견)</label><textarea data-g="memo" rows="2" placeholder="예: 전체적으로 차분하게, 3분 지점 이후는 인서트 적게">${esc(g.memo)}</textarea></div>`;
   $('#gsum').textContent = `${AI_T[g.ai][0]} · ${VTYPES[g.vtype][0]} · ${STYLES[g.style]}${ext ? (PUB ? ' · 납품용' : ' · 외부 발주') : ''}`;
@@ -1791,7 +1864,7 @@ function openPicker(forId, opt = {}) {
     renderPicker();
   });
 }
-function closePicker() { $('#picker').classList.remove('on'); $$('#pkGrid video').forEach((v) => { v.pause(); v.removeAttribute('src'); v.load(); }); $$('#pkGrid .vid[data-live]').forEach((v) => { if (v._L) LIVE.delete(v._L); }); pickFor = null; }
+function closePicker() { if (effectPage) return; $('#picker').classList.remove('on'); $$('#pkGrid video').forEach((v) => { v.pause(); v.removeAttribute('src'); v.load(); }); $$('#pkGrid .vid[data-live]').forEach((v) => { if (v._L) LIVE.delete(v._L); }); pickFor = null; }
 let liveIO = null;
 function renderPicker() {
   const cnt = (g) => ALLI.filter((x) => x.tab !== 'past' && (g === 'all' || x.g === g)).length;
@@ -1806,16 +1879,22 @@ function renderPicker() {
   let list = q ? ALLI.filter((x) => pk.g === 'past' ? x.tab === 'past' : x.tab !== 'past') : ALLI.filter((x) => pk.g === 'past' ? x.tab === 'past' : x.tab !== 'past' && (pk.g === 'all' || x.g === pk.g) && (!pk.s || x.kind === pk.s));
   if (q) list = list.filter((x) => { const it = x.it; return [it.code, it.name, it.card_name, it.en, it.alias, it.plain, it.card_plain, it.use, it.card_use, it.src, it.family, KMAP[x.kind].l, LIBN[x.tab]].join(' ').toLowerCase().replace(/\s+/g, '').includes(q); });
   const keyOfX = (x) => `${x.tab}:${x.it.code}`;
+  const exact = effectPage && effectParams.has('effect');
+  if (exact) list = ALLI.filter((x) => x.tab !== 'past' && keyOfX(x) === effectParams.get('effect'));
+  if (exact) {
+    $('#pkTitle').textContent = list[0] ? (list[0].it.card_name || list[0].it.name) : '효과를 찾을 수 없습니다';
+    document.title = $('#pkTitle').textContent + ' | AIMaster 효과 사전';
+  }
   const first = !q && pk.g === 'all';
   if (first) list = [...FIRST.map((k) => list.find((x) => keyOfX(x) === k)).filter(Boolean), ...list.filter((x) => !FIRST.includes(keyOfX(x)))];
   const o = pickFor && byId(pickFor), cur = o && o.sample;
   const grid = $('#pkGrid');
-  if (!list.length) { grid.innerHTML = '<div class="mnote">찾는 효과가 없어요 — 다른 말로 찾거나 «전체»를 눌러 보세요.</div>'; return; }
+  if (!list.length) { grid.innerHTML = exact ? '<div class="mnote">해당 효과가 없습니다. <a href="/effects">전체 사전에서 찾기</a></div>' : '<div class="mnote">찾는 효과가 없어요 — 다른 말로 찾거나 «전체»를 눌러 보세요.</div>'; return; }
   const live = !!window.NDFRAMES && pkLive;
   const head = `<div class="mhint">${q ? `🔎 «${esc(pk.q.trim())}» — <b>세 사전 전체</b>에서 ${list.length}개 · ` : ''}${first ? '⭐ <b>처음이라면 이것부터</b> — 이름 자막·요점 한 줄 띠·큰 숫자 + 무음 구간 삭제·점프 컷·펀치 인 · ' : ''}`
     + (pickFor ? `<b>이걸로</b> = 이 주문에(종류도 저절로 맞춰져요)` : `<b>＋ 넣기</b> = 지금 재생 위치${S.v ? `(${fmt(now())})` : ''}에 주문으로`)
     + ` · <b>📋 복사</b> = 요청 문장을 바로 내 AI에 · <b>↗</b> = 사전을 새 탭으로(넣어 둔 영상은 그대로)${pkLive && pkLive.mine ? ' · 방송 틀은 <b>내 영상 이 주문 장면 위에, 내 글자로</b> 움직여요' : ''}</div>`;
-  grid.innerHTML = head + list.map((x) => {
+  grid.innerHTML = (exact ? '' : head) + list.map((x) => {
     const it = x.it, tab = x.tab, key = keyOfX(x), sel = cur && cur.tab === tab && cur.code === it.code;
     const isF = tab === 'frames' && live && NDFRAMES.FR[it.code];
     const media = (it.clip && !isF) ? `<video muted loop playsinline preload="none" poster="${esc(it.poster)}" data-src="${esc(it.clip)}"></video>`
@@ -1827,9 +1906,10 @@ function renderPicker() {
     const nk = tab === 'edit' ? `insert:copy:edit:${it.code}` : `insert:copy:${it.code}`;   // 통계 이름 — 편집 효과 코드는 방송 틀·모션과 겹쳐서(F01·B01…) 앞에 edit
     return `<div class="sc ${sel ? 'pick' : ''}" data-key="${esc(key)}"><div class="vid"${isF ? ` data-live="${esc(it.code)}"` : ''}>${media}${isF ? '<div class="live" hidden></div>' : ''}<span class="cd">${esc(it.code)}</span>${isF && pkLive.mine ? '<span class="lv">내 장면 · 실시간</span>' : ''}<span class="lib ${tab}">${esc(LIBN[tab])}</span>${first && FIRST.includes(key) ? '<span class="star">⭐ 처음이라면</span>' : ''}</div>
       <div class="tx"><b>${esc(nm)}</b><span class="meta">${K.ic} ${esc(K.l)}${meta ? ' · ' + meta : ''}</span><p>${esc(desc)}</p>
-      <div class="act">${pickFor ? `<button class="btn sm pri" type="button" data-choose="${esc(key)}">이걸로</button>` : `<button class="btn sm add" type="button" data-add2="${esc(key)}" title="${S.v ? '지금 재생 위치에 이 효과로 주문을 넣어요' : '영상을 넣으면 지금 시각에 바로 넣을 수 있어요'}">＋ 넣기</button>`}
+      ${exact && it.tpl ? `<section class="effect-request"><h2>AI에게 이렇게 요청하세요</h2><p>${esc(promptFor(tab, it.code, null))}</p></section>` : ''}
+      <div class="act">${effectPage ? '' : pickFor ? `<button class="btn sm pri" type="button" data-choose="${esc(key)}">이걸로</button>` : `<button class="btn sm add" type="button" data-add2="${esc(key)}" title="${S.v ? '지금 재생 위치에 이 효과로 주문을 넣어요' : '영상을 넣으면 지금 시각에 바로 넣을 수 있어요'}">＋ 넣기</button>`}
       ${it.tpl ? `<button class="btn sm copy-btn" type="button" data-copy="${esc(key)}" data-nd-kind="${esc(nk)}" title="이 효과의 요청 문장을 복사 — 내 AI에 붙여 넣으면 바로 만들어 줘요${pickFor ? ' (이 주문의 글자·시각이 들어감)' : ''}">📋 복사</button>` : ''}
-      ${it.site ? `<a class="btn sm" href="${esc(siteOf(it))}" target="_blank" rel="noopener" title="새 탭으로 — 넣어 둔 영상은 그대로">↗ ${tab === 'edit' ? '편집 효과 사전' : '모션 사전'}</a>` : ''}</div></div></div>`;
+      ${it.site && !exact ? `<a class="btn sm" href="${esc(effectHref(key))}" target="_blank" rel="noopener" title="새 탭으로 — 넣어 둔 영상은 그대로">↗ ${tab === 'edit' ? '편집 효과 사전' : '모션 사전'}</a>` : ''}</div></div></div>`;
   }).join('');
   if (liveIO) liveIO.disconnect();
   if (window.NDFRAMES) {
@@ -1863,7 +1943,7 @@ function chooseSample(o, tab, code) {   // I5: 샘플·효과를 고르면 종�
   return it;
 }
 
-// ───────────────────────── 주문서 글 ─────────────────────────
+// ───────────────────────── 사전 글 ─────────────────────────
 function snapshot() {
   return {
     schema: 'insert-order/1', made: new Date().toISOString(), public: PUB,
@@ -1887,7 +1967,7 @@ function composeReq(it, o, tab) {   // 요청 문장 조립 — 사전 카드 tp
   t = t.replace(PH, (m, k) => v[k] || (o ? '(알아서)' : ex(k)));
   return t.replace(/\s+/g, ' ').trim();
 }
-function requestOf(o) {   // R1: 주문서 안 «요청 문장»
+function requestOf(o) {   // R1: 사전 안 «요청 문장»
   return o.sample ? composeReq(findSample(o.sample.tab, o.sample.code), o, o.sample.tab) : '';
 }
 function promptFor(tab, code, o) {   // 📋 복사용 — 앞에 «내 AI 도구» 말투 · 영상이 있으면 화면 비율
@@ -1913,10 +1993,10 @@ function orderText() {
   const g = S.g, L = [];
   const v = S.v ? `${S.v.name} (${fmt(S.v.dur)} · ${S.v.w}×${S.v.h} · ${fsize(S.v.size)})` : '(영상 없음)';
   const s = S.srt ? `${S.srt.name} (${S.srt.n}줄)` : '(자막 없음)';
-  L.push(`[인서트 주문서 v1] ${new Date().toLocaleString('ko-KR')}`);
+  L.push(`[인서트 사전 v1] ${new Date().toLocaleString('ko-KR')}`);
   const edN = edCount();
-  L.push(edN ? `이 글은 «영상 편집 주문서»입니다. 정한 시각마다 ① 그래픽·자막은 영상 위에 얹고 ② ✂️ 편집 효과(컷·줌·전환·색·소리) ${edN}건은 영상 자체에 넣어 주세요 — 원본은 그대로 두고 새 파일로.`
-    : '이 글은 «영상 편집 주문서»입니다. 아래 영상의 정한 시각마다 적힌 효과를 만들어 영상 위에 얹어 주세요.');
+  L.push(edN ? `이 글은 «영상 편집 사전»입니다. 정한 시각마다 ① 그래픽·자막은 영상 위에 얹고 ② ✂️ 편집 효과(컷·줌·전환·색·소리) ${edN}건은 영상 자체에 넣어 주세요 — 원본은 그대로 두고 새 파일로.`
+    : '이 글은 «영상 편집 사전»입니다. 아래 영상의 정한 시각마다 적힌 효과를 만들어 영상 위에 얹어 주세요.');
   L.push(`만드는 도구: ${AI_T[g.ai || 'common'][1]}`);
   L.push(`결과물: ${OUT_T[g.out || 'video'][1]}${edN && g.out === 'video' ? ` · ✂️ 편집 효과 ${edN}건은 겹치기로 못 만드니 그 효과를 넣은 새 영상 파일로(원본 그대로)` : ''}`);
   L.push('진행: 한 건씩 만들고 확인받은 뒤 다음 건 · 「」 안 글자·숫자는 적은 그대로 · 효과는 등장 1회 후 정지 · 화면 아래 자막 자리는 비움 · 비워 둔 칸·«(알아서)»는 그 시각 대사를 보고 채우되 숫자·출처·이름은 지어내지 말 것 · 색은 영상 배경·옷 색에 맞춤');
@@ -1940,7 +2020,7 @@ function orderText() {
     const o = g.open;
     if (o.on && !g.external) {
       const r = recOpen(), k = o.style === 'auto' ? r.k : o.style;
-      o.rec = r.k; o.recWhy = r.why;   // 주문서 JSON 에도 «자동 추천 결과»가 남게
+      o.rec = r.k; o.recWhy = r.why;   // 사전 JSON 에도 «자동 추천 결과»가 남게
       L.push(`앞뒤 예고편 오프닝: 켬 — 틀 «${OPEN_T[k][0]}»${o.style === 'auto' ? ` (자동 추천: ${r.why})` : ' (대표 선택)'} · 약 21~26초 · 끝 빨간 마무리 «${PRIV.sign}» 2초 · 엔진 ${PRIV.trailer} (styles/${k}.json 을 본떠 이 영상 설계도를 새로 만듦)`);
       const ls = (o.lines || []).filter((x) => x.on);
       L.push(`   대사 후보${k === 'sete' ? '(1마디만 씀)' : ''}: ${ls.length ? ls.map((x) => `${fmt(x.s)} 「${x.t}」`).join(' / ') : '(없음 — 자막을 보고 고를 것)'}`);
@@ -2023,14 +2103,14 @@ $('#loadIn').addEventListener('change', (e) => {
   rd.onload = () => {
     try {
       const o = JSON.parse(rd.result);
-      if (o.schema !== 'insert-order/1') throw new Error('주문서 파일이 아닙니다');
+      if (o.schema !== 'insert-order/1') throw new Error('사전 파일이 아닙니다');
       S.g = { ...defG(), ...o.global }; fixG();
       S.orders = o.orders.map(({ no, ...r }) => normOrder(r));
       S.seq = Math.max(0, ...S.orders.map((x) => +String(x.id).slice(1) || 0));
       if (!S.v && o.video) S.v = { ...o.video };
       if (!S.srt && o.srt) S.srt = o.srt;
       renderAll(); save();
-      msg(`주문서를 불러왔습니다 (주문 ${S.orders.length}건)${o.video ? ` — 영상 «${o.video.name}»을 넣으면 화면에서 볼 수 있어요` : ''}`, 7000);
+      msg(`사전을 불러왔습니다 (주문 ${S.orders.length}건)${o.video ? ` — 영상 «${o.video.name}»을 넣으면 화면에서 볼 수 있어요` : ''}`, 7000);
     } catch (err) { msg('불러오기 실패: ' + err.message, 6000); }
   };
   rd.readAsText(f, 'utf-8');
@@ -2330,13 +2410,13 @@ window.addEventListener('keydown', (e) => {
 $('#bCopy').addEventListener('click', async () => {
   if (!S.v && !S.orders.length) { msg('아직 적은 내용이 없습니다'); return; }
   const t = orderText(), fb = $('#fallback');
-  try { await navigator.clipboard.writeText(t); fb.classList.remove('on'); msg(`주문서를 복사했습니다 (주문 ${S.orders.length}건) — ${PUB ? '내 AI 대화창에' : '클로드 채팅에'} 붙여 넣어 주세요`, 7000); if (PUB) openNext(); }
+  try { await navigator.clipboard.writeText(t); fb.classList.remove('on'); msg(`사전을 복사했습니다 (주문 ${S.orders.length}건) — ${PUB ? '내 AI 대화창에' : '클로드 채팅에'} 붙여 넣어 주세요`, 7000); if (PUB) openNext(); }
   catch (err) { fb.value = t; fb.classList.add('on'); fb.focus(); fb.select(); msg('자동 복사가 막혔습니다 — 아래 글상자가 선택돼 있으니 ⌘C 로 복사해 주세요', 9000); }
 });
 $('#bSave').addEventListener('click', () => {
   if (!S.v && !S.orders.length) { msg('아직 적은 내용이 없습니다'); return; }
   const d = new Date(), p = (n) => String(n).padStart(2, '0');
-  const nm = `인서트주문서_${(S.v ? S.v.name.replace(/\.[^.]+$/, '') : '영상없음')}_${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.json`;
+  const nm = `영상편집사전_${(S.v ? S.v.name.replace(/\.[^.]+$/, '') : '영상없음')}_${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.json`;
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([JSON.stringify(snapshot(), null, 1)], { type: 'application/json' }));
   a.download = nm; document.body.appendChild(a); a.click(); a.remove();
@@ -2374,16 +2454,97 @@ $('#crefGrid').addEventListener('click', (e) => {
   S.g.capref = S.g.capref === b.dataset.cref ? '' : b.dataset.cref;
   markCref(); save();
   const c = CAPREF.find((x) => x.k === S.g.capref);
-  msg(c ? `자막 느낌 «${c.name}»을 주문서에 넣었어요 — 다시 누르면 취소` : '자막 느낌을 뺐어요(평소 방식)');
+  msg(c ? `자막 느낌 «${c.name}»을 사전에 넣었어요 — 다시 누르면 취소` : '자막 느낌을 뺐어요(평소 방식)');
 });
 renderCref();
 
 // 시작
 if (!window.IO_CATALOG) msg('⚠️ 샘플 목록(catalog.js)을 찾지 못했습니다 — 샘플 창이 비어 보일 수 있어요', 0);
 $('#nAll').textContent = ` ${nAllEff()}가지`;
-showLast(); renderAll();
+if (effectPage) {
+  const picker = $('#picker');
+  picker.setAttribute('role', 'main');
+  $('#pkTitle').setAttribute('role', 'heading');
+  $('#pkTitle').setAttribute('aria-level', '1');
+  document.title = 'AIMaster 효과 사전 | 영상 편집 사전';
+  picker.removeAttribute('aria-modal');
+  const isGuide = effectParams.get('guide') === 'install';
+  if (isGuide || effectParams.has('effect')) picker.classList.add('effect-detail');
+  if (isGuide) {
+    $('#pkTitle').textContent = '영상 편집 준비';
+    document.title = 'AIMaster 영상 편집 준비';
+    $('#pkGrid').innerHTML = '<section class="effect-guide"><h1>영상 편집 준비</h1><ol><li>사용 중인 AI 대화창에 영상 편집 사전을 붙여 넣습니다.</li><li>영상 도구가 설치돼 있는지 먼저 확인해 달라고 요청합니다. 설치가 필요하면 도구와 이유를 확인한 다음 진행합니다.</li><li>프로그램이 영상 파일을 만들 수 없으면 결과물을 편집 지시 목록으로 바꿔 사전을 다시 복사합니다.</li></ol><a class="btn" href="/">영상 편집 사전 열기</a></section>';
+    picker.classList.add('on');
+  } else {
+    openPicker(null);
+  }
+} else {
+  showLast();
+  renderAll();
+}
 </script>
 <script data-nd-browse-hash>(function(){function go(){if(location.hash==='#browse'){var b=document.getElementById('browse');if(b)b.click();}}window.addEventListener('load',function(){setTimeout(go,60);});window.addEventListener('hashchange',go);})();</script>
-<script src="https://www.buylife.xyz/storage-widget.js" defer></script>
+<script data-bl-sidebar>
+(function () {
+  const sidebar = document.querySelector('#blSb');
+  const opener = document.querySelector('#blMopen');
+  const closer = document.querySelector('#blMclose');
+  const body = document.body;
+  const root = document.documentElement;
+  const desktop = matchMedia('(min-width:768px)');
+  const shell = document.querySelector('.wrap');
+  const isOpen = () => body.classList.contains('bl-menu-open');
+  function setOpen(open, restoreFocus = true) {
+    body.classList.toggle('bl-menu-open', open);
+    opener.setAttribute('aria-expanded', String(open));
+    sidebar.inert = !open && !desktop.matches;
+    document.querySelector('.bl-mbar').inert = open;
+    shell.inert = open;
+    root.toggleAttribute('data-aimaster-storage-hide', open);
+    if (open) {
+      sidebar.setAttribute('role', 'dialog');
+      sidebar.setAttribute('aria-modal', 'true');
+      closer.focus();
+    } else {
+      sidebar.removeAttribute('role');
+      sidebar.removeAttribute('aria-modal');
+      if (restoreFocus && !desktop.matches) opener.focus();
+    }
+  }
+  setOpen(false, false);
+  opener.addEventListener('click', () => setOpen(true));
+  closer.addEventListener('click', () => setOpen(false));
+  document.querySelector('#blDim').addEventListener('click', () => setOpen(false));
+  desktop.addEventListener('change', () => setOpen(false, false));
+  sidebar.addEventListener('click', (event) => {
+    const button = event.target.closest('.bl-sb-btn');
+    if (!isOpen() || !button) return;
+    const target = {
+      browse: '#picker.on #pkQ',
+      recBtn: '#rec.on #recClose',
+      helpBtn: '#manual[open] summary, #help:not([hidden])'
+    }[button.id];
+    setOpen(false);
+    if (target) document.querySelector(target)?.focus({ preventScroll: true });
+  });
+  document.addEventListener('keydown', (event) => {
+    if (!isOpen()) return;
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      setOpen(false);
+    } else if (event.key === 'Tab') {
+      const items = [...sidebar.querySelectorAll('a[href], button:not([disabled])')];
+      const first = items[0], last = items.at(-1);
+      if ((event.shiftKey && document.activeElement === first) ||
+          (!event.shiftKey && document.activeElement === last)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+      }
+    }
+  }, true);
+})();
+</script>
+<script src="https://www.buylife.xyz/storage-widget.js" data-hide-attr="data-aimaster-storage-hide" defer></script>
 </body>
 </html>
