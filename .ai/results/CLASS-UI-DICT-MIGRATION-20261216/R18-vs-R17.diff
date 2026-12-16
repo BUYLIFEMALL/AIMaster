@@ -1,0 +1,74 @@
+diff -ruN --strip-trailing-cr -x node_modules -x .next -x .vercel CLASS-UI-DICT-R17/class-ui-dict/content/app.js CLASS-UI-DICT-R18/class-ui-dict/content/app.js
+--- CLASS-UI-DICT-R17/class-ui-dict/content/app.js	2026-12-16 22:28:04.277159000 +0900
++++ CLASS-UI-DICT-R18/class-ui-dict/content/app.js	2026-12-16 23:25:27.420556600 +0900
+@@ -945,8 +945,12 @@
+     styleEl.textContent = it.demo.css.replace(/\.X\b/g, ".dm-" + it.slug);
+     document.head.appendChild(styleEl);
+ 
++    var keepKey = "swn-demo-keep:" + it.slug;
++    function keepGet() { try { return JSON.parse(sessionStorage.getItem(keepKey) || "[]"); } catch (e) { return []; } }
++    function keepSet(v) { try { if (v.length) sessionStorage.setItem(keepKey, JSON.stringify(v)); else sessionStorage.removeItem(keepKey); } catch (e) {} }
+     function mountDemo() {
+       frame.innerHTML = '<div class="dm">' + it.demo.html.replace(/class="X"/, 'class="dm-root dm-' + it.slug + '"') + "</div>";
++      var r0 = frame.querySelector(".dm-root"); if (r0) keepGet().forEach(function (c) { r0.classList.add(c); });
+       keyable();
+     }
+     /* 누를 수 있는 조각(그림 조각 등 단추가 아닌 것)도 Tab으로 가고 Enter·Space로 누를 수 있게 */
+@@ -974,6 +978,7 @@
+       el.getAttribute("data-act").split(" ").forEach(function (a) {
+         if (a.indexOf("toggle:") === 0) root.classList.toggle(a.slice(7));
+         else if (a === "open") root.classList.add("open");
++        else if (a.indexOf("keep:") === 0) { var kc = a.slice(5); root.classList.add(kc); var kv = keepGet(); if (kv.indexOf(kc) < 0) { kv.push(kc); keepSet(kv); } }
+         else if (a === "pick") {
+           var g = el.closest("[data-group]");
+           if (g) Array.prototype.forEach.call(g.querySelectorAll("[data-act~=pick]"), function (c) { c.classList.toggle("on", c === el); });
+@@ -981,7 +986,7 @@
+         }
+       });
+     });
+-    document.getElementById("reset").addEventListener("click", function () { mountDemo(); if (widths) setWidth(0); });
++    document.getElementById("reset").addEventListener("click", function () { keepSet([]); mountDemo(); if (widths) setWidth(0); });
+ 
+     var wr = document.getElementById("wr"), wo = document.getElementById("wo"), wnow = document.getElementById("wnow"), stage = document.getElementById("stage");
+     function stageMax() { return Math.max(320, Math.floor(stage.clientWidth - 24)); }
+diff -ruN --strip-trailing-cr -x node_modules -x .next -x .vercel CLASS-UI-DICT-R17/class-ui-dict/lib/catalog/account.ts CLASS-UI-DICT-R18/class-ui-dict/lib/catalog/account.ts
+--- CLASS-UI-DICT-R17/class-ui-dict/lib/catalog/account.ts	2026-12-16 22:33:18.225854400 +0900
++++ CLASS-UI-DICT-R18/class-ui-dict/lib/catalog/account.ts	2026-12-16 23:25:27.392467100 +0900
+@@ -97,7 +97,7 @@
+     demo: {
+       hint: "왼쪽 ‘알림’을 눌러 보세요.",
+       html: `<div class="X"><div class="gr"><nav data-group><button class="nv on" data-act="pick" data-text="계정 · 이름 김하늘(가상) · 이메일 haneul@example.com">계정</button><button class="nv" data-act="pick" data-text="알림 · 주문 알림 켜짐 · 마케팅 알림 꺼짐">알림</button><button class="nv" data-act="pick" data-text="결제 · 등록 카드 1장(가상)">결제</button></nav><div class="pn" data-show>계정 · 이름 김하늘(가상) · 이메일 haneul@example.com</div></div></div>`,
+-      css: `${A}.X .gr{display:grid;grid-template-columns:90px 1fr;gap:8px}.X nav{display:flex;flex-direction:column;gap:4px}.X .nv{border:0;background:none;text-align:left;padding:7px 8px;border-radius:var(--r);font-weight:700;color:#475569}.X .nv.on{background:#eff6ff;color:var(--acc)}.X .pn{border:1.5px solid #e2e8f0;border-radius:var(--r);padding:12px;min-height:110px}`,
++      css: `${A}.X .gr{display:grid;grid-template-columns:minmax(0,80px) minmax(0,1fr);gap:6px}.X nav{display:flex;flex-direction:column;gap:4px}.X .nv{border:0;background:none;text-align:left;padding:7px 8px;border-radius:var(--r);font-weight:700;color:#475569}.X .nv.on{background:#eff6ff;color:var(--acc)}.X .pn{min-width:0;border:1.5px solid #e2e8f0;border-radius:var(--r);padding:10px;min-height:110px;overflow-wrap:anywhere}.X .nv{min-width:0;overflow-wrap:anywhere}`,
+       result: "왼쪽에서 묶음을 고르면 오른쪽에 그 묶음의 설정만 바뀌어 보입니다.",
+       widths: false,
+     },
+diff -ruN --strip-trailing-cr -x node_modules -x .next -x .vercel CLASS-UI-DICT-R17/class-ui-dict/lib/catalog/chat.ts CLASS-UI-DICT-R18/class-ui-dict/lib/catalog/chat.ts
+--- CLASS-UI-DICT-R17/class-ui-dict/lib/catalog/chat.ts	2026-12-16 22:36:22.578790800 +0900
++++ CLASS-UI-DICT-R18/class-ui-dict/lib/catalog/chat.ts	2026-12-16 23:25:36.065096200 +0900
+@@ -47,10 +47,10 @@
+     similar: ["chat-bubbles", "textarea-counter", "attachment-preview"],
+     wire: [[0, 0, 160, 100, "f"], [12, 14, 80, 12, "o"], [68, 36, 80, 12, "o"], [8, 76, 118, 16, "o"], [130, 76, 22, 16, "a"]],
+     demo: {
+-      hint: "입력칸에 글을 쓰고 ‘보내기’를 눌러 보세요.",
+-      html: `<div class="X"><div class="cv"><div class="you">무엇을 도와드릴까요? (가상)</div><div class="me snt">반품 신청은 어디서 하나요?</div></div><div class="row"><textarea rows="1" placeholder="메시지를 입력하세요">반품 신청은 어디서 하나요?</textarea><button class="b p" data-act="toggle:sent">보내기</button></div></div>`,
+-      css: `${C}.X .row{display:flex;gap:6px;align-items:flex-end}.X textarea{flex:1;resize:none;border:1.5px solid #cbd5e1;border-radius:var(--r);padding:8px;font:inherit}.X .snt{display:none}.X.sent .snt{display:block}`,
+-      result: "‘보내기’를 누르면 입력한 글이 위 대화창에 내 말풍선으로 붙습니다.",
++      hint: "입력칸의 글을 바꿔 쓰고 ‘보내기’를 눌러 보세요. 칸을 비우고 눌러도 보세요.",
++      html: `<div class="X"><div class="cv"><div class="you">무엇을 도와드릴까요? (가상)</div></div><p class="hn" role="status"></p><div class="row"><textarea rows="1" placeholder="메시지를 입력하세요" aria-label="메시지">반품 신청은 어디서 하나요?</textarea><button class="b p" onclick="var r=this.closest('.dm-root'),t=r.querySelector('textarea'),h=r.querySelector('.hn'),v=t.value.trim();if(!v){h.textContent='보낼 내용을 입력해 주세요.';t.focus();return}h.textContent='';var m=document.createElement('div');m.className='me';m.textContent=v;var c=r.querySelector('.cv');c.appendChild(m);c.scrollTop=c.scrollHeight;t.value=''">보내기</button></div></div>`,
++      css: `${C}.X .row{display:flex;gap:6px;align-items:flex-end}.X textarea{flex:1;min-width:0;resize:none;border:1.5px solid #cbd5e1;border-radius:var(--r);padding:8px;font:inherit}.X .cv{max-height:200px;overflow-y:auto}.X .me{overflow-wrap:anywhere}.X .hn{margin:0;min-height:1em;color:#b91c1c;font-size:12px}`,
++      result: "‘보내기’를 누르면 입력칸에 쓴 글 그대로 위 대화창에 내 말풍선으로 붙고 입력칸이 비워집니다. 빈 칸이면 보내지 않고 안내만 뜹니다.",
+       widths: false,
+     },
+   },
+@@ -95,8 +95,8 @@
+     similar: ["floating-action-button", "badge-counter", "chat-bubbles"],
+     wire: [[0, 0, 160, 100, "f"], [10, 10, 100, 6, "t"], [10, 22, 80, 6, "t"], [96, 30, 56, 48, "o"], [134, 82, 18, 14, "a"]],
+     demo: {
+-      hint: "오른쪽 아래 💬 버튼을 눌러 보세요.",
+-      html: `<div class="X"><div class="pg">캠핑 의자 · 39,000원 (가상)<br><span class="tm">가볍고 접기 쉬운 의자입니다.</span></div><div class="win"><div class="wh">상담 <button class="x" data-act="toggle:open" aria-label="닫기">✕</button></div><div class="you">무엇이 궁금하세요? (가상)</div></div><button class="fab" data-act="toggle:open toggle:seen" aria-label="상담 열기">💬<b class="bd">1</b></button></div>`,
++      hint: "오른쪽 아래 💬 버튼을 눌러 보세요. 한 번 읽은 숫자 배지는 닫아도 다시 생기지 않습니다(‘처음으로’를 누르면 되돌아갑니다).",
++      html: `<div class="X"><div class="pg">캠핑 의자 · 39,000원 (가상)<br><span class="tm">가볍고 접기 쉬운 의자입니다.</span></div><div class="win"><div class="wh">상담 <button class="x" data-act="toggle:open" aria-label="닫기">✕</button></div><div class="you">무엇이 궁금하세요? (가상)</div></div><button class="fab" data-act="toggle:open keep:seen" aria-label="상담 열기">💬<b class="bd">1</b></button></div>`,
+       css: `${C}.X{position:relative;min-height:220px}.X .fab{position:absolute;right:8px;bottom:8px;width:48px;height:48px;border-radius:50%;border:0;background:var(--acc);color:#fff;font-size:20px;box-shadow:0 6px 16px rgba(0,0,0,.25)}.X .win{display:none;position:absolute;right:8px;bottom:64px;width:min(80%,230px);background:#fff;border:1.5px solid #e2e8f0;border-radius:var(--r);padding:10px;box-shadow:0 12px 28px rgba(0,0,0,.18)}.X.open .win{display:flex;flex-direction:column;gap:6px}.X .wh{display:flex;justify-content:space-between;font-weight:700}.X .x{border:0;background:none;font-size:14px}.X .bd{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;border-radius:999px;background:#dc2626;color:#fff;font-size:11px;line-height:18px}.X.seen .bd{display:none}`,
+       result: "💬 버튼을 누르면 보던 상품 화면 위에 작은 대화창이 열리고 안 읽은 숫자 배지가 사라지며, 다시 누르거나 ✕로 닫힙니다.",
+       widths: false,

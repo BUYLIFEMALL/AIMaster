@@ -13,9 +13,12 @@ import { workItems } from "./work.ts";
 import { motionItems } from "./motion.ts";
 import { loadingItems } from "./loading.ts";
 import { searchItems } from "./search.ts";
+import { chatItems } from "./chat.ts";
+import { accountItems } from "./account.ts";
+import { shopItems } from "./shop.ts";
 import type { Item } from "./types.ts";
 
-export const items: Item[] = [...layoutItems, ...navItems, ...buttonItems, ...formItems, ...popupItems, ...cardItems, ...tableItems, ...chartItems, ...chartMoreItems, ...workItems, ...motionItems, ...loadingItems, ...searchItems];
+export const items: Item[] = [...layoutItems, ...navItems, ...buttonItems, ...formItems, ...popupItems, ...cardItems, ...tableItems, ...chartItems, ...chartMoreItems, ...workItems, ...motionItems, ...loadingItems, ...searchItems, ...chatItems, ...accountItems, ...shopItems];
 
 /** 목록 위 "어떤 문제가 있나요?" 카드. q 는 누르면 넣을 검색어 */
 export const problems = [

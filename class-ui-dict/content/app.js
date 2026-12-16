@@ -945,8 +945,12 @@
     styleEl.textContent = it.demo.css.replace(/\.X\b/g, ".dm-" + it.slug);
     document.head.appendChild(styleEl);
 
+    var keepKey = "swn-demo-keep:" + it.slug;
+    function keepGet() { try { return JSON.parse(sessionStorage.getItem(keepKey) || "[]"); } catch (e) { return []; } }
+    function keepSet(v) { try { if (v.length) sessionStorage.setItem(keepKey, JSON.stringify(v)); else sessionStorage.removeItem(keepKey); } catch (e) {} }
     function mountDemo() {
       frame.innerHTML = '<div class="dm">' + it.demo.html.replace(/class="X"/, 'class="dm-root dm-' + it.slug + '"') + "</div>";
+      var r0 = frame.querySelector(".dm-root"); if (r0) keepGet().forEach(function (c) { r0.classList.add(c); });
       keyable();
     }
     /* 누를 수 있는 조각(그림 조각 등 단추가 아닌 것)도 Tab으로 가고 Enter·Space로 누를 수 있게 */
@@ -974,6 +978,7 @@
       el.getAttribute("data-act").split(" ").forEach(function (a) {
         if (a.indexOf("toggle:") === 0) root.classList.toggle(a.slice(7));
         else if (a === "open") root.classList.add("open");
+        else if (a.indexOf("keep:") === 0) { var kc = a.slice(5); root.classList.add(kc); var kv = keepGet(); if (kv.indexOf(kc) < 0) { kv.push(kc); keepSet(kv); } }
         else if (a === "pick") {
           var g = el.closest("[data-group]");
           if (g) Array.prototype.forEach.call(g.querySelectorAll("[data-act~=pick]"), function (c) { c.classList.toggle("on", c === el); });
@@ -981,7 +986,7 @@
         }
       });
     });
-    document.getElementById("reset").addEventListener("click", function () { mountDemo(); if (widths) setWidth(0); });
+    document.getElementById("reset").addEventListener("click", function () { keepSet([]); mountDemo(); if (widths) setWidth(0); });
 
     var wr = document.getElementById("wr"), wo = document.getElementById("wo"), wnow = document.getElementById("wnow"), stage = document.getElementById("stage");
     function stageMax() { return Math.max(320, Math.floor(stage.clientWidth - 24)); }

@@ -1,4 +1,4 @@
-// © BUYLIFE (buylife.xyz). 분류 12개. 차트는 무엇을 보여 줄지에 따라 일곱 갈래로 나뉜다.
+// © BUYLIFE (buylife.xyz). 분류 15개(2026-12-16 대화·AI / 회원·계정·설정 / 쇼핑·미디어 추가). 차트는 무엇을 보여 줄지에 따라 일곱 갈래로 나뉜다.
 import type { Category } from "./types.ts";
 
 export const categories: Category[] = [
@@ -26,4 +26,7 @@ export const categories: Category[] = [
   { id: "motion", name: "인터랙션·화면 효과" },
   { id: "loading", name: "로딩·상태 표시" },
   { id: "search", name: "검색·필터" },
+  { id: "chat", name: "대화·AI 화면" },
+  { id: "account", name: "회원·계정·설정" },
+  { id: "shop", name: "쇼핑·미디어" },
 ];

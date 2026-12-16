@@ -1,5 +1,14 @@
 # 바이브코딩 디자인/UI사전 (class-ui-dict) 인수인계
 
+## 00. 2026-12-16 밤 v2.11 운영 — 새 분류 3개·항목 20개 (Claude-class)
+- 주인님 지시 「새분류 만들어 넣어」「니가 직접 해」: 분류 `chat`(대화·AI 화면 6)·`account`(회원·계정·설정 7)·`shop`(쇼핑·미디어 7) 추가, 전체 321→341. 파일 `lib/catalog/chat.ts`(UI-1201~)·`account.ts`(UI-1301~)·`shop.ts`(UI-1401~), 연결 `categories.ts`·`index.ts`
+- 새 공용 견본 동작 `data-act="keep:클래스"`(`content/app.js`): 클래스를 붙이고 이 탭 sessionStorage `swn-demo-keep:<slug>`에 기억, 다시 그려도 유지, 「처음으로」만 지움(상담 버튼 읽은 배지에 사용)
+- 검수: R17 지적 3건(입력창이 입력한 글 대신 예문 전송, 상담 배지 재등장, 설정 화면 390px 넘침) → R18 수정, Codex-classtest R18 독립 PASS(D:/PDS/_tmp/CODEX-CLASSTEST-CLASS-UI-DICT-R18/REPORT.md)
+- 운영: 순번 1216-UIDICT-R18, `dpl_4whrLkTNkvSYAYH7iPLQSBXvEjEW`(복귀 기준 `dpl_GtLe9mogBV2RDm9eomLRLLERwrf5` v2.10). 시험 계정 운영 확인 통과, programs 1행 version v2.10→v2.11
+- 결과·지문: `.ai/results/CLASS-UI-DICT-MIGRATION-20261216/RESULT-1216-UIDICT-R18.md`, R17·R18 SHA 목록·diff, `r18-fix-check.mjs`
+- 주의: 후보 배포 주소는 Vercel 보호 뒤 앱이 운영 주소로 308 이동시켜 후보 단독 화면 확인이 안 된다 — 격리 사본 검수 지문으로 대신한다
+- 남은 일: 원격 푸시(Master 순번), 자동 검사 `scripts/cat-check.mjs`는 폭 조절 레이아웃 견본을 「변화 없음」으로 잘못 잡음(개선 후보)
+
 ## 0. 2026-12-16 AI Class 이관·v2.10 운영 (Claude-class, 담당)
 - 폴더 `class-ui-dict`(옛 `screen-word-note` 폴더는 삭제 승인 전까지 보존), 운영 주소 https://class-ui-dict.buylife.xyz . 정책 `docs/AI_CLASS_PROGRAM_POLICY.md`
 - 운영 배포 `dpl_9ZL8FqgW8aJnF5cCQED8MX2vJfSJ`(Vercel 프로젝트 이름은 그대로 `screen-word-note`, 도메인 두 개). 복귀 기준 `dpl_4Q1B9x7jX3T7jSGYYBnsAT3ntNGv`(v2.08 R5)
