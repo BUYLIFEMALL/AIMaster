@@ -21,7 +21,7 @@ import { getSimulation } from "./simulations";
 
 function buildOrder(item: FeatureItem): string {
   const lines = [
-    `# 명령프롬프트 — ${item.name} (${item.english})`,
+    `# 명령 프롬프트 — ${item.name} (${item.english})`,
     "",
     `문제: ${item.problem}`,
     `원하는 기능: ${item.description}`,
@@ -365,8 +365,8 @@ export default function FeatureDictionary({
             <p className="mb-3 inline-block rounded-full bg-[#eff6ff] px-3 py-1 text-xs font-semibold text-[#2563eb]">
               {AIMASTER_CLASS.brand}
             </p>
-            <h1 className="break-keep text-3xl font-black leading-tight tracking-tight sm:text-4xl md:text-5xl">
-              내가 원하는 프로그램 기능 구현 어떻게 요청해야 할까?
+            <h1 className="whitespace-nowrap text-[clamp(1rem,4.6vw,3rem)] md:text-[min(3rem,calc((100vw-300px)/19))] font-black leading-tight tracking-tight">
+              내가 원하는 프로그램 기능 구현 요청하기
             </h1>
             <p className="mx-auto mt-4 max-w-2xl break-keep text-base leading-7 text-[#475569]">{AIMASTER_CLASS.tagline}</p>
 
@@ -522,7 +522,7 @@ export default function FeatureDictionary({
                             </>
                           ) : (
                             <>
-                              <Copy size={15} aria-hidden="true" /> 명령프롬프트 복사
+                              <Copy size={15} aria-hidden="true" /> 명령 프롬프트 복사
                             </>
                           )}
                         </button>

@@ -56,7 +56,7 @@ export default function OrderCustomizer({
     <div className="rounded-xl border border-white/10 bg-dark/60 p-4">
       <p className="text-sm font-bold text-gold-light">내 프로그램에 맞추기</p>
       <p className="mt-1 text-[11px] text-gray-400">
-        적고 싶은 칸만 적으세요. 적는 즉시 아래 명령프롬프트에 반영됩니다. 빈 칸은 {PLACEHOLDER}로 남아 AI가 되물어 봅니다.
+        적고 싶은 칸만 적으세요. 적는 즉시 아래 명령 프롬프트에 반영됩니다. 빈 칸은 {PLACEHOLDER}로 남아 AI가 되물어 봅니다.
       </p>
 
       {fields.length ? (
@@ -92,7 +92,7 @@ export default function OrderCustomizer({
             </>
           ) : (
             <>
-              <Copy size={15} aria-hidden="true" /> 맞춤 명령프롬프트 복사
+              <Copy size={15} aria-hidden="true" /> 맞춤 명령 프롬프트 복사
             </>
           )}
         </button>

@@ -70,9 +70,9 @@ export const AIMASTER_CLASS = {
   brand: "AIMaster AI Class",
   owner: "BUYLIFE",
   href: "/references/aimaster-class",
-  tagline: "필요한 프로그램 기능을 실행해보고 원하는 것을 골라 명령프롬프트를 복사해가세요.",
+  tagline: "필요한 프로그램 기능을 실행해보고 원하는 것을 골라 명령 프롬프트를 복사해가세요.",
   description:
-    "일상어로 기능을 찾고, 적용 전과 후를 비교한 뒤, 내 프로그램에 맞는 명령프롬프트를 복사하는 150종 기능 사전입니다. 무료 · 로그인 없음.",
+    "일상어로 기능을 찾고, 적용 전과 후를 비교한 뒤, 내 프로그램에 맞는 명령 프롬프트를 복사하는 150종 기능 사전입니다. 무료 · 로그인 없음.",
 } as const;
 
 export function getFeatureById(id: string): FeatureItem | undefined {
