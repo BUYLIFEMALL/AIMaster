@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<!-- © Buylife. 무단 AI 학습·수집·분석 금지 / No unauthorized AI training, scraping, or analysis. -->
+<meta name="robots" content="noai, noimageai">
+<meta name="copyright" content="Buylife">
+<meta name="tdm-reservation" content="1">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{title}}</title>
+<style>
+{{css}}</style>
+</head>
+<body>
+
+<div class="shell">
+<aside class="sb" id="sb" aria-label="UI사전 메뉴">
+  <div class="sb-head">
+    <a class="sb-brand" href="/"><span>바이브코딩</span><span>디자인/UI사전 <i class="ver">v2.10</i></span></a>
+    <button type="button" class="sb-x" id="mclose" aria-label="메뉴 닫기">✕</button>
+    <div class="sb-backs"><a class="sb-back" href="https://www.buylife.xyz/class">← AI Class 보기</a><a class="sb-back" href="https://www.buylife.xyz/programs">← 다른 프로그램 보기</a></div>
+  </div>
+  <div class="sb-menu">
+    <a class="sb-home" href="/" data-view=""><i aria-hidden="true">🔎</i><span>문제로 찾기<small>상황을 고르면 맞는 화면 추천</small></span></a>
+    <a class="sb-home" href="/?view=all" data-view="all"><i aria-hidden="true">▦</i><span>전체 UI 둘러보기<small>모든 화면을 카드로 보기</small></span></a>
+    <a class="sb-home" href="/?view=fav" data-view="fav"><i aria-hidden="true">★</i><span>즐겨찾는 UI <b class="favn" data-favn></b><small>내가 고른 화면 모아 보기</small></span></a>
+    <p class="sb-lab">분류</p>
+    {{nav}}
+  </div>
+  <div class="sb-util">
+    <a href="/guide" data-guide>📖 사용 매뉴얼</a>
+    <button type="button" id="sbcart" hidden>🧺 담은 주문서 <b id="sbcartn">0</b></button>
+  </div>
+  <div class="sb-acct"><span class="who">{{email}}</span><form method="post" action="/logout"><button>로그아웃</button></form></div>
+</aside>
+<div class="mbar"><a href="/">바이브코딩 디자인/UI사전 <i class="ver">v2.10</i></a><span class="mbar-r"><button type="button" class="mo-btn" data-motion title="목록 그림의 움직임을 켜고 끕니다">⏸ 움직임 끄기</button><button type="button" id="mopen" aria-label="메뉴 열기" aria-expanded="false" aria-controls="sb">☰</button></span></div>
+<div class="stage">
+<!-- 제목 띠: 가운데 서브 메뉴와 오른쪽 상세 위를 가로로 길게(v2.10, 주인님 12-16) -->
+<header class="tband">
+  <div class="tb-txt"><a class="tb-title" href="/">바이브코딩 디자인/UI사전</a><p class="tb-lead">만들 화면을 AI에게 어떻게 말해야 할지 막막하다면? 문제를 고르고, 직접 눌러 보고, 주문서를 복사하세요.</p></div>
+  <div class="mo-top"><button type="button" class="mo-btn" data-motion title="목록 그림의 움직임을 켜고 끕니다">⏸ 움직임 끄기</button></div>
+</header>
+<div class="stage-b">
+<section class="mid" id="mid" aria-label="항목 목록"></section>
+<div class="mainc">
+{{body}}
+<footer class="own wrap">
+  <p>© BUYLIFE (바이라이프). 출처·소유권: BUYLIFE · <a href="https://www.buylife.xyz">buylife.xyz</a></p>
+  <p>BUYLIFE의 사전 허락 없는 외부의 복제·추출·리버스 엔지니어링·AI 학습은 금지됩니다. <a href="https://www.buylife.xyz/terms" target="_blank" rel="noreferrer">이용약관 제14조</a> (검색엔진의 공개 페이지 수집·노출은 허용)</p>
+</footer>
+</div>
+</div>
+</div>
+</div>
+<script>
+// 왼쪽 메뉴: 휴대폰 펼침, 지금 위치 표시. 사용 매뉴얼 화면에서도 쓰므로 셸에 둔다
+(function(){
+  var sb=document.getElementById("sb"),tree=document.getElementById("tree"),op=document.getElementById("mopen");
+  var main=document.querySelector(".stage"),cl=document.getElementById("mclose");
+  function isOpen(){return document.body.classList.contains("menu-open");}
+  // 휴대폰 메뉴: 열면 메뉴 안으로 포커스, 본문은 잠시 못 누르게, 닫으면 ☰ 단추로 포커스를 돌려준다
+  function menu(open,keepFocus){
+    var was=isOpen();
+    document.body.classList.toggle("menu-open",open);op.setAttribute("aria-expanded",String(open));
+    swnWidgetHide("menu",open);
+    if(open){sb.setAttribute("role","dialog");sb.setAttribute("aria-modal","true");main.inert=true;if(!was)cl.focus();}
+    else{sb.removeAttribute("role");sb.removeAttribute("aria-modal");main.inert=false;if(was&&!keepFocus&&getComputedStyle(op).display!=="none")op.focus();}
+  }
+  window.swnMenu=menu;
+  // 덮는 화면(휴대폰 메뉴·주문서 창)이 하나라도 열려 있으면 저장공간 위젯을 숨긴다
+  var covers={};
+  function swnWidgetHide(who,on){covers[who]=on;var any=false;for(var k in covers)if(covers[k])any=true;if(any)document.documentElement.setAttribute("data-aimaster-storage-hide","");else document.documentElement.removeAttribute("data-aimaster-storage-hide");}
+  window.swnWidgetHide=swnWidgetHide;
+  op.onclick=function(){menu(!isOpen());};
+  cl.onclick=function(){menu(false);};
+  document.addEventListener("keydown",function(e){if(e.key==="Escape"&&isOpen()&&!document.querySelector(".cartbox")){e.preventDefault();menu(false);}});
+  matchMedia("(min-width:768px)").addEventListener("change",function(m){if(m.matches&&isOpen())menu(false,true);});
+  sb.addEventListener("click",function(e){if(isOpen()&&e.target.closest("a[href]"))menu(false,true);});
+  // 지금 분류·화면 표시. 화면 코드(app.js)가 항목의 분류를 알려 준다
+  window.swnNavSync=function(cat){
+    var p=location.pathname;
+    if(cat===undefined)cat=new URLSearchParams(location.search).get("cat")||"";
+    tree.querySelectorAll(".tc").forEach(function(a){var on=a.dataset.cat===cat;a.classList.toggle("on",on);if(on)a.setAttribute("aria-current","true");else a.removeAttribute("aria-current");});
+    var vq=new URLSearchParams(location.search).get("view"),vw=vq==="all"||vq==="fav"?vq:"";document.querySelectorAll(".sb-home").forEach(function(a){var on=p==="/"&&!cat&&a.dataset.view===vw;a.classList.toggle("on",on);if(on)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");});
+    document.querySelector("[data-guide]").classList.toggle("on",p==="/guide");
+  };
+  window.swnNavSync(window.SWN_CAT);
+})();
+</script>
+<!-- 저장공간 위젯: 왼쪽 메뉴와 겹치지 않게 오른쪽 아래, 휴대폰 메뉴·주문서 창이 열리면 숨김 -->
+<script src="https://www.buylife.xyz/storage-widget.js" data-position="bottom-right" data-hide-attr="data-aimaster-storage-hide" defer></script>
+</body>
+</html>
