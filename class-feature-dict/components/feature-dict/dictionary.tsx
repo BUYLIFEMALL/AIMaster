@@ -6,11 +6,13 @@
 // 저작권 귀속: BUYLIFE.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Search, Copy, Check, Menu, X } from "lucide-react";
+import { Search, Copy, Check, Menu, X, Star } from "lucide-react";
 
 import { AIMASTER_CLASS, type FeatureItem, type FeatureProblem, type ScenesMap } from "@/lib/feature-dict";
 import { APP_VERSION } from "@/lib/version";
 import { CLASS_URL, MAIN_SITE_URL, PROGRAMS_URL } from "@/lib/site";
+import { featureIdFromHash } from "@/lib/returnState";
+import { favoritesStorageKey, parseFavorites } from "@/lib/favorites";
 import { createClient } from "@/lib/supabase/client";
 import DemoStage from "./demo-stage";
 import OrderCustomizer from "./order-customizer";
@@ -35,7 +37,7 @@ function buildOrder(item: FeatureItem): string {
   return lines.join("\n");
 }
 
-type View = "problem" | "all" | "ask";
+type View = "problem" | "all" | "fav";
 
 export default function FeatureDictionary({
   items,
@@ -43,12 +45,17 @@ export default function FeatureDictionary({
   problems,
   scenes,
   userEmail,
+  favoritesOwnerId = null,
+  initialFeatureId = null,
 }: {
   items: FeatureItem[];
   categories: string[];
   problems: FeatureProblem[];
   scenes: ScenesMap;
   userEmail: string;
+  /** 서버 세션이 확인한 회원 id. 즐겨찾기 저장 칸을 회원마다 나누는 데만 쓴다. */
+  favoritesOwnerId?: string | null;
+  initialFeatureId?: string | null;
 }) {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("");
@@ -68,15 +75,45 @@ export default function FeatureDictionary({
     return m;
   }, [items]);
 
-  // 대상 카드를 펼친 뒤 그 자리로 이동한다(연관 기능 바로가기·AI 질문 메뉴 공용).
-  const openCard = useCallback((id: string, anchor: "card" | "ask" = "card") => {
+  // 즐겨찾기: 이 회원 전용 칸에서만 읽고 쓴다(알려진 기능 번호만). 새 회원은 빈 목록으로 시작한다.
+  // 회원 id가 없으면 저장하지 않고 이번 화면에서만 유지한다. 예전 공용 칸(v1)은 건드리지 않는다.
+  const favoritesKey = useMemo(() => favoritesStorageKey(favoritesOwnerId), [favoritesOwnerId]);
+  const knownIds = useMemo(() => new Set(items.map((i) => i.id)), [items]);
+  const [favorites, setFavorites] = useState<string[]>([]);
+  const [favLoadedFor, setFavLoadedFor] = useState<string | null>(null);
+  useEffect(() => {
+    let raw: string | null = null;
+    try {
+      raw = favoritesKey ? window.localStorage.getItem(favoritesKey) : null;
+    } catch {
+      raw = null;
+    }
+    setFavorites(parseFavorites(raw, knownIds));
+    setFavLoadedFor(favoritesKey);
+  }, [favoritesKey, knownIds]);
+  useEffect(() => {
+    if (!favoritesKey || favLoadedFor !== favoritesKey) return;
+    try {
+      window.localStorage.setItem(favoritesKey, JSON.stringify(favorites));
+    } catch {
+      // 저장 공간을 쓸 수 없는 브라우저면 이번 화면에서만 유지한다.
+    }
+  }, [favorites, favoritesKey, favLoadedFor]);
+  const favoriteSet = useMemo(() => new Set(favorites), [favorites]);
+  function toggleFavorite(id: string) {
+    setFavorites((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
+  }
+
+  // 대상 카드를 펼친 뒤 그 자리로 이동한다(연관 기능 바로가기·로그인 복귀 공용).
+  const openCard = useCallback((id: string) => {
     setExpanded((cur) => ({ ...cur, [id]: true }));
-    setJumpTo(anchor === "ask" ? `ask-${id}` : `feat-${id}`);
+    setJumpTo(`feat-${id}`);
   }, []);
   function goTo(id: string) {
     setQuery("");
     setCategory("");
     setProblemKey("");
+    setView("all");
     openCard(id);
   }
   useEffect(() => {
@@ -86,12 +123,21 @@ export default function FeatureDictionary({
     setJumpTo("");
   }, [jumpTo, expanded]);
 
+  // 처음 열릴 때 ?f=F-### 또는 #feat-F-### 가 알려진 기능이면 그 카드를 펼쳐 그 자리로 이동한다(로그인 왕복 복귀).
+  useEffect(() => {
+    const id = initialFeatureId ?? featureIdFromHash(window.location.hash);
+    if (id && nameById.has(id)) openCard(id);
+    // 처음 한 번만
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const activeProblem = problems.find((p) => p.key === problemKey) ?? null;
 
   const filtered = useMemo(() => {
     const normalized = query.trim().toLocaleLowerCase("ko");
     const problemIds = activeProblem ? new Set(activeProblem.ids.map((id) => id.toUpperCase())) : null;
     return items.filter((item) => {
+      if (view === "fav" && !favoriteSet.has(item.id)) return false;
       if (category && item.category !== category) return false;
       if (problemIds && !problemIds.has(item.id.toUpperCase())) return false;
       if (!normalized) return true;
@@ -109,7 +155,7 @@ export default function FeatureDictionary({
         .toLocaleLowerCase("ko");
       return haystack.includes(normalized);
     });
-  }, [items, query, category, activeProblem]);
+  }, [items, query, category, activeProblem, view, favoriteSet]);
 
   async function copyOrder(item: FeatureItem) {
     try {
@@ -178,23 +224,12 @@ export default function FeatureDictionary({
     if (next === "problem") {
       document.getElementById("problem-chips")?.scrollIntoView({ behavior: "smooth", block: "center" });
       searchRef.current?.focus({ preventScroll: true });
-    } else if (next === "all") {
+    } else {
+      // 전체 둘러보기·즐겨찾기: 검색·분류·예시 거름을 풀고 목록 맨 위로 간다.
       setQuery("");
       setCategory("");
       setProblemKey("");
       document.getElementById("feature-list")?.scrollIntoView({ behavior: "smooth", block: "start" });
-    } else {
-      // AI 질문은 기능마다 있다 — 지금 목록의 첫 기능을 펼쳐 질문 칸으로 이동한다.
-      // 검색·분류·예시로 걸러 보이는 카드가 없으면, 거름을 풀고 전체 첫 기능의 질문 칸으로 간다.
-      const first = filtered[0];
-      if (first) {
-        openCard(first.id, "ask");
-      } else if (items[0]) {
-        setQuery("");
-        setCategory("");
-        setProblemKey("");
-        openCard(items[0].id, "ask");
-      }
     }
   }
 
@@ -231,7 +266,7 @@ export default function FeatureDictionary({
           [
             ["problem", "🔎 문제로 찾기", null],
             ["all", "▦ 전체 기능 둘러보기", items.length],
-            ["ask", "🤖 AI에게 물어보기", null],
+            ["fav", "⭐ 즐겨찾기", favorites.length],
           ] as const
         ).map(([key, label, badge]) => (
           <button
@@ -379,7 +414,9 @@ export default function FeatureDictionary({
 
           <section id="feature-list" className="mt-10 scroll-mt-20">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e2e8f0] pb-3">
-              <p className="text-sm font-semibold text-[#0f172a]">{category || "전체 기능"}</p>
+              <p className="text-sm font-semibold text-[#0f172a]">
+                {view === "fav" ? `즐겨찾기${category ? ` · ${category}` : ""}` : category || "전체 기능"}
+              </p>
               <p className="text-sm text-[#64748b]" aria-live="polite">
                 {filtered.length}개 기능
               </p>
@@ -399,7 +436,23 @@ export default function FeatureDictionary({
                     >
                       <div className="flex items-center justify-between gap-2">
                         <p className="text-xs font-semibold text-[#2563eb]">{item.category}</p>
-                        <span className="text-[11px] text-[#94a3b8]">{item.id}</span>
+                        <div className="flex items-center gap-1">
+                          <span className="text-[11px] text-[#94a3b8]">{item.id}</span>
+                          <button
+                            type="button"
+                            onClick={() => toggleFavorite(item.id)}
+                            aria-pressed={favoriteSet.has(item.id)}
+                            aria-label={favoriteSet.has(item.id) ? `${item.name} 즐겨찾기 해제` : `${item.name} 즐겨찾기 추가`}
+                            title={favoriteSet.has(item.id) ? "즐겨찾기 해제" : "즐겨찾기 추가"}
+                            className="-mr-2 flex h-9 w-9 items-center justify-center rounded-[10px] transition hover:bg-[#f8fafc]"
+                          >
+                            <Star
+                              size={18}
+                              aria-hidden="true"
+                              className={favoriteSet.has(item.id) ? "fill-[#f59e0b] text-[#f59e0b]" : "text-[#cbd5e1]"}
+                            />
+                          </button>
+                        </div>
                       </div>
                       <h3 className="mt-1 text-lg font-bold text-[#0f172a]">{item.name}</h3>
                       <p className="text-xs text-[#64748b]">{item.english}</p>
@@ -487,7 +540,11 @@ export default function FeatureDictionary({
                 })}
               </div>
             ) : (
-              <p className="py-16 text-center text-[#64748b]">검색 조건에 맞는 기능이 없습니다.</p>
+              <p className="py-16 text-center text-[#64748b]">
+                {view === "fav" && !favorites.length
+                  ? "아직 즐겨찾기한 기능이 없습니다. 카드 오른쪽 위 ☆를 누르면 여기에 모입니다."
+                  : "검색 조건에 맞는 기능이 없습니다."}
+              </p>
             )}
 
             <p className="mt-10 text-center text-xs text-[#94a3b8]">
