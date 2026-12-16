@@ -7,7 +7,8 @@
 - 운영: 순번 1216-UIDICT-R18, `dpl_4whrLkTNkvSYAYH7iPLQSBXvEjEW`(복귀 기준 `dpl_GtLe9mogBV2RDm9eomLRLLERwrf5` v2.10). 시험 계정 운영 확인 통과, programs 1행 version v2.10→v2.11
 - 결과·지문: `.ai/results/CLASS-UI-DICT-MIGRATION-20261216/RESULT-1216-UIDICT-R18.md`, R17·R18 SHA 목록·diff, `r18-fix-check.mjs`
 - 주의: 후보 배포 주소는 Vercel 보호 뒤 앱이 운영 주소로 308 이동시켜 후보 단독 화면 확인이 안 된다 — 격리 사본 검수 지문으로 대신한다
-- 남은 일: 원격 푸시(Master 순번), 자동 검사 `scripts/cat-check.mjs`는 폭 조절 레이아웃 견본을 「변화 없음」으로 잘못 잡음(개선 후보)
+- 원격 반영: 4397c109161(순번 1216-UIDICT-R18-GIT), 메인 빌드 건너뛰기 확인
+- 2026-12-17 `scripts/cat-check.mjs` 개선(주인님 승인): 누름으로 안 바뀌면 휴대폰 폭·견본 안 스크롤로도 확인, 조작할 것 없는 견본은 「보기전용」으로 따로 표시. 실행 `{ echo 'globalThis.CHECK={cat:"layout"};'; cat scripts/cat-check.mjs; } | ego-browser nodejs`(ego 실행 환경에는 셸 환경변수가 넘어가지 않음). 레이아웃 오판 17→0, 움직임 15→7(남은 7은 누르는 순간·끌기·애니메이션 도중에만 바뀌는 견본이라 이 방식으로는 못 잡음)
 
 ## 0. 2026-12-16 AI Class 이관·v2.10 운영 (Claude-class, 담당)
 - 폴더 `class-ui-dict`(옛 `screen-word-note` 폴더는 삭제 승인 전까지 보존), 운영 주소 https://class-ui-dict.buylife.xyz . 정책 `docs/AI_CLASS_PROGRAM_POLICY.md`
