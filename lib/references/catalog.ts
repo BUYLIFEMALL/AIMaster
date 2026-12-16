@@ -1,5 +1,15 @@
 export const referenceSites = [
   {
+    slug: "aimaster-class",
+    name: "프로그램 기능 주문 사전",
+    categoryId: "aimaster-class",
+    keywords: "AIMaster Class 프로그램 기능 주문 사전 150 기능 사전 문제 검색 주문서 복사 BUYLIFE",
+    description: "일상어로 기능을 찾고 적용 전후를 비교한 뒤, 내 프로그램에 맞는 주문서를 복사하는 150종 기능 사전입니다.",
+    href: "/references/aimaster-class",
+    image: "/references/aimaster-class.png",
+    imageAlt: "AIMaster Class 프로그램 기능 주문 사전 표지",
+  },
+  {
     slug: "shinhwa-ai",
     name: "신화AI 중개실무",
     categoryId: "education-real-estate",
@@ -37,6 +47,7 @@ export type ReferenceLayout = { categories: ReferenceCategory[]; cards: Referenc
 
 export const defaultReferenceLayout: ReferenceLayout = {
   categories: [
+    { id: "aimaster-class", name: "AIMaster Class" },
     { id: "education-real-estate", name: "교육 · 부동산" },
     { id: "content-video", name: "콘텐츠 · 영상" },
     { id: "industrial-parts", name: "제조 · 산업부품" },
