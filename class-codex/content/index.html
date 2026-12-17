@@ -619,6 +619,15 @@ a:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible{
   pre,code{overflow-wrap:anywhere;word-break:break-word}
   section.part,.sec2{scroll-margin-top:70px}
 }
+@media print {
+  @page { size: A4; margin: 14mm 12mm; }
+  .am-side,.am-mbar,.am-backdrop,.am-empty { display: none !important; }
+  .am-shell,.am-main { display: block; margin: 0; padding: 0; }
+  .am-container { max-width: none; }
+  .tbl-wrap { overflow: visible; }
+  .tbl-wrap table { min-width: 0; }
+  .faq { break-inside: avoid; }
+}
 </style>
 </head>
 <body>
@@ -1532,6 +1541,25 @@ a:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible{
     searchInput.value="";
     applySearch();
     searchInput.focus();
+  });
+
+  // 인쇄 전에 전체 문서를 펼치고, 인쇄 후 검색 필터와 FAQ 상태를 되돌린다.
+  var printState = null;
+  window.addEventListener("beforeprint", function() {
+    if (printState) return;
+    var details = Array.from(document.querySelectorAll("main details"));
+    printState = {
+      details: details.map(function(el) { return { el: el, open: el.open }; }),
+      filtered: Array.from(document.querySelectorAll("main .am-hidden")),
+    };
+    details.forEach(function(el) { el.open = true; });
+    printState.filtered.forEach(function(el) { el.classList.remove("am-hidden"); });
+  });
+  window.addEventListener("afterprint", function() {
+    if (!printState) return;
+    printState.details.forEach(function(item) { item.el.open = item.open; });
+    printState.filtered.forEach(function(el) { el.classList.add("am-hidden"); });
+    printState = null;
   });
 })();
 </script>

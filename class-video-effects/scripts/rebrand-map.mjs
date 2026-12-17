@@ -11,6 +11,7 @@ export const MAP = [
   ["AI ACADEMY", "AIMaster"],
   ["김지백 대표", "BUYLIFE"],
   ["김지백", "BUYLIFE"],
+  ["외부강사 BUYLIFE", "AIMaster"],
   ["연구소 기본색", "기본색"],
   ["연구소가 직접", "AIMaster가 직접"],
   ["연구소 규칙상", "AIMaster 규칙상"],

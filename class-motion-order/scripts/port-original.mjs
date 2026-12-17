@@ -182,7 +182,7 @@ put("rank-view.js", rv.split("//   대표 결정(2026-09-25): ").join("//   "));
 let pal = read("frames/palette.js");
 pal = once(pal, " *  대표 요구(2026-10-04): «중요한 건 영상 배경·옷에 맞게 색깔 조정».\n", " *  요구: «중요한 건 영상 배경·옷에 맞게 색깔 조정».\n", "색 규칙 주석 1");
 pal = once(pal, " *  규칙 = 10/1 병원협회 때 대표가 승인한 방식(kha-edit1 cutlist.py SCENES):\n", " *  규칙:\n", "색 규칙 주석 2");
-put("frames/palette.js", pal);
+put("frames/palette.js", pal.replaceAll("연구소 기본색", "AIMaster 기본색"));
 put("prev-frames.js", once(read("prev-frames.js").split("// 대표 10/4: ").join("// "), "im.src = BASE + key + '.jpg';", "im.src = BASE + ({ bg_wood: 'bg_studio.svg' }[key] || key + '.jpg');", "색 뽑기 배경"));
 // 자체 제작 배경(BUYLIFE, 사람 없음): 나무 벽 bg_wood 대신 bg_studio.svg
 put("frames/bg_studio.svg", `<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080"><defs><linearGradient id="w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8e2d8"/><stop offset="1" stop-color="#cfc5b6"/></linearGradient><radialGradient id="l" cx="0.55" cy="0.35" r="0.6"><stop offset="0" stop-color="#fff8ec" stop-opacity=".7"/><stop offset="1" stop-color="#fff8ec" stop-opacity="0"/></radialGradient><linearGradient id="d" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9a7550"/><stop offset="1" stop-color="#6e5136"/></linearGradient></defs><rect width="1920" height="1080" fill="url(#w)"/><rect x="0" y="0" width="300" height="1080" fill="#b88a5c" opacity=".55"/><rect x="1660" y="0" width="260" height="1080" fill="#b88a5c" opacity=".55"/><rect width="1920" height="1080" fill="url(#l)"/><rect x="0" y="880" width="1920" height="200" fill="url(#d)"/></svg>`);
