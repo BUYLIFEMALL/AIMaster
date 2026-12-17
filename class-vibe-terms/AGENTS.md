@@ -21,6 +21,7 @@
 
 ## 4. 버전
 - v1.01 (2026-12-17) 원본 복원·AIMaster 왼쪽 메뉴 틀·AI Class 등록.
+- v1.02 (2026-12-18) 짧거나 옛 형식인 미리보기 20개를 표준 그림(단계 카드·화살표·설명 한 줄, 칸 폭에 맞춰 줄어듦)으로 보강 — `scripts/preview-upgrades.mjs`.
 
 ## 5. 남은 일
 - `docs/IMPROVEMENTS.md` 참고.

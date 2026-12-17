@@ -165,6 +165,24 @@ d = sd(d, "예시 이름", g("김지백"), "김민준", 11);
 d = sd(d, "DNS 예시 주소", g("aiacademykim.co.kr"), "buylife.xyz", 1);
 d = sd(d, "DNS 예시 줄임 주소", g("aiacademy... .kr"), "buylife... .xyz", 1);
 
+// 짧거나 옛 형식인 미리보기 20개를 표준 형식 그림으로 바꿈(scripts/preview-upgrades.mjs). 이름이 하나라도 안 맞으면 멈춤.
+{
+  const { PREVIEW_UPGRADES } = await import(new URL("./preview-upgrades.mjs", import.meta.url));
+  const PRE = "window.DICT = ", SUF = ";";
+  const body = d.trimEnd();
+  if (!body.startsWith(PRE) || !body.endsWith(SUF)) { console.error("[멈춤] 데이터 모양이 예상과 다릅니다"); process.exit(4); }
+  const obj = JSON.parse(body.slice(PRE.length, -SUF.length));
+  if (PRE + JSON.stringify(obj) + SUF !== body) { console.error("[멈춤] 데이터를 다시 썼을 때 원본과 달라집니다"); process.exit(4); }
+  const names = Object.keys(PREVIEW_UPGRADES);
+  for (const n of names) {
+    const hit = obj.entries.filter((x) => x.term === n);
+    if (hit.length !== 1 || !hit[0].preview || hit[0].preview.kind !== "graphic") { console.error("[멈춤] 그림 바꿀 용어를 못 찾음:", n, hit.length); process.exit(4); }
+    hit[0].preview.html = PREVIEW_UPGRADES[n];
+  }
+  d = PRE + JSON.stringify(obj) + SUF + d.slice(body.length);
+  console.log("미리보기 보강", names.length, "개");
+}
+
 // 남은 원본 흔적 점검(하나라도 있으면 멈춤). 「firestore」는 데이터베이스 용어 설명이라 주소(firestore.googleapis)만 막는다.
 const BAD = /nondev|aiacademy|AI ACADEMY|한국경영교육연구소|김지백|모두의 AI|시연 교실|firestore\.googleapis|firebaseio|gtag|googletagmanager|\/story["'/]|\/library\/|\/dictionary\/|NDLIB|NDFB|NDSTORY|NDHOST|property="og:|twitter:|creativecommons|CC BY|용어·통역 사전|href="\.\.\/"/g;
 for (const [k, v] of Object.entries({ index: h, [DATA]: d })) {
