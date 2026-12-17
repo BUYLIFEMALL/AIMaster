@@ -1,5 +1,9 @@
 <!DOCTYPE html>
-<!-- © BUYLIFE (buylife.xyz). AIMaster AI Class 「Claude Code(클로드 코드) 바이블」 화면. 원본 변환: scripts/port-original.mjs --><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- © BUYLIFE (buylife.xyz). AIMaster AI Class 「Claude Code(클로드 코드) 바이블」 화면 (AIMaster 좌측메뉴 레이아웃). 원본 변환: scripts/port-original.mjs -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>📚 Claude Code(클로드 코드) 바이블 — 비개발자를 위한 공부자료 | AIMaster AI Class</title>
 <meta name="description" content="클로드 코드(Claude Code)를 비개발자 눈높이로 정리한 무료 공부자료. 설치·터미널 조작·슬래시 명령 25선+6·권한·서브에이전트·MCP·비용까지 공식 문서 출처와 함께 한 권으로. 2026년 10월 개정 — 새 모델(Fable 5.1·Opus 5.5·Sonnet 5.5)과 기본 권한 「오토 모드」 반영. 치트시트와 자주 묻는 질문 34개 포함." />
 <link rel="canonical" href="https://class-claude-code.buylife.xyz/" />
@@ -7,111 +11,651 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E📚%3C/text%3E%3C/svg%3E" />
 <style>
 @font-face{font-family:'Pretendard Variable';src:url('/fonts/PretendardVariable.woff2') format('woff2-variations');font-weight:45 920;font-display:swap;}
-:root{--ink:#16202b;--dim:#5b6b7b;--amber:#B45309;--green:#0f7a4f;--green-bg:#e7f6ef;--pin:#075985;--pin-bg:#e0f2fe;--line:#e6e2d8;--bg:#F7F5F0;
- --font:'Pretendard Variable','Pretendard',-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;}
+:root{
+  --side-w:272px;
+  --bg:#F8FAFC;
+  --surface:#FFFFFF;
+  --ink:#0F172A;
+  --ink-2:#334155;
+  --dim:#64748B;
+  --line:#E2E8F0;
+  --line-soft:#F1F5F9;
+  --brand:#2563EB;
+  --brand-soft:#EFF6FF;
+  --brand-border:#BFDBFE;
+  --amber:#C2410C;
+  --amber-soft:#FFF7ED;
+  --amber-border:#FED7AA;
+  --green:#0F7A4F;
+  --green-bg:#ECFDF5;
+  --green-border:#A7F3D0;
+  --pin:#0369A1;
+  --pin-bg:#F0F9FF;
+  --pin-border:#BAE6FD;
+  --font:'Pretendard Variable','Pretendard',-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;
+}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-weight:500;line-height:1.72;font-size:16px}
-.wrap{max-width:1180px;margin:0 auto;padding:36px 24px 100px;display:grid;grid-template-columns:262px 1fr;gap:34px;align-items:start}
-header.top{grid-column:1/-1;border-bottom:2px solid #ecc89a;padding-bottom:18px;margin-bottom:6px}
-.kick{color:var(--amber);font-weight:800;font-size:13px;letter-spacing:.04em}
-h1{font-size:31px;font-weight:900;margin:6px 0 6px;line-height:1.28}
-.sub{color:var(--dim);font-weight:600;font-size:14.5px}
-.howto{background:#fff;border:1px solid var(--line);border-left:5px solid var(--green);border-radius:12px;padding:14px 17px;margin-top:15px;font-size:14.5px;line-height:1.6}
+html{scroll-behavior:smooth}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--ink);
+  font-family:var(--font);
+  font-weight:500;
+  line-height:1.72;
+  font-size:15.5px;
+  word-break:keep-all;
+}
+
+/* ── AIMaster Left Sidebar ── */
+.am-shell{display:flex;min-height:100vh}
+.am-side{
+  position:fixed;
+  top:0;left:0;bottom:0;
+  width:var(--side-w);
+  background:var(--surface);
+  border-right:1px solid var(--line);
+  display:flex;
+  flex-direction:column;
+  z-index:40;
+}
+.am-side-head{
+  padding:20px 18px 14px;
+  border-bottom:1px solid var(--line-soft);
+}
+.am-brand-row{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.am-title{
+  margin:0;
+  font-size:19px;
+  font-weight:900;
+  line-height:1.25;
+  color:var(--ink);
+  letter-spacing:-0.02em;
+}
+.am-ver{
+  display:inline-block;
+  margin-top:8px;
+  font-size:11.5px;
+  font-weight:800;
+  color:var(--brand);
+  background:var(--brand-soft);
+  border:1px solid var(--brand-border);
+  border-radius:999px;
+  padding:2px 9px;
+}
+.am-back-links{
+  display:flex;
+  flex-direction:column;
+  gap:4px;
+  margin-top:12px;
+}
+.am-back-links a{
+  font-size:12.5px;
+  font-weight:700;
+  color:var(--brand);
+  text-decoration:none;
+  line-height:1.5;
+}
+.am-back-links a:hover{text-decoration:underline}
+.am-back-links a.secondary{color:var(--dim);font-weight:600}
+.am-back-links a.secondary:hover{color:var(--ink)}
+
+/* Sidebar Search */
+.am-search-box{
+  padding:12px 14px;
+  border-bottom:1px solid var(--line-soft);
+}
+.am-search-wrap{position:relative;display:flex;align-items:center}
+.am-search-wrap input{
+  width:100%;
+  height:36px;
+  padding:0 30px 0 32px;
+  border:1px solid var(--line);
+  border-radius:10px;
+  background:#F8FAFC;
+  color:var(--ink);
+  font:600 13px/1 var(--font);
+  outline:none;
+  transition:border-color .15s,background .15s,box-shadow .15s;
+}
+.am-search-wrap input:focus{
+  background:#fff;
+  border-color:var(--brand);
+  box-shadow:0 0 0 3px rgba(37,99,235,.12);
+}
+.am-search-ico{
+  position:absolute;left:10px;pointer-events:none;
+  font-size:13px;color:var(--dim);
+}
+.am-search-clr{
+  position:absolute;right:6px;
+  display:none;
+  width:22px;height:22px;
+  border:none;border-radius:6px;
+  background:transparent;color:var(--dim);
+  font-size:14px;font-weight:800;cursor:pointer;
+  align-items:center;justify-content:center;
+}
+.am-search-clr:hover{background:#E2E8F0;color:var(--ink)}
+.am-search-clr.show{display:inline-flex}
+.am-search-stat{
+  margin-top:6px;
+  font-size:11.5px;
+  font-weight:700;
+  color:var(--brand);
+  display:none;
+}
+.am-search-stat.show{display:block}
+
+/* Sidebar TOC */
+.am-nav{
+  flex:1;
+  overflow-y:auto;
+  padding:12px 12px 18px;
+  scrollbar-width:thin;
+  scrollbar-color:#CBD5E1 transparent;
+}
+.am-nav-label{
+  padding:0 8px 8px;
+  font-size:11px;
+  font-weight:800;
+  letter-spacing:.04em;
+  color:var(--dim);
+  text-transform:uppercase;
+}
+.toc-p{margin-bottom:14px}
+.toc-pt{
+  display:block;
+  padding:6px 10px;
+  border-radius:8px;
+  font-weight:800;
+  color:var(--ink);
+  text-decoration:none;
+  font-size:13px;
+  line-height:1.4;
+  transition:background .15s,color .15s;
+}
+.toc-pt:hover{background:var(--line-soft);color:var(--brand)}
+.toc-pt.active{background:var(--brand-soft);color:var(--brand)}
+.am-nav ul{
+  margin:4px 0 0 10px;
+  padding:0 0 0 10px;
+  list-style:none;
+  border-left:1.5px solid var(--line);
+}
+.am-nav li{margin:2px 0}
+.am-nav li a{
+  display:block;
+  padding:5px 9px;
+  border-radius:7px;
+  color:var(--dim);
+  text-decoration:none;
+  font-size:12.5px;
+  font-weight:600;
+  line-height:1.4;
+  transition:background .15s,color .15s;
+}
+.am-nav li a:hover{background:var(--line-soft);color:var(--ink)}
+.am-nav li a.active{
+  background:var(--brand-soft);
+  color:var(--brand);
+  font-weight:800;
+}
+
+/* Sidebar Footer */
+.am-side-foot{
+  padding:12px 16px 56px;
+  border-top:1px solid var(--line-soft);
+  background:var(--surface);
+  font-size:12px;
+  color:var(--dim);
+}
+.am-me{
+  display:block;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  margin-bottom:6px;
+  font-weight:600;
+}
+.am-side-foot form{margin:0}
+.am-logout{
+  border:1px solid var(--line);
+  background:#F8FAFC;
+  color:var(--ink-2);
+  border-radius:8px;
+  padding:5px 11px;
+  font:700 12px/1.2 var(--font);
+  cursor:pointer;
+}
+.am-logout:hover{background:#F1F5F9;color:var(--ink)}
+
+/* Mobile Header & Drawer */
+.am-mbar{
+  display:none;
+  position:sticky;
+  top:0;
+  z-index:35;
+  height:56px;
+  padding:0 14px;
+  background:rgba(255,255,255,.94);
+  backdrop-filter:blur(8px);
+  border-bottom:1px solid var(--line);
+  align-items:center;
+  gap:10px;
+}
+.am-mbtn{
+  width:38px;height:38px;
+  border:1px solid var(--line);
+  border-radius:10px;
+  background:#fff;
+  color:var(--ink);
+  font-size:18px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  cursor:pointer;
+  flex-shrink:0;
+}
+.am-mtitle{
+  font-size:15px;font-weight:900;color:var(--ink);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  flex:1;
+}
+.am-mclose{
+  display:none;
+  width:30px;height:30px;
+  border:1px solid var(--line);
+  border-radius:8px;
+  background:#fff;
+  color:var(--dim);
+  font-size:16px;font-weight:800;
+  cursor:pointer;
+  align-items:center;justify-content:center;
+  flex-shrink:0;
+}
+.am-backdrop{
+  display:none;
+  position:fixed;
+  inset:0;
+  background:rgba(15,23,42,.45);
+  z-index:38;
+}
+.am-backdrop.open{display:block}
+
+/* ── Main Content Area ── */
+.am-main{
+  flex:1;
+  min-width:0;
+  margin-left:var(--side-w);
+  padding:28px 36px 96px;
+}
+.am-container{
+  max-width:960px;
+  margin:0 auto;
+}
+
+/* Top Hero & Actions */
+.am-hero-bar{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  margin-bottom:14px;
+}
+.am-pill{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  padding:5px 12px;
+  border-radius:999px;
+  background:var(--brand-soft);
+  border:1px solid var(--brand-border);
+  color:var(--brand);
+  font-size:12px;
+  font-weight:800;
+}
+.am-actions{display:flex;flex-wrap:wrap;gap:6px}
+.am-actions button{
+  background:#fff;
+  border:1px solid var(--line);
+  color:var(--ink-2);
+  border-radius:9px;
+  padding:7px 12px;
+  font:700 12.5px/1.2 var(--font);
+  cursor:pointer;
+  transition:background .15s,border-color .15s,color .15s;
+}
+.am-actions button:hover{
+  background:var(--brand-soft);
+  border-color:var(--brand-border);
+  color:var(--brand);
+}
+
+header.top{
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:18px;
+  padding:26px 28px;
+  margin-bottom:28px;
+  box-shadow:0 1px 3px rgba(15,23,42,.04);
+}
+.kick{color:var(--amber);font-weight:800;font-size:12.5px;letter-spacing:.03em}
+h1{font-size:28px;font-weight:900;margin:6px 0 8px;line-height:1.28;letter-spacing:-0.02em;color:var(--ink)}
+.sub{color:var(--dim);font-weight:600;font-size:14px;line-height:1.55}
+.howto{
+  background:#F8FAFC;
+  border:1px solid var(--line);
+  border-left:4px solid var(--green);
+  border-radius:12px;
+  padding:13px 16px;
+  margin-top:16px;
+  font-size:14px;
+  line-height:1.62;
+  color:var(--ink-2);
+}
 .howto b{color:var(--green)}
-nav.toc{position:sticky;top:18px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:15px 15px 17px;font-size:13.5px;max-height:calc(100vh - 40px);overflow:auto}
-nav.toc h4{margin:0 0 9px;font-size:13px;color:var(--amber);font-weight:900;letter-spacing:.03em}
-.toc-p{margin-bottom:11px}
-.toc-pt{display:block;font-weight:900;color:#1f2937;text-decoration:none;margin-bottom:4px;font-size:14px}
-.toc-pt:hover{color:var(--green)}
-nav.toc ul{margin:0;padding-left:11px;list-style:none;border-left:2px solid #eee7d9}
-nav.toc li{margin:2px 0}
-nav.toc a{color:#5b6b7b;text-decoration:none}
-nav.toc li a:hover{color:var(--green)}
+.rev{
+  background:var(--amber-soft);
+  border:1px solid var(--amber-border);
+  border-left:4px solid var(--amber);
+  border-radius:12px;
+  padding:14px 17px;
+  margin-top:12px;
+  font-size:14px;
+  line-height:1.62;
+  color:var(--ink-2);
+}
+.rev>b{color:#9A3412}
+.rev ol{margin:6px 0 4px;padding-left:20px}
+.rev li{margin:4px 0}
+.rev a{color:var(--brand);font-weight:800;text-decoration:none}
+.rev a:hover{text-decoration:underline}
+.rev .sis{display:block;margin-top:8px;padding-top:8px;border-top:1px dashed var(--amber-border)}
+
+/* Parts & Sections */
 main{min-width:0}
-section.part{margin-bottom:40px}
-.p-kick{color:var(--amber);font-weight:800;font-size:12.5px;letter-spacing:.05em}
-section.part>h2{font-size:25px;font-weight:900;margin:4px 0 10px;padding-bottom:8px;border-bottom:2px solid #ecc89a}
-.p-intro{color:#374151;font-size:15.5px;background:#fffdf7;border:1px dashed #e3d3b0;border-radius:10px;padding:11px 14px}
-.sec2{margin:22px 0 26px}
-.sec2>h3{font-size:19px;font-weight:900;margin:0 0 10px;color:#1f2937}
-.sec2>h3::before{content:'▍';color:var(--amber);margin-right:5px}
+section.part{margin-bottom:44px;scroll-margin-top:24px}
+.p-kick{color:var(--brand);font-weight:800;font-size:12px;letter-spacing:.04em;text-transform:uppercase}
+section.part>h2{
+  font-size:23px;
+  font-weight:900;
+  margin:4px 0 12px;
+  padding-bottom:10px;
+  border-bottom:2px solid var(--line);
+  color:var(--ink);
+  letter-spacing:-0.015em;
+}
+.p-intro{
+  color:var(--ink-2);
+  font-size:14.8px;
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-left:4px solid var(--brand);
+  border-radius:11px;
+  padding:12px 15px;
+  margin:0 0 18px;
+}
+.sec2{margin:24px 0 30px;scroll-margin-top:24px}
+.sec2>h3{
+  font-size:18.5px;
+  font-weight:900;
+  margin:0 0 12px;
+  color:var(--ink);
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+.sec2>h3::before{
+  content:'';
+  display:inline-block;
+  width:4px;
+  height:18px;
+  border-radius:999px;
+  background:var(--brand);
+  flex-shrink:0;
+}
 p{margin:0 0 10px}
-.lead{font-size:17px;font-weight:700;line-height:1.66}
+.lead{font-size:16px;font-weight:700;line-height:1.66;color:var(--ink)}
 .ul{margin:0 0 12px;padding-left:20px}
-.ul li{margin:3px 0}
-.concept{background:#fff;border:1px solid var(--line);border-radius:13px;padding:14px 17px;margin:0 0 13px;break-inside:avoid}
-.c-h{display:flex;align-items:baseline;gap:9px;flex-wrap:wrap;margin-bottom:7px}
-.c-term{font-size:17.5px;font-weight:900}
-.c-en{font-size:13px;color:var(--dim);font-weight:700;background:#f1f5f9;border-radius:6px;padding:1px 8px}
-.c-one,.c-an,.c-why{font-size:15px;margin-bottom:5px}
-.c-one b,.c-an b,.c-why b{display:inline-block;min-width:0;font-size:12px;color:#fff;background:#334155;border-radius:5px;padding:1px 7px;margin-right:6px;vertical-align:2px}
-.c-an b{background:var(--green)}
-.c-why b{background:var(--pin)}
-.c-d{margin-top:8px;padding-top:8px;border-top:1px dashed #e6e2d8;font-size:14.5px;color:#334155}
+.ul li{margin:4px 0}
+
+/* Cards & Components */
+.concept{
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:14px;
+  padding:16px 18px;
+  margin:0 0 14px;
+  box-shadow:0 1px 2px rgba(15,23,42,.03);
+  break-inside:avoid;
+}
+.c-h{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.c-term{font-size:17px;font-weight:900;color:var(--ink)}
+.c-en{font-size:12.5px;color:var(--dim);font-weight:700;background:#F1F5F9;border-radius:6px;padding:2px 8px}
+.c-one,.c-an,.c-why{font-size:14.8px;margin-bottom:6px;color:var(--ink-2)}
+.c-one>b:first-child,.c-an>b:first-child,.c-why>b:first-child{
+  display:inline-block;
+  font-size:11.5px;
+  color:#fff;
+  background:#334155;
+  border-radius:5px;
+  padding:1px 7px;
+  margin-right:6px;
+  vertical-align:1px;
+}
+.c-an>b:first-child{background:var(--green)}
+.c-why>b:first-child{background:var(--brand)}
+.c-d{margin-top:9px;padding-top:9px;border-top:1px dashed var(--line);font-size:14.3px;color:var(--ink-2)}
 .c-d p{margin:0 0 6px}
-.c-trap{margin-top:8px;background:#fef3c7;border-left:4px solid #d97706;border-radius:8px;padding:8px 12px;font-size:14px;color:#7c2d12}
-.c-trap b{color:#9a3412}
+.c-trap{
+  margin-top:9px;
+  background:#FFFBEB;
+  border:1px solid #FDE68A;
+  border-left:4px solid #D97706;
+  border-radius:9px;
+  padding:9px 13px;
+  font-size:13.8px;
+  color:#78350F;
+}
+.c-trap b{color:#92400E}
 .src{margin-top:9px;font-size:12.5px;color:var(--dim)}
-.src a{color:var(--green);text-decoration:none;border-bottom:1px solid #9fdcc1}
-.tbl-wrap{margin:0 0 14px;break-inside:avoid}
-.tbl-cap{font-weight:800;font-size:14px;margin-bottom:6px;color:#334155}
-table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:14.5px}
-th{background:#f3efe4;text-align:left;padding:9px 11px;font-weight:800;font-size:13.5px;border-bottom:1px solid var(--line)}
-td{padding:9px 11px;border-bottom:1px solid #f0ece1;vertical-align:top}
-td.k{font-weight:800;white-space:nowrap}
+.src a{color:var(--brand);text-decoration:none;border-bottom:1px solid var(--brand-border)}
+.src a:hover{border-bottom-color:var(--brand)}
+
+/* Tables */
+.tbl-wrap{margin:0 0 16px;break-inside:avoid}
+.tbl-cap{font-weight:800;font-size:14px;margin-bottom:6px;color:var(--ink)}
+table{
+  width:100%;
+  border-collapse:collapse;
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:12px;
+  overflow:hidden;
+  font-size:14px;
+}
+th{
+  background:#F1F5F9;
+  color:var(--ink);
+  text-align:left;
+  padding:10px 12px;
+  font-weight:800;
+  font-size:13px;
+  border-bottom:1px solid var(--line);
+}
+td{
+  padding:9px 12px;
+  border-bottom:1px solid var(--line-soft);
+  vertical-align:top;
+  color:var(--ink-2);
+}
+td.k{font-weight:800;color:var(--ink);white-space:nowrap}
 tr:last-child td{border-bottom:none}
-.callout{background:var(--pin-bg);border:1px solid #bae6fd;border-left:5px solid var(--pin);border-radius:10px;padding:12px 15px;margin:0 0 13px;font-size:14.8px;line-height:1.62}
+
+/* Callouts & Steps */
+.callout{
+  background:var(--pin-bg);
+  border:1px solid var(--pin-border);
+  border-left:4px solid var(--pin);
+  border-radius:12px;
+  padding:12px 16px;
+  margin:0 0 14px;
+  font-size:14.5px;
+  line-height:1.62;
+  color:var(--ink-2);
+}
 .callout b{color:var(--pin)}
-.callout.warn{background:#fef2f2;border-color:#fecaca;border-left-color:#dc2626}
-.callout.warn b{color:#b91c1c}
-.callout.tip{background:var(--green-bg);border-color:#9fdcc1;border-left-color:var(--green)}
+.callout.warn{background:#FEF2F2;border-color:#FECACA;border-left-color:#DC2626}
+.callout.warn b{color:#B91C1C}
+.callout.tip{background:var(--green-bg);border-color:var(--green-border);border-left-color:var(--green)}
 .callout.tip b{color:var(--green)}
-.steps{background:#fff;border:1px solid var(--line);border-radius:12px;padding:13px 16px;margin:0 0 14px}
-.st-t{font-weight:900;margin-bottom:7px;color:#0f5132;font-size:15px}
+
+.steps{
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:13px;
+  padding:14px 17px;
+  margin:0 0 14px;
+}
+.st-t{font-weight:900;margin-bottom:8px;color:var(--green);font-size:14.8px}
 .steps ol{margin:0;padding-left:20px}
-.steps li{margin:5px 0;font-size:15px}
+.steps li{margin:5px 0;font-size:14.5px;color:var(--ink-2)}
 .steps label{cursor:pointer;display:inline-flex;gap:7px;align-items:flex-start}
-.steps input{margin-top:5px;width:15px;height:15px;accent-color:#0f7a4f}
-.steps input:checked + span{color:#94a3b8;text-decoration:line-through}
+.steps input{margin-top:5px;width:15px;height:15px;accent-color:var(--brand)}
+.steps input:checked + span{color:#94A3B8;text-decoration:line-through}
+
+/* FAQs & Trends */
 .faqs{margin:0 0 12px}
-.faq{background:#fff;border:1px solid var(--line);border-radius:10px;margin-bottom:7px;overflow:hidden;break-inside:avoid}
-.faq>summary{cursor:pointer;list-style:none;padding:11px 14px;font-weight:800;font-size:15px;color:#1f2937}
+.faq{
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:12px;
+  margin-bottom:8px;
+  overflow:hidden;
+  break-inside:avoid;
+}
+.faq>summary{
+  cursor:pointer;
+  list-style:none;
+  padding:12px 15px;
+  font-weight:800;
+  font-size:14.8px;
+  color:var(--ink);
+}
+.faq>summary:hover{background:#F8FAFC}
 .faq>summary::-webkit-details-marker{display:none}
-.faq>summary::before{content:'Q. ';color:var(--amber);font-weight:900}
-.fa{padding:0 14px 13px;font-size:14.8px;color:#334155;line-height:1.66}
+.faq>summary::before{content:'Q. ';color:var(--brand);font-weight:900}
+.fa{padding:0 15px 14px;font-size:14.4px;color:var(--ink-2);line-height:1.66}
 .fa::before{content:'A. ';font-weight:900;color:var(--green)}
-.trend{background:#fff;border:1px solid var(--line);border-radius:11px;padding:12px 15px;margin:0 0 11px;break-inside:avoid}
-.trend>b{font-size:15.5px;display:block;margin:5px 0 5px}
-.tr-b{font-size:14.8px;color:#334155;line-height:1.64}
+
+.trend{
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:13px;
+  padding:13px 16px;
+  margin:0 0 12px;
+  break-inside:avoid;
+}
+.trend>b{font-size:15.2px;display:block;margin:6px 0 5px;color:var(--ink)}
+.tr-b{font-size:14.5px;color:var(--ink-2);line-height:1.64}
 .bg-fact,.bg-obs{font-size:11.5px;font-weight:900;border-radius:999px;padding:2px 9px}
-.bg-fact{background:#dcfce7;color:#166534;border:1px solid #86efac}
-.bg-obs{background:#fef3c7;color:#92400e;border:1px solid #fcd34d}
-blockquote{margin:0 0 12px;padding:11px 16px;background:#0F172A;color:#fff;border-radius:11px;font-size:15.5px;font-weight:700;line-height:1.6}
-blockquote cite{display:block;margin-top:6px;font-size:13px;color:#FCD34D;font-style:normal}
-code{background:#eef2f7;border:1px solid #dbe2ea;border-radius:5px;padding:1px 6px;font-size:13.5px;font-family:ui-monospace,Consolas,monospace}
-.new-tag{display:inline-block;font-size:11px;font-weight:900;color:#fff;background:#C2410C;border-radius:999px;padding:1px 8px;margin-left:6px;vertical-align:2px;letter-spacing:.02em}
-.rev{background:#fff7ed;border:1px solid #fed7aa;border-left:5px solid #C2410C;border-radius:12px;padding:13px 17px;margin-top:12px;font-size:14.5px;line-height:1.62}
-.rev>b{color:#9a3412}.rev ol{margin:6px 0 4px;padding-left:20px}.rev li{margin:3px 0}.rev a{color:#0f7a4f;font-weight:800}
-.gloss{font-size:13.5px;color:#475569;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:8px;padding:7px 11px;margin:0 0 12px}
-.rev .sis{display:block;margin-top:6px;padding-top:7px;border-top:1px dashed #fed7aa}
-.toolbar{position:fixed;top:60px;right:14px;display:flex;gap:8px;z-index:9}
-.toolbar button{background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-weight:800;cursor:pointer;font-family:inherit;font-size:13px}
-@media (max-width:900px){.wrap{grid-template-columns:1fr}nav.toc{position:static;max-height:none}
-  /* 좁은 화면: 표는 표 안에서만 가로 스크롤 — 페이지 전체가 옆으로 밀리지 않게 */
+.bg-fact{background:#DCFCE7;color:#166534;border:1px solid #86EFAC}
+.bg-obs{background:#FEF3C7;color:#92400E;border:1px solid #FCD34D}
+
+blockquote{
+  margin:0 0 14px;
+  padding:13px 17px;
+  background:#0F172A;
+  color:#fff;
+  border-radius:12px;
+  font-size:15px;
+  font-weight:700;
+  line-height:1.6;
+}
+blockquote cite{display:block;margin-top:6px;font-size:12.5px;color:#FCD34D;font-style:normal}
+code{
+  background:#F1F5F9;
+  border:1px solid #E2E8F0;
+  border-radius:5px;
+  padding:1px 6px;
+  font-size:13px;
+  font-family:ui-monospace,Consolas,monospace;
+  color:#0F172A;
+}
+.new-tag{
+  display:inline-block;
+  font-size:11px;
+  font-weight:900;
+  color:#fff;
+  background:var(--amber);
+  border-radius:999px;
+  padding:1px 8px;
+  margin-left:6px;
+  vertical-align:1px;
+  letter-spacing:.02em;
+}
+.gloss{
+  font-size:13.5px;
+  color:#475569;
+  background:#F8FAFC;
+  border:1px dashed #CBD5E1;
+  border-radius:9px;
+  padding:8px 12px;
+  margin:0 0 12px;
+}
+
+/* Search hide helper */
+.am-hidden{display:none!important}
+.am-empty{
+  display:none;
+  background:#fff;
+  border:1px solid var(--line);
+  border-radius:14px;
+  padding:32px 20px;
+  text-align:center;
+  color:var(--dim);
+  font-size:14.5px;
+  font-weight:700;
+  margin-bottom:20px;
+}
+.am-empty.show{display:block}
+
+/* Focus visibility */
+a:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible{
+  outline:2.5px solid #93C5FD;
+  outline-offset:2px;
+}
+
+/* ── Responsive (<= 1024px) ── */
+@media (max-width:1024px){
+  .am-mbar{display:flex}
+  .am-mclose{display:inline-flex}
+  .am-side{
+    transform:translateX(-100%);
+    transition:transform .22s ease;
+    box-shadow:0 16px 40px rgba(15,23,42,.18);
+  }
+  .am-side.open{transform:translateX(0)}
+  .am-main{margin-left:0;padding:18px 16px 88px}
+  header.top{padding:20px 18px}
+  h1{font-size:23px}
   .tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
   .tbl-wrap table{min-width:520px}
   pre,code{overflow-wrap:anywhere;word-break:break-word}
-  /* 좁은 화면: 툴바 고정 해제 — 제목을 가리지 않게 흐름에 넣고, 상단 고정 내비(사이트) 아래로 */
-  .toolbar{position:static;margin:54px 14px 0;justify-content:flex-end;flex-wrap:wrap}
-  .wrap{padding-top:12px}
+  section.part,.sec2{scroll-margin-top:72px}
 }
+
+/* ── Print ── */
 @media print{
   @page{size:A4;margin:14mm 12mm}
-  .tbl-wrap{overflow:visible}.tbl-wrap table{min-width:0}
   body{background:#fff;font-size:11.5pt;line-height:1.55}
-  .wrap{display:block;max-width:none;padding:0}
-  .toolbar{display:none}
-  nav.toc{position:static;max-height:none;break-after:page;font-size:10.5pt}
+  .am-side,.am-mbar,.am-backdrop,.am-actions,.am-hero-bar{display:none!important}
+  .am-main{margin-left:0!important;padding:0!important}
+  .am-container{max-width:none}
+  header.top{border:none;box-shadow:none;padding:0 0 12px}
+  .tbl-wrap{overflow:visible}.tbl-wrap table{min-width:0}
   section.part{break-before:page}
   section.part:first-of-type{break-before:auto}
   .faq{break-inside:avoid}.faq>summary::before{content:'Q. '}
@@ -120,33 +664,75 @@ code{background:#eef2f7;border:1px solid #dbe2ea;border-radius:5px;padding:1px 6
   details>summary{list-style:none}
   a{color:#0f7a4f;text-decoration:none}
 }
-</style><style>
-.bl-top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;max-width:1100px;margin:0 auto;padding:12px 16px 0;font:600 13px/1.5 "Pretendard","Pretendard Variable",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:#5B6470;position:relative;z-index:2;word-break:keep-all}
-.bl-top a{color:#2B5FB8;text-decoration:none;font-weight:800}.bl-top a:hover{text-decoration:underline}
-.bl-top a:focus-visible,.bl-top button:focus-visible{outline:3px solid #93B4F5;outline-offset:2px;border-radius:4px}
-.bl-top .bl-ver{font-size:11.5px;color:#8A93A0;font-weight:700}.bl-top .bl-sp{flex:1}
-.bl-top .bl-me{font-size:12.5px;color:#5B6470}.bl-top form{display:inline;margin:0}
-.bl-top button{font:inherit;font-size:12.5px;font-weight:800;color:#5B6470;background:#F1F3F6;border:1px solid #DDE1E7;border-radius:8px;padding:3px 10px;cursor:pointer}
-@media (max-width:560px){.bl-top .bl-me{display:none}}
 </style>
 </head>
 <body>
-<nav class="bl-top" aria-label="AIMaster 메뉴"><a href="https://www.buylife.xyz/class">← AI Class 보기</a><a href="https://www.buylife.xyz/programs">← 다른 프로그램 보기</a><span class="bl-ver">Claude Code(클로드 코드) 바이블 {{version}}</span><span class="bl-sp"></span><span class="bl-me">{{email}}</span><form method="post" action="/logout"><button type="submit">로그아웃</button></form></nav>
-<div class="toolbar">
-  <button onclick="document.querySelectorAll('details').forEach(d=>d.open=true)">전체 펼치기</button>
-  <button onclick="document.querySelectorAll('details').forEach(d=>d.open=false)">전체 접기</button>
-  <button onclick="window.print()">🖨 인쇄/PDF</button>
-</div>
-<div class="wrap">
-  <header class="top">
-    <div class="kick">비개발자 사고법 시즌 2 · 기본서 · 2026-10-01 개정판 (초판 2026-07-29)</div>
+
+<header class="am-mbar" aria-label="모바일 상단 바">
+  <button type="button" class="am-mbtn" id="am-open-menu" aria-label="목차 메뉴 열기" aria-expanded="false" aria-controls="am-sidebar">☰</button>
+  <div class="am-mtitle">Claude Code 바이블</div>
+  <span class="am-ver" style="margin-top:0">{{version}}</span>
+</header>
+
+<div class="am-backdrop" id="am-backdrop" aria-hidden="true"></div>
+
+<div class="am-shell">
+  <aside class="am-side" id="am-sidebar" aria-label="AIMaster 좌측 메뉴 및 목차">
+    <div class="am-side-head">
+      <div class="am-brand-row">
+        <h2 class="am-title">Claude Code<br>바이블</h2>
+        <button type="button" class="am-mclose" id="am-close-menu" aria-label="목차 메뉴 닫기">✕</button>
+      </div>
+      <span class="am-ver">{{version}}</span>
+      <nav class="am-back-links" aria-label="AIMaster 이동">
+        <a href="https://www.buylife.xyz/class">← AI Class 보기</a>
+        <a href="https://www.buylife.xyz/programs" class="secondary">← 다른 프로그램 보기</a>
+      </nav>
+    </div>
+
+    <div class="am-search-box">
+      <div class="am-search-wrap">
+        <span class="am-search-ico" aria-hidden="true">🔍</span>
+        <input id="am-search" type="search" placeholder="명령어·용어·질문 검색..." autocomplete="off" aria-label="문서 내 검색" />
+        <button type="button" class="am-search-clr" id="am-search-clr" aria-label="검색어 지우기">×</button>
+      </div>
+      <div class="am-search-stat" id="am-search-stat"></div>
+    </div>
+
+    <nav class="am-nav" id="am-toc" aria-label="바이블 목차">
+      <div class="am-nav-label">목차</div>
+      <div class="toc-p"><a href="#part-a-영상에-나오는-것들-왜-그런가" class="toc-pt">PART A · 영상에 나오는 것들 — 왜 그런가</a><ul><li><a href="#part-a-영상에-나오는-것들-왜-그런가-a-1-챗봇과-에이전트는-무엇이-다른가">A-1. 챗봇과 에이전트는 무엇이 다른가</a></li><li><a href="#part-a-영상에-나오는-것들-왜-그런가-a-2-접수표-5칸이-파일-5개가-되는-곳">A-2. 접수표 5칸이 파일 5개가 되는 곳</a></li><li><a href="#part-a-영상에-나오는-것들-왜-그런가-a-3-claude-md-매-세션-자동으로-읽히는-유일한-파일">A-3. CLAUDE.md — 매 세션 자동으로 읽히는 지시 파일 (+AGENTS.md)</a></li><li><a href="#part-a-영상에-나오는-것들-왜-그런가-a-4-스킬-필요할-때만-펴보는-절차서">A-4. 스킬 — 필요할 때만 펴보는 절차서</a></li><li><a href="#part-a-영상에-나오는-것들-왜-그런가-a-5-두-겹-잠금-권한과-안전장치">A-5. 두 겹 잠금 — 권한과 안전장치</a></li><li><a href="#part-a-영상에-나오는-것들-왜-그런가-a-6-되돌리기-무엇이-저장되고-무엇이-안-되나">A-6. 되돌리기 — 무엇이 저장되고 무엇이 안 되나</a></li><li><a href="#part-a-영상에-나오는-것들-왜-그런가-a-7-플랜-모드-모델-에포트-일-맡길-때의-세-손잡이">A-7. 플랜 모드 · 모델 · 에포트 — 일 맡길 때의 세 손잡이</a></li><li><a href="#part-a-영상에-나오는-것들-왜-그런가-a-8-브라우저를-조작하는-두-갈래">A-8. 브라우저를 조작하는 두 갈래</a></li></ul></div><div class="toc-p"><a href="#part-b-공식-매뉴얼-정석-개인-사용자-전영역" class="toc-pt">PART B · 공식 매뉴얼 정석 — 개인 사용자 전영역</a><ul><li><a href="#part-b-공식-매뉴얼-정석-개인-사용자-전영역-b-1-설치와-로그인">B-1. 설치와 로그인</a></li><li><a href="#part-b-공식-매뉴얼-정석-개인-사용자-전영역-b-2-작동-원리와-도구">B-2. 작동 원리와 도구</a></li><li><a href="#part-b-공식-매뉴얼-정석-개인-사용자-전영역-b-3-터미널에서-실제로-쓰는-조작">B-3. 터미널에서 실제로 쓰는 조작</a></li><li><a href="#part-b-공식-매뉴얼-정석-개인-사용자-전영역-b-4-슬래시-명령-비개발자용-25선">B-4. 슬래시 명령 — 비개발자용 25선 + 6</a></li><li><a href="#part-b-공식-매뉴얼-정석-개인-사용자-전영역-b-5-권한-규칙과-설정-파일">B-5. 권한 규칙과 설정 파일</a></li><li><a href="#part-b-공식-매뉴얼-정석-개인-사용자-전영역-b-6-확장-기능-서브에이전트-훅-mcp">B-6. 확장 기능 — 서브에이전트 · 훅 · MCP</a></li><li><a href="#part-b-공식-매뉴얼-정석-개인-사용자-전영역-b-7-세션-컨텍스트-비용-셋은-한-몸">B-7. 세션 · 컨텍스트 · 비용 (셋은 한 몸)</a></li><li><a href="#part-b-공식-매뉴얼-정석-개인-사용자-전영역-b-8-터미널-말고-다른-창구-데스크톱-vs-code-웹-모바일">B-8. 터미널 말고 다른 창구 — 데스크톱 · VS Code · 웹 · 모바일</a></li><li><a href="#part-b-공식-매뉴얼-정석-개인-사용자-전영역-b-9-잘-쓰는-습관-공식-모범-사례">B-9. 잘 쓰는 습관 (공식 모범 사례)</a></li><li><a href="#part-b-공식-매뉴얼-정석-개인-사용자-전영역-b-10-이런-것도-있습니다-지금은-몰라도-되는-영역">B-10. 이런 것도 있습니다 (지금은 몰라도 되는 영역)</a></li></ul></div><div class="toc-p"><a href="#part-c-지금-세상은-이렇게-쓴다" class="toc-pt">PART C · 지금 세상은 이렇게 쓴다</a><ul><li><a href="#part-c-지금-세상은-이렇게-쓴다-c-1-바이브-코딩은-지금-어디쯤인가">C-1. 바이브 코딩은 지금 어디쯤인가</a></li><li><a href="#part-c-지금-세상은-이렇게-쓴다-c-2-챗봇에서-위임으로">C-2. 챗봇에서 위임으로</a></li><li><a href="#part-c-지금-세상은-이렇게-쓴다-c-3-프롬프트에서-컨텍스트로">C-3. 프롬프트에서 컨텍스트로</a></li><li><a href="#part-c-지금-세상은-이렇게-쓴다-c-4-비개발자가-실제로-만든-것들">C-4. 비개발자가 실제로 만든 것들</a></li><li><a href="#part-c-지금-세상은-이렇게-쓴다-c-5-실패는-이렇게-난다-꼭-알아둘-것">C-5. 실패는 이렇게 난다 (꼭 알아둘 것)</a></li><li><a href="#part-c-지금-세상은-이렇게-쓴다-c-6-한국은-지금">C-6. 한국은 지금</a></li></ul></div><div class="toc-p"><a href="#부록-치트시트-자주-묻는-질문" class="toc-pt">부록 · 치트시트 · 자주 묻는 질문</a><ul><li><a href="#부록-치트시트-자주-묻는-질문-부록-1-한-장-치트시트">부록 1. 한 장 치트시트</a></li><li><a href="#부록-치트시트-자주-묻는-질문-부록-2-자주-묻는-질문-30개">부록 2. 자주 묻는 질문 34개</a></li></ul></div>
+    </nav>
+
+    <div class="am-side-foot">
+      <span class="am-me" title="{{email}}">{{email}}</span>
+      <form method="post" action="/logout"><button type="submit" class="am-logout">로그아웃</button></form>
+    </div>
+  </aside>
+
+  <div class="am-main">
+    <div class="am-container">
+      <div class="am-hero-bar">
+        <span class="am-pill">AIMaster AI Class · 비개발자 바이블</span>
+        <div class="am-actions">
+          <button type="button" onclick="document.querySelectorAll('details').forEach(d=>d.open=true)">전체 펼치기</button>
+          <button type="button" onclick="document.querySelectorAll('details').forEach(d=>d.open=false)">전체 접기</button>
+          <button type="button" onclick="window.print()">🖨 인쇄/PDF</button>
+        </div>
+      </div>
+
+      <header class="top">
+        <div class="kick">비개발자 사고법 시즌 2 · 기본서 · 2026-10-01 개정판 (초판 2026-07-29)</div>
     <h1>Claude Code(클로드 코드) 바이블 — 비개발자를 위한 공부자료</h1>
     <div class="sub">클로드 코드 배경지식 + 공식 매뉴얼 개인 사용자 전영역 + 실무 트렌드 · 한글/영문 병기 · 모든 기능 설명에 공식 문서 출처 표기</div>
     <div class="howto"><b>이 자료 쓰는 법</b> — PART A는 <b>영상에 나오는 것들의 배경</b>(먼저 읽어두면 좋습니다), PART B는 <b>공식 매뉴얼을 순서대로</b> 훑는 정석 코스, PART C는 <b>지금 세상이 어떻게 쓰는지</b>. 마지막 부록에 <b>치트시트 1장 · 자주 묻는 질문 34개</b>가 있습니다. 📎 표시는 출처 링크입니다(PART A·B는 공식 문서, PART C는 보도·업계 자료 포함). 의심되면 눌러서 원문을 확인하세요. <b>[사실]</b>은 공식 문서·1차 자료로 확인된 것, <b>[관찰·주장]</b>은 업계 논평입니다.</div>
     <div class="rev"><b>🆕 10월 1일 개정 — 7월 29일 초판 이후 달라진 것</b> (공식 문서 2026-10-01 원문 대조 · 배포 전 레드팀 점검 · 바뀐 곳마다 <span class="new-tag">10월 개정</span> 표시)<ol><li><b>터미널·VS Code에서 세션을 열면 기본이 ‘오토 모드’</b> — 하나하나 묻는 대신 AI 심사관이 위험해 보이는 행동을 골라 막습니다. 단 공식 문서도 “안전을 보장하지는 않는다”고 합니다(모든 요금제, v2.1.284 이상). → <a href="#part-a-영상에-나오는-것들-왜-그런가-a-5-두-겹-잠금-권한과-안전장치">A-5</a> · <a href="#part-a-영상에-나오는-것들-왜-그런가-a-7-플랜-모드-모델-에포트-일-맡길-때의-세-손잡이">A-7</a></li><li><b>새 모델 3종</b> — Fable 5.1(최상위 · 요금제에 따라 추가 요금) · Opus 5.5(<b>새 기본값</b>) · Sonnet 5.5. 기본 에포트는 Opus 5.5·Sonnet 5.5가 medium(Fable은 high). → <a href="#part-a-영상에-나오는-것들-왜-그런가-a-7-플랜-모드-모델-에포트-일-맡길-때의-세-손잡이">A-7</a></li><li><b>AGENTS.md도 읽습니다</b> — CLAUDE.md가 없는 폴더에선 코덱스 같은 다른 도구용 지침 파일 AGENTS.md를 대신 읽습니다(둘 다 있으면 CLAUDE.md만 · v2.1.277 이상). → <a href="#part-a-영상에-나오는-것들-왜-그런가-a-3-claude-md-매-세션-자동으로-읽히는-유일한-파일">A-3</a></li><li><b>울트라코드(ultracode)</b>는 에포트를 바꾸지 않는 <code>/effort</code> 안의 별도 스위치가 됐습니다. → <a href="#part-a-영상에-나오는-것들-왜-그런가-a-7-플랜-모드-모델-에포트-일-맡길-때의-세-손잡이">A-7</a></li><li>Homebrew·WinGet 설치는 자동 업데이트 안 됨 · 데스크톱 앱의 Git 필수 해제 · 이번 판에 새로 소개한 명령(<code>/import</code>·<code>/btw</code>·<code>/output-style</code> 등) → <a href="#part-b-공식-매뉴얼-정석-개인-사용자-전영역-b-1-설치와-로그인">B-1</a> · <a href="#part-b-공식-매뉴얼-정석-개인-사용자-전영역-b-4-슬래시-명령-비개발자용-25선">B-4</a> · <a href="#part-b-공식-매뉴얼-정석-개인-사용자-전영역-b-8-터미널-말고-다른-창구-데스크톱-vs-code-웹-모바일">B-8</a></li></ol><span class="sis">📗 <b>자매편</b> — 오픈AI 코덱스(Codex)를 같은 구조로 정리한 <a href="https://class-codex.buylife.xyz/">「Codex(코덱스) 바이블」</a>도 있습니다.</span></div>
-  </header>
-  <nav class="toc"><h4>목차</h4><div class="toc-p"><a href="#part-a-영상에-나오는-것들-왜-그런가" class="toc-pt">PART A · 영상에 나오는 것들 — 왜 그런가</a><ul><li><a href="#part-a-영상에-나오는-것들-왜-그런가-a-1-챗봇과-에이전트는-무엇이-다른가">A-1. 챗봇과 에이전트는 무엇이 다른가</a></li><li><a href="#part-a-영상에-나오는-것들-왜-그런가-a-2-접수표-5칸이-파일-5개가-되는-곳">A-2. 접수표 5칸이 파일 5개가 되는 곳</a></li><li><a href="#part-a-영상에-나오는-것들-왜-그런가-a-3-claude-md-매-세션-자동으로-읽히는-유일한-파일">A-3. CLAUDE.md — 매 세션 자동으로 읽히는 지시 파일 (+AGENTS.md)</a></li><li><a href="#part-a-영상에-나오는-것들-왜-그런가-a-4-스킬-필요할-때만-펴보는-절차서">A-4. 스킬 — 필요할 때만 펴보는 절차서</a></li><li><a href="#part-a-영상에-나오는-것들-왜-그런가-a-5-두-겹-잠금-권한과-안전장치">A-5. 두 겹 잠금 — 권한과 안전장치</a></li><li><a href="#part-a-영상에-나오는-것들-왜-그런가-a-6-되돌리기-무엇이-저장되고-무엇이-안-되나">A-6. 되돌리기 — 무엇이 저장되고 무엇이 안 되나</a></li><li><a href="#part-a-영상에-나오는-것들-왜-그런가-a-7-플랜-모드-모델-에포트-일-맡길-때의-세-손잡이">A-7. 플랜 모드 · 모델 · 에포트 — 일 맡길 때의 세 손잡이</a></li><li><a href="#part-a-영상에-나오는-것들-왜-그런가-a-8-브라우저를-조작하는-두-갈래">A-8. 브라우저를 조작하는 두 갈래</a></li></ul></div><div class="toc-p"><a href="#part-b-공식-매뉴얼-정석-개인-사용자-전영역" class="toc-pt">PART B · 공식 매뉴얼 정석 — 개인 사용자 전영역</a><ul><li><a href="#part-b-공식-매뉴얼-정석-개인-사용자-전영역-b-1-설치와-로그인">B-1. 설치와 로그인</a></li><li><a href="#part-b-공식-매뉴얼-정석-개인-사용자-전영역-b-2-작동-원리와-도구">B-2. 작동 원리와 도구</a></li><li><a href="#part-b-공식-매뉴얼-정석-개인-사용자-전영역-b-3-터미널에서-실제로-쓰는-조작">B-3. 터미널에서 실제로 쓰는 조작</a></li><li><a href="#part-b-공식-매뉴얼-정석-개인-사용자-전영역-b-4-슬래시-명령-비개발자용-25선">B-4. 슬래시 명령 — 비개발자용 25선 + 6</a></li><li><a href="#part-b-공식-매뉴얼-정석-개인-사용자-전영역-b-5-권한-규칙과-설정-파일">B-5. 권한 규칙과 설정 파일</a></li><li><a href="#part-b-공식-매뉴얼-정석-개인-사용자-전영역-b-6-확장-기능-서브에이전트-훅-mcp">B-6. 확장 기능 — 서브에이전트 · 훅 · MCP</a></li><li><a href="#part-b-공식-매뉴얼-정석-개인-사용자-전영역-b-7-세션-컨텍스트-비용-셋은-한-몸">B-7. 세션 · 컨텍스트 · 비용 (셋은 한 몸)</a></li><li><a href="#part-b-공식-매뉴얼-정석-개인-사용자-전영역-b-8-터미널-말고-다른-창구-데스크톱-vs-code-웹-모바일">B-8. 터미널 말고 다른 창구 — 데스크톱 · VS Code · 웹 · 모바일</a></li><li><a href="#part-b-공식-매뉴얼-정석-개인-사용자-전영역-b-9-잘-쓰는-습관-공식-모범-사례">B-9. 잘 쓰는 습관 (공식 모범 사례)</a></li><li><a href="#part-b-공식-매뉴얼-정석-개인-사용자-전영역-b-10-이런-것도-있습니다-지금은-몰라도-되는-영역">B-10. 이런 것도 있습니다 (지금은 몰라도 되는 영역)</a></li></ul></div><div class="toc-p"><a href="#part-c-지금-세상은-이렇게-쓴다" class="toc-pt">PART C · 지금 세상은 이렇게 쓴다</a><ul><li><a href="#part-c-지금-세상은-이렇게-쓴다-c-1-바이브-코딩은-지금-어디쯤인가">C-1. 바이브 코딩은 지금 어디쯤인가</a></li><li><a href="#part-c-지금-세상은-이렇게-쓴다-c-2-챗봇에서-위임으로">C-2. 챗봇에서 위임으로</a></li><li><a href="#part-c-지금-세상은-이렇게-쓴다-c-3-프롬프트에서-컨텍스트로">C-3. 프롬프트에서 컨텍스트로</a></li><li><a href="#part-c-지금-세상은-이렇게-쓴다-c-4-비개발자가-실제로-만든-것들">C-4. 비개발자가 실제로 만든 것들</a></li><li><a href="#part-c-지금-세상은-이렇게-쓴다-c-5-실패는-이렇게-난다-꼭-알아둘-것">C-5. 실패는 이렇게 난다 (꼭 알아둘 것)</a></li><li><a href="#part-c-지금-세상은-이렇게-쓴다-c-6-한국은-지금">C-6. 한국은 지금</a></li></ul></div><div class="toc-p"><a href="#부록-치트시트-자주-묻는-질문" class="toc-pt">부록 · 치트시트 · 자주 묻는 질문</a><ul><li><a href="#부록-치트시트-자주-묻는-질문-부록-1-한-장-치트시트">부록 1. 한 장 치트시트</a></li><li><a href="#부록-치트시트-자주-묻는-질문-부록-2-자주-묻는-질문-30개">부록 2. 자주 묻는 질문 34개</a></li></ul></div></nav>
-  <main><section class="part" id="part-a-영상에-나오는-것들-왜-그런가">
+      </header>
+
+      <div class="am-empty" id="am-empty">검색 결과가 없습니다. 다른 키워드(예: <code>/rewind</code>, <code>CLAUDE.md</code>, <code>MCP</code>, <code>오토 모드</code>)로 찾아보세요.</div>
+
+      <main>
+        <section class="part" id="part-a-영상에-나오는-것들-왜-그런가">
   <div class="p-kick">먼저 읽기</div>
   <h2>PART A · 영상에 나오는 것들 — 왜 그런가</h2>
   <p class="p-intro">영상에서 한 문장으로 지나가는 것들의 배경입니다. 이걸 알고 있으면 그냥 따라 하는 게 아니라 <b>이해하고</b> 쓰게 되고, 막혔을 때 스스로 판단할 수 있습니다.</p><div class="sec2" id="part-a-영상에-나오는-것들-왜-그런가-a-1-챗봇과-에이전트는-무엇이-다른가"><h3>A-1. 챗봇과 에이전트는 무엇이 다른가</h3><p class="lead">차이는 똑똑함이 아니라 <b>도구(tool)를 쥐고 있느냐</b> 하나입니다.</p>
@@ -417,9 +1003,173 @@ code{background:#eef2f7;border:1px solid #dbe2ea;border-radius:5px;padding:1px 6
 <div class="tbl-wrap"><div class="tbl-cap">③ 판단 기준</div>
 <table><thead><tr><th>상황</th><th>선택</th></tr></thead>
 <tbody><tr><td class="k">대답이 필요하다</td><td>챗봇</td></tr><tr><td class="k">결과물(파일)이 필요하다</td><td>에이전트</td></tr><tr><td class="k">항상 지킬 규칙</td><td>CLAUDE.md</td></tr><tr><td class="k">가끔 하는 긴 절차</td><td>스킬</td></tr><tr><td class="k">오탈자·색 바꾸기</td><td>가벼운 모델(sonnet) + 낮은 에포트</td></tr><tr><td class="k">처음 짓는 것·중요한 설계</td><td>기본(opus) 그대로 + 에포트 medium부터, 얕으면 한 칸씩</td></tr><tr><td class="k">기본으로 안 풀리는 어려운 문제</td><td>fable (⚠️ 요금제에 따라 추가 요금 — <code>/model</code> 표시 확인) <span class="new-tag">10월 개정</span></td></tr><tr><td class="k">하나하나 확인하고 싶다</td><td>매뉴얼 모드(Shift+Tab → <code>manual mode on</code>)</td></tr><tr><td class="k">큰 작업 시작 전</td><td>플랜 모드(Shift+Tab)</td></tr><tr><td class="k">웹페이지 확인</td><td>“네가 브라우저 열어서 직접 확인해줘”</td></tr></tbody></table>
-<div class="src">📎 <a href="https://code.claude.com/docs/en/commands" target="_blank" rel="noopener">Commands</a> · <a href="https://code.claude.com/docs/en/permission-modes" target="_blank" rel="noopener">Permission modes</a></div></div></div><div class="sec2" id="부록-치트시트-자주-묻는-질문-부록-2-자주-묻는-질문-30개"><h3>부록 2. 자주 묻는 질문 34개</h3><div class="faqs"><details class="faq"><summary>코드를 하나도 모르는데 정말 되나요?</summary><div class="fa">됩니다. 다만 ‘코드를 안 봐도 된다’와 ‘아무것도 몰라도 된다’는 다릅니다. 무엇을 맡기고, 무엇이 완성인지 정하고, 결과를 확인하는 건 사람 몫입니다. 이 시리즈가 그 최소 지식입니다.</div></details><details class="faq"><summary>무료로 쓸 수 있나요?</summary><div class="fa">클로드 코드는 유료 플랜(Pro·Max·Team·Enterprise)이나 API 계정이 필요합니다. 무료 Claude.ai 플랜으로는 실행되지 않습니다.<div class="src">📎 <a href="https://code.claude.com/docs/en/authentication" target="_blank" rel="noopener">Authentication</a></div></div></details><details class="faq"><summary>돈이 얼마나 나오나요? <span class="new-tag">10월 개정</span></summary><div class="fa">구독(Pro·Max 등)은 요금제 한도 안에서 씁니다. 단 <code>/model</code>에 ‘Requires usage credits’가 붙은 모델(Fable 등)과 API(선불) 계정은 <b>쓴 만큼 돈이 따로</b> 나갑니다. 사용량은 <code>/usage</code>로 확인하고, 주제가 바뀔 때 <code>/clear</code>하는 습관이 큰 절약입니다.<div class="src">📎 <a href="https://code.claude.com/docs/en/costs" target="_blank" rel="noopener">Manage costs</a></div></div></details><details class="faq"><summary>AI가 제 파일을 다 지우면 어떡하죠? <span class="new-tag">10월 개정</span></summary><div class="fa">지금 기본인 오토 모드에선 AI 심사관이 위험해 보이는 행동 — <b>세션 전부터 있던 파일을 되돌릴 수 없게 지우기</b>, 강제 푸시 등 — 을 막도록 되어 있습니다. 다만 AI 판단이라 놓칠 수 있고(공식 문서도 ‘안전 보장은 아님’), <b>이번 세션에서 새로 만든 파일은 이 보호 목록에 들지 않습니다</b>. 더 확실히 하려면 Shift+Tab으로 <b>매뉴얼 모드</b>(<code>⏸ manual mode on</code>)로 바꾸세요. 수정·명령 실행마다 승인을 묻고, 시작한 폴더 밖은 승인 없이 건드리지 못합니다. 어느 쪽이든 중요한 자료는 사본을 두세요.<div class="src">📎 <a href="https://code.claude.com/docs/en/permission-modes" target="_blank" rel="noopener">Permission modes</a> · <a href="https://code.claude.com/docs/en/security" target="_blank" rel="noopener">Security</a></div></div></details><details class="faq"><summary>잘못됐을 때 되돌릴 수 있나요? <span class="new-tag">10월 개정</span></summary><div class="fa"><b>일부만</b> 됩니다. 클로드가 직접 고친 파일은 지시할 때마다 자동 저장되고 <code>/rewind</code>로 돌아갑니다. 하지만 터미널 명령으로 지우거나 옮긴 파일, 서브에이전트가 고친 파일, 보낸 메일·배포처럼 밖으로 나간 일은 돌아오지 않으니 중요한 자료는 사본을 두세요.<div class="src">📎 <a href="https://code.claude.com/docs/en/checkpointing" target="_blank" rel="noopener">Checkpointing</a></div></div></details><details class="faq"><summary>설치했는데 ‘claude를 찾을 수 없다’고 나와요.</summary><div class="fa">설치 폴더가 PATH에 없어서입니다. 윈도우는 사용자 폴더의 <code>.local\bin</code>을 PATH에 추가하면 됩니다.<div class="src">📎 <a href="https://code.claude.com/docs/en/troubleshoot-install" target="_blank" rel="noopener">설치·로그인 문제 해결</a></div></div></details><details class="faq"><summary>로그인이 안 됩니다.</summary><div class="fa">구독 상태를 먼저 확인하고, 예전에 API 키를 환경변수로 넣은 적이 있는지 보세요(그게 구독을 덮어씁니다). <code>/logout</code> 후 재실행도 자주 통합니다.<div class="src">📎 <a href="https://code.claude.com/docs/en/troubleshoot-install" target="_blank" rel="noopener">설치·로그인 문제 해결</a></div></div></details><details class="faq"><summary>터미널이 무서운데 다른 방법 없나요? <span class="new-tag">10월 개정</span></summary><div class="fa">데스크톱 앱의 Code 탭을 쓰면 터미널 없이 화면으로 씁니다. 보내기 버튼 옆 모드 선택에서 <b>Manual</b>을 고르면 변경마다 비교 화면을 보여주고 승인을 기다립니다.<div class="src">📎 <a href="https://code.claude.com/docs/en/desktop" target="_blank" rel="noopener">Desktop app</a></div></div></details><details class="faq"><summary>CLAUDE.md는 꼭 만들어야 하나요?</summary><div class="fa">없어도 동작합니다. 다만 같은 설명을 매번 반복하고 있다면 그때가 만들 시점입니다.<div class="src">📎 <a href="https://code.claude.com/docs/en/memory" target="_blank" rel="noopener">Memory (CLAUDE.md)</a></div></div></details><details class="faq"><summary>CLAUDE.md에 뭘 적어야 하죠?</summary><div class="fa">역할(너는 무엇을 하는 사람인가), 기준(지우지 마라·큰 결정은 물어봐라), 말투·형식 같은 항상 지킬 것들입니다. 200줄을 넘기지 마세요.<div class="src">📎 <a href="https://code.claude.com/docs/en/memory" target="_blank" rel="noopener">Memory (CLAUDE.md)</a></div></div></details><details class="faq"><summary>‘기억해줘’ 하면 어디에 저장되나요?</summary><div class="fa">자동 메모리에 저장됩니다. 내 컴퓨터 안이고 <code>/memory</code>에서 열어 고치거나 끌 수 있습니다.<div class="src">📎 <a href="https://code.claude.com/docs/en/memory" target="_blank" rel="noopener">Memory (CLAUDE.md)</a></div></div></details><details class="faq"><summary>회사 PC에서 가르친 걸 집에서도 쓸 수 있나요?</summary><div class="fa">자동 메모리는 기기별로 따로 쌓입니다. 공유하려면 CLAUDE.md에 적어 파일로 만드세요.<div class="src">📎 <a href="https://code.claude.com/docs/en/memory" target="_blank" rel="noopener">Memory (CLAUDE.md)</a></div></div></details><details class="faq"><summary>스킬은 개발자만 만드나요?</summary><div class="fa">글로 쓰는 절차서입니다. “방금 한 작업 스킬로 저장해 줘”라고 시키면 형식에 맞춰 대신 써줍니다.<div class="src">📎 <a href="https://code.claude.com/docs/en/skills" target="_blank" rel="noopener">Skills</a></div></div></details><details class="faq"><summary>플랜 모드는 왜 써요? 그냥 시키면 되지 않나요?</summary><div class="fa">큰 작업에서 방향이 틀리면 되돌리는 비용이 큽니다. 계획을 먼저 보면 ‘동사·숫자·저장 위치’ 세 가지만 확인해도 사고를 막습니다.<div class="src">📎 <a href="https://code.claude.com/docs/en/best-practices" target="_blank" rel="noopener">Best practices</a></div></div></details><details class="faq"><summary>Shift+Tab을 눌렀는데 화면이 달라요. <span class="new-tag">10월 개정</span></summary><div class="fa">세션은 오토에서 시작하고, 누를 때마다 매뉴얼 → 편집 자동수락 → 플랜 → 다시 오토 순서로 돕니다. 계정·설정에 따라 순환에 들어오는 모드가 다르니 <b>횟수 말고 화면 아래 글자</b>(<code>manual mode on</code>·<code>plan mode on</code> 등)를 읽으세요. 윈도우에서 안 먹으면 Alt+M을 쓰세요.<div class="src">📎 <a href="https://code.claude.com/docs/en/permission-modes" target="_blank" rel="noopener">Permission modes</a></div></div></details><details class="faq"><summary>어떤 모델을 골라야 하나요? <span class="new-tag">10월 개정</span></summary><div class="fa">평소 일은 기본값(Opus 5.5) 그대로도 잘 합니다. 다만 공식 비용 안내는 ‘대부분은 Sonnet, Opus는 복잡한 설계에’라서, 한도가 빠듯하면 가볍고 많은 일은 Sonnet 5.5로 낮추세요(Haiku는 에포트 조절·오토 모드를 지원하지 않습니다). 기본으로 안 풀리는 어려운 일에만 Fable 5.1 — 요금제에 따라 <b>추가 크레딧</b>이 들 수 있으니 <code>/model</code> 화면 표시를 확인하세요. 목록은 요금제·조직 설정에 따라 다릅니다.<div class="src">📎 <a href="https://code.claude.com/docs/en/model-config" target="_blank" rel="noopener">Model configuration</a> · <a href="https://code.claude.com/docs/en/costs" target="_blank" rel="noopener">Manage costs</a></div></div></details><details class="faq"><summary>에포트를 항상 최고로 두면 안 되나요? <span class="new-tag">10월 개정</span></summary><div class="fa">결과가 늘 좋아지진 않고 느리고 비싸집니다. 간단한 일에는 오히려 과하게 생각해 돌아갑니다. Opus 5.5·Sonnet 5.5는 <b>medium이 기본</b>이고, 최고 단계 <code>max</code>는 이번 세션에만 적용됩니다. 지금 값은 <code>/effort status</code>로 확인하세요.<div class="src">📎 <a href="https://code.claude.com/docs/en/model-config#adjust-effort-level" target="_blank" rel="noopener">Model configuration</a></div></div></details><details class="faq"><summary>AI가 브라우저를 쓰는 게 안전한가요? <span class="new-tag">10월 개정</span></summary><div class="fa">매뉴얼 모드에선 크롬 확장 설정에서 허용한 사이트에서만 클릭·입력합니다. <b>기본인 오토 모드에선 심사관이 승인하면 이 사이트별 확인을 건너뛰므로</b>, 중요한 계정이 로그인된 크롬이라면 매뉴얼 모드로 쓰세요. 클로드는 ‘내 계정 그대로’ 움직입니다 — 보낸 메일·결제처럼 밖으로 나간 일은 <code>/rewind</code>로 돌아오지 않습니다. 심사관은 페이지 내용·쿠키·로그인 정보를 밖으로 보낼 수 있는 동작을 막고, 로그인 화면이나 캡차(사람인지 확인하는 문제)를 만나면 멈추고 사람에게 넘깁니다.<div class="src">📎 <a href="https://code.claude.com/docs/en/chrome" target="_blank" rel="noopener">Claude in Chrome</a></div></div></details><details class="faq"><summary>시연 영상 찍어서 공유해도 되나요?</summary><div class="fa">주의하세요. 브라우저 녹화에는 로그인된 계정 정보가 그대로 담깁니다. 공유 전에 반드시 확인하세요.<div class="src">📎 <a href="https://code.claude.com/docs/en/chrome" target="_blank" rel="noopener">Claude in Chrome</a></div></div></details><details class="faq"><summary>대화가 길어지면 왜 느려지나요?</summary><div class="fa">매 요청마다 전체 대화가 다시 전송되기 때문입니다. <code>/context</code>로 확인하고 주제가 바뀌면 <code>/clear</code>하세요.<div class="src">📎 <a href="https://code.claude.com/docs/en/context-window" target="_blank" rel="noopener">Context window</a></div></div></details><details class="faq"><summary>어제 하던 작업을 이어서 하려면?</summary><div class="fa">터미널에서 <code>claude --continue</code>로 직전 것을, <code>claude --resume</code>으로 목록에서 골라 이어받습니다. 기록은 기본 30일 보관됩니다.<div class="src">📎 <a href="https://code.claude.com/docs/en/sessions" target="_blank" rel="noopener">Manage sessions</a></div></div></details><details class="faq"><summary>AI가 ‘다 됐습니다’ 하는데 안 된 것 같아요.</summary><div class="fa">정상입니다. 선언과 완성은 다릅니다. 직접 열어보고, 눌러보고, 휴대폰에서도 되는지 확인하세요.<div class="src">📎 <a href="https://code.claude.com/docs/en/best-practices" target="_blank" rel="noopener">Best practices</a></div></div></details><details class="faq"><summary>제가 코드를 못 읽는데 어떻게 검증하죠?</summary><div class="fa">코드를 읽는 게 아니라 결과를 확인하는 겁니다. 실제로 동작하는지, 빠진 항목은 없는지, 내 기준에 맞는지 — 이 세 가지면 됩니다.</div></details><details class="faq"><summary>AI가 만든 걸 그대로 손님에게 써도 되나요?</summary><div class="fa">위험합니다. 실제로 검증 없이 배포해 3일 만에 회원 정보가 유출된 사례가 있습니다. 개인정보를 다루면 반드시 전문가 검토를 받으세요.</div></details><details class="faq"><summary>MCP가 뭔가요? 꼭 써야 하나요?</summary><div class="fa">외부 서비스를 연결하는 규격입니다. 다른 프로그램에서 데이터를 복사·붙여넣기 하고 있다면 그때 붙이면 됩니다. 당장은 몰라도 됩니다.<div class="src">📎 <a href="https://code.claude.com/docs/en/mcp" target="_blank" rel="noopener">MCP</a></div></div></details><details class="faq"><summary>훅은 뭔가요?</summary><div class="fa">정해진 시점에 반드시 실행되는 자동 동작입니다. 비개발자에게는 난이도가 높으니 ‘이런 게 있다’ 정도만 알아두세요.<div class="src">📎 <a href="https://code.claude.com/docs/en/hooks-guide" target="_blank" rel="noopener">Hooks guide</a></div></div></details><details class="faq"><summary>폰에서도 되나요? <span class="new-tag">10월 개정</span></summary><div class="fa">Claude 앱의 Code 탭으로 진행 상황을 보고 지시할 수 있습니다. 실제 작업은 내 PC나 클라우드에서 돌아갑니다. 내 PC 세션을 폰에서 보려면 그 세션에서 <code>/remote-control</code>(줄여서 <code>/rc</code>)을 켜세요 — PC는 켜 둬야 하고, 알림도 이때 옵니다. <code>/mobile</code>은 앱 설치 QR 코드입니다.<div class="src">📎 <a href="https://code.claude.com/docs/en/mobile" target="_blank" rel="noopener">Mobile</a></div></div></details><details class="faq"><summary>코드 아닌 일에도 쓸 수 있나요?</summary><div class="fa">됩니다. 문서·메모 폴더에서도 검색·편집·정리가 됩니다.<div class="src">📎 <a href="https://code.claude.com/docs/en/common-workflows" target="_blank" rel="noopener">Common workflows</a></div></div></details><details class="faq"><summary>AI가 거짓말을 하지는 않나요?</summary><div class="fa">합니다. 그래서 확인 가능한 형태로 시키고(파일·테스트·화면) 결과를 직접 보는 습관이 필요합니다.</div></details><details class="faq"><summary>이거 배우면 개발자가 되는 건가요?</summary><div class="fa">아닙니다. ‘일을 맡길 줄 아는 사람’이 되는 겁니다. 목표는 개발자 대체가 아니라, 개발팀에 요청하기엔 사소한 일을 스스로 해결하는 것입니다.</div></details><details class="faq"><summary>클로드가 기억한 내용(자동 메모리)은 실제 파일인가요? 파일명이 뭔가요?</summary><div class="fa">네, 진짜 파일로 존재합니다. 내 컴퓨터 안 <code>~/.claude/projects/(프로젝트 폴더 이름)/memory/</code> 폴더에 목차 역할의 <b><code>MEMORY.md</code></b>와 주제별 낱장 노트 파일들(<code>○○.md</code>)로 저장됩니다. 일반 텍스트라 아무 편집기로도 열리지만, 고치거나 끌 때는 <code>/memory</code> 명령이 안전합니다. 헷갈리기 쉬운 구분 — CLAUDE.md는 ‘내가’ 클로드에게 써주는 지침서, 자동 메모리는 ‘클로드가’ 스스로 적는 업무 노트로 서로 다른 파일입니다. 자동 메모리는 그 컴퓨터 안에만 있어 기기 간 동기화가 되지 않으니, 공유하고 싶은 내용은 CLAUDE.md에 옮겨 적으세요.<div class="src">📎 <a href="https://code.claude.com/docs/en/memory" target="_blank" rel="noopener">Memory (CLAUDE.md)</a></div></div></details><details class="faq"><summary>화면 아래에 ‘auto mode on’이 떠 있어요. 이게 뭔가요? <span class="new-tag">10월 개정</span></summary><div class="fa">2026년 10월 기준 기본 권한 모드인 <b>오토 모드</b>입니다. 하나하나 묻는 대신 AI 심사관이 위험해 보이는 행동을 골라 막습니다(안전을 보장하지는 않습니다). 처음 오토로 시작할 때 안내 문구가 한 번 뜹니다. 하나하나 승인받고 싶으면 Shift+Tab을 눌러 <code>manual mode on</code>으로 바꾸세요.<div class="src">📎 <a href="https://code.claude.com/docs/en/permission-modes" target="_blank" rel="noopener">Permission modes</a></div></div></details><details class="faq"><summary>새 모델(Fable 5.1·Opus 5.5·Sonnet 5.5)이 목록에 안 보여요. <span class="new-tag">10월 개정</span></summary><div class="fa">클로드 코드 버전이 낮아서일 가능성이 큽니다. Fable 5.1은 v2.1.257, Opus 5.5는 v2.1.280, Sonnet 5.5는 v2.1.284 이상이 필요합니다. <code>claude --version</code>으로 확인하고 <code>claude update</code>로 올리세요(Homebrew·WinGet 설치는 자동 업데이트가 안 되니 B-1 표의 명령으로). 요금제·조직 설정에 따라 목록 자체가 다를 수도 있습니다.<div class="src">📎 <a href="https://code.claude.com/docs/en/model-config" target="_blank" rel="noopener">Model configuration</a> · <a href="https://code.claude.com/docs/en/setup" target="_blank" rel="noopener">Advanced setup</a></div></div></details><details class="faq"><summary>코덱스(Codex)를 쓰다 왔어요. AGENTS.md를 그대로 쓸 수 있나요? <span class="new-tag">10월 개정</span></summary><div class="fa">네. 클로드 코드 v2.1.277부터 <b>작업 폴더에 CLAUDE.md가 없으면 AGENTS.md를 대신 읽습니다</b>(개인용 CLAUDE.local.md 하나만 있어도 안 읽으니 주의). 설정까지 옮기려면 <code>/import</code>로 코덱스의 지침 파일·MCP·스킬 등을 가져오세요. 두 도구를 나란히 비교하려면 자매편 <a href="https://class-codex.buylife.xyz/">「Codex(코덱스) 바이블」</a>를 보세요.<div class="src">📎 <a href="https://code.claude.com/docs/en/memory#agents-md" target="_blank" rel="noopener">Memory — AGENTS.md</a></div></div></details></div></div></section></main>
+<div class="src">📎 <a href="https://code.claude.com/docs/en/commands" target="_blank" rel="noopener">Commands</a> · <a href="https://code.claude.com/docs/en/permission-modes" target="_blank" rel="noopener">Permission modes</a></div></div></div><div class="sec2" id="부록-치트시트-자주-묻는-질문-부록-2-자주-묻는-질문-30개"><h3>부록 2. 자주 묻는 질문 34개</h3><div class="faqs"><details class="faq"><summary>코드를 하나도 모르는데 정말 되나요?</summary><div class="fa">됩니다. 다만 ‘코드를 안 봐도 된다’와 ‘아무것도 몰라도 된다’는 다릅니다. 무엇을 맡기고, 무엇이 완성인지 정하고, 결과를 확인하는 건 사람 몫입니다. 이 시리즈가 그 최소 지식입니다.</div></details><details class="faq"><summary>무료로 쓸 수 있나요?</summary><div class="fa">클로드 코드는 유료 플랜(Pro·Max·Team·Enterprise)이나 API 계정이 필요합니다. 무료 Claude.ai 플랜으로는 실행되지 않습니다.<div class="src">📎 <a href="https://code.claude.com/docs/en/authentication" target="_blank" rel="noopener">Authentication</a></div></div></details><details class="faq"><summary>돈이 얼마나 나오나요? <span class="new-tag">10월 개정</span></summary><div class="fa">구독(Pro·Max 등)은 요금제 한도 안에서 씁니다. 단 <code>/model</code>에 ‘Requires usage credits’가 붙은 모델(Fable 등)과 API(선불) 계정은 <b>쓴 만큼 돈이 따로</b> 나갑니다. 사용량은 <code>/usage</code>로 확인하고, 주제가 바뀔 때 <code>/clear</code>하는 습관이 큰 절약입니다.<div class="src">📎 <a href="https://code.claude.com/docs/en/costs" target="_blank" rel="noopener">Manage costs</a></div></div></details><details class="faq"><summary>AI가 제 파일을 다 지우면 어떡하죠? <span class="new-tag">10월 개정</span></summary><div class="fa">지금 기본인 오토 모드에선 AI 심사관이 위험해 보이는 행동 — <b>세션 전부터 있던 파일을 되돌릴 수 없게 지우기</b>, 강제 푸시 등 — 을 막도록 되어 있습니다. 다만 AI 판단이라 놓칠 수 있고(공식 문서도 ‘안전 보장은 아님’), <b>이번 세션에서 새로 만든 파일은 이 보호 목록에 들지 않습니다</b>. 더 확실히 하려면 Shift+Tab으로 <b>매뉴얼 모드</b>(<code>⏸ manual mode on</code>)로 바꾸세요. 수정·명령 실행마다 승인을 묻고, 시작한 폴더 밖은 승인 없이 건드리지 못합니다. 어느 쪽이든 중요한 자료는 사본을 두세요.<div class="src">📎 <a href="https://code.claude.com/docs/en/permission-modes" target="_blank" rel="noopener">Permission modes</a> · <a href="https://code.claude.com/docs/en/security" target="_blank" rel="noopener">Security</a></div></div></details><details class="faq"><summary>잘못됐을 때 되돌릴 수 있나요? <span class="new-tag">10월 개정</span></summary><div class="fa"><b>일부만</b> 됩니다. 클로드가 직접 고친 파일은 지시할 때마다 자동 저장되고 <code>/rewind</code>로 돌아갑니다. 하지만 터미널 명령으로 지우거나 옮긴 파일, 서브에이전트가 고친 파일, 보낸 메일·배포처럼 밖으로 나간 일은 돌아오지 않으니 중요한 자료는 사본을 두세요.<div class="src">📎 <a href="https://code.claude.com/docs/en/checkpointing" target="_blank" rel="noopener">Checkpointing</a></div></div></details><details class="faq"><summary>설치했는데 ‘claude를 찾을 수 없다’고 나와요.</summary><div class="fa">설치 폴더가 PATH에 없어서입니다. 윈도우는 사용자 폴더의 <code>.local\bin</code>을 PATH에 추가하면 됩니다.<div class="src">📎 <a href="https://code.claude.com/docs/en/troubleshoot-install" target="_blank" rel="noopener">설치·로그인 문제 해결</a></div></div></details><details class="faq"><summary>로그인이 안 됩니다.</summary><div class="fa">구독 상태를 먼저 확인하고, 예전에 API 키를 환경변수로 넣은 적이 있는지 보세요(그게 구독을 덮어씁니다). <code>/logout</code> 후 재실행도 자주 통합니다.<div class="src">📎 <a href="https://code.claude.com/docs/en/troubleshoot-install" target="_blank" rel="noopener">설치·로그인 문제 해결</a></div></div></details><details class="faq"><summary>터미널이 무서운데 다른 방법 없나요? <span class="new-tag">10월 개정</span></summary><div class="fa">데스크톱 앱의 Code 탭을 쓰면 터미널 없이 화면으로 씁니다. 보내기 버튼 옆 모드 선택에서 <b>Manual</b>을 고르면 변경마다 비교 화면을 보여주고 승인을 기다립니다.<div class="src">📎 <a href="https://code.claude.com/docs/en/desktop" target="_blank" rel="noopener">Desktop app</a></div></div></details><details class="faq"><summary>CLAUDE.md는 꼭 만들어야 하나요?</summary><div class="fa">없어도 동작합니다. 다만 같은 설명을 매번 반복하고 있다면 그때가 만들 시점입니다.<div class="src">📎 <a href="https://code.claude.com/docs/en/memory" target="_blank" rel="noopener">Memory (CLAUDE.md)</a></div></div></details><details class="faq"><summary>CLAUDE.md에 뭘 적어야 하죠?</summary><div class="fa">역할(너는 무엇을 하는 사람인가), 기준(지우지 마라·큰 결정은 물어봐라), 말투·형식 같은 항상 지킬 것들입니다. 200줄을 넘기지 마세요.<div class="src">📎 <a href="https://code.claude.com/docs/en/memory" target="_blank" rel="noopener">Memory (CLAUDE.md)</a></div></div></details><details class="faq"><summary>‘기억해줘’ 하면 어디에 저장되나요?</summary><div class="fa">자동 메모리에 저장됩니다. 내 컴퓨터 안이고 <code>/memory</code>에서 열어 고치거나 끌 수 있습니다.<div class="src">📎 <a href="https://code.claude.com/docs/en/memory" target="_blank" rel="noopener">Memory (CLAUDE.md)</a></div></div></details><details class="faq"><summary>회사 PC에서 가르친 걸 집에서도 쓸 수 있나요?</summary><div class="fa">자동 메모리는 기기별로 따로 쌓입니다. 공유하려면 CLAUDE.md에 적어 파일로 만드세요.<div class="src">📎 <a href="https://code.claude.com/docs/en/memory" target="_blank" rel="noopener">Memory (CLAUDE.md)</a></div></div></details><details class="faq"><summary>스킬은 개발자만 만드나요?</summary><div class="fa">글로 쓰는 절차서입니다. “방금 한 작업 스킬로 저장해 줘”라고 시키면 형식에 맞춰 대신 써줍니다.<div class="src">📎 <a href="https://code.claude.com/docs/en/skills" target="_blank" rel="noopener">Skills</a></div></div></details><details class="faq"><summary>플랜 모드는 왜 써요? 그냥 시키면 되지 않나요?</summary><div class="fa">큰 작업에서 방향이 틀리면 되돌리는 비용이 큽니다. 계획을 먼저 보면 ‘동사·숫자·저장 위치’ 세 가지만 확인해도 사고를 막습니다.<div class="src">📎 <a href="https://code.claude.com/docs/en/best-practices" target="_blank" rel="noopener">Best practices</a></div></div></details><details class="faq"><summary>Shift+Tab을 눌렀는데 화면이 달라요. <span class="new-tag">10월 개정</span></summary><div class="fa">세션은 오토에서 시작하고, 누를 때마다 매뉴얼 → 편집 자동수락 → 플랜 → 다시 오토 순서로 돕니다. 계정·설정에 따라 순환에 들어오는 모드가 다르니 <b>횟수 말고 화면 아래 글자</b>(<code>manual mode on</code>·<code>plan mode on</code> 등)를 읽으세요. 윈도우에서 안 먹으면 Alt+M을 쓰세요.<div class="src">📎 <a href="https://code.claude.com/docs/en/permission-modes" target="_blank" rel="noopener">Permission modes</a></div></div></details><details class="faq"><summary>어떤 모델을 골라야 하나요? <span class="new-tag">10월 개정</span></summary><div class="fa">평소 일은 기본값(Opus 5.5) 그대로도 잘 합니다. 다만 공식 비용 안내는 ‘대부분은 Sonnet, Opus는 복잡한 설계에’라서, 한도가 빠듯하면 가볍고 많은 일은 Sonnet 5.5로 낮추세요(Haiku는 에포트 조절·오토 모드를 지원하지 않습니다). 기본으로 안 풀리는 어려운 일에만 Fable 5.1 — 요금제에 따라 <b>추가 크레딧</b>이 들 수 있으니 <code>/model</code> 화면 표시를 확인하세요. 목록은 요금제·조직 설정에 따라 다릅니다.<div class="src">📎 <a href="https://code.claude.com/docs/en/model-config" target="_blank" rel="noopener">Model configuration</a> · <a href="https://code.claude.com/docs/en/costs" target="_blank" rel="noopener">Manage costs</a></div></div></details><details class="faq"><summary>에포트를 항상 최고로 두면 안 되나요? <span class="new-tag">10월 개정</span></summary><div class="fa">결과가 늘 좋아지진 않고 느리고 비싸집니다. 간단한 일에는 오히려 과하게 생각해 돌아갑니다. Opus 5.5·Sonnet 5.5는 <b>medium이 기본</b>이고, 최고 단계 <code>max</code>는 이번 세션에만 적용됩니다. 지금 값은 <code>/effort status</code>로 확인하세요.<div class="src">📎 <a href="https://code.claude.com/docs/en/model-config#adjust-effort-level" target="_blank" rel="noopener">Model configuration</a></div></div></details><details class="faq"><summary>AI가 브라우저를 쓰는 게 안전한가요? <span class="new-tag">10월 개정</span></summary><div class="fa">매뉴얼 모드에선 크롬 확장 설정에서 허용한 사이트에서만 클릭·입력합니다. <b>기본인 오토 모드에선 심사관이 승인하면 이 사이트별 확인을 건너뛰므로</b>, 중요한 계정이 로그인된 크롬이라면 매뉴얼 모드로 쓰세요. 클로드는 ‘내 계정 그대로’ 움직입니다 — 보낸 메일·결제처럼 밖으로 나간 일은 <code>/rewind</code>로 돌아오지 않습니다. 심사관은 페이지 내용·쿠키·로그인 정보를 밖으로 보낼 수 있는 동작을 막고, 로그인 화면이나 캡차(사람인지 확인하는 문제)를 만나면 멈추고 사람에게 넘깁니다.<div class="src">📎 <a href="https://code.claude.com/docs/en/chrome" target="_blank" rel="noopener">Claude in Chrome</a></div></div></details><details class="faq"><summary>시연 영상 찍어서 공유해도 되나요?</summary><div class="fa">주의하세요. 브라우저 녹화에는 로그인된 계정 정보가 그대로 담깁니다. 공유 전에 반드시 확인하세요.<div class="src">📎 <a href="https://code.claude.com/docs/en/chrome" target="_blank" rel="noopener">Claude in Chrome</a></div></div></details><details class="faq"><summary>대화가 길어지면 왜 느려지나요?</summary><div class="fa">매 요청마다 전체 대화가 다시 전송되기 때문입니다. <code>/context</code>로 확인하고 주제가 바뀌면 <code>/clear</code>하세요.<div class="src">📎 <a href="https://code.claude.com/docs/en/context-window" target="_blank" rel="noopener">Context window</a></div></div></details><details class="faq"><summary>어제 하던 작업을 이어서 하려면?</summary><div class="fa">터미널에서 <code>claude --continue</code>로 직전 것을, <code>claude --resume</code>으로 목록에서 골라 이어받습니다. 기록은 기본 30일 보관됩니다.<div class="src">📎 <a href="https://code.claude.com/docs/en/sessions" target="_blank" rel="noopener">Manage sessions</a></div></div></details><details class="faq"><summary>AI가 ‘다 됐습니다’ 하는데 안 된 것 같아요.</summary><div class="fa">정상입니다. 선언과 완성은 다릅니다. 직접 열어보고, 눌러보고, 휴대폰에서도 되는지 확인하세요.<div class="src">📎 <a href="https://code.claude.com/docs/en/best-practices" target="_blank" rel="noopener">Best practices</a></div></div></details><details class="faq"><summary>제가 코드를 못 읽는데 어떻게 검증하죠?</summary><div class="fa">코드를 읽는 게 아니라 결과를 확인하는 겁니다. 실제로 동작하는지, 빠진 항목은 없는지, 내 기준에 맞는지 — 이 세 가지면 됩니다.</div></details><details class="faq"><summary>AI가 만든 걸 그대로 손님에게 써도 되나요?</summary><div class="fa">위험합니다. 실제로 검증 없이 배포해 3일 만에 회원 정보가 유출된 사례가 있습니다. 개인정보를 다루면 반드시 전문가 검토를 받으세요.</div></details><details class="faq"><summary>MCP가 뭔가요? 꼭 써야 하나요?</summary><div class="fa">외부 서비스를 연결하는 규격입니다. 다른 프로그램에서 데이터를 복사·붙여넣기 하고 있다면 그때 붙이면 됩니다. 당장은 몰라도 됩니다.<div class="src">📎 <a href="https://code.claude.com/docs/en/mcp" target="_blank" rel="noopener">MCP</a></div></div></details><details class="faq"><summary>훅은 뭔가요?</summary><div class="fa">정해진 시점에 반드시 실행되는 자동 동작입니다. 비개발자에게는 난이도가 높으니 ‘이런 게 있다’ 정도만 알아두세요.<div class="src">📎 <a href="https://code.claude.com/docs/en/hooks-guide" target="_blank" rel="noopener">Hooks guide</a></div></div></details><details class="faq"><summary>폰에서도 되나요? <span class="new-tag">10월 개정</span></summary><div class="fa">Claude 앱의 Code 탭으로 진행 상황을 보고 지시할 수 있습니다. 실제 작업은 내 PC나 클라우드에서 돌아갑니다. 내 PC 세션을 폰에서 보려면 그 세션에서 <code>/remote-control</code>(줄여서 <code>/rc</code>)을 켜세요 — PC는 켜 둬야 하고, 알림도 이때 옵니다. <code>/mobile</code>은 앱 설치 QR 코드입니다.<div class="src">📎 <a href="https://code.claude.com/docs/en/mobile" target="_blank" rel="noopener">Mobile</a></div></div></details><details class="faq"><summary>코드 아닌 일에도 쓸 수 있나요?</summary><div class="fa">됩니다. 문서·메모 폴더에서도 검색·편집·정리가 됩니다.<div class="src">📎 <a href="https://code.claude.com/docs/en/common-workflows" target="_blank" rel="noopener">Common workflows</a></div></div></details><details class="faq"><summary>AI가 거짓말을 하지는 않나요?</summary><div class="fa">합니다. 그래서 확인 가능한 형태로 시키고(파일·테스트·화면) 결과를 직접 보는 습관이 필요합니다.</div></details><details class="faq"><summary>이거 배우면 개발자가 되는 건가요?</summary><div class="fa">아닙니다. ‘일을 맡길 줄 아는 사람’이 되는 겁니다. 목표는 개발자 대체가 아니라, 개발팀에 요청하기엔 사소한 일을 스스로 해결하는 것입니다.</div></details><details class="faq"><summary>클로드가 기억한 내용(자동 메모리)은 실제 파일인가요? 파일명이 뭔가요?</summary><div class="fa">네, 진짜 파일로 존재합니다. 내 컴퓨터 안 <code>~/.claude/projects/(프로젝트 폴더 이름)/memory/</code> 폴더에 목차 역할의 <b><code>MEMORY.md</code></b>와 주제별 낱장 노트 파일들(<code>○○.md</code>)로 저장됩니다. 일반 텍스트라 아무 편집기로도 열리지만, 고치거나 끌 때는 <code>/memory</code> 명령이 안전합니다. 헷갈리기 쉬운 구분 — CLAUDE.md는 ‘내가’ 클로드에게 써주는 지침서, 자동 메모리는 ‘클로드가’ 스스로 적는 업무 노트로 서로 다른 파일입니다. 자동 메모리는 그 컴퓨터 안에만 있어 기기 간 동기화가 되지 않으니, 공유하고 싶은 내용은 CLAUDE.md에 옮겨 적으세요.<div class="src">📎 <a href="https://code.claude.com/docs/en/memory" target="_blank" rel="noopener">Memory (CLAUDE.md)</a></div></div></details><details class="faq"><summary>화면 아래에 ‘auto mode on’이 떠 있어요. 이게 뭔가요? <span class="new-tag">10월 개정</span></summary><div class="fa">2026년 10월 기준 기본 권한 모드인 <b>오토 모드</b>입니다. 하나하나 묻는 대신 AI 심사관이 위험해 보이는 행동을 골라 막습니다(안전을 보장하지는 않습니다). 처음 오토로 시작할 때 안내 문구가 한 번 뜹니다. 하나하나 승인받고 싶으면 Shift+Tab을 눌러 <code>manual mode on</code>으로 바꾸세요.<div class="src">📎 <a href="https://code.claude.com/docs/en/permission-modes" target="_blank" rel="noopener">Permission modes</a></div></div></details><details class="faq"><summary>새 모델(Fable 5.1·Opus 5.5·Sonnet 5.5)이 목록에 안 보여요. <span class="new-tag">10월 개정</span></summary><div class="fa">클로드 코드 버전이 낮아서일 가능성이 큽니다. Fable 5.1은 v2.1.257, Opus 5.5는 v2.1.280, Sonnet 5.5는 v2.1.284 이상이 필요합니다. <code>claude --version</code>으로 확인하고 <code>claude update</code>로 올리세요(Homebrew·WinGet 설치는 자동 업데이트가 안 되니 B-1 표의 명령으로). 요금제·조직 설정에 따라 목록 자체가 다를 수도 있습니다.<div class="src">📎 <a href="https://code.claude.com/docs/en/model-config" target="_blank" rel="noopener">Model configuration</a> · <a href="https://code.claude.com/docs/en/setup" target="_blank" rel="noopener">Advanced setup</a></div></div></details><details class="faq"><summary>코덱스(Codex)를 쓰다 왔어요. AGENTS.md를 그대로 쓸 수 있나요? <span class="new-tag">10월 개정</span></summary><div class="fa">네. 클로드 코드 v2.1.277부터 <b>작업 폴더에 CLAUDE.md가 없으면 AGENTS.md를 대신 읽습니다</b>(개인용 CLAUDE.local.md 하나만 있어도 안 읽으니 주의). 설정까지 옮기려면 <code>/import</code>로 코덱스의 지침 파일·MCP·스킬 등을 가져오세요. 두 도구를 나란히 비교하려면 자매편 <a href="https://class-codex.buylife.xyz/">「Codex(코덱스) 바이블」</a>를 보세요.<div class="src">📎 <a href="https://code.claude.com/docs/en/memory#agents-md" target="_blank" rel="noopener">Memory — AGENTS.md</a></div></div></details></div></div></section>
+      </main>
+    </div>
+  </div>
 </div>
 
-<script>(function(){var saved=null;addEventListener("beforeprint",function(){var ds=document.querySelectorAll("details");saved=[];ds.forEach(function(d){saved.push(d.open);d.open=true;});});addEventListener("afterprint",function(){if(!saved)return;document.querySelectorAll("details").forEach(function(d,i){d.open=!!saved[i];});saved=null;});})();</script>
+<script>
+(function(){
+  // 1) Print details restore
+  var saved=null;
+  addEventListener("beforeprint",function(){
+    var ds=document.querySelectorAll("details");
+    saved=[];
+    ds.forEach(function(d){saved.push(d.open);d.open=true;});
+  });
+  addEventListener("afterprint",function(){
+    if(!saved)return;
+    document.querySelectorAll("details").forEach(function(d,i){d.open=!!saved[i];});
+    saved=null;
+  });
+
+  // 2) Responsive mobile drawer with inert & focus management
+  var side=document.getElementById("am-sidebar");
+  var backdrop=document.getElementById("am-backdrop");
+  var openBtn=document.getElementById("am-open-menu");
+  var closeBtn=document.getElementById("am-close-menu");
+  var mq=window.matchMedia("(max-width: 1024px)");
+
+  function syncDrawerState(isOpen){
+    if(!mq.matches){
+      side.classList.remove("open");
+      side.inert=false;
+      backdrop.classList.remove("open");
+      openBtn.setAttribute("aria-expanded","false");
+      return;
+    }
+    side.classList.toggle("open",isOpen);
+    side.inert=!isOpen;
+    backdrop.classList.toggle("open",isOpen);
+    openBtn.setAttribute("aria-expanded",isOpen?"true":"false");
+  }
+  syncDrawerState(false);
+
+  openBtn.addEventListener("click",function(){
+    syncDrawerState(true);
+    closeBtn.focus();
+  });
+  function closeDrawer(restoreFocus){
+    syncDrawerState(false);
+    if(restoreFocus && mq.matches) openBtn.focus();
+  }
+  closeBtn.addEventListener("click",function(){closeDrawer(true);});
+  backdrop.addEventListener("click",function(){closeDrawer(true);});
+  document.addEventListener("keydown",function(e){
+    if(e.key==="Escape" && side.classList.contains("open")) closeDrawer(true);
+  });
+  mq.addEventListener("change",function(){syncDrawerState(false);});
+
+  // Close drawer when clicking a TOC link on mobile
+  var tocLinks=Array.from(document.querySelectorAll("#am-toc a[href^='#']"));
+  tocLinks.forEach(function(a){
+    a.addEventListener("click",function(){
+      if(mq.matches) closeDrawer(false);
+    });
+  });
+
+  // 3) ScrollSpy for active TOC highlight
+  var targets=[];
+  tocLinks.forEach(function(a){
+    var id=decodeURIComponent(a.getAttribute("href").slice(1));
+    var el=document.getElementById(id);
+    if(el) targets.push({id:id,el:el,link:a});
+  });
+  function setActiveById(id){
+    var activeLink=null;
+    tocLinks.forEach(function(a){
+      var aid=decodeURIComponent(a.getAttribute("href").slice(1));
+      var on=aid===id;
+      a.classList.toggle("active",on);
+      if(on) activeLink=a;
+    });
+    if(activeLink && activeLink.scrollIntoView){
+      activeLink.scrollIntoView({block:"nearest"});
+    }
+  }
+  if(location.hash){
+    setActiveById(decodeURIComponent(location.hash.slice(1)));
+  } else if(targets[0]){
+    setActiveById(targets[0].id);
+  }
+  window.addEventListener("hashchange",function(){
+    if(location.hash) setActiveById(decodeURIComponent(location.hash.slice(1)));
+  });
+
+  if("IntersectionObserver" in window && targets.length){
+    var visible=new Map();
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){
+        if(en.isIntersecting) visible.set(en.target.id, en.boundingClientRect.top);
+        else visible.delete(en.target.id);
+      });
+      if(visible.size>0){
+        var bestId=null, bestTop=Infinity;
+        visible.forEach(function(top,id){
+          if(Math.abs(top)<bestTop){bestTop=Math.abs(top);bestId=id;}
+        });
+        if(bestId) setActiveById(bestId);
+      }
+    },{rootMargin:"-8% 0px -72% 0px",threshold:0});
+    targets.forEach(function(t){io.observe(t.el);});
+  }
+
+  // 4) Live Search across sections/cards/faqs
+  var searchInput=document.getElementById("am-search");
+  var clrBtn=document.getElementById("am-search-clr");
+  var statEl=document.getElementById("am-search-stat");
+  var emptyEl=document.getElementById("am-empty");
+  var parts=Array.from(document.querySelectorAll("main > section.part"));
+
+  function applySearch(){
+    var q=(searchInput.value||"").trim().toLowerCase();
+    clrBtn.classList.toggle("show",q.length>0);
+    if(!q){
+      statEl.classList.remove("show");
+      emptyEl.classList.remove("show");
+      document.querySelectorAll(".am-hidden").forEach(function(el){el.classList.remove("am-hidden");});
+      return;
+    }
+    var matchCount=0;
+    parts.forEach(function(part){
+      var secs=Array.from(part.querySelectorAll(":scope > .sec2"));
+      var partHas=false;
+      secs.forEach(function(sec){
+        var titleHit=(sec.querySelector("h3")?.textContent||"").toLowerCase().includes(q);
+        var items=Array.from(sec.querySelectorAll(":scope > .concept, :scope > .tbl-wrap, :scope > .callout, :scope > .steps, :scope > .trend, :scope > blockquote, :scope > .gloss, :scope > .faqs > .faq"));
+        var secHas=titleHit;
+        if(items.length===0){
+          secHas=sec.textContent.toLowerCase().includes(q);
+          if(secHas) matchCount++;
+        } else {
+          items.forEach(function(it){
+            var hit=titleHit || it.textContent.toLowerCase().includes(q);
+            it.classList.toggle("am-hidden",!hit);
+            if(hit){
+              secHas=true;
+              matchCount++;
+              if(it.tagName==="DETAILS") it.open=true;
+            }
+          });
+        }
+        sec.classList.toggle("am-hidden",!secHas);
+        if(secHas) partHas=true;
+      });
+      part.classList.toggle("am-hidden",!partHas);
+    });
+    statEl.textContent="검색 결과 "+matchCount+"건";
+    statEl.classList.add("show");
+    emptyEl.classList.toggle("show",matchCount===0);
+  }
+  searchInput.addEventListener("input",applySearch);
+  clrBtn.addEventListener("click",function(){
+    searchInput.value="";
+    applySearch();
+    searchInput.focus();
+  });
+})();
+</script>
 <script src="https://www.buylife.xyz/storage-widget.js" defer></script>
-</body></html>
+</body>
+</html>
