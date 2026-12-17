@@ -4,7 +4,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "디자인 스타일 사전",
-  description: "내 영상에 넣을 자막·틀·효과를 시간마다 골라 AI에게 줄 편집 주문서를 만듭니다.",
+  description: "내 영상에 넣을 자막·틀·효과를 시간마다 골라 AI에게 줄 편집 프롬프트를 만듭니다.",
   authors: [{ name: "BUYLIFE" }],
 };
 

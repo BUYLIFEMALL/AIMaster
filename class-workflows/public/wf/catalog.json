@@ -1,0 +1,3221 @@
+{
+ "cats": [
+  "신청 접수·참가자 관리",
+  "일정·현장 준비",
+  "문서·업무 보고",
+  "행사·참여자 운영",
+  "영업·견적",
+  "고객 지원",
+  "주문·재고·배송",
+  "맞춤 제작·생산",
+  "콘텐츠 제작·홍보",
+  "경비·정산"
+ ],
+ "problems": [
+  {
+   "key": "enroll",
+   "title": "폼으로 교육 신청을 받고 전날 문자 보내요. 취소 자리는 다음 분에게 드려요.",
+   "short": "교육 신청·전날 문자",
+   "ids": [
+    "W-001",
+    "W-005",
+    "W-002"
+   ]
+  },
+  {
+   "key": "lecture",
+   "title": "출강 문의가 오면 이동 시간을 보고 견적을 보내요.",
+   "short": "출강 문의·견적",
+   "ids": [
+    "W-011",
+    "W-041"
+   ]
+  },
+  {
+   "key": "report",
+   "title": "금요일마다 팀 보고서를 합쳐요. 수정본 때문에 숫자가 두 번 들어가요.",
+   "short": "주간 보고 합치기",
+   "ids": [
+    "W-021",
+    "W-029"
+   ]
+  },
+  {
+   "key": "support",
+   "title": "문의가 채팅과 메일로 같이 와서 두 번 답해요.",
+   "short": "채팅·메일 문의",
+   "ids": [
+    "W-052",
+    "W-051"
+   ]
+  },
+  {
+   "key": "order",
+   "title": "여러 판매처 주문을 모으고 재고를 확인해서 출고해요.",
+   "short": "여러 판매처 주문",
+   "ids": [
+    "W-062",
+    "W-061"
+   ]
+  },
+  {
+   "key": "video",
+   "title": "강의 영상에서 자막을 고치고 쇼츠와 설명란을 만들어요.",
+   "short": "강의 영상 손보기",
+   "ids": [
+    "W-084",
+    "W-083",
+    "W-085"
+   ]
+  }
+ ],
+ "patterns": [
+  {
+   "key": "event",
+   "name": "일이 생기면 시작",
+   "en": "Event trigger",
+   "desc": "신청서 한 장이 도착하면 검사를 시작해요.",
+   "n": 79
+  },
+  {
+   "key": "schedule",
+   "name": "정해진 때에 시작",
+   "en": "Scheduled trigger",
+   "desc": "매주 마감일이나 교육 전날처럼 때가 되면 실행해요.",
+   "n": 16
+  },
+  {
+   "key": "branch",
+   "name": "조건에 따라 나누기",
+   "en": "Conditional branching",
+   "desc": "누락, 정상, 확인 필요처럼 서로 다른 길로 보내요.",
+   "n": 70
+  },
+  {
+   "key": "loop",
+   "name": "하나씩 반복하기",
+   "en": "Iteration",
+   "desc": "항목 하나를 처리한 다음 아직 남은 항목을 확인해요.",
+   "n": 6
+  },
+  {
+   "key": "batch",
+   "name": "모아서 한 번에 처리",
+   "en": "Batch processing",
+   "desc": "정해진 범위에 든 기록을 한 묶음으로 처리해요.",
+   "n": 37
+  },
+  {
+   "key": "parallel",
+   "name": "독립된 일 함께 진행",
+   "en": "Parallel processing",
+   "desc": "서로의 결과가 필요 없는 일은 함께 진행하고 모을 때 성공 여부를 따로 봐요.",
+   "n": 6
+  },
+  {
+   "key": "sequence",
+   "name": "순서대로 이어 하기",
+   "en": "Sequential processing",
+   "desc": "앞 작업이 끝나야 다음 작업이 시작돼요.",
+   "n": 12
+  },
+  {
+   "key": "transform",
+   "name": "자료 모아 형식 맞추기",
+   "en": "Data collection and transformation",
+   "desc": "다른 이름의 표 열과 단위를 하나의 기준에 맞춰요.",
+   "n": 27
+  },
+  {
+   "key": "integration",
+   "name": "다른 서비스와 주고받기",
+   "en": "Service integration",
+   "desc": "신청 양식과 문자 서비스처럼 별도 시스템 사이에 필요한 값만 전달해요.",
+   "n": 6
+  },
+  {
+   "key": "approval",
+   "name": "사람이 승인하면 계속",
+   "en": "Human approval",
+   "desc": "발송이나 제작 전에 권한 있는 사람이 확인할 때까지 기다려요.",
+   "n": 27
+  },
+  {
+   "key": "retry",
+   "name": "실패한 일만 다시 시도",
+   "en": "Error handling and retry",
+   "desc": "실패로 확인된 항목만 다시 처리해요. 결과가 불분명하면 먼저 조회해요.",
+   "n": 5
+  },
+  {
+   "key": "resume",
+   "name": "중단 지점부터 이어 하기",
+   "en": "Checkpoint and resume",
+   "desc": "완료 기록과 다음 할 일을 남겨 안전한 지점부터 다시 시작해요.",
+   "n": 13
+  },
+  {
+   "key": "ai-classify",
+   "name": "AI가 비슷한 내용 묶기",
+   "en": "AI classification",
+   "desc": "표현이 다른 의견을 주제별로 묶고 근거를 확인해요.",
+   "n": 7
+  },
+  {
+   "key": "ai-extract",
+   "name": "AI가 필요한 항목 찾기",
+   "en": "AI extraction",
+   "desc": "글 속 인원, 날짜, 조건 등을 찾아 빈칸을 따로 남겨요.",
+   "n": 16
+  },
+  {
+   "key": "ai-summarize",
+   "name": "AI가 핵심 내용 줄이기",
+   "en": "AI summarization",
+   "desc": "긴 내용에서 핵심을 정리하고 원문과 대조해요.",
+   "n": 9
+  },
+  {
+   "key": "ai-review",
+   "name": "AI가 검토 돕기",
+   "en": "AI-assisted review",
+   "desc": "누락이나 앞뒤가 맞지 않는 부분을 짚고 담당자가 판단해요.",
+   "n": 6
+  },
+  {
+   "key": "ai-draft",
+   "name": "AI가 초안 쓰기",
+   "en": "AI drafting",
+   "desc": "확인한 사실을 바탕으로 읽는 사람에 맞게 문장을 제안해요.",
+   "n": 6
+  },
+  {
+   "key": "dedupe",
+   "name": "같은 일을 두 번 하지 않기",
+   "en": "Duplicate detection and idempotency",
+   "desc": "중복 후보를 찾는 기준과 같은 요청의 재실행을 막는 기준을 따로 정해요.",
+   "n": 17
+  },
+  {
+   "key": "reconcile",
+   "name": "기록끼리 대조하기",
+   "en": "Reconciliation",
+   "desc": "두 자료의 번호, 수량, 시각 등을 맞춰 차이만 찾아요.",
+   "n": 84
+  }
+ ],
+ "items": [
+  {
+   "id": "W-001",
+   "title": "신청 중복 걸러 안내",
+   "aka": "교육 신청 접수와 안내",
+   "category": "신청 접수·참가자 관리",
+   "en": "Enrollment and Confirmation Notices",
+   "kw": [
+    "신청서 옮겨 적기",
+    "중복 문자 방지",
+    "접수 명단 엑셀",
+    "신청서 두 번",
+    "신청자 명단 문자"
+   ],
+   "problem": "신청서를 받을 때마다 명단에 옮겨 적고 문자를 써요.",
+   "flow": "신청 접수 → 중복·빈칸 확인 → 명단 등록 → 담당자 승인 후 가상 안내",
+   "patternNames": [
+    "일이 생기면 시작",
+    "같은 일을 두 번 하지 않기",
+    "조건에 따라 나누기",
+    "사람이 승인하면 계속",
+    "실패한 일만 다시 시도",
+    "중단 지점부터 이어 하기",
+    "다른 서비스와 주고받기"
+   ],
+   "categoryNo": 1,
+   "tags": [
+    "event",
+    "dedupe",
+    "branch",
+    "approval",
+    "retry",
+    "resume",
+    "integration"
+   ],
+   "usesAI": false,
+   "ready": true
+  },
+  {
+   "id": "W-002",
+   "title": "빈자리 다음 순번 제안",
+   "aka": "취소 자리 대기자 배정",
+   "category": "신청 접수·참가자 관리",
+   "en": "Waitlist Offers for Canceled Seats",
+   "kw": [
+    "빈자리 채우기",
+    "취소자 다음 순번",
+    "대기자 연락"
+   ],
+   "problem": "자리가 비면 대기 순서를 다시 찾아야 해요.",
+   "flow": "취소 접수 → 빈자리와 대기 순번 확인 → 담당자 확인 → 다음 순번에 가상 제안",
+   "patternNames": [
+    "일이 생기면 시작",
+    "순서대로 이어 하기",
+    "조건에 따라 나누기",
+    "사람이 승인하면 계속",
+    "중단 지점부터 이어 하기"
+   ],
+   "categoryNo": 1,
+   "tags": [
+    "event",
+    "sequence",
+    "branch",
+    "approval",
+    "resume"
+   ],
+   "usesAI": false,
+   "ready": true
+  },
+  {
+   "id": "W-003",
+   "title": "희망 요일별 반 나누기",
+   "aka": "교육 반 배정",
+   "category": "신청 접수·참가자 관리",
+   "en": "Class Assignment by Preference",
+   "kw": [
+    "요일별 반 짜기",
+    "정원 초과",
+    "미배정 수강생"
+   ],
+   "problem": "신청자마다 가능한 요일이 달라 반을 짜기 어려워요.",
+   "flow": "신청 마감 → 희망 요일·정원 대조 → 미배정자 검토 → 반별 명단 확정",
+   "patternNames": [
+    "일이 생기면 시작",
+    "모아서 한 번에 처리",
+    "기록끼리 대조하기",
+    "조건에 따라 나누기",
+    "사람이 승인하면 계속"
+   ],
+   "categoryNo": 1,
+   "tags": [
+    "event",
+    "batch",
+    "reconcile",
+    "branch",
+    "approval"
+   ],
+   "usesAI": false,
+   "ready": true
+  },
+  {
+   "id": "W-004",
+   "title": "빠진 서류만 다시 요청",
+   "aka": "신청 서류 보완 요청",
+   "category": "신청 접수·참가자 관리",
+   "en": "Missing Document Requests",
+   "kw": [
+    "동의서 누락",
+    "서류 다시 받기",
+    "빠진 서류만 안내"
+   ],
+   "problem": "서류를 일부만 제출한 사람에게도 전체 서류를 다시 요청해요.",
+   "flow": "서류 도착 → 필수 목록 대조 → 누락 항목 확인 → 승인 후 가상 보완 요청",
+   "patternNames": [
+    "일이 생기면 시작",
+    "기록끼리 대조하기",
+    "조건에 따라 나누기",
+    "사람이 승인하면 계속"
+   ],
+   "categoryNo": 1,
+   "tags": [
+    "event",
+    "reconcile",
+    "branch",
+    "approval"
+   ],
+   "usesAI": false,
+   "ready": true
+  },
+  {
+   "id": "W-005",
+   "title": "참석 여부 다시 묻기",
+   "aka": "참석 의사 재확인",
+   "category": "신청 접수·참가자 관리",
+   "en": "Attendance Reconfirmation",
+   "kw": [
+    "전날 참석 확인",
+    "불참자 세기",
+    "답장 없는 사람"
+   ],
+   "problem": "행사 전날 참석 여부를 다시 묻고 답변을 일일이 세요.",
+   "flow": "확인 시점 도래 → 신청 상태 조회 → 승인 후 가상 질문 → 응답별 명단 갱신",
+   "patternNames": [
+    "정해진 때에 시작",
+    "사람이 승인하면 계속",
+    "조건에 따라 나누기",
+    "중단 지점부터 이어 하기",
+    "같은 일을 두 번 하지 않기"
+   ],
+   "categoryNo": 1,
+   "tags": [
+    "schedule",
+    "approval",
+    "branch",
+    "resume",
+    "dedupe"
+   ],
+   "usesAI": false,
+   "ready": true
+  },
+  {
+   "id": "W-006",
+   "title": "중복 출석 빼고 집계",
+   "aka": "출석 기록 대조",
+   "category": "신청 접수·참가자 관리",
+   "en": "Attendance Record Reconciliation",
+   "kw": [
+    "출석 두 번 누름",
+    "출석부 인원 틀림",
+    "회차별 출석"
+   ],
+   "problem": "같은 사람이 출석을 두 번 눌러 실제 참석자 수가 안 맞아요.",
+   "flow": "회차 종료 → 출석 기록과 명단 대조 → 중복·미등록 확인 → 출석부 작성",
+   "patternNames": [
+    "일이 생기면 시작",
+    "모아서 한 번에 처리",
+    "같은 일을 두 번 하지 않기",
+    "기록끼리 대조하기"
+   ],
+   "categoryNo": 1,
+   "tags": [
+    "event",
+    "batch",
+    "dedupe",
+    "reconcile"
+   ],
+   "usesAI": false,
+   "ready": true
+  },
+  {
+   "id": "W-007",
+   "title": "완료 확인 후 증서 발급",
+   "aka": "수료 대상 확인과 수료증 준비",
+   "category": "신청 접수·참가자 관리",
+   "en": "Completion Checks and Certificate Preparation",
+   "kw": [
+    "수료 기준 계산",
+    "과제 빠진 수료자",
+    "수료증 이름 넣기"
+   ],
+   "problem": "완료 조건을 계산한 뒤 증서에 이름을 다시 넣어요.",
+   "flow": "과정 종료 → 출석·과제 대조 → 예외자 검토 → 승인된 수료증 생성",
+   "patternNames": [
+    "일이 생기면 시작",
+    "모아서 한 번에 처리",
+    "기록끼리 대조하기",
+    "조건에 따라 나누기",
+    "사람이 승인하면 계속"
+   ],
+   "categoryNo": 1,
+   "tags": [
+    "event",
+    "batch",
+    "reconcile",
+    "branch",
+    "approval"
+   ],
+   "usesAI": false,
+   "ready": true
+  },
+  {
+   "id": "W-008",
+   "title": "미제출자만 골라 재안내",
+   "aka": "과제 미제출자 안내",
+   "category": "신청 접수·참가자 관리",
+   "en": "Reminders for Missing Assignments",
+   "kw": [
+    "과제 독촉",
+    "이미 낸 사람 제외",
+    "미제출 문자"
+   ],
+   "problem": "과제를 낸 사람에게도 독촉 메시지를 보내게 돼요.",
+   "flow": "제출 기한 도래 → 최신 제출 내역 대조 → 대상 재확인 → 승인 후 가상 안내",
+   "patternNames": [
+    "정해진 때에 시작",
+    "기록끼리 대조하기",
+    "조건에 따라 나누기",
+    "사람이 승인하면 계속",
+    "중단 지점부터 이어 하기"
+   ],
+   "categoryNo": 1,
+   "tags": [
+    "schedule",
+    "reconcile",
+    "branch",
+    "approval",
+    "resume"
+   ],
+   "usesAI": false,
+   "ready": true
+  },
+  {
+   "id": "W-009",
+   "title": "그룹별 자료 맞춰 보내기",
+   "aka": "실습 자료 수준별 배부",
+   "category": "신청 접수·참가자 관리",
+   "en": "Course Material Distribution by Level",
+   "kw": [
+    "반별 교재 보내기",
+    "심화 파일 없음",
+    "교재 잘못 배부"
+   ],
+   "problem": "자료를 보낼 때 기초반과 심화반 파일이 자꾸 섞여요.",
+   "flow": "반 확정 → 반별 자료 연결 → 누락·버전 확인 → 승인 후 가상 배부",
+   "patternNames": [
+    "일이 생기면 시작",
+    "조건에 따라 나누기",
+    "기록끼리 대조하기",
+    "사람이 승인하면 계속",
+    "중단 지점부터 이어 하기"
+   ],
+   "categoryNo": 1,
+   "tags": [
+    "event",
+    "branch",
+    "reconcile",
+    "approval",
+    "resume"
+   ],
+   "usesAI": false,
+   "ready": true
+  },
+  {
+   "id": "W-010",
+   "title": "설문 의견 묶어 개선 정리",
+   "aka": "만족도 조사와 개선 과제 정리",
+   "category": "신청 접수·참가자 관리",
+   "en": "Survey Themes and Course Improvements",
+   "kw": [
+    "만족도 의견 모으기",
+    "실습 시간 부족",
+    "후기 주제별 정리"
+   ],
+   "problem": "후기 수십 건을 읽어도 다음엔 뭘 바꿀지 막막해요.",
+   "flow": "설문 종료 → 점수 집계·의견 묶기 → 원문 대조 → 개선 과제 목록 작성",
+   "patternNames": [
+    "일이 생기면 시작",
+    "모아서 한 번에 처리",
+    "독립된 일 함께 진행",
+    "AI가 비슷한 내용 묶기",
+    "기록끼리 대조하기"
+   ],
+   "categoryNo": 1,
+   "tags": [
+    "event",
+    "batch",
+    "parallel",
+    "ai-classify",
+    "reconcile"
+   ],
+   "usesAI": true,
+   "ready": true
+  },
+  {
+   "id": "W-011",
+   "title": "이동 여유 일정 점검",
+   "aka": "출강 일정 충돌 확인",
+   "category": "일정·현장 준비",
+   "en": "Travel Time Between Lectures",
+   "kw": [
+    "강의 시간 겹침",
+    "출강 이동 여유",
+    "강의 사이 거리",
+    "이동시간",
+    "강의 일정 겹쳐요"
+   ],
+   "problem": "앞뒤 일정은 안 겹치는데 이동할 시간이 부족해요.",
+   "flow": "출강 요청 → 앞뒤 일정·이동 여유 대조 → 충돌 표시 → 가능한 시간 제시",
+   "patternNames": [
+    "일이 생기면 시작",
+    "기록끼리 대조하기",
+    "조건에 따라 나누기",
+    "순서대로 이어 하기"
+   ],
+   "categoryNo": 2,
+   "tags": [
+    "event",
+    "reconcile",
+    "branch",
+    "sequence"
+   ],
+   "usesAI": false,
+   "ready": true
+  },
+  {
+   "id": "W-012",
+   "title": "빠진 요청 조건 확인",
+   "aka": "강의 요구사항 확인서 작성",
+   "category": "일정·현장 준비",
+   "en": "Lecture Requirements Checklist",
+   "kw": [
+    "강의 상담 메모",
+    "실습용 노트북 확인",
+    "교육 환경 질문"
+   ],
+   "problem": "담당자와 여러 번 통화했는데 대상이나 기기 준비 여부가 빠져요.",
+   "flow": "상담 메모 등록 → 요청 항목 추출 → 빈 항목 검토 → 확인 질문 목록 작성",
+   "patternNames": [
+    "일이 생기면 시작",
+    "AI가 필요한 항목 찾기",
+    "기록끼리 대조하기",
+    "조건에 따라 나누기"
+   ],
+   "categoryNo": 2,
+   "tags": [
+    "event",
+    "ai-extract",
+    "reconcile",
+    "branch"
+   ],
+   "usesAI": true,
+   "ready": true
+  },
+  {
+   "id": "W-013",
+   "title": "휴식 넣어 시간표 짜기",
+   "aka": "교육 시간표 편성",
+   "category": "일정·현장 준비",
+   "en": "Course Timetable Planning",
+   "kw": [
+    "쉬는 시간 넣기",
+    "강의 종료 밀림",
+    "시간표 초과"
+   ],
+   "problem": "쉬는 시간을 넣다 보면 종료 시간이 자꾸 밀려요.",
+   "flow": "과목 입력 → 강의·휴식 시간 누적 → 초과분 확인 → 시간표 작성",
+   "patternNames": [
+    "일이 생기면 시작",
+    "순서대로 이어 하기",
+    "자료 모아 형식 맞추기",
+    "조건에 따라 나누기"
+   ],
+   "categoryNo": 2,
+   "tags": [
+    "event",
+    "sequence",
+    "transform",
+    "branch"
+   ],
+   "usesAI": false,
+   "ready": true
+  },
+  {
+   "id": "W-014",
+   "title": "현장 장비 미리 대조",
+   "aka": "교육장 장비 확인",
+   "category": "일정·현장 준비",
+   "en": "Classroom Equipment Compatibility",
+   "kw": [
+    "강의장 케이블",
+    "변환 어댑터 준비",
+    "화면 연결 확인"
+   ],
+   "problem": "현장에 도착해서야 필요한 케이블이 없다는 걸 알아요.",
+   "flow": "강의 확정 → 실습별 장비와 현장 목록 대조 → 대체 방안 검토 → 준비표 작성",
+   "patternNames": [
+    "일이 생기면 시작",
+    "기록끼리 대조하기",
+    "조건에 따라 나누기",
+    "자료 모아 형식 맞추기"
+   ],
+   "categoryNo": 2,
+   "tags": [
+    "event",
+    "reconcile",
+    "branch",
+    "transform"
+   ],
+   "usesAI": false,
+   "ready": true
+  },
+  {
+   "id": "W-015",
+   "title": "바뀐 일정만 해당자 안내",
+   "aka": "강사별 일정 변경 안내",
+   "category": "일정·현장 준비",
+   "en": "Targeted Lecture Schedule Updates",
+   "kw": [
+    "장소 바뀐 강의",
+    "강사별 변경 문자",
+    "변경된 회차만 알림"
+   ],
+   "problem": "장소가 바뀌면 누구에게 다시 알려야 할지 헷갈려요.",
+   "flow": "일정 변경 → 이전 일정과 비교 → 영향받는 강사 확인 → 승인 후 가상 안내",
+   "patternNames": [
+    "일이 생기면 시작",
+    "기록끼리 대조하기",
+    "조건에 따라 나누기",
+    "사람이 승인하면 계속",
+    "같은 일을 두 번 하지 않기"
+   ],
+   "categoryNo": 2,
+   "tags": [
+    "event",
+    "reconcile",
+    "branch",
+    "approval",
+    "dedupe"
+   ],
+   "usesAI": false,
+   "ready": true
+  },
+  {
+   "id": "W-016",
+   "title": "인쇄 수량 여분까지 계산",
+   "aka": "교재 인쇄 수량 산출",
+   "category": "일정·현장 준비",
+   "en": "Print Quantities for Course Materials",
+   "kw": [
+    "교재 몇 부 인쇄",
+    "여분 계산",
+    "강사용 교재 포함"
+   ],
+   "problem": "그룹마다 자료가 달라 인쇄 수량을 자꾸 틀려요.",
+   "flow": "명단 확정 → 교재별 인원·여분 계산 → 최신판 확인 → 인쇄 요청서 작성",
+   "patternNames": [
+    "일이 생기면 시작",
+    "모아서 한 번에 처리",
+    "자료 모아 형식 맞추기",
+    "기록끼리 대조하기"
+   ],
+   "categoryNo": 2,
+   "tags": [
+    "event",
+    "batch",
+    "transform",
+    "reconcile"
+   ],
+   "usesAI": false,
+   "ready": true
+  },
+  {
+   "id": "W-017",
+   "title": "공유 링크 미리 열어 보기",
+   "aka": "교육 자료 링크 점검",
+   "category": "일정·현장 준비",
+   "en": "Learning Resource Link Checks",
+   "kw": [
+    "실습 링크 안 열림",
+    "학생 권한 확인",
+    "로그인 필요한 자료"
+   ],
+   "problem": "나눠 준 링크가 안 열려 진행 중에 급히 고쳐요.",
+   "flow": "수업 전 점검 → 등록 링크별 열림 확인 → 접근 불명 항목 검토 → 수정 목록 작성",
+   "patternNames": [
+    "정해진 때에 시작",
+    "하나씩 반복하기",
+    "독립된 일 함께 진행",
+    "다른 서비스와 주고받기",
+    "조건에 따라 나누기",
+    "실패한 일만 다시 시도"
+   ],
+   "categoryNo": 2,
+   "tags": [
+    "schedule",
+    "loop",
+    "parallel",
+    "integration",
+    "branch",
+    "retry"
+   ],
+   "usesAI": false,
+   "ready": true
+  },
+  {
+   "id": "W-018",
+   "title": "받은 질문 답변 챙기기",
+   "aka": "현장 질문과 후속 답변 정리",
+   "category": "일정·현장 준비",
+   "en": "Classroom Question Follow-Up",
+   "kw": [
+    "강의 질문 놓침",
+    "미답변 찾기",
+    "나중에 답하기"
+   ],
+   "problem": "현장에서 받은 질문에 답을 드리기로 하고 자주 놓쳐요.",
+   "flow": "질문 접수 → 주제별 묶기 → 답변 여부 검토 → 미답변 목록과 담당자 지정",
+   "patternNames": [
+    "일이 생기면 시작",
+    "모아서 한 번에 처리",
+    "AI가 핵심 내용 줄이기",
+    "기록끼리 대조하기",
+    "조건에 따라 나누기"
+   ],
+   "categoryNo": 2,
+   "tags": [
+    "event",
+    "batch",
+    "ai-summarize",
+    "reconcile",
+    "branch"
+   ],
+   "usesAI": true,
+   "ready": true
+  },
+  {
+   "id": "W-019",
+   "title": "기관별 제출 서류 묶기",
+   "aka": "교육 결과 자료 묶음 만들기",
+   "category": "일정·현장 준비",
+   "en": "Course Completion Document Package",
+   "kw": [
+    "결과 서류 묶기",
+    "사진 사용 확인",
+    "교육 후 제출 자료"
+   ],
+   "problem": "기관마다 요구하는 결과 서류가 달라 제출 직전에 허둥대요.",
+   "flow": "교육 종료 → 기관별 제출 목록 대조 → 누락·공개 범위 확인 → 제출 묶음 준비",
+   "patternNames": [
+    "일이 생기면 시작",
+    "모아서 한 번에 처리",
+    "기록끼리 대조하기",
+    "조건에 따라 나누기",
+    "사람이 승인하면 계속"
+   ],
+   "categoryNo": 2,
+   "tags": [
+    "event",
+    "batch",
+    "reconcile",
+    "branch",
+    "approval"
+   ],
+   "usesAI": false,
+   "ready": true
+  },
+  {
+   "id": "W-020",
+   "title": "지난 개선점 다음에 반영",
+   "aka": "다음 기수 강의안 개정",
+   "category": "일정·현장 준비",
+   "en": "Course Revision Planning",
+   "kw": [
+    "지난 강의 회고",
+    "교안 고칠 곳",
+    "다음 기수 수정"
+   ],
+   "problem": "같은 자료로 다시 진행할 때 지난번에 고칠 내용을 잊어요.",
+   "flow": "다음 강의 확정 → 지난 회고·수정 요청 연결 → 강사 검토 → 개정 목록 작성",
+   "patternNames": [
+    "일이 생기면 시작",
+    "AI가 검토 돕기",
+    "기록끼리 대조하기",
+    "조건에 따라 나누기"
+   ],
+   "categoryNo": 2,
+   "tags": [
+    "event",
+    "ai-review",
+    "reconcile",
+    "branch"
+   ],
+   "usesAI": true,
+   "ready": true
+  },
+  {
+   "id": "W-021",
+   "title": "최신 보고서만 모아 합치기",
+   "aka": "주간 업무보고서 취합",
+   "category": "문서·업무 보고",
+   "en": "Weekly Team Report Consolidation",
+   "kw": [
+    "금요일 주간보고",
+    "수정본만 합치기",
+    "팀별 실적 취합",
+    "주간보고 합치기",
+    "보고서 취합"
+   ],
+   "problem": "금요일마다 직원별 보고서를 열어 한 문서로 합쳐요.",
+   "flow": "보고 마감 → 팀별 최신본 취합 → 누락·중복 확인 → 주간 보고서 초안 작성",
+   "patternNames": [
+    "정해진 때에 시작",
+    "모아서 한 번에 처리",
+    "같은 일을 두 번 하지 않기",
+    "자료 모아 형식 맞추기",
+    "AI가 핵심 내용 줄이기",
+    "기록끼리 대조하기"
+   ],
+   "categoryNo": 3,
+   "tags": [
+    "schedule",
+    "batch",
+    "dedupe",
+    "transform",
+    "ai-summarize",
+    "reconcile"
+   ],
+   "usesAI": true,
+   "ready": true
+  },
+  {
+   "id": "W-022",
+   "title": "회의 결정 담당자 정리",
+   "aka": "회의 후속 업무 배정",
+   "category": "문서·업무 보고",
+   "en": "Meeting Action Items",
+   "kw": [
+    "회의 후 할 일",
+    "담당자 없는 결정",
+    "회의록 기한 찾기"
+   ],
+   "problem": "회의록은 쓰는데 누가 언제까지 할 일인지 남지 않아요.",
+   "flow": "회의 종료 → 결정 사항·담당자 추출 → 참석자 확인 → 후속 업무표 작성",
+   "patternNames": [
+    "일이 생기면 시작",
+    "AI가 필요한 항목 찾기",
+    "조건에 따라 나누기",
+    "사람이 승인하면 계속"
+   ],
+   "categoryNo": 3,
+   "tags": [
+    "event",
+    "ai-extract",
+    "branch",
+    "approval"
+   ],
+   "usesAI": true,
+   "ready": true
+  },
+  {
+   "id": "W-023",
+   "title": "회신 기한 놓치지 않기",
+   "aka": "접수 문서 회신 기한 관리",
+   "category": "문서·업무 보고",
+   "en": "Document Response Deadlines",
+   "kw": [
+    "공문 회신 날짜",
+    "답변 기한 놓침",
+    "기한 없는 공문"
+   ],
+   "problem": "회신해야 할 문서가 다른 공문에 묻혀요.",
+   "flow": "문서 접수 → 회신 요구·기한 추출 → 담당자 검토 → 기한별 목록 등록",
+   "patternNames": [
+    "일이 생기면 시작",
+    "AI가 필요한 항목 찾기",
+    "조건에 따라 나누기",
+    "정해진 때에 시작",
+    "중단 지점부터 이어 하기"
+   ],
+   "categoryNo": 3,
+   "tags": [
+    "event",
+    "ai-extract",
+    "branch",
+    "schedule",
+    "resume"
+   ],
+   "usesAI": true,
+   "ready": true
+  },
+  {
+   "id": "W-024",
+   "title": "전월 대비 증감 정리",
+   "aka": "월간 실적 증감 보고",
+   "category": "문서·업무 보고",
+   "en": "Monthly Performance Changes",
+   "kw": [
+    "월별 실적 차이",
+    "전월 대비 증가",
+    "증감률 계산"
+   ],
+   "problem": "매달 지표가 얼마나 바뀌었는지 계산해 문장으로 옮겨요.",
+   "flow": "월 마감 → 전월과 지표 대조 → 단위·누락 확인 → 증감표와 요약 작성",
+   "patternNames": [
+    "정해진 때에 시작",
+    "기록끼리 대조하기",
+    "자료 모아 형식 맞추기",
+    "조건에 따라 나누기",
+    "AI가 핵심 내용 줄이기"
+   ],
+   "categoryNo": 3,
+   "tags": [
+    "schedule",
+    "reconcile",
+    "transform",
+    "branch",
+    "ai-summarize"
+   ],
+   "usesAI": true,
+   "ready": true
+  },
+  {
+   "id": "W-025",
+   "title": "공고 마감·요건 정리표",
+   "aka": "사업 공고 검토 목록 만들기",
+   "category": "문서·업무 보고",
+   "en": "Grant Announcement Review Calendar",
+   "kw": [
+    "지원 사업 찾기",
+    "공고 마감 날짜",
+    "공모 제출물"
+   ],
+   "problem": "공고를 여러 개 읽어도 마감일과 지원 요건을 다시 찾아요.",
+   "flow": "공고 자료 등록 → 기한·요건·제출물 추출 → 원문 확인 → 검토 일정표 작성",
+   "patternNames": [
+    "일이 생기면 시작",
+    "모아서 한 번에 처리",
+    "AI가 필요한 항목 찾기",
+    "조건에 따라 나누기",
+    "기록끼리 대조하기"
+   ],
+   "categoryNo": 3,
+   "tags": [
+    "event",
+    "batch",
+    "ai-extract",
+    "branch",
+    "reconcile"
+   ],
+   "usesAI": true,
+   "ready": true
+  },
+  {
+   "id": "W-026",
+   "title": "반려 의견 반영 확인",
+   "aka": "결재 보완 사항 추적",
+   "category": "문서·업무 보고",
+   "en": "Tracking Requested Document Revisions",
+   "kw": [
+    "반려 사유 정리",
+    "결재 수정 누락",
+    "재상신 확인"
+   ],
+   "problem": "반려된 문서에서 어느 지시를 반영했는지 헷갈려요.",
+   "flow": "반려 의견 접수 → 수정 항목 분리 → 수정본과 대조 → 재상신 검토표 작성",
+   "patternNames": [
+    "일이 생기면 시작",
+    "AI가 검토 돕기",
+    "기록끼리 대조하기",
+    "조건에 따라 나누기",
+    "중단 지점부터 이어 하기"
+   ],
+   "categoryNo": 3,
+   "tags": [
+    "event",
+    "ai-review",
+    "reconcile",
+    "branch",
+    "resume"
+   ],
+   "usesAI": true,
+   "ready": true
+  },
+  {
+   "id": "W-027",
+   "title": "개정 전후 바뀐 곳 찾기",
+   "aka": "문서 개정 전후 비교",
+   "category": "문서·업무 보고",
+   "en": "Document Revision Comparison",
+   "kw": [
+    "지침 바뀐 문장",
+    "조항 이동",
+    "신구 대조표"
+   ],
+   "problem": "긴 운영 지침에서 바뀐 조항만 찾는 데 시간이 걸려요.",
+   "flow": "새 문서 등록 → 조항별 전후 대조 → 이동·삭제 검토 → 변경표 작성",
+   "patternNames": [
+    "일이 생기면 시작",
+    "기록끼리 대조하기",
+    "자료 모아 형식 맞추기",
+    "AI가 핵심 내용 줄이기",
+    "조건에 따라 나누기"
+   ],
+   "categoryNo": 3,
+   "tags": [
+    "event",
+    "reconcile",
+    "transform",
+    "ai-summarize",
+    "branch"
+   ],
+   "usesAI": true,
+   "ready": true
+  },
+  {
+   "id": "W-028",
+   "title": "진행 업무 인수인계 정리",
+   "aka": "업무 인수인계 자료 정리",
+   "category": "문서·업무 보고",
+   "en": "Work Handover Preparation",
+   "kw": [
+    "업무 넘겨주기",
+    "진행 중인 일 정리",
+    "다음 할 일 빠짐"
+   ],
+   "problem": "담당자가 바뀔 때 진행 중인 일과 관련 자료가 흩어져 있어요.",
+   "flow": "인계 시작 → 미완료 업무와 문서 연결 → 인계자 검토 → 인수인계서 작성",
+   "patternNames": [
+    "일이 생기면 시작",
+    "모아서 한 번에 처리",
+    "AI가 핵심 내용 줄이기",
+    "기록끼리 대조하기",
+    "조건에 따라 나누기"
+   ],
+   "categoryNo": 3,
+   "tags": [
+    "event",
+    "batch",
+    "ai-summarize",
+    "reconcile",
+    "branch"
+   ],
+   "usesAI": true,
+   "ready": true
+  },
+  {
+   "id": "W-029",
+   "title": "미제출 자료 현황 집계",
+   "aka": "자료 제출 현황 집계",
+   "category": "문서·업무 보고",
+   "en": "Department Submission Tracking",
+   "kw": [
+    "부서별 제출 현황",
+    "증빙 빠진 부서",
+    "빈 파일 확인"
+   ],
+   "problem": "누가 어떤 파일을 아직 안 냈는지 메일을 다시 뒤져요.",
+   "flow": "자료 도착 → 제출 대상·항목 대조 → 잘못된 파일 확인 → 제출 현황표 갱신",
+   "patternNames": [
+    "일이 생기면 시작",
+    "기록끼리 대조하기",
+    "조건에 따라 나누기",
+    "같은 일을 두 번 하지 않기",
+    "자료 모아 형식 맞추기"
+   ],
+   "categoryNo": 3,
+   "tags": [
+    "event",
+    "reconcile",
+    "branch",
+    "dedupe",
+    "transform"
+   ],
+   "usesAI": false,
+   "ready": true
+  },
+  {
+   "id": "W-030",
+   "title": "행사일에서 거꾸로 일정 잡기",
+   "aka": "반복 행사 준비 일정 역산",
+   "category": "문서·업무 보고",
+   "en": "Event Preparation Backward Scheduling",
+   "kw": [
+    "행사일 앞당김",
+    "발주일 거꾸로 계산",
+    "준비 마감 변경"
+   ],
+   "problem": "행사 날짜가 바뀔 때마다 홍보와 발주 마감일을 다시 계산해요.",
+   "flow": "행사일 변경 → 준비 단계별 날짜 역산 → 휴무일·지난 기한 확인 → 수정 일정표 작성",
+   "patternNames": [
+    "일이 생기면 시작",
+    "순서대로 이어 하기",
+    "자료 모아 형식 맞추기",
+    "조건에 따라 나누기",
+    "기록끼리 대조하기"
+   ],
+   "categoryNo": 3,
+   "tags": [
+    "event",
+    "sequence",
+    "transform",
+    "branch",
+    "reconcile"
+   ],
+   "usesAI": false,
+   "ready": true
+  },
+  {
+   "id": "W-031",
+   "title": "시간대별 인원 배치",
+   "aka": "봉사자 활동 배치",
+   "category": "행사·참여자 운영",
+   "en": "Volunteer Shift Assignment",
+   "kw": [
+    "봉사자 시간 배치",
+    "오후 인원 부족",
+    "같은 시간 중복 배정"
+   ],
+   "problem": "참여자가 가능한 시간과 현장에 필요한 인원이 자주 안 맞아요.",
+   "flow": "신청 마감 → 희망 시간·필요 인원 대조 → 담당자 조정 → 배치표 작성",
+   "patternNames": [
+    "일이 생기면 시작",
+    "모아서 한 번에 처리",
+    "기록끼리 대조하기",
+    "조건에 따라 나누기",
+    "사람이 승인하면 계속"
+   ],
+   "categoryNo": 4,
+   "tags": [
+    "event",
+    "batch",
+    "reconcile",
+    "branch",
+    "approval"
+   ],
+   "usesAI": false,
+   "ready": true
+  },
+  {
+   "id": "W-032",
+   "title": "활동 시간 월말 합산",
+   "aka": "봉사 활동 시간 확인",
+   "category": "행사·참여자 운영",
+   "en": "Volunteer Service Hours",
+   "kw": [
+    "봉사 시간 더하기",
+    "종료 기록 없음",
+    "휴게 시간 빼기"
+   ],
+   "problem": "활동 시작과 끝을 기록해도 월말에 다시 계산해야 해요.",
+   "flow": "활동 종료 → 시작·종료 기록 대조 → 누락 시간 확인 → 월간 활동표 작성",
+   "patternNames": [
+    "일이 생기면 시작",
+    "모아서 한 번에 처리",
+    "기록끼리 대조하기",
+    "자료 모아 형식 맞추기",
+    "조건에 따라 나누기"
+   ],
+   "categoryNo": 4,
+   "tags": [
+    "event",
+    "batch",
+    "reconcile",
+    "transform",
+    "branch"
+   ],
+   "usesAI": false,
+   "ready": true
+  },
+  {
+   "id": "W-033",
+   "title": "입고 수량 맞춰 배분",
+   "aka": "후원 물품 입고와 배분 준비",
+   "category": "행사·참여자 운영",
+   "en": "Donation Intake and Allocation",
+   "kw": [
+    "후원품 부족",
+    "배분표 맞추기",
+    "포장 수량 확인"
+   ],
+   "problem": "들어온 물품을 어디에 얼마나 나눌지 손으로 계산해요.",
+   "flow": "물품 입고 → 승인된 배분표와 수량 대조 → 부족분 검토 → 포장 명세 작성",
+   "patternNames": [
+    "일이 생기면 시작",
+    "기록끼리 대조하기",
+    "조건에 따라 나누기",
+    "자료 모아 형식 맞추기",
+    "사람이 승인하면 계속"
+   ],
+   "categoryNo": 4,
+   "tags": [
+    "event",
+    "reconcile",
+    "branch",
+    "transform",
+    "approval"
+   ],
+   "usesAI": false,
+   "ready": true
+  },
+  {
+   "id": "W-034",
+   "title": "대여 물품 반납 확인",
+   "aka": "대여 물품 반납 관리",
+   "category": "행사·참여자 운영",
+   "en": "Loan Returns and Extensions",
+   "kw": [
+    "대여 장비 반납",
+    "연장한 물품 제외",
+    "미반납자 찾기"
+   ],
+   "problem": "대여한 물품이 제때 돌아왔는지 장부를 하나씩 봐요.",
+   "flow": "반납 기한 도래 → 대여·반납 기록 대조 → 연장 여부 확인 → 미반납 목록 작성",
+   "patternNames": [
+    "정해진 때에 시작",
+    "기록끼리 대조하기",
+    "조건에 따라 나누기",
+    "중단 지점부터 이어 하기"
+   ],
+   "categoryNo": 4,
+   "tags": [
+    "schedule",
+    "reconcile",
+    "branch",
+    "resume"
+   ],
+   "usesAI": false,
+   "ready": true
+  },
+  {
+   "id": "W-035",
+   "title": "정리 시간 넣어 공간 예약",
+   "aka": "공간 대관과 준비 시간 조정",
+   "category": "행사·참여자 운영",
+   "en": "Room booking with setup and cleanup buffers",
+   "kw": [
+    "대관 시간 충돌",
+    "행사 뒷정리",
+    "강당 예약"
+   ],
+   "problem": "앞 행사 뒷정리가 끝나기 전에 다음 팀이 들어와요.",
+   "flow": "대관 신청 → 정리 시간 포함 일정 대조 → 충돌 검토 → 이용 가능 시간 제시",
+   "patternNames": [
+    "일이 생기면 시작",
+    "기록끼리 대조하기",
+    "조건에 따라 나누기",
+    "순서대로 이어 하기"
+   ],
+   "categoryNo": 4,
+   "tags": [
+    "event",
+    "reconcile",
+    "branch",
+    "sequence"
+   ],
+   "usesAI": false,
+   "ready": true
+  },
+  {
+   "id": "W-036",
+   "title": "실제 인원·누적 인원 집계",
+   "aka": "참여 실인원과 연인원 집계",
+   "category": "행사·참여자 운영",
+   "en": "Unique participants and total attendances",
+   "kw": [
+    "실인원 계산",
+    "연인원 계산",
+    "출석 중복",
+    "실인원"
+   ],
+   "problem": "같은 사람이 여러 번 참여하면 실적 숫자가 달라져요.",
+   "flow": "사업 마감 → 회차별 출석 대조 → 중복 기록 확인 → 실인원과 연인원 분리 집계",
+   "patternNames": [
+    "모아서 한 번에 처리",
+    "하나씩 반복하기",
+    "같은 일을 두 번 하지 않기",
+    "자료 모아 형식 맞추기"
+   ],
+   "categoryNo": 4,
+   "tags": [
+    "batch",
+    "loop",
+    "dedupe",
+    "transform"
+   ],
+   "usesAI": false,
+   "ready": true
+  },
+  {
+   "id": "W-037",
+   "title": "같은 건의 묶어 처리",
+   "aka": "주민 건의 사항 처리 현황 정리",
+   "category": "행사·참여자 운영",
+   "en": "Resident feedback grouping and tracking",
+   "kw": [
+    "비슷한 민원",
+    "주민 건의 묶기",
+    "처리 이력"
+   ],
+   "problem": "여러 경로로 들어온 같은 건의를 부서마다 따로 처리해요.",
+   "flow": "건의 접수 → 유사 내용 묶기 → 담당자 중복 확인 → 건별 처리 상태 연결",
+   "patternNames": [
+    "일이 생기면 시작",
+    "AI가 비슷한 내용 묶기",
+    "기록끼리 대조하기",
+    "사람이 승인하면 계속"
+   ],
+   "categoryNo": 4,
+   "tags": [
+    "event",
+    "ai-classify",
+    "reconcile",
+    "approval"
+   ],
+   "usesAI": true,
+   "ready": true
+  },
+  {
+   "id": "W-038",
+   "title": "사진 공개 범위 확인",
+   "aka": "행사 사진 공개 후보 선별",
+   "category": "행사·참여자 운영",
+   "en": "Event photo review by allowed use",
+   "kw": [
+    "행사 사진 공개",
+    "사진 사용 범위",
+    "홈페이지 게시"
+   ],
+   "problem": "활동 사진마다 어디까지 공개해도 되는지 확인하기 어려워요.",
+   "flow": "사진 목록 등록 → 사용 범위 기록 대조 → 미확인 자료 보류 → 담당자 검토 목록 작성",
+   "patternNames": [
+    "일이 생기면 시작",
+    "모아서 한 번에 처리",
+    "조건에 따라 나누기",
+    "기록끼리 대조하기"
+   ],
+   "categoryNo": 4,
+   "tags": [
+    "event",
+    "batch",
+    "branch",
+    "reconcile"
+   ],
+   "usesAI": false,
+   "ready": true
+  },
+  {
+   "id": "W-039",
+   "title": "장소별 준비물 나누기",
+   "aka": "여러 장소의 행사 준비물 분배",
+   "category": "행사·참여자 운영",
+   "en": "Event supplies across multiple venues",
+   "kw": [
+    "장비 중복 배정",
+    "빔프로젝터 부족",
+    "행사 준비물 배분"
+   ],
+   "problem": "동시에 행사를 열면 한쪽에만 준비물이 몰려요.",
+   "flow": "참여 인원 확정 → 장소별 필요량 계산 → 공용 장비 중복 검토 → 장소별 반출표 작성",
+   "patternNames": [
+    "모아서 한 번에 처리",
+    "독립된 일 함께 진행",
+    "기록끼리 대조하기",
+    "조건에 따라 나누기"
+   ],
+   "categoryNo": 4,
+   "tags": [
+    "batch",
+    "parallel",
+    "reconcile",
+    "branch"
+   ],
+   "usesAI": false,
+   "ready": true
+  },
+  {
+   "id": "W-040",
+   "title": "공문 쉬운 안내문 만들기",
+   "aka": "주민 안내문 쉬운 말로 바꾸기",
+   "category": "행사·참여자 운영",
+   "en": "Plain-language notices for residents",
+   "kw": [
+    "공문 쉽게 쓰기",
+    "주민 홍보문",
+    "접수일 교육일 혼동"
+   ],
+   "problem": "공문을 그대로 올리면 신청 방법을 다시 묻는 전화가 많아요.",
+   "flow": "공문 입력 → 일정·대상·방법 추출 → 원문 대조 → 담당자 검토용 안내문 작성",
+   "patternNames": [
+    "일이 생기면 시작",
+    "AI가 필요한 항목 찾기",
+    "AI가 초안 쓰기",
+    "기록끼리 대조하기"
+   ],
+   "categoryNo": 4,
+   "tags": [
+    "event",
+    "ai-extract",
+    "ai-draft",
+    "reconcile"
+   ],
+   "usesAI": true,
+   "ready": true
+  },
+  {
+   "id": "W-041",
+   "title": "단가표로 견적 바로 작성",
+   "aka": "견적 문의 접수부터 발송까지",
+   "category": "영업·견적",
+   "en": "Quote preparation and approved delivery",
+   "kw": [
+    "견적 문의",
+    "강사료 계산",
+    "견적서 발송",
+    "단가표",
+    "견적서 자동 작성"
+   ],
+   "problem": "고객이 견적을 요청할 때마다 단가표를 찾고 메일을 다시 써요.",
+   "flow": "문의 접수 → 단가표 대조와 합계 계산 → 담당자 승인 → 가상 발송과 결과 기록",
+   "patternNames": [
+    "일이 생기면 시작",
+    "AI가 필요한 항목 찾기",
+    "기록끼리 대조하기",
+    "사람이 승인하면 계속",
+    "다른 서비스와 주고받기",
+    "실패한 일만 다시 시도",
+    "순서대로 이어 하기"
+   ],
+   "categoryNo": 5,
+   "tags": [
+    "event",
+    "ai-extract",
+    "reconcile",
+    "approval",
+    "integration",
+    "retry",
+    "sequence"
+   ],
+   "usesAI": true,
+   "ready": true
+  },
+  {
+   "id": "W-042",
+   "title": "문의 담당자 빠르게 연결",
+   "aka": "상담 문의 담당자 연결",
+   "category": "영업·견적",
+   "en": "Sales inquiry routing with backup coverage",
+   "kw": [
+    "문의 담당자 찾기",
+    "휴가 중 대체자",
+    "영업 배정"
+   ],
+   "problem": "영업 문의를 서로 넘기다가 며칠씩 놓쳐요.",
+   "flow": "문의 도착 → 분야·지역 분류 → 담당자 부재 확인 → 배정표 갱신",
+   "patternNames": [
+    "일이 생기면 시작",
+    "AI가 비슷한 내용 묶기",
+    "조건에 따라 나누기",
+    "기록끼리 대조하기"
+   ],
+   "categoryNo": 5,
+   "tags": [
+    "event",
+    "ai-classify",
+    "branch",
+    "reconcile"
+   ],
+   "usesAI": true,
+   "ready": true
+  },
+  {
+   "id": "W-043",
+   "title": "통화 중 약속 기한 챙기기",
+   "aka": "상담 후 약속 관리",
+   "category": "영업·견적",
+   "en": "Tracking commitments after consultations",
+   "kw": [
+    "상담 약속 잊음",
+    "소개서 보내기",
+    "후속 일정 등록"
+   ],
+   "problem": "지난 통화에서 자료를 보내기로 했는데 기한을 놓쳐요.",
+   "flow": "상담 기록 등록 → 약속·일자 추출 → 영업 담당자 확인 → 후속 일정 등록",
+   "patternNames": [
+    "일이 생기면 시작",
+    "AI가 필요한 항목 찾기",
+    "사람이 승인하면 계속",
+    "다른 서비스와 주고받기"
+   ],
+   "categoryNo": 5,
+   "tags": [
+    "event",
+    "ai-extract",
+    "approval",
+    "integration"
+   ],
+   "usesAI": true,
+   "ready": true
+  },
+  {
+   "id": "W-044",
+   "title": "견적 변경 차액 설명",
+   "aka": "견적 변경 내역 정리",
+   "category": "영업·견적",
+   "en": "Quote revision and price change breakdown",
+   "kw": [
+    "견적 차액",
+    "인원 변경",
+    "금액 변경 설명"
+   ],
+   "problem": "견적을 여러 번 고치면 고객에게 바뀐 금액을 설명하기 어려워요.",
+   "flow": "견적 수정 → 항목별 이전 값 대조 → 총액 검산 → 변경 설명서 작성",
+   "patternNames": [
+    "일이 생기면 시작",
+    "기록끼리 대조하기",
+    "자료 모아 형식 맞추기",
+    "AI가 초안 쓰기"
+   ],
+   "categoryNo": 5,
+   "tags": [
+    "event",
+    "reconcile",
+    "transform",
+    "ai-draft"
+   ],
+   "usesAI": true,
+   "ready": true
+  },
+  {
+   "id": "W-045",
+   "title": "만료 앞둔 견적 재확인",
+   "aka": "견적 유효기간 만료 전 재확인",
+   "category": "영업·견적",
+   "en": "Reviewing quotes before expiry",
+   "kw": [
+    "견적 만료",
+    "단가 재확인",
+    "갱신할 견적"
+   ],
+   "problem": "한참 지난 견적을 다시 받아도 가격을 그대로 써도 될지 몰라요.",
+   "flow": "유효기간 임박 → 계약 상태·최신 단가 대조 → 담당자 확인 → 갱신 대상 목록 작성",
+   "patternNames": [
+    "정해진 때에 시작",
+    "모아서 한 번에 처리",
+    "기록끼리 대조하기",
+    "조건에 따라 나누기"
+   ],
+   "categoryNo": 5,
+   "tags": [
+    "schedule",
+    "batch",
+    "reconcile",
+    "branch"
+   ],
+   "usesAI": false,
+   "ready": true
+  },
+  {
+   "id": "W-046",
+   "title": "제안 요건 빠짐 점검",
+   "aka": "제안 요청서 대응표 작성",
+   "category": "영업·견적",
+   "en": "Proposal requirements coverage matrix",
+   "kw": [
+    "제안서 빠진 항목",
+    "제안요청서 대조",
+    "필수 요건 점검"
+   ],
+   "problem": "제안서를 다 쓰고 나서 필수 항목이 빠진 걸 발견해요.",
+   "flow": "요청서 등록 → 요건별 제안서 위치 연결 → 빠진 근거 확인 → 보완표 작성",
+   "patternNames": [
+    "일이 생기면 시작",
+    "모아서 한 번에 처리",
+    "AI가 검토 돕기",
+    "기록끼리 대조하기"
+   ],
+   "categoryNo": 5,
+   "tags": [
+    "event",
+    "batch",
+    "ai-review",
+    "reconcile"
+   ],
+   "usesAI": true,
+   "ready": true
+  },
+  {
+   "id": "W-047",
+   "title": "답 없는 문의 다시 챙기기",
+   "aka": "상담 단계별 지연 건 찾기",
+   "category": "영업·견적",
+   "en": "Finding stalled sales conversations",
+   "kw": [
+    "견적 답장 없음",
+    "연락 보류",
+    "영업 지연"
+   ],
+   "problem": "견적을 보낸 뒤 답이 없는 문의가 쌓여요.",
+   "flow": "점검일 도래 → 단계별 마지막 활동일 계산 → 보류 사유 확인 → 후속 연락 후보 작성",
+   "patternNames": [
+    "정해진 때에 시작",
+    "조건에 따라 나누기",
+    "모아서 한 번에 처리",
+    "기록끼리 대조하기"
+   ],
+   "categoryNo": 5,
+   "tags": [
+    "schedule",
+    "branch",
+    "batch",
+    "reconcile"
+   ],
+   "usesAI": false,
+   "ready": true
+  },
+  {
+   "id": "W-048",
+   "title": "약속한 옵션 제작 전달",
+   "aka": "영업에서 제작으로 주문 인계",
+   "category": "영업·견적",
+   "en": "Handing confirmed orders to production",
+   "kw": [
+    "영업 제작 인계",
+    "주문 옵션 누락",
+    "작업 의뢰서"
+   ],
+   "problem": "고객과 약속한 옵션이 제작팀에 전달되지 않아요.",
+   "flow": "수주 확정 → 승인 견적·요청사항 대조 → 빠진 사양 확인 → 작업 의뢰서 작성",
+   "patternNames": [
+    "일이 생기면 시작",
+    "AI가 핵심 내용 줄이기",
+    "기록끼리 대조하기",
+    "조건에 따라 나누기",
+    "순서대로 이어 하기"
+   ],
+   "categoryNo": 5,
+   "tags": [
+    "event",
+    "ai-summarize",
+    "reconcile",
+    "branch",
+    "sequence"
+   ],
+   "usesAI": true,
+   "ready": true
+  },
+  {
+   "id": "W-049",
+   "title": "계약 종료 전 갱신 챙기기",
+   "aka": "반복 이용 고객 갱신 준비",
+   "category": "영업·견적",
+   "en": "Preparing contract renewal conversations",
+   "kw": [
+    "계약 갱신",
+    "종료일 알림",
+    "재계약 상담"
+   ],
+   "problem": "계약이 끝난 뒤에야 갱신할 시점이 지난 걸 알아요.",
+   "flow": "갱신 점검일 도래 → 종료일·이전 협의 내역 조회 → 변경 조건 검토 → 상담 일정 제안",
+   "patternNames": [
+    "정해진 때에 시작",
+    "모아서 한 번에 처리",
+    "조건에 따라 나누기",
+    "기록끼리 대조하기"
+   ],
+   "categoryNo": 5,
+   "tags": [
+    "schedule",
+    "batch",
+    "branch",
+    "reconcile"
+   ],
+   "usesAI": false,
+   "ready": true
+  },
+  {
+   "id": "W-050",
+   "title": "놓친 계약 사유 정리",
+   "aka": "미수주 사유와 개선 과제 정리",
+   "category": "영업·견적",
+   "en": "Reviewing lost deals and improvement ideas",
+   "kw": [
+    "계약 실패 원인",
+    "미수주 분석",
+    "가격 때문인지 확인"
+   ],
+   "problem": "계약이 안 된 이유가 가격인지 일정인지 매번 다시 찾아요.",
+   "flow": "영업 마감 → 미수주 기록 분류 → 근거 없는 추정 제외 → 개선 과제 초안 작성",
+   "patternNames": [
+    "모아서 한 번에 처리",
+    "AI가 비슷한 내용 묶기",
+    "AI가 핵심 내용 줄이기",
+    "기록끼리 대조하기"
+   ],
+   "categoryNo": 5,
+   "tags": [
+    "batch",
+    "ai-classify",
+    "ai-summarize",
+    "reconcile"
+   ],
+   "usesAI": true,
+   "ready": true
+  },
+  {
+   "id": "W-051",
+   "title": "문의 유형별 답변 준비",
+   "aka": "",
+   "category": "고객 지원",
+   "en": "Preparing answers by inquiry type",
+   "kw": [
+    "배송일 문의",
+    "반복 답변",
+    "상담 답변 초안"
+   ],
+   "problem": "비슷한 문의가 계속 와서 같은 말을 반복해서 써요.",
+   "flow": "문의 접수 → 유형별 안내 자료 연결 → 상담원 검토 → 답변 초안 작성",
+   "patternNames": [
+    "일이 생기면 시작",
+    "AI가 비슷한 내용 묶기",
+    "AI가 초안 쓰기",
+    "기록끼리 대조하기"
+   ],
+   "categoryNo": 6,
+   "tags": [
+    "event",
+    "ai-classify",
+    "ai-draft",
+    "reconcile"
+   ],
+   "usesAI": true,
+   "ready": true
+  },
+  {
+   "id": "W-052",
+   "title": "중복 문의 한 건으로 묶기",
+   "aka": "중복 문의 통합",
+   "category": "고객 지원",
+   "en": "Consolidating duplicate support inquiries",
+   "kw": [
+    "메일 채팅 중복",
+    "같은 문의 두 번",
+    "상담 통합",
+    "중복 문의"
+   ],
+   "problem": "같은 고객이 채팅과 이메일로 문의해 두 사람이 따로 답해요.",
+   "flow": "문의 수신 → 접수 번호·내용 대조 → 담당자 병합 확인 → 대표 문의에 대화 연결",
+   "patternNames": [
+    "일이 생기면 시작",
+    "같은 일을 두 번 하지 않기",
+    "AI가 핵심 내용 줄이기",
+    "사람이 승인하면 계속"
+   ],
+   "categoryNo": 6,
+   "tags": [
+    "event",
+    "dedupe",
+    "ai-summarize",
+    "approval"
+   ],
+   "usesAI": true,
+   "ready": true
+  },
+  {
+   "id": "W-053",
+   "title": "답변 대기 시간 점검",
+   "aka": "",
+   "category": "고객 지원",
+   "en": "Measuring support wait times in business hours",
+   "kw": [
+    "영업시간 계산",
+    "주말 제외",
+    "오래 기다린 문의"
+   ],
+   "problem": "오래 기다린 고객보다 새 문의부터 처리하게 돼요.",
+   "flow": "점검 시점 도래 → 영업 시간 기준 경과 계산 → 담당자 상태 확인 → 지연 순서 정리",
+   "patternNames": [
+    "정해진 때에 시작",
+    "모아서 한 번에 처리",
+    "조건에 따라 나누기",
+    "자료 모아 형식 맞추기"
+   ],
+   "categoryNo": 6,
+   "tags": [
+    "schedule",
+    "batch",
+    "branch",
+    "transform"
+   ],
+   "usesAI": false,
+   "ready": true
+  },
+  {
+   "id": "W-054",
+   "title": "상담 인계 메모 정리",
+   "aka": "불만 상담 인계 자료 작성",
+   "category": "고객 지원",
+   "en": "Handing over a customer complaint",
+   "kw": [
+    "고객 불만 인계",
+    "상담 내용 요약",
+    "교환 요청 이력"
+   ],
+   "problem": "담당자가 바뀔 때마다 고객이 같은 설명을 반복해요.",
+   "flow": "상담 인계 요청 → 주요 사건·약속 추출 → 상담원 확인 → 인계 메모 작성",
+   "patternNames": [
+    "일이 생기면 시작",
+    "AI가 필요한 항목 찾기",
+    "AI가 핵심 내용 줄이기",
+    "기록끼리 대조하기"
+   ],
+   "categoryNo": 6,
+   "tags": [
+    "event",
+    "ai-extract",
+    "ai-summarize",
+    "reconcile"
+   ],
+   "usesAI": true,
+   "ready": true
+  },
+  {
+   "id": "W-055",
+   "title": "반품 가능 수량 확인",
+   "aka": "반품 접수와 회수 준비",
+   "category": "고객 지원",
+   "en": "Validating return quantities before pickup",
+   "kw": [
+    "반품 가능 수량",
+    "회수 요청",
+    "초과 반품"
+   ],
+   "problem": "반품 신청마다 주문 수량과 지난 반품을 다시 맞춰 봐요.",
+   "flow": "반품 접수 → 주문량과 이전 반품 수량 대조 → 담당자 확인 → 가상 회수 요청서 작성",
+   "patternNames": [
+    "일이 생기면 시작",
+    "기록끼리 대조하기",
+    "조건에 따라 나누기",
+    "사람이 승인하면 계속"
+   ],
+   "categoryNo": 6,
+   "tags": [
+    "event",
+    "reconcile",
+    "branch",
+    "approval"
+   ],
+   "usesAI": false,
+   "ready": true
+  },
+  {
+   "id": "W-056",
+   "title": "고장 신고 빠진 정보 묻기",
+   "aka": "고장 신고에 필요한 자료 요청",
+   "category": "고객 지원",
+   "en": "Requesting missing details for a fault report",
+   "kw": [
+    "고장 신고",
+    "재현 순서",
+    "추가 질문 만들기"
+   ],
+   "problem": "사용자 설명만 보고는 어떤 상황에서 문제가 생겼는지 몰라요.",
+   "flow": "신고 접수 → 재현 정보 추출 → 누락 항목 확인 → 추가 질문 초안 작성",
+   "patternNames": [
+    "일이 생기면 시작",
+    "AI가 필요한 항목 찾기",
+    "기록끼리 대조하기",
+    "조건에 따라 나누기"
+   ],
+   "categoryNo": 6,
+   "tags": [
+    "event",
+    "ai-extract",
+    "reconcile",
+    "branch"
+   ],
+   "usesAI": true,
+   "ready": true
+  },
+  {
+   "id": "W-057",
+   "title": "자주 묻는 질문 갱신",
+   "aka": "",
+   "category": "고객 지원",
+   "en": "Updating frequently asked questions",
+   "kw": [
+    "FAQ 갱신",
+    "반복 질문 찾기",
+    "도움말 누락"
+   ],
+   "problem": "문의가 늘어도 도움말을 어느 부분부터 고쳐야 할지 모르겠어요.",
+   "flow": "월 마감 → 반복 질문 묶기 → 기존 도움말 대조 → 개정 후보 정리",
+   "patternNames": [
+    "정해진 때에 시작",
+    "모아서 한 번에 처리",
+    "AI가 비슷한 내용 묶기",
+    "기록끼리 대조하기"
+   ],
+   "categoryNo": 6,
+   "tags": [
+    "schedule",
+    "batch",
+    "ai-classify",
+    "reconcile"
+   ],
+   "usesAI": true,
+   "ready": true
+  },
+  {
+   "id": "W-058",
+   "title": "상담 종료 후 만족도 확인",
+   "aka": "",
+   "category": "고객 지원",
+   "en": "Post-resolution satisfaction surveys",
+   "kw": [
+    "상담 종료 설문",
+    "재접수 제외",
+    "만족도 문자 중복"
+   ],
+   "problem": "처리 중인 고객에게 만족도 설문이 먼저 가요.",
+   "flow": "상담 종료 → 재접수·중복 여부 대조 → 담당자 확인 → 가상 설문 발송",
+   "patternNames": [
+    "일이 생기면 시작",
+    "모아서 한 번에 처리",
+    "기록끼리 대조하기",
+    "같은 일을 두 번 하지 않기",
+    "사람이 승인하면 계속",
+    "실패한 일만 다시 시도"
+   ],
+   "categoryNo": 6,
+   "tags": [
+    "event",
+    "batch",
+    "reconcile",
+    "dedupe",
+    "approval",
+    "retry"
+   ],
+   "usesAI": false,
+   "ready": true
+  },
+  {
+   "id": "W-059",
+   "title": "해결 지연 중간 안내",
+   "aka": "대기 중인 고객에게 재안내",
+   "category": "고객 지원",
+   "en": "Progress updates for customers awaiting resolution",
+   "kw": [
+    "중간 안내",
+    "수리 지연 연락",
+    "부품 도착 미정"
+   ],
+   "problem": "해결에 시간이 걸리면 중간 안내를 놓쳐요.",
+   "flow": "약속 시점 임박 → 처리 이력 조회 → 상담원 확인 → 경과 안내 초안 작성",
+   "patternNames": [
+    "정해진 때에 시작",
+    "조건에 따라 나누기",
+    "AI가 초안 쓰기",
+    "기록끼리 대조하기"
+   ],
+   "categoryNo": 6,
+   "tags": [
+    "schedule",
+    "branch",
+    "ai-draft",
+    "reconcile"
+   ],
+   "usesAI": true,
+   "ready": true
+  },
+  {
+   "id": "W-060",
+   "title": "재발 문의 이력 연결",
+   "aka": "해결 뒤 다시 발생한 문제 추적",
+   "category": "고객 지원",
+   "en": "Linking recurring issues to prior resolutions",
+   "kw": [
+    "고장 재발",
+    "이전 해결 기록",
+    "같은 증상 재신고"
+   ],
+   "problem": "처리 완료한 문제가 되풀이돼도 새 문의처럼 보여요.",
+   "flow": "새 문의 접수 → 이전 해결 이력 연결 → 재발 여부 확인 → 원인 조사 목록 작성",
+   "patternNames": [
+    "일이 생기면 시작",
+    "AI가 검토 돕기",
+    "기록끼리 대조하기",
+    "조건에 따라 나누기"
+   ],
+   "categoryNo": 6,
+   "tags": [
+    "event",
+    "ai-review",
+    "reconcile",
+    "branch"
+   ],
+   "usesAI": true,
+   "ready": true
+  },
+  {
+   "id": "W-061",
+   "title": "주문 확인부터 출고까지",
+   "aka": "",
+   "category": "주문·재고·배송",
+   "en": "Order verification and stock updates at dispatch",
+   "kw": [
+    "주문 출고",
+    "재고 이중 차감",
+    "포장 검수",
+    "재고 차감"
+   ],
+   "problem": "주문을 받고 출고까지 여러 장부에 같은 내용을 입력해요.",
+   "flow": "주문 접수 → 결제 상태·가용 재고 대조 → 포장 담당자 검수 → 가상 출고와 재고 반영",
+   "patternNames": [
+    "일이 생기면 시작",
+    "기록끼리 대조하기",
+    "사람이 승인하면 계속",
+    "같은 일을 두 번 하지 않기",
+    "순서대로 이어 하기",
+    "중단 지점부터 이어 하기"
+   ],
+   "categoryNo": 7,
+   "tags": [
+    "event",
+    "reconcile",
+    "approval",
+    "dedupe",
+    "sequence",
+    "resume"
+   ],
+   "usesAI": false,
+   "ready": true
+  },
+  {
+   "id": "W-062",
+   "title": "여러 판매처 주문 취합",
+   "aka": "",
+   "category": "주문·재고·배송",
+   "en": "Consolidating orders across sales channels",
+   "kw": [
+    "쇼핑몰 주문 취합",
+    "판매처 엑셀 합치기",
+    "주문번호 같음"
+   ],
+   "problem": "판매처마다 주문 파일 양식이 달라 한 장으로 합치기 어려워요.",
+   "flow": "주문 파일 등록 → 열 이름·상품 코드 변환 → 중복 확인 → 통합 주문표 작성",
+   "patternNames": [
+    "모아서 한 번에 처리",
+    "독립된 일 함께 진행",
+    "자료 모아 형식 맞추기",
+    "기록끼리 대조하기",
+    "같은 일을 두 번 하지 않기"
+   ],
+   "categoryNo": 7,
+   "tags": [
+    "batch",
+    "parallel",
+    "transform",
+    "reconcile",
+    "dedupe"
+   ],
+   "usesAI": false,
+   "ready": true
+  },
+  {
+   "id": "W-063",
+   "title": "재고 부족과 발주 준비",
+   "aka": "",
+   "category": "주문·재고·배송",
+   "en": "Replenishment planning with expected receipts",
+   "kw": [
+    "재고 부족",
+    "발주 수량",
+    "예약분 입고분 반영"
+   ],
+   "problem": "재고가 바닥난 뒤에야 새로 주문해요.",
+   "flow": "재고 갱신 → 예정 입고·예약분 반영 → 부족량 검토 → 발주 요청 초안 작성",
+   "patternNames": [
+    "일이 생기면 시작",
+    "기록끼리 대조하기",
+    "조건에 따라 나누기",
+    "자료 모아 형식 맞추기"
+   ],
+   "categoryNo": 7,
+   "tags": [
+    "event",
+    "reconcile",
+    "branch",
+    "transform"
+   ],
+   "usesAI": false,
+   "ready": true
+  },
+  {
+   "id": "W-064",
+   "title": "묶음 상품 구성품 점검",
+   "aka": "",
+   "category": "주문·재고·배송",
+   "en": "Checking component availability for product bundles",
+   "kw": [
+    "선물 세트 수량",
+    "포장 가능 개수",
+    "구성품 부족"
+   ],
+   "problem": "선물 세트 재고는 있는데 안에 넣을 부품이 모자라요.",
+   "flow": "세트 주문 접수 → 구성품별 소요량 계산 → 부족 품목 확인 → 포장 가능 세트 수 제시",
+   "patternNames": [
+    "일이 생기면 시작",
+    "하나씩 반복하기",
+    "기록끼리 대조하기",
+    "조건에 따라 나누기"
+   ],
+   "categoryNo": 7,
+   "tags": [
+    "event",
+    "loop",
+    "reconcile",
+    "branch"
+   ],
+   "usesAI": false,
+   "ready": true
+  },
+  {
+   "id": "W-065",
+   "title": "한 고객 주문 묶어 보내기",
+   "aka": "합배송 후보와 포장 구분",
+   "category": "주문·재고·배송",
+   "en": "Combining eligible shipments",
+   "kw": [
+    "합배송",
+    "주문 묶기",
+    "배송지 다름"
+   ],
+   "problem": "같은 고객 주문을 두 상자로 보내 배송비가 더 들어요.",
+   "flow": "주문 마감 → 합배송 조건 대조 → 주소·요청사항 재확인 → 포장 묶음표 작성",
+   "patternNames": [
+    "모아서 한 번에 처리",
+    "조건에 따라 나누기",
+    "기록끼리 대조하기",
+    "사람이 승인하면 계속"
+   ],
+   "categoryNo": 7,
+   "tags": [
+    "batch",
+    "branch",
+    "reconcile",
+    "approval"
+   ],
+   "usesAI": false,
+   "ready": true
+  },
+  {
+   "id": "W-066",
+   "title": "나눠 보낸 주문 남은 수량",
+   "aka": "분할 배송 잔여 수량 관리",
+   "category": "주문·재고·배송",
+   "en": "Tracking remaining quantities in split shipments",
+   "kw": [
+    "분할 배송",
+    "남은 수량",
+    "부분 출고"
+   ],
+   "problem": "일부 상품만 보낸 주문의 나머지 물량을 놓쳐요.",
+   "flow": "일부 출고 기록 → 주문 수량과 누적 출고량 대조 → 미출고분 검토 → 잔여 출고표 작성",
+   "patternNames": [
+    "일이 생기면 시작",
+    "기록끼리 대조하기",
+    "같은 일을 두 번 하지 않기",
+    "중단 지점부터 이어 하기"
+   ],
+   "categoryNo": 7,
+   "tags": [
+    "event",
+    "reconcile",
+    "dedupe",
+    "resume"
+   ],
+   "usesAI": false,
+   "ready": true
+  },
+  {
+   "id": "W-067",
+   "title": "송장 번호와 주문 연결",
+   "aka": "",
+   "category": "주문·재고·배송",
+   "en": "Matching tracking numbers to shipments",
+   "kw": [
+    "운송장 연결",
+    "송장 일괄 등록",
+    "출고 번호 누락"
+   ],
+   "problem": "송장 번호를 다른 고객 주문에 잘못 붙일까 봐 걱정돼요.",
+   "flow": "송장 파일 도착 → 출고 번호 대조 → 연결 실패·중복 확인 → 승인된 건만 가상 등록",
+   "patternNames": [
+    "모아서 한 번에 처리",
+    "기록끼리 대조하기",
+    "같은 일을 두 번 하지 않기",
+    "사람이 승인하면 계속",
+    "실패한 일만 다시 시도",
+    "다른 서비스와 주고받기"
+   ],
+   "categoryNo": 7,
+   "tags": [
+    "batch",
+    "reconcile",
+    "dedupe",
+    "approval",
+    "retry",
+    "integration"
+   ],
+   "usesAI": false,
+   "ready": true
+  },
+  {
+   "id": "W-068",
+   "title": "배송 지연 고객 안내 준비",
+   "aka": "",
+   "category": "주문·재고·배송",
+   "en": "Delivery Delay Notifications",
+   "kw": [
+    "택배가 늦어요",
+    "지연 안내 문자",
+    "도착한 주문 빼기"
+   ],
+   "problem": "배송이 늦어져도 고객이 먼저 문의해야 알게 돼요.",
+   "flow": "예정일 경과 → 마지막 배송 상태 조회 → 반송·완료 건 확인 → 안내 초안 작성",
+   "patternNames": [
+    "정해진 때에 시작",
+    "다른 서비스와 주고받기",
+    "모아서 한 번에 처리",
+    "조건에 따라 나누기",
+    "AI가 초안 쓰기"
+   ],
+   "categoryNo": 7,
+   "tags": [
+    "schedule",
+    "integration",
+    "batch",
+    "branch",
+    "ai-draft"
+   ],
+   "usesAI": true,
+   "ready": true
+  },
+  {
+   "id": "W-069",
+   "title": "반품 검수 뒤 재고 반영",
+   "aka": "반입 상품 재판매 분류",
+   "category": "주문·재고·배송",
+   "en": "Returned Stock Inspection",
+   "kw": [
+    "반품 물건 다시 팔기",
+    "검수 전 재고",
+    "불량품 빼기"
+   ],
+   "problem": "반품이 들어오자마자 판매 재고로 잡혀 불량품이 다시 나가요.",
+   "flow": "반품 입고 → 검수 대기 수량 분리 → 담당자 상태 확인 → 판매·보류 재고 반영",
+   "patternNames": [
+    "일이 생기면 시작",
+    "조건에 따라 나누기",
+    "사람이 승인하면 계속",
+    "기록끼리 대조하기"
+   ],
+   "categoryNo": 7,
+   "tags": [
+    "event",
+    "branch",
+    "approval",
+    "reconcile"
+   ],
+   "usesAI": false,
+   "ready": true
+  },
+  {
+   "id": "W-070",
+   "title": "센 수량과 장부 차이 찾기",
+   "aka": "실사 수량과 장부 대조",
+   "category": "주문·재고·배송",
+   "en": "Physical Inventory Reconciliation",
+   "kw": [
+    "창고 수량이 달라요",
+    "실사 차이",
+    "입출고 내역 찾기"
+   ],
+   "problem": "창고에서 센 수량과 장부가 다르면 어디부터 봐야 할지 몰라요.",
+   "flow": "실사표 등록 → 품목별 장부 비교 → 차이와 최근 이동 확인 → 조정 요청서 작성",
+   "patternNames": [
+    "일이 생기면 시작",
+    "모아서 한 번에 처리",
+    "기록끼리 대조하기",
+    "조건에 따라 나누기"
+   ],
+   "categoryNo": 7,
+   "tags": [
+    "event",
+    "batch",
+    "reconcile",
+    "branch"
+   ],
+   "usesAI": false,
+   "ready": true
+  },
+  {
+   "id": "W-071",
+   "title": "맞춤 주문 사양 확인",
+   "aka": "",
+   "category": "맞춤 제작·생산",
+   "en": "Custom Order Specification Check",
+   "kw": [
+    "각인 주문 확인",
+    "크기 단위 누락",
+    "맞춤 주문 되묻기"
+   ],
+   "problem": "맞춤 주문에 크기 단위나 문구가 빠져 다시 물어봐요.",
+   "flow": "주문 접수 → 치수·색상·문구 추출 → 허용 범위 대조 → 보완 질문 작성",
+   "patternNames": [
+    "일이 생기면 시작",
+    "AI가 필요한 항목 찾기",
+    "기록끼리 대조하기",
+    "조건에 따라 나누기"
+   ],
+   "categoryNo": 8,
+   "tags": [
+    "event",
+    "ai-extract",
+    "reconcile",
+    "branch"
+   ],
+   "usesAI": true,
+   "ready": true
+  },
+  {
+   "id": "W-072",
+   "title": "최신 시안 승인 확인",
+   "aka": "고객 시안 승인과 버전 확인",
+   "category": "맞춤 제작·생산",
+   "en": "Design Version Approval",
+   "kw": [
+    "옛 시안으로 제작",
+    "고객 최종 확인",
+    "수정본 승인",
+    "옛 시안"
+   ],
+   "problem": "고객이 고쳐 달라고 한 시안 대신 옛 파일로 제작할까 봐 불안해요.",
+   "flow": "시안 수정 → 이전 승인 상태 확인 → 최신 시안 재확인 → 승인된 버전으로 작업표 생성",
+   "patternNames": [
+    "일이 생기면 시작",
+    "사람이 승인하면 계속",
+    "조건에 따라 나누기",
+    "중단 지점부터 이어 하기",
+    "기록끼리 대조하기",
+    "순서대로 이어 하기"
+   ],
+   "categoryNo": 8,
+   "tags": [
+    "event",
+    "approval",
+    "branch",
+    "resume",
+    "reconcile",
+    "sequence"
+   ],
+   "usesAI": false,
+   "ready": true
+  },
+  {
+   "id": "W-073",
+   "title": "장비 빈 시간에 작업 배정",
+   "aka": "출력 장비별 작업 배정",
+   "category": "맞춤 제작·생산",
+   "en": "Printer Job Scheduling",
+   "kw": [
+    "빈 프린터 찾기",
+    "출력 시간표",
+    "장비 예약 겹침"
+   ],
+   "problem": "어느 장비가 먼저 비고 필요한 재료가 있는지 계속 확인해요.",
+   "flow": "작업 등록 → 장비별 가능 조건·예약 대조 → 작업자 확인 → 출력 일정표 작성",
+   "patternNames": [
+    "일이 생기면 시작",
+    "독립된 일 함께 진행",
+    "조건에 따라 나누기",
+    "기록끼리 대조하기"
+   ],
+   "categoryNo": 8,
+   "tags": [
+    "event",
+    "parallel",
+    "branch",
+    "reconcile"
+   ],
+   "usesAI": false,
+   "ready": true
+  },
+  {
+   "id": "W-074",
+   "title": "색상별 재료 소요량 계산",
+   "aka": "색상별 필라멘트 소요량 계산",
+   "category": "맞춤 제작·생산",
+   "en": "Filament Demand by Color",
+   "kw": [
+    "필라멘트 얼마나 필요",
+    "색깔별 잔량",
+    "재료 부족량"
+   ],
+   "problem": "한 색만 모자라서 주문 전체를 제때 못 만들어요.",
+   "flow": "주문 확정 → 출력 예상량을 색상별 합산 → 보유량 대조 → 부족 재료 목록 작성",
+   "patternNames": [
+    "일이 생기면 시작",
+    "모아서 한 번에 처리",
+    "자료 모아 형식 맞추기",
+    "기록끼리 대조하기"
+   ],
+   "categoryNo": 8,
+   "tags": [
+    "event",
+    "batch",
+    "transform",
+    "reconcile"
+   ],
+   "usesAI": false,
+   "ready": true
+  },
+  {
+   "id": "W-075",
+   "title": "빠짐없는 원가 예상표",
+   "aka": "맞춤 제작 원가 예상표",
+   "category": "맞춤 제작·생산",
+   "en": "Custom Manufacturing Cost Estimate",
+   "kw": [
+    "후처리비 포함",
+    "제작 원가 계산",
+    "장비 시간당 비용"
+   ],
+   "problem": "재료비만 보고 값을 정해 마무리 작업 비용을 빼먹어요.",
+   "flow": "견적 준비 → 재료·장비 시간·후처리 비용 합산 → 누락 단가 확인 → 예상 원가표 작성",
+   "patternNames": [
+    "일이 생기면 시작",
+    "자료 모아 형식 맞추기",
+    "조건에 따라 나누기",
+    "기록끼리 대조하기"
+   ],
+   "categoryNo": 8,
+   "tags": [
+    "event",
+    "transform",
+    "branch",
+    "reconcile"
+   ],
+   "usesAI": false,
+   "ready": true
+  },
+  {
+   "id": "W-076",
+   "title": "납기 맞출 수 있는지 확인",
+   "aka": "제작 납기 가능성 확인",
+   "category": "맞춤 제작·생산",
+   "en": "Order Deadline Feasibility",
+   "kw": [
+    "언제 완성되나요",
+    "납기 가능 여부",
+    "포장 시간 포함"
+   ],
+   "problem": "만드는 시간만 계산하고 검수와 포장 시간을 빼먹어요.",
+   "flow": "납기 요청 → 대기 작업과 제작·검수·포장 시간 합산 → 여유 검토 → 가능 일정 제안",
+   "patternNames": [
+    "일이 생기면 시작",
+    "순서대로 이어 하기",
+    "자료 모아 형식 맞추기",
+    "조건에 따라 나누기"
+   ],
+   "categoryNo": 8,
+   "tags": [
+    "event",
+    "sequence",
+    "transform",
+    "branch"
+   ],
+   "usesAI": false,
+   "ready": true
+  },
+  {
+   "id": "W-077",
+   "title": "완성품 치수 범위 검사",
+   "aka": "작업별 측정값과 주문 치수 비교",
+   "category": "맞춤 제작·생산",
+   "en": "Dimensional Tolerance Check",
+   "kw": [
+    "제품 치수 검사",
+    "허용 오차 확인",
+    "크기가 안 맞아요"
+   ],
+   "problem": "맞춤 제품 치수가 주문 조건에 맞는지 하나씩 계산해요.",
+   "flow": "완성품 측정 → 주문 치수와 차이 계산 → 허용 범위 대조 → 담당자 검수표 작성",
+   "patternNames": [
+    "일이 생기면 시작",
+    "기록끼리 대조하기",
+    "조건에 따라 나누기",
+    "하나씩 반복하기"
+   ],
+   "categoryNo": 8,
+   "tags": [
+    "event",
+    "reconcile",
+    "branch",
+    "loop"
+   ],
+   "usesAI": false,
+   "ready": true
+  },
+  {
+   "id": "W-078",
+   "title": "재작업 수량 겹침 막기",
+   "aka": "출력 실패분 재작업 관리",
+   "category": "맞춤 제작·생산",
+   "en": "Failed Print Rework Tracking",
+   "kw": [
+    "몇 개 더 뽑지",
+    "출력 실패 보충",
+    "재작업 중복"
+   ],
+   "problem": "불량 난 수량을 빼먹거나 이미 다시 만드는 걸 또 만들어요.",
+   "flow": "작업 결과 등록 → 주문량과 합격 수량 비교 → 재작업 대기량 확인 → 보충 작업표 작성",
+   "patternNames": [
+    "일이 생기면 시작",
+    "기록끼리 대조하기",
+    "같은 일을 두 번 하지 않기",
+    "조건에 따라 나누기",
+    "중단 지점부터 이어 하기"
+   ],
+   "categoryNo": 8,
+   "tags": [
+    "event",
+    "reconcile",
+    "dedupe",
+    "branch",
+    "resume"
+   ],
+   "usesAI": false,
+   "ready": true
+  },
+  {
+   "id": "W-079",
+   "title": "주문별 문구와 포장 대조",
+   "aka": "주문별 각인과 포장 대조",
+   "category": "맞춤 제작·생산",
+   "en": "Engraving and Packing Verification",
+   "kw": [
+    "포장 뒤바뀜",
+    "각인 오배송",
+    "이름표 대조"
+   ],
+   "problem": "모양이 같은 제품에 이름만 달라 포장이 바뀔까 봐 걱정돼요.",
+   "flow": "포장 시작 → 제품 번호와 주문 번호 연결 → 각인·색상 대조 → 포장 확인표 작성",
+   "patternNames": [
+    "일이 생기면 시작",
+    "하나씩 반복하기",
+    "기록끼리 대조하기",
+    "조건에 따라 나누기"
+   ],
+   "categoryNo": 8,
+   "tags": [
+    "event",
+    "loop",
+    "reconcile",
+    "branch"
+   ],
+   "usesAI": false,
+   "ready": true
+  },
+  {
+   "id": "W-080",
+   "title": "재주문 사양 불러오기",
+   "aka": "",
+   "category": "맞춤 제작·생산",
+   "en": "Reorder Specification Retrieval",
+   "kw": [
+    "지난번이랑 똑같이",
+    "재주문 색상 변경",
+    "이전 사양서 찾기"
+   ],
+   "problem": "지난번과 똑같이 제작해 달라는 주문이 오면 파일을 다시 찾아요.",
+   "flow": "재주문 접수 → 이전 승인 사양 조회 → 변경 요청 확인 → 새 주문용 사양서 작성",
+   "patternNames": [
+    "일이 생기면 시작",
+    "AI가 필요한 항목 찾기",
+    "자료 모아 형식 맞추기",
+    "기록끼리 대조하기"
+   ],
+   "categoryNo": 8,
+   "tags": [
+    "event",
+    "ai-extract",
+    "transform",
+    "reconcile"
+   ],
+   "usesAI": true,
+   "ready": true
+  },
+  {
+   "id": "W-081",
+   "title": "반복 질문 다음 소재로",
+   "aka": "영상 기획 질문 묶음 만들기",
+   "category": "콘텐츠 제작·홍보",
+   "en": "Comment Clustering for Video Ideas",
+   "kw": [
+    "댓글로 영상 만들기",
+    "반복 질문 묶기",
+    "콘텐츠 소재 찾기"
+   ],
+   "problem": "댓글에 좋은 질문이 많아도 다음 영상 소재로 정리가 안 돼요.",
+   "flow": "댓글 자료 등록 → 주제별 질문 묶기 → 반복·개별 사례 확인 → 영상 기획 후보 작성",
+   "patternNames": [
+    "일이 생기면 시작",
+    "모아서 한 번에 처리",
+    "AI가 비슷한 내용 묶기",
+    "기록끼리 대조하기"
+   ],
+   "categoryNo": 9,
+   "tags": [
+    "event",
+    "batch",
+    "ai-classify",
+    "reconcile"
+   ],
+   "usesAI": true,
+   "ready": true
+  },
+  {
+   "id": "W-082",
+   "title": "긴 영상 챕터 나누기",
+   "aka": "강의 녹화본의 챕터 구성",
+   "category": "콘텐츠 제작·홍보",
+   "en": "Lecture Video Chapters",
+   "kw": [
+    "강의 영상 목차",
+    "챕터 시간 찍기",
+    "실습 시작점"
+   ],
+   "problem": "긴 영상에서 주제가 바뀌는 시점을 손으로 찾아 적어요.",
+   "flow": "시간 정보가 있는 대본 등록 → 전환 지점 추출 → 재생 위치 확인 → 챕터 목록 작성",
+   "patternNames": [
+    "일이 생기면 시작",
+    "AI가 필요한 항목 찾기",
+    "순서대로 이어 하기",
+    "기록끼리 대조하기",
+    "자료 모아 형식 맞추기"
+   ],
+   "categoryNo": 9,
+   "tags": [
+    "event",
+    "ai-extract",
+    "sequence",
+    "reconcile",
+    "transform"
+   ],
+   "usesAI": true,
+   "ready": true
+  },
+  {
+   "id": "W-083",
+   "title": "짧게 쓸 장면 고르기",
+   "aka": "쇼츠 후보 구간 선정",
+   "category": "콘텐츠 제작·홍보",
+   "en": "Short-Form Clip Selection",
+   "kw": [
+    "쇼츠 구간 찾기",
+    "강의 하이라이트",
+    "짧은 영상 자르기",
+    "쇼츠 구간"
+   ],
+   "problem": "한 시간짜리 영상을 다시 보며 짧게 쓸 만한 장면을 찾아요.",
+   "flow": "강의 대본 입력 → 문제와 해법이 이어진 구간 추출 → 길이·맥락 확인 → 편집 후보표 작성",
+   "patternNames": [
+    "일이 생기면 시작",
+    "AI가 필요한 항목 찾기",
+    "조건에 따라 나누기",
+    "기록끼리 대조하기"
+   ],
+   "categoryNo": 9,
+   "tags": [
+    "event",
+    "ai-extract",
+    "branch",
+    "reconcile"
+   ],
+   "usesAI": true,
+   "ready": true
+  },
+  {
+   "id": "W-084",
+   "title": "자막 용어 표기 통일",
+   "aka": "",
+   "category": "콘텐츠 제작·홍보",
+   "en": "Subtitle Terminology Normalization",
+   "kw": [
+    "자막 오타 고치기",
+    "제품명 표기 통일",
+    "자막 시간 유지"
+   ],
+   "problem": "같은 프로그램 이름이 자막마다 다르게 적혀요.",
+   "flow": "자막 등록 → 표준 용어와 대조 → 모호한 표현 검토 → 수정 후보 자막 생성",
+   "patternNames": [
+    "일이 생기면 시작",
+    "모아서 한 번에 처리",
+    "AI가 검토 돕기",
+    "자료 모아 형식 맞추기"
+   ],
+   "categoryNo": 9,
+   "tags": [
+    "event",
+    "batch",
+    "ai-review",
+    "transform"
+   ],
+   "usesAI": true,
+   "ready": true
+  },
+  {
+   "id": "W-085",
+   "title": "언급한 자료 링크 챙기기",
+   "aka": "영상 설명란 자료 연결",
+   "category": "콘텐츠 제작·홍보",
+   "en": "Video Description Resource Links",
+   "kw": [
+    "영상 설명란 링크",
+    "무료 자료 빠짐",
+    "소개한 파일 찾기"
+   ],
+   "problem": "영상에서 소개한 무료 자료 링크를 설명란에 자주 빠뜨려요.",
+   "flow": "최종 대본 등록 → 언급 자료 추출 → 승인된 주소와 대조 → 설명란 초안 작성",
+   "patternNames": [
+    "일이 생기면 시작",
+    "AI가 필요한 항목 찾기",
+    "기록끼리 대조하기",
+    "조건에 따라 나누기"
+   ],
+   "categoryNo": 9,
+   "tags": [
+    "event",
+    "ai-extract",
+    "reconcile",
+    "branch"
+   ],
+   "usesAI": true,
+   "ready": true
+  },
+  {
+   "id": "W-086",
+   "title": "제목 문구 과장 확인",
+   "aka": "썸네일 문구와 영상 내용 대조",
+   "category": "콘텐츠 제작·홍보",
+   "en": "Thumbnail Claim Verification",
+   "kw": [
+    "썸네일 과장 확인",
+    "제목과 내용 일치",
+    "모든 파일 지원"
+   ],
+   "problem": "클릭을 부르는 문구를 쓰다가 본문에 없는 약속까지 넣게 돼요.",
+   "flow": "제목·문구 입력 → 관련 대본 위치 연결 → 근거 부족 표현 확인 → 수정 후보 작성",
+   "patternNames": [
+    "일이 생기면 시작",
+    "AI가 검토 돕기",
+    "기록끼리 대조하기",
+    "조건에 따라 나누기"
+   ],
+   "categoryNo": 9,
+   "tags": [
+    "event",
+    "ai-review",
+    "reconcile",
+    "branch"
+   ],
+   "usesAI": true,
+   "ready": true
+  },
+  {
+   "id": "W-087",
+   "title": "영상에서 작업 순서 뽑기",
+   "aka": "강의 영상에서 실습 자료 만들기",
+   "category": "콘텐츠 제작·홍보",
+   "en": "Lecture-to-Practice Guide",
+   "kw": [
+    "영상으로 실습지 만들기",
+    "따라 하기 교안",
+    "준비물 정리"
+   ],
+   "problem": "영상 한 편을 찍고도 따라 할 순서를 다시 글로 써요.",
+   "flow": "영상 대본 등록 → 준비물·실습 단계 추출 → 강사 재현 확인 → 실습 안내서 작성",
+   "patternNames": [
+    "일이 생기면 시작",
+    "AI가 필요한 항목 찾기",
+    "순서대로 이어 하기",
+    "조건에 따라 나누기"
+   ],
+   "categoryNo": 9,
+   "tags": [
+    "event",
+    "ai-extract",
+    "sequence",
+    "branch"
+   ],
+   "usesAI": true,
+   "ready": true
+  },
+  {
+   "id": "W-088",
+   "title": "매체별 홍보 글 초안 작성",
+   "aka": "",
+   "category": "콘텐츠 제작·홍보",
+   "en": "Multichannel Promotion Drafts",
+   "kw": [
+    "게시판 공지 줄이기",
+    "홍보 문자 만들기",
+    "강의 모집 문안"
+   ],
+   "problem": "같은 모집 소식을 게시판용과 문자용으로 각각 다시 써요.",
+   "flow": "홍보 원문 등록 → 채널별 길이·형식 적용 → 일정·비용 대조 → 검토용 문안 작성",
+   "patternNames": [
+    "일이 생기면 시작",
+    "독립된 일 함께 진행",
+    "자료 모아 형식 맞추기",
+    "AI가 초안 쓰기",
+    "기록끼리 대조하기"
+   ],
+   "categoryNo": 9,
+   "tags": [
+    "event",
+    "parallel",
+    "transform",
+    "ai-draft",
+    "reconcile"
+   ],
+   "usesAI": true,
+   "ready": true
+  },
+  {
+   "id": "W-089",
+   "title": "게시 전 사용 근거 점검",
+   "aka": "영상 게시 전 자료 사용 기록 점검",
+   "category": "콘텐츠 제작·홍보",
+   "en": "Prepublication Asset Review",
+   "kw": [
+    "영상 음악 사용 기록",
+    "게시 전 자료 확인",
+    "음원 증빙 찾기"
+   ],
+   "problem": "영상에 쓴 음악과 이미지의 사용 근거를 올리기 직전에 찾아요.",
+   "flow": "편집 완료 → 사용 자산과 근거 자료 대조 → 미확인 항목 분리 → 게시 전 검토표 작성",
+   "patternNames": [
+    "일이 생기면 시작",
+    "모아서 한 번에 처리",
+    "기록끼리 대조하기",
+    "조건에 따라 나누기",
+    "사람이 승인하면 계속",
+    "하나씩 반복하기"
+   ],
+   "categoryNo": 9,
+   "tags": [
+    "event",
+    "batch",
+    "reconcile",
+    "branch",
+    "approval",
+    "loop"
+   ],
+   "usesAI": false,
+   "ready": true
+  },
+  {
+   "id": "W-090",
+   "title": "같은 기간으로 반응 비교",
+   "aka": "영상별 초기 반응 비교",
+   "category": "콘텐츠 제작·홍보",
+   "en": "Early Video Performance Comparison",
+   "kw": [
+    "영상 첫 주 조회수",
+    "기간 맞춰 비교",
+    "신규 영상 제외"
+   ],
+   "problem": "게시한 지 한 달 된 영상과 하루 된 영상을 같이 비교해요.",
+   "flow": "성과 자료 갱신 → 게시 후 동일 기간 추출 → 관측 기간 부족분 분리 → 비교표 작성",
+   "patternNames": [
+    "일이 생기면 시작",
+    "모아서 한 번에 처리",
+    "자료 모아 형식 맞추기",
+    "조건에 따라 나누기"
+   ],
+   "categoryNo": 9,
+   "tags": [
+    "event",
+    "batch",
+    "transform",
+    "branch"
+   ],
+   "usesAI": false,
+   "ready": true
+  },
+  {
+   "id": "W-091",
+   "title": "영수증과 지출 내역 연결",
+   "aka": "",
+   "category": "경비·정산",
+   "en": "Receipt-to-Ledger Matching",
+   "kw": [
+    "영수증 사진 입력",
+    "같은 금액 찾기",
+    "장부 연결"
+   ],
+   "problem": "영수증 사진마다 날짜와 금액을 장부에 다시 적어요.",
+   "flow": "영수증 등록 → 날짜·금액 추출 → 장부와 대조 → 확인된 항목 연결",
+   "patternNames": [
+    "일이 생기면 시작",
+    "AI가 필요한 항목 찾기",
+    "기록끼리 대조하기",
+    "조건에 따라 나누기",
+    "자료 모아 형식 맞추기"
+   ],
+   "categoryNo": 10,
+   "tags": [
+    "event",
+    "ai-extract",
+    "reconcile",
+    "branch",
+    "transform"
+   ],
+   "usesAI": true,
+   "ready": true
+  },
+  {
+   "id": "W-092",
+   "title": "경비 중복 청구 확인",
+   "aka": "",
+   "category": "경비·정산",
+   "en": "Duplicate Expense Claims",
+   "kw": [
+    "영수증 두 번 제출",
+    "중복 청구 찾기",
+    "사진과 PDF 겹침"
+   ],
+   "problem": "같은 영수증을 사진과 파일로 두 번 올릴 때가 있어요.",
+   "flow": "경비 신청 → 거래 번호·금액 대조 → 중복 후보 검토 → 확인된 건만 집계",
+   "patternNames": [
+    "일이 생기면 시작",
+    "같은 일을 두 번 하지 않기",
+    "기록끼리 대조하기",
+    "사람이 승인하면 계속"
+   ],
+   "categoryNo": 10,
+   "tags": [
+    "event",
+    "dedupe",
+    "reconcile",
+    "approval"
+   ],
+   "usesAI": false,
+   "ready": true
+  },
+  {
+   "id": "W-093",
+   "title": "출장별 경비 나누기",
+   "aka": "출장 경비 정리",
+   "category": "경비·정산",
+   "en": "Travel Expense Allocation",
+   "kw": [
+    "택시비 어디로",
+    "출장 두 곳 정산",
+    "교통비 배정"
+   ],
+   "problem": "하루에 두 곳을 다녀오면 교통비를 어느 출장에 넣을지 헷갈려요.",
+   "flow": "출장 종료 → 일정과 지출 일자 연결 → 겹치는 일정 검토 → 출장별 정산 초안 작성",
+   "patternNames": [
+    "일이 생기면 시작",
+    "모아서 한 번에 처리",
+    "기록끼리 대조하기",
+    "조건에 따라 나누기"
+   ],
+   "categoryNo": 10,
+   "tags": [
+    "event",
+    "batch",
+    "reconcile",
+    "branch"
+   ],
+   "usesAI": false,
+   "ready": true
+  },
+  {
+   "id": "W-094",
+   "title": "예정 지출 넣은 예산 잔액",
+   "aka": "사업비 예산 잔액 확인",
+   "category": "경비·정산",
+   "en": "Projected Budget Balance",
+   "kw": [
+    "쓸 수 있는 예산",
+    "예정 지출 반영",
+    "남은 사업비"
+   ],
+   "problem": "결제 예정인 금액을 빼먹어 남은 예산이 많아 보여요.",
+   "flow": "지출 계획 등록 → 확정액·예정액 구분 → 중복 내역 확인 → 항목별 잔액 계산",
+   "patternNames": [
+    "일이 생기면 시작",
+    "자료 모아 형식 맞추기",
+    "같은 일을 두 번 하지 않기",
+    "기록끼리 대조하기"
+   ],
+   "categoryNo": 10,
+   "tags": [
+    "event",
+    "transform",
+    "dedupe",
+    "reconcile"
+   ],
+   "usesAI": false,
+   "ready": true
+  },
+  {
+   "id": "W-095",
+   "title": "입금 내역과 청구 대조",
+   "aka": "강의료 입금 대조",
+   "category": "경비·정산",
+   "en": "Lecture Fee Payment Reconciliation",
+   "kw": [
+    "강사료 입금 확인",
+    "일부 입금",
+    "강의 미수금",
+    "강의료 입금"
+   ],
+   "problem": "거래처마다 입금자 이름이 달라 어느 건 대금인지 모르겠어요.",
+   "flow": "입금 내역 등록 → 강의별 청구액·입금자 대조 → 불일치 확인 → 미정산표 갱신",
+   "patternNames": [
+    "일이 생기면 시작",
+    "기록끼리 대조하기",
+    "조건에 따라 나누기",
+    "같은 일을 두 번 하지 않기"
+   ],
+   "categoryNo": 10,
+   "tags": [
+    "event",
+    "reconcile",
+    "branch",
+    "dedupe"
+   ],
+   "usesAI": false,
+   "ready": true
+  },
+  {
+   "id": "W-096",
+   "title": "정기 구독 갱신 점검",
+   "aka": "",
+   "category": "경비·정산",
+   "en": "Subscription Renewal Review",
+   "kw": [
+    "구독료 새는 곳",
+    "안 쓰는 프로그램",
+    "자동 갱신 예정"
+   ],
+   "problem": "안 쓰는 프로그램이 매달 결제돼도 뒤늦게 알아요.",
+   "flow": "갱신일 임박 → 구독료와 사용 기록 연결 → 담당자 검토 → 유지 여부 확인 목록 작성",
+   "patternNames": [
+    "정해진 때에 시작",
+    "모아서 한 번에 처리",
+    "기록끼리 대조하기",
+    "조건에 따라 나누기"
+   ],
+   "categoryNo": 10,
+   "tags": [
+    "schedule",
+    "batch",
+    "reconcile",
+    "branch"
+   ],
+   "usesAI": false,
+   "ready": true
+  },
+  {
+   "id": "W-097",
+   "title": "판매처별 정산 차이 확인",
+   "aka": "",
+   "category": "경비·정산",
+   "en": "Marketplace Payout Reconciliation",
+   "kw": [
+    "쇼핑몰 입금 차이",
+    "판매 수수료 확인",
+    "정산금 부족"
+   ],
+   "problem": "같은 매출이라도 실제 입금액이 달라 이유를 찾기 어려워요.",
+   "flow": "정산서 등록 → 매출·환불·수수료 대조 → 차이 확인 → 주문별 대조표 작성",
+   "patternNames": [
+    "일이 생기면 시작",
+    "모아서 한 번에 처리",
+    "기록끼리 대조하기",
+    "자료 모아 형식 맞추기"
+   ],
+   "categoryNo": 10,
+   "tags": [
+    "event",
+    "batch",
+    "reconcile",
+    "transform"
+   ],
+   "usesAI": false,
+   "ready": true
+  },
+  {
+   "id": "W-098",
+   "title": "외주 작업비 정산 준비",
+   "aka": "",
+   "category": "경비·정산",
+   "en": "Vendor Invoice Review",
+   "kw": [
+    "외주비 얼마나 지급",
+    "납품 승인 대기",
+    "영상 편집비 청구"
+   ],
+   "problem": "외주 작업이 끝날 때마다 검수한 수량과 청구 수량을 다시 맞춰요.",
+   "flow": "청구서 도착 → 검수 통과 수량·약정 단가 대조 → 차이 검토 → 지급 검토표 작성",
+   "patternNames": [
+    "일이 생기면 시작",
+    "기록끼리 대조하기",
+    "조건에 따라 나누기",
+    "사람이 승인하면 계속"
+   ],
+   "categoryNo": 10,
+   "tags": [
+    "event",
+    "reconcile",
+    "branch",
+    "approval"
+   ],
+   "usesAI": false,
+   "ready": true
+  },
+  {
+   "id": "W-099",
+   "title": "공동 비용 사업별 배분",
+   "aka": "",
+   "category": "경비·정산",
+   "en": "Shared Cost Allocation",
+   "kw": [
+    "공동 비용 나누기",
+    "배분액 1원 차이",
+    "사업별 분담"
+   ],
+   "problem": "여러 사업이 같이 쓴 비용을 나눌 때 합계가 안 맞아요.",
+   "flow": "공동 비용 입력 → 승인된 비율 적용 → 반올림 차이 검토 → 배분표 작성",
+   "patternNames": [
+    "일이 생기면 시작",
+    "자료 모아 형식 맞추기",
+    "기록끼리 대조하기",
+    "조건에 따라 나누기"
+   ],
+   "categoryNo": 10,
+   "tags": [
+    "event",
+    "transform",
+    "reconcile",
+    "branch"
+   ],
+   "usesAI": false,
+   "ready": true
+  },
+  {
+   "id": "W-100",
+   "title": "월말 증빙 묶음 준비",
+   "aka": "",
+   "category": "경비·정산",
+   "en": "Month-End Supporting Documents",
+   "kw": [
+    "월말 정산 폴더",
+    "빠진 영수증",
+    "증빙 한꺼번에 모으기"
+   ],
+   "problem": "월말에 영수증과 지출 내역을 다시 찾아 폴더별로 나눠요.",
+   "flow": "월 마감 → 지출별 증빙 목록 대조 → 누락·불일치 분리 → 제출용 파일 목록 작성",
+   "patternNames": [
+    "정해진 때에 시작",
+    "모아서 한 번에 처리",
+    "기록끼리 대조하기",
+    "조건에 따라 나누기",
+    "중단 지점부터 이어 하기"
+   ],
+   "categoryNo": 10,
+   "tags": [
+    "schedule",
+    "batch",
+    "reconcile",
+    "branch",
+    "resume"
+   ],
+   "usesAI": false,
+   "ready": true
+  }
+ ]
+}

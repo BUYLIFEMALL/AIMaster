@@ -1,4 +1,4 @@
-// © BUYLIFE (buylife.xyz). 팝업·알림창 25가지. 설명·예시·주문서·도면·견본은 BUYLIFE가 새로 작성했다.
+// © BUYLIFE (buylife.xyz). 팝업·알림창 25가지. 설명·예시·프롬프트·도면·견본은 BUYLIFE가 새로 작성했다.
 import type { Item } from "./types.ts";
 
 const N = (n: number) => `UI-${String(400 + n).padStart(3, "0")}`;

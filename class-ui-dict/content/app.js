@@ -26,7 +26,7 @@
     get: function (k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
     set: function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
   };
-  /* 계정별 저장(R5): 주문서·화면 설정·움직임 설정은 로그인 계정마다 따로 둔다. 계정 구분 없이 저장된 예전 키(swn-prefs·swn-cart·swn-motion)는
+  /* 계정별 저장(R5): 프롬프트·화면 설정·움직임 설정은 로그인 계정마다 따로 둔다. 계정 구분 없이 저장된 예전 키(swn-prefs·swn-cart·swn-motion)는
      누구 것인지 알 수 없어 읽지도 옮기지도 지우지도 않는다(원본 보존) */
   var WHO = ((document.querySelector(".sb-acct .who") || {}).textContent || "").trim();
   var ACC = ":" + (WHO.toLowerCase() || "?");
@@ -703,10 +703,10 @@
     return '<div class="cardw"><a class="card" href="/u/' + esc(it.slug) + '"><div class="thumb">' + wire(it) + '</div><div class="body"><h3>' + esc(it.ko) + '</h3><span class="en">' + esc(catName(it.cat)) + " · " + esc(it.en) + ' <span class="badge">' + esc(it.type) + '</span></span><div class="tags">' + it.tags.map(function (t) { return '<span class="tag">' + esc(t) + "</span>"; }).join("") + '</div><span class="go">눌러 보기 →</span></div></a>' + favBtn(it.slug) + "</div>";
   }
 
-  /* ---------- 주문서 ---------- */
+  /* ---------- 프롬프트 ---------- */
   function orderText(it, c) {
     c = c || {};
-    var L = ["[화면 주문서] " + it.ko + " (" + it.en + ")", "만들 화면: " + (c.what || "(여기에 만들 화면을 한 줄로 적어 주세요)"), "원하는 배치: " + it.summary];
+    var L = ["[화면 프롬프트] " + it.ko + " (" + it.en + ")", "만들 화면: " + (c.what || "(여기에 만들 화면을 한 줄로 적어 주세요)"), "원하는 배치: " + it.summary];
     if (c.data) L.push("들어갈 자료: " + c.data);
     L.push("", "꼭 지켜 주세요:");
     var n = 0;
@@ -717,17 +717,17 @@
     return L.join("\n");
   }
 
-  /* ---------- 담은 주문서 ---------- */
+  /* ---------- 담은 프롬프트 ---------- */
   function saveCart() { store.set("swn-cart" + ACC, cart); renderCartButton(); }
   function addToCart(it, text) {
     var found = false;
     cart.forEach(function (c) { if (c.slug === it.slug) { c.text = text; found = true; } });
     if (!found) cart.push({ slug: it.slug, ko: it.ko, text: text });
     saveCart();
-    toast(found ? "담은 주문서를 새 내용으로 바꿨습니다" : "주문서를 담았습니다 (" + cart.length + "개)");
+    toast(found ? "담은 프롬프트를 새 내용으로 바꿨습니다" : "프롬프트를 담았습니다 (" + cart.length + "개)");
   }
   function cartText() {
-    return "[화면 주문서 묶음] " + cart.length + "가지를 한 화면에 함께 넣어 주세요\n\n" + cart.map(function (c, i) { return "### " + (i + 1) + "\n" + c.text; }).join("\n\n---\n\n");
+    return "[화면 프롬프트 묶음] " + cart.length + "가지를 한 화면에 함께 넣어 주세요\n\n" + cart.map(function (c, i) { return "### " + (i + 1) + "\n" + c.text; }).join("\n\n---\n\n");
   }
   function renderCartButton() {
     var b = document.getElementById("sbcart"), n = document.getElementById("sbcartn");
@@ -741,8 +741,8 @@
     var box = document.createElement("div");
     box.className = "cartbox";
     function draw() {
-      box.innerHTML = '<div class="panel" role="dialog" aria-modal="true" aria-label="담은 주문서"><header><h2>🧺 담은 주문서 ' + cart.length + '개</h2><button class="btn" data-k="close">✕ 닫기</button></header>' +
-        (cart.length ? "<ul>" + cart.map(function (c, i) { return "<li><a href=\"/u/" + esc(c.slug) + "\">" + esc(c.ko) + '</a><button data-k="del" data-i="' + i + '" aria-label="빼기">빼기 ✕</button></li>'; }).join("") + "</ul><pre>" + esc(cartText()) + '</pre><div class="bar"><button class="btn pri" data-k="copy">한꺼번에 복사</button><button class="btn" data-k="md">md 파일로 저장</button><button class="btn" data-k="clear">모두 비우기</button></div>' : '<p class="muted">담은 주문서가 없습니다. 항목 화면에서 「＋ 담기」를 눌러 보세요.</p>') + "</div>";
+      box.innerHTML = '<div class="panel" role="dialog" aria-modal="true" aria-label="담은 프롬프트"><header><h2>🧺 담은 프롬프트 ' + cart.length + '개</h2><button class="btn" data-k="close">✕ 닫기</button></header>' +
+        (cart.length ? "<ul>" + cart.map(function (c, i) { return "<li><a href=\"/u/" + esc(c.slug) + "\">" + esc(c.ko) + '</a><button data-k="del" data-i="' + i + '" aria-label="빼기">빼기 ✕</button></li>'; }).join("") + "</ul><pre>" + esc(cartText()) + '</pre><div class="bar"><button class="btn pri" data-k="copy">한꺼번에 복사</button><button class="btn" data-k="md">md 파일로 저장</button><button class="btn" data-k="clear">모두 비우기</button></div>' : '<p class="muted">담은 프롬프트가 없습니다. 항목 화면에서 「＋ 담기」를 눌러 보세요.</p>') + "</div>";
     }
     function close() {
       box.remove(); document.removeEventListener("keydown", onKey);
@@ -756,8 +756,8 @@
       var k = e.target.closest("[data-k]"); if (!k) return;
       var key = k.getAttribute("data-k");
       if (key === "close") close();
-      else if (key === "copy") copy(cartText(), "담은 주문서를 한꺼번에 복사했습니다");
-      else if (key === "md") download("화면주문서-묶음.md", "# 화면 주문서 묶음\n\n" + cartText() + "\n");
+      else if (key === "copy") copy(cartText(), "담은 프롬프트를 한꺼번에 복사했습니다");
+      else if (key === "md") download("화면프롬프트-묶음.md", "# 화면 프롬프트 묶음\n\n" + cartText() + "\n");
       else if (key === "clear") { cart = []; saveCart(); draw(); }
       else if (key === "del") { cart.splice(+k.getAttribute("data-i"), 1); saveCart(); draw(); }
     });
@@ -833,7 +833,7 @@
       '<section class="hero"><h1 class="sr">바이브코딩 디자인/UI사전</h1>' +
       '<form class="search" role="search"><label class="sr" for="q" hidden>찾을 화면</label><input id="q" name="q" type="search" placeholder="예) 옆 메뉴를 접었다 폈다 하고 싶어요" autocomplete="off" value="' + esc(st.q) + '"><button class="btn pri">검색</button></form>' +
       '<div class="exrow"><span class="muted">예시 검색어</span>' + D.examples.map(function (x) { return '<button type="button" class="chip" data-q="' + esc(x) + '">' + esc(x) + "</button>"; }).join("") + "</div>" +
-      '<div class="steps"><span><b>1</b>찾기</span><span><b>2</b>눌러 보기</span><span><b>3</b>주문서를 복사해 내 AI에 붙여 넣기</span><span>FREE · AIMaster 회원</span></div>' +
+      '<div class="steps"><span><b>1</b>찾기</span><span><b>2</b>눌러 보기</span><span><b>3</b>프롬프트를 복사해 내 AI에 붙여 넣기</span><span>FREE · AIMaster 회원</span></div>' +
       '<div class="modes" role="group" aria-label="찾는 방법"><button type="button" class="btn' + (wide ? "" : " on") + '" data-view="" aria-pressed="' + !wide + '">문제로 찾기</button><button type="button" class="btn' + (browse ? " on" : "") + '" data-view="all" aria-pressed="' + browse + '">전체 UI 둘러보기 <em>' + D.items.length + '</em></button><button type="button" class="btn' + (favv ? " on" : "") + '" data-view="fav" aria-pressed="' + favv + '">★ 즐겨찾는 UI <em data-favn>' + favList().length + "</em></button></div></section>" +
       '<section id="problems"' + (wide ? " hidden" : "") + '><h2 class="sec">어떤 문제가 있나요?</h2><p class="sec-note">예시는 이해를 돕는 가상의 상황입니다.</p><div class="problems">' +
       D.problems.map(function (p) { return '<button type="button" class="problem" data-q="' + esc(p.q) + '"><b>' + esc(p.title) + "</b><small>" + esc(p.ex) + "</small></button>"; }).join("") + "</div></section>" +
@@ -932,10 +932,10 @@
       '<div class="foot"><button type="button" class="btn" id="reset">처음으로</button><span>가상 견본입니다. 안에 든 이름·숫자는 모두 예시입니다.</span></div>' +
       '<p class="result">이렇게 되면 맞아요: ' + esc(it.demo.result) + "</p></section>" +
       '<div class="uxtip"><h4>사용자 경험 팁</h4><p>' + esc(it.tip) + "</p></div>" +
-      '<section class="dsec"><h2>기본 주문서 — 복사해서 쓰는 AI 대화창에 붙여 넣으세요</h2><div class="order" id="order"><pre id="orderpre"></pre><div class="bar"><button type="button" class="btn pri" data-k="copy">주문서 복사</button><button type="button" class="btn" data-k="full">전체 보기</button><button type="button" class="btn" data-k="add">＋ 담기</button></div></div></section>' +
+      '<section class="dsec"><h2>기본 프롬프트 — 복사해서 쓰는 AI 대화창에 붙여 넣으세요</h2><div class="order" id="order"><pre id="orderpre"></pre><div class="bar"><button type="button" class="btn pri" data-k="copy">프롬프트 복사</button><button type="button" class="btn" data-k="full">전체 보기</button><button type="button" class="btn" data-k="add">＋ 담기</button></div></div></section>' +
       '<section class="dsec three"><div class="pane"><h3>언제 쓰나요</h3><ul>' + it.when.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + '</ul></div><div class="pane"><h3>언제 피하나요</h3><ul>' + it.avoid.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + '</ul></div><div class="pane"><h3>조작 방법</h3><ul>' + it.how.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul></div></section>" +
       '<section class="dsec"><h2>✨ 내 상황에 맞춰 보기</h2><div class="custom"><div><label for="c-what">무엇을 만드나요?</label><input id="c-what" placeholder="예: 동네 꽃집 예약 관리 화면"><label for="c-data">들어갈 자료·예시</label><textarea id="c-data" placeholder="예: 예약자 이름, 날짜, 꽃 종류, 상태(대기·확정·완료)"></textarea><label for="c-must">꼭 지킬 것</label><input id="c-must" placeholder="예: 휴대폰에서 한 손으로 누를 수 있게"><label class="ck"><input type="checkbox" id="c-style" checked> 지금 고른 색·모양 넣기</label></div>' +
-      '<div><h3>맞춤 주문서 미리보기</h3><pre id="custompre"></pre><div class="bar"><button type="button" class="btn pri" data-k="ccopy">맞춤 주문서 복사</button><button type="button" class="btn" data-k="md">md 파일로 저장</button><button type="button" class="btn" data-k="cadd">＋ 담기</button><button type="button" class="btn" data-k="cclear">적은 것 지우기</button></div></div></div></section>' +
+      '<div><h3>맞춤 프롬프트 미리보기</h3><pre id="custompre"></pre><div class="bar"><button type="button" class="btn pri" data-k="ccopy">맞춤 프롬프트 복사</button><button type="button" class="btn" data-k="md">md 파일로 저장</button><button type="button" class="btn" data-k="cadd">＋ 담기</button><button type="button" class="btn" data-k="cclear">적은 것 지우기</button></div></div></div></section>' +
       '<section class="dsec"><h2>비슷한 것과 무엇이 다른가요</h2><div class="cmp">' + it.compare.map(function (c) { var o = bySlug(c.slug); return o ? '<a href="/u/' + esc(c.slug) + '"><b>' + esc(o.ko) + "</b> — " + esc(c.diff) + "</a>" : ""; }).join("") + "</div></section>" +
       '<section class="dsec"><h2>비슷한 UI</h2><div class="grid">' + it.similar.map(function (s) { var o = bySlug(s); return o ? card(o) : ""; }).join("") + "</div></section>" +
       '<section class="dsec ask"><p><b>우리 서비스에 맞는 화면 구성이 고민되나요?</b><br><span class="muted">BUYLIFE에서 AIMaster 클래스와 맞춤 상담을 안내합니다.</span></p><a class="btn dark" href="https://www.buylife.xyz" target="_blank" rel="noreferrer">BUYLIFE 둘러보기</a></section>';
@@ -1017,7 +1017,7 @@
     }
     function drawCustom() { document.getElementById("custompre").textContent = orderText(it, custom); }
     function drawStyle() {
-      document.getElementById("stylerow").innerHTML = "<span>강조색</span>" + swatchesHTML() + "<span>모양</span>" + shapesHTML() + '<span class="note">견본과 도면, 맞춤 주문서가 고른 색·모양으로 바뀝니다.</span>';
+      document.getElementById("stylerow").innerHTML = "<span>강조색</span>" + swatchesHTML() + "<span>모양</span>" + shapesHTML() + '<span class="note">견본과 도면, 맞춤 프롬프트가 고른 색·모양으로 바뀝니다.</span>';
     }
     bindStyle(document.getElementById("stylerow"), function () { drawStyle(); drawCustom(); });
     ["what", "data", "must"].forEach(function (k) {
@@ -1027,11 +1027,11 @@
     app.addEventListener("click", function (e) {
       var k = e.target.closest("[data-k]"); if (!k || !app.contains(k)) return;
       var key = k.getAttribute("data-k");
-      if (key === "copy") copy(orderText(it), "기본 주문서를 복사했습니다");
+      if (key === "copy") copy(orderText(it), "기본 프롬프트를 복사했습니다");
       else if (key === "full") { full = !full; drawOrder(); }
       else if (key === "add") addToCart(it, orderText(it));
-      else if (key === "ccopy") copy(orderText(it, custom), "맞춤 주문서를 복사했습니다");
-      else if (key === "md") download(it.slug + "-주문서.md", "# " + it.ko + " (" + it.en + ") 주문서\n\n" + orderText(it, custom) + "\n");
+      else if (key === "ccopy") copy(orderText(it, custom), "맞춤 프롬프트를 복사했습니다");
+      else if (key === "md") download(it.slug + "-프롬프트.md", "# " + it.ko + " (" + it.en + ") 프롬프트\n\n" + orderText(it, custom) + "\n");
       else if (key === "cadd") addToCart(it, orderText(it, custom));
       else if (key === "cclear") { custom.what = custom.data = custom.must = ""; ["what", "data", "must"].forEach(function (x) { document.getElementById("c-" + x).value = ""; }); drawCustom(); }
     });
@@ -1149,7 +1149,7 @@
       document.title = it ? it.ko + " (" + it.en + ") · " + NAME : "찾을 수 없는 항목 · " + NAME;
     } else {
       renderList();
-      document.title = NAME + " — 화면 이름을 몰라도 찾고, 눌러 보고, AI 주문서 복사";
+      document.title = NAME + " — 화면 이름을 몰라도 찾고, 눌러 보고, AI 프롬프트 복사";
     }
     syncSide();
   }
@@ -1184,11 +1184,11 @@
   curEntry = entryId();
   renderCartButton();
   applyFav();
-  // 옛 주소(/sync 만 열림): 이 브라우저에 남은 저장 못 한 즐겨찾기는 아래 favPull 이 내 계정에 저장한다. 주문서·설정은 옮기지 않고 안내만
+  // 옛 주소(/sync 만 열림): 이 브라우저에 남은 저장 못 한 즐겨찾기는 아래 favPull 이 내 계정에 저장한다. 프롬프트·설정은 옮기지 않고 안내만
   if (location.hostname === "screen-word-note.buylife.xyz") {
     var mv = document.createElement("div");
     mv.className = "movenote"; mv.setAttribute("role", "status");
-    mv.innerHTML = '<b>이 주소는 옮겨졌습니다.</b> 새 주소: <a href="https://class-ui-dict.buylife.xyz/">class-ui-dict.buylife.xyz</a><br>이 화면은 이 브라우저에 남아 있던 저장 못 한 즐겨찾기를 내 계정에 저장합니다. 담은 주문서와 화면 설정은 이 주소의 브라우저에 계정별로만 있어 새 주소로 옮겨지지 않으니, 필요하면 여기서 주문서를 열어 복사해 두세요. 예전에 계정 구분 없이 저장된 주문서·설정은 누구 것인지 확인할 수 없어 보여 드리지 않고 이 브라우저에 그대로 둡니다.';
+    mv.innerHTML = '<b>이 주소는 옮겨졌습니다.</b> 새 주소: <a href="https://class-ui-dict.buylife.xyz/">class-ui-dict.buylife.xyz</a><br>이 화면은 이 브라우저에 남아 있던 저장 못 한 즐겨찾기를 내 계정에 저장합니다. 담은 프롬프트와 화면 설정은 이 주소의 브라우저에 계정별로만 있어 새 주소로 옮겨지지 않으니, 필요하면 여기서 프롬프트를 열어 복사해 두세요. 예전에 계정 구분 없이 저장된 프롬프트·설정은 누구 것인지 확인할 수 없어 보여 드리지 않고 이 브라우저에 그대로 둡니다.';
     app.parentNode.insertBefore(mv, app);
   }
   favPull();

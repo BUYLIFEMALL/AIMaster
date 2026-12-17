@@ -1,4 +1,4 @@
-// © BUYLIFE (buylife.xyz). 회원·계정·설정 7가지(2026-12-16 추가). 설명·예시·주문서·도면·견본은 BUYLIFE가 새로 작성했다.
+// © BUYLIFE (buylife.xyz). 회원·계정·설정 7가지(2026-12-16 추가). 설명·예시·프롬프트·도면·견본은 BUYLIFE가 새로 작성했다.
 import type { Item } from "./types.ts";
 
 const N = (n: number) => `UI-${String(1300 + n).padStart(3, "0")}`;

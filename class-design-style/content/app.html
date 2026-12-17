@@ -84,7 +84,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
   background:var(--gold-soft);border:1px solid var(--gold-line);color:#8a6204;
   font-size:11px;font-weight:800;margin-bottom:7px;
 }
-.sb-brand h1{margin:0;font-size:17px;font-weight:800;letter-spacing:-.02em;color:var(--navy);line-height:1.3}
+.sb-brand h1{margin:0;font-size:24px;font-weight:800;letter-spacing:-.03em;color:var(--navy);line-height:1.25;white-space:nowrap}
 .sb-brand p{margin:5px 0 0;font-size:12px;color:var(--muted);line-height:1.45}
 .sb-group-t{
   font-size:11px;font-weight:800;letter-spacing:.04em;color:#838d9f;
@@ -108,9 +108,10 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
 .sb-btn[aria-current="true"] .cnt{background:rgba(245,196,67,.22);color:var(--gold-bright)}
 .sb-backdrop{display:none}
 /* R13 배치: 좌측 머리(이름 2줄+버전)·돌아가기·도움말·계정 하단, 본문 제목 카드·STEP 카드 (색상은 기존 변수) */
-.sb-brand-row{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
-.sb-brand h1 .sb-n1,.sb-brand h1 .sb-n2{display:block}
-.sb-brand-row .tb-ver{margin-top:3px;flex-shrink:0}
+.sb-brand-row{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.sb-brand h1 .sb-n1,.sb-brand h1 .sb-n2{display:inline}
+.sb-brand h1 .sb-n1{margin-right:.25em}
+.sb-brand-row .tb-ver{margin-top:0;flex-shrink:0}
 .sb-backs{display:flex;flex-direction:column;gap:3px;margin-top:9px}
 .sb-back{font-size:12px;font-weight:600;color:var(--muted)}
 .sb-back:hover{color:var(--navy)}
@@ -466,24 +467,24 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
       <section class="page-head" aria-label="프로그램 소개">
         <div>
           <h2>🎨 디자인 스타일 사전 <span class="tb-ver">{{version}}</span></h2>
-          <p>18가지 화면 스타일을 실시간 견본으로 보고 비교한 뒤, AI 디자인 주문서를 복사해 바이브코딩 도구에 붙여넣는 사전입니다.</p>
+          <p>18가지 화면 스타일을 실시간 견본으로 보고 비교한 뒤, AI 디자인 프롬프트를 복사해 바이브코딩 도구에 붙여넣는 사전입니다.</p>
         </div>
       </section>
       <section class="steps" aria-label="사용 순서">
         <div class="step"><div class="step-k">STEP 01</div><b>스타일 둘러보기</b><span>카드·검색·이럴 때 추천</span></div>
         <div class="step"><div class="step-k">STEP 02</div><b>견본 열기</b><span>상세 견본과 설명 보기</span></div>
         <div class="step"><div class="step-k">STEP 03</div><b>두 스타일 비교</b><span>비교함에 담아 나란히</span></div>
-        <div class="step"><div class="step-k">STEP 04</div><b>주문서 복사</b><span>AI 도구에 붙여넣기</span></div>
+        <div class="step"><div class="step-k">STEP 04</div><b>프롬프트 복사</b><span>AI 도구에 붙여넣기</span></div>
       </section>
       <!-- 라이브 옷 갈아입기 히어로 -->
       <section class="hero-card" id="heroCard" aria-label="디자인 스타일 라이브 간판">
         <div>
           <div class="hero-kicker">🎨 라이브 옷 갈아입기 · 18종 스타일</div>
-          <h2 class="hero-title">원하는 화면 느낌을 눈으로 고르고,<br>AI 디자인 주문서를 1클릭으로 복사하세요</h2>
+          <h2 class="hero-title">원하는 화면 느낌을 눈으로 고르고,<br>AI 디자인 프롬프트를 1클릭으로 복사하세요</h2>
           <p class="hero-desc">디자인 용어를 몰라도 괜찮습니다. 카드 속 실시간 견본을 보고 두 스타일을 나란히 비교한 뒤, 클로드 코드·코덱스에 바로 붙여 넣으세요.</p>
           <div class="hero-ctl">
             <button class="btn pri" id="hxOpenBtn" type="button">현재 스타일 자세히 보기</button>
-            <button class="btn gold" id="hxCopyBtn" type="button">현재 주문서 복사</button>
+            <button class="btn gold" id="hxCopyBtn" type="button">현재 프롬프트 복사</button>
             <button class="btn" id="hxPause" type="button" aria-pressed="false">⏸ 일시정지</button>
           </div>
         </div>
@@ -521,7 +522,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
       <section id="top10Section" hidden aria-label="많이 찾는 TOP 10">
         <div class="sec-head">
           <h2>많이 찾는 스타일 TOP 10</h2>
-          <span class="sec-cnt">클릭하면 견본·주문서 열기</span>
+          <span class="sec-cnt">클릭하면 견본·프롬프트 열기</span>
         </div>
         <div class="rank-grid" id="rkList"></div>
       </section>
@@ -545,16 +546,16 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
         <div class="sec-head"><h2>📖 사용 매뉴얼</h2><span class="sec-cnt">4단계</span></div>
         <ol class="guide-steps">
           <li><b>스타일 둘러보기</b><span>좌측 「🎨 전체 스타일」에서 카드를 훑어보거나, 검색창과 「이럴 때 추천」 칩으로 상황에 맞는 스타일을 찾습니다. 「계열별 분류」로 비슷한 스타일끼리 모아 볼 수도 있습니다.</span></li>
-          <li><b>견본과 주문서 열기</b><span>카드를 누르면 견본 화면과 설명, AI 디자인 주문서가 함께 열립니다. 적용할 화면 종류를 고르면 주문서에 자동으로 반영됩니다.</span></li>
+          <li><b>견본과 프롬프트 열기</b><span>카드를 누르면 견본 화면과 설명, AI 디자인 프롬프트가 함께 열립니다. 적용할 화면 종류를 고르면 프롬프트에 자동으로 반영됩니다.</span></li>
           <li><b>두 스타일 비교하기</b><span>상세에서 「⚖️ 비교함에 담기」를 누른 뒤 다른 스타일을 열면 두 견본을 나란히 비교합니다. 화면 아래 비교함 띠에서 비우기도 할 수 있습니다.</span></li>
-          <li><b>주문서 복사해서 AI에게 붙여넣기</b><span>마음에 드는 스타일의 주문서를 복사해 쓰는 AI(바이브코딩 도구)에 그대로 붙여넣으면 그 분위기로 화면을 만들어 줍니다.</span></li>
+          <li><b>프롬프트 복사해서 AI에게 붙여넣기</b><span>마음에 드는 스타일의 프롬프트를 복사해 쓰는 AI(바이브코딩 도구)에 그대로 붙여넣으면 그 분위기로 화면을 만들어 줍니다.</span></li>
         </ol>
         <div class="guide-tip">💡 「✨ 많이 찾는 TOP 10」과 「⚖️ 흔한 실수 전/후」를 먼저 보면 어떤 스타일이 내 프로그램에 맞는지 빨리 감이 옵니다.</div>
         <h3 class="guide-faq-t">자주 묻는 질문</h3>
         <dl class="guide-faq">
-          <dt>API 키나 다른 연동이 필요한가요?</dt><dd>필요 없습니다. 보고·비교하고 주문서를 복사하는 도구라 따로 등록할 것이 없습니다.</dd>
+          <dt>API 키나 다른 연동이 필요한가요?</dt><dd>필요 없습니다. 보고·비교하고 프롬프트를 복사하는 도구라 따로 등록할 것이 없습니다.</dd>
           <dt>비교함에 담은 스타일은 저장되나요?</dt><dd>지금 쓰는 브라우저에 기억됩니다. 다른 기기에서는 다시 담아야 합니다.</dd>
-          <dt>복사가 안 되면 어떻게 하나요?</dt><dd>브라우저가 복사를 막은 경우입니다. 상세 화면의 주문서 글을 길게 눌러 직접 복사해 주세요.</dd>
+          <dt>복사가 안 되면 어떻게 하나요?</dt><dd>브라우저가 복사를 막은 경우입니다. 상세 화면의 프롬프트 글을 길게 눌러 직접 복사해 주세요.</dd>
         </dl>
       </section>
     </div>
@@ -688,7 +689,7 @@ function orderPrompt(st, ctxLabel){
 
 function copyText(txt, okMsg){
  if(navigator.clipboard&&navigator.clipboard.writeText){
-  navigator.clipboard.writeText(txt).then(function(){toast(okMsg||"AI 주문서를 복사했습니다.")},function(){toast("복사가 막혔습니다. 상세에서 직접 복사해 주세요.")});
+  navigator.clipboard.writeText(txt).then(function(){toast(okMsg||"AI 프롬프트를 복사했습니다.")},function(){toast("복사가 막혔습니다. 상세에서 직접 복사해 주세요.")});
  } else {
   toast("이 브라우저에서는 상세에서 길게 눌러 복사해 주세요.");
  }
@@ -848,7 +849,7 @@ $("hxPause").addEventListener("click",function(){
  this.textContent=hxPaused?"▶ 다시 재생":"⏸ 일시정지";
 });
 $("hxOpenBtn").addEventListener("click",function(){ openDetail(STYLES[hxIdx], this); });
-$("hxCopyBtn").addEventListener("click",function(){ copyText(orderPrompt(STYLES[hxIdx],""), STYLES[hxIdx].ko+" 주문서를 복사했습니다."); });
+$("hxCopyBtn").addEventListener("click",function(){ copyText(orderPrompt(STYLES[hxIdx],""), STYLES[hxIdx].ko+" 프롬프트를 복사했습니다."); });
 paintHero(0);
 if(hxPaused){ $("hxPause").setAttribute("aria-pressed","true"); $("hxPause").textContent="▶ 다시 재생"; }
 hxTimer=setInterval(function(){ if(!hxPaused && !state.detailId) paintHero(hxIdx+1); }, 3000);
@@ -877,7 +878,7 @@ function makeCard(st){
     +'<div class="st-acts">'
       +'<button class="btn sm" type="button" data-act="open">👀 견본</button>'
       +'<button class="btn sm'+(isPicked?' gold':'')+'" type="button" data-act="cmp">'+(isPicked?'✓ 담김':'⚖️ 비교')+'</button>'
-      +'<button class="btn sm pri" type="button" data-act="copy">📋 주문서</button>'
+      +'<button class="btn sm pri" type="button" data-act="copy">📋 프롬프트</button>'
     +'</div>'
   +'</div>';
  var prevEl=el.querySelector(".st-preview");
@@ -891,7 +892,7 @@ function makeCard(st){
   renderCards();
  });
  el.querySelector('[data-act="copy"]').addEventListener("click",function(){
-  copyText(orderPrompt(st,""), st.ko+" AI 주문서를 복사했습니다.");
+  copyText(orderPrompt(st,""), st.ko+" AI 프롬프트를 복사했습니다.");
  });
  return el;
 }
@@ -984,7 +985,7 @@ function openDetail(st, fromEl, focusTargetId){
     +'</div>'
     +'<div style="display:flex;gap:8px;flex-wrap:wrap">'
       +'<button class="btn'+(state.cmpPick===st.id?' gold':'')+'" id="dCmpBtn" type="button">'+(state.cmpPick===st.id?'✓ 비교함에 담김 (빼기)':'⚖️ 비교함에 담기')+'</button>'
-      +'<button class="btn pri" id="dCopyTop" type="button">📋 AI 주문서 복사</button>'
+      +'<button class="btn pri" id="dCopyTop" type="button">📋 AI 프롬프트 복사</button>'
     +'</div>'
   +'</div>'
   +'<div class="detail-grid" style="margin-top:16px">'
@@ -997,8 +998,8 @@ function openDetail(st, fromEl, focusTargetId){
       +'<div id="paneCmp" hidden>'+cmpHtml+'</div>'
     +'</section>'
     +'<aside class="panel">'
-      +'<div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><h3 style="margin:0;font-size:16px;color:var(--navy)">📝 AI 디자인 주문서</h3><button class="btn sm pri" id="dCopyBtn" type="button">복사하기</button></div>'
-      +'<div><div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:6px">적용할 화면 종류 (선택 시 주문서에 자동 반영)</div><div class="ctx-chips" id="ctxChips"></div></div>'
+      +'<div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><h3 style="margin:0;font-size:16px;color:var(--navy)">📝 AI 디자인 프롬프트</h3><button class="btn sm pri" id="dCopyBtn" type="button">복사하기</button></div>'
+      +'<div><div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:6px">적용할 화면 종류 (선택 시 프롬프트에 자동 반영)</div><div class="ctx-chips" id="ctxChips"></div></div>'
       +'<pre class="prompt-pre" id="dPre"></pre>'
       +'<div class="do-grid">'
         +'<div class="do-box ok"><h4>✓ 꼭 지킬 것</h4><ul>'+st.dos.map(function(x){return '<li>'+esc(x)+'</li>'}).join("")+'</ul></div>'
@@ -1047,7 +1048,7 @@ function openDetail(st, fromEl, focusTargetId){
  var goList=$("dCmpGoList");
  if(goList) goList.addEventListener("click",function(){ state.detailId=null; syncView(); $("mainView").focus(); });
 
- var doCopy=function(){ copyText(orderPrompt(st, state.detailCtx), st.ko+" AI 주문서를 복사했습니다."); };
+ var doCopy=function(){ copyText(orderPrompt(st, state.detailCtx), st.ko+" AI 프롬프트를 복사했습니다."); };
  $("dCopyBtn").addEventListener("click",doCopy);
  $("dCopyTop").addEventListener("click",doCopy);
 

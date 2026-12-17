@@ -17,7 +17,7 @@ export function titleFor(view: View) {
     return it ? `${it.ko} (${it.en}) · ${PROGRAM_NAME}` : `찾을 수 없는 항목 · ${PROGRAM_NAME}`;
   }
   if (view.kind === "guide") return `사용 매뉴얼 · ${PROGRAM_NAME}`;
-  return `${PROGRAM_NAME} — 화면 이름을 몰라도 찾고, 눌러 보고, AI 주문서 복사`;
+  return `${PROGRAM_NAME} — 화면 이름을 몰라도 찾고, 눌러 보고, AI 프롬프트 복사`;
 }
 
 /** 왼쪽 메뉴의 분류 목록(B안). 링크라서 스크립트 없이도(사용 매뉴얼 화면 포함) 이동된다. 지금 분류는 표시한다 */

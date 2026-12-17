@@ -1,4 +1,4 @@
-// © BUYLIFE (buylife.xyz). 차트·데이터 시각화 추가분(UI-726부터). 설명·예시·주문서·도면·견본은 BUYLIFE가 새로 작성했다. 숫자는 모두 가상이다.
+// © BUYLIFE (buylife.xyz). 차트·데이터 시각화 추가분(UI-726부터). 설명·예시·프롬프트·도면·견본은 BUYLIFE가 새로 작성했다. 숫자는 모두 가상이다.
 import type { Item } from "./types.ts";
 
 const N = (n: number) => `UI-${String(725 + n).padStart(3, "0")}`;

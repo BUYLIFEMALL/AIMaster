@@ -247,10 +247,14 @@ export default function FeatureDictionary({
   }
 
   const sidebar = (
-    <nav aria-label="프로그램 기능 사전 메뉴" className="flex h-full flex-col">
+    <nav aria-label={`${AIMASTER_CLASS.title} 메뉴`} className="flex h-full flex-col">
       <div className="shrink-0 border-b border-[#e2e8f0] px-5 pb-4 pt-5">
-        <p className="flex items-center gap-2 text-base font-bold text-[#0f172a]">
-          {AIMASTER_CLASS.title}
+        <p className="flex flex-col items-start gap-1.5 whitespace-nowrap text-2xl font-bold tracking-tight text-[#0f172a]">
+          <span className="flex flex-col leading-tight">
+            {AIMASTER_CLASS.titleLines.map((line) => (
+              <span key={line}>{line}</span>
+            ))}
+          </span>
           <span className="rounded-full bg-[#eff6ff] px-2 py-0.5 text-[11px] font-semibold text-[#2563eb]">{APP_VERSION}</span>
         </p>
         <a href={CLASS_URL} className="mt-3 block text-sm font-semibold text-[#2563eb] hover:text-[#1d4ed8]">
@@ -342,7 +346,7 @@ export default function FeatureDictionary({
             ref={drawerRef}
             role="dialog"
             aria-modal="true"
-            aria-label="프로그램 기능 사전 메뉴"
+            aria-label={`${AIMASTER_CLASS.title} 메뉴`}
             className="absolute inset-y-0 left-0 w-[280px] max-w-[85vw] bg-[#ffffff] shadow-xl"
           >
             <button

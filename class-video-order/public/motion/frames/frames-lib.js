@@ -1,4 +1,4 @@
-/* 공중파식 인서트 틀 — 공용 정의 (로컬 엔진 · 인서트컷 양식표 · nondev-thinking 모션 사전이 같이 씀)
+/* 공중파식 인서트 틀 — 공용 정의 (로컬 엔진 · 인서트컷 양식표 · 모션 사전이 같이 씀)
  *
  *  NDFRAMES.render(stage, code, data, opts) → 1920×1080 무대(stage, class="ndf")에 틀을 그림
  *     data = 칸 내용(FR[code].D 와 같은 이름) · opts = { pal(색 — NDPALETTE), base(그림 폴더, 기본 'assets/'),
@@ -131,7 +131,7 @@ F04: { name: '사진 여러 장 격자', len: 4.5, D: { title: '현장 사진 �
   <div class="a" style="left:100px;top:56px;font-size:58px;font-weight:900;color:var(--panel-ink);${a(['downIn', 0.05])}">${esc(d.title)}</div>
   ${d.images.map((k, i) => `<div class="ph" style="left:${100 + (i % 2) * 870}px;top:${160 + Math.floor(i / 2) * 430}px;width:850px;height:410px;border-radius:14px;background-image:${img(k)};${a(['popIn', 0.3 + i * 0.25, 0.5])}">
     <span class="a pan" style="left:18px;bottom:16px;font-size:28px;padding:6px 16px;border-radius:8px">${esc(d.labels[i])}</span></div>`).join('')}` },
-F05: { name: '사진 액자 + 캡션 박스 + 출처', len: 4.5, D: { image: 'ph_ceramic', caption: '그릇을 닦는 손 — 반복 작업의 대표 장면', source: '이미지: AI 생성(예시)' },
+F05: { name: '사진 액자 + 캡션 박스 + 출처', len: 4.5, D: { image: 'ph_ceramic', caption: '설거지를 기다리는 접시 — 반복 작업의 대표 장면', source: '이미지: AI 생성(예시)' },
   html: (d) => `<div class="ph" style="inset:-40px;background-image:${img(d.image)};filter:blur(28px) brightness(.55)"></div>
   <div class="a" style="left:300px;top:110px;width:1000px;height:700px;background:var(--card);padding:22px;box-shadow:0 30px 70px rgba(0,0,0,.5);transform:rotate(-2deg);${a(['popIn', 0.15, 0.6])}">
     <div class="ph" style="position:relative;width:100%;height:100%;background-image:${img(d.image)}"></div></div>
@@ -175,7 +175,7 @@ F10: { name: '체크리스트', len: 4.5, overlay: true, D: { title: '보내기 
     ${d.items.map((x, i) => `<div style="display:flex;align-items:center;gap:22px;margin-top:26px;font-size:40px">
       <span style="width:54px;height:54px;border-radius:12px;border:4px solid var(--line);display:flex;align-items:center;justify-content:center;flex:none">
         <span style="color:var(--ok);font-size:46px;font-weight:900;${a(['tick', 0.7 + i * 0.4, 0.35])}">✓</span></span><span>${esc(x)}</span></div>`).join('')}</div>` },
-F11: { name: '강사 작게 + 자료 크게 (구석 창)', len: 4.5, D: { title: '문의 분류 흐름', items: ['밤사이 문의 40건', 'AI가 급한 순서로 분류', '사람은 확인만'], name: '홍길동 강사', scene: 'bg_talk' },
+F11: { name: '강사 작게 + 자료 크게 (구석 창)', len: 4.5, D: { title: '문의 분류 흐름', items: ['밤사이 문의 40건', 'AI가 급한 순서로 분류', '사람은 확인만'], name: 'BUYLIFE 강사', scene: 'bg_talk' },
   html: (d) => `<div class="a" style="inset:0;background:var(--deep)"></div>
   <div class="a" style="left:50px;top:50px;width:1400px;height:980px;${a(['popIn', 0.05, 0.5])}">${slideMock(d.title, d.items)}</div>
   <div class="a" style="left:1480px;top:730px;width:410px;height:300px;border-radius:14px;overflow:hidden;border:4px solid var(--card);box-shadow:0 14px 34px rgba(0,0,0,.5);${a(['rightIn', 0.4, 0.5])}">
@@ -246,7 +246,7 @@ F19: { name: '지도 + 장소 설명', len: 4.5, D: { place: '○○센터 (예�
     <div style="font-size:50px;font-weight:900">${esc(d.place)}</div><div style="font-size:32px;color:var(--sub);margin-top:10px">${esc(d.addr)}</div>
     <div style="font-size:32px;margin-top:16px;color:var(--acc2)">${esc(d.note)}</div></div>
   <div class="a src" style="left:40px;bottom:30px;color:#4b5563">예시 지도 — 실제 위치 아님</div>` },
-F20: { name: '이름 자막 (로어서드)', len: 4.5, overlay: true, D: { name: '홍길동', title: '○○카페 대표' },
+F20: { name: '이름 자막 (로어서드)', len: 4.5, overlay: true, D: { name: 'BUYLIFE', title: 'AIMaster' },
   html: (d) => `<div class="a" style="left:120px;top:700px;display:flex;align-items:stretch;${a(['fadeIn', 0.1, 0.2])}">
     <div style="width:14px;background:var(--acc);transform-origin:bottom;${a(['growY', 0.1, 0.35])}"></div>
     <div style="${PAN(90)};padding:18px 34px 20px;${a(['wipeR', 0.3, 0.5])}">
@@ -425,7 +425,7 @@ F50: { name: '고친 부분 표시 (변경 추적)', len: 5.5,
       ${d.lines.map((ln) => `<div style="position:relative;font-size:38px;line-height:1.6;margin:18px 0;padding-left:26px"><i style="position:absolute;left:0;top:10px;bottom:10px;width:6px;border-radius:3px;background:var(--line)"></i>${ln.map(seg).join('')}</div>`).join('')}</div>`; } },
 F60: { name: '화면 일부 가림 + 이유 안내 (모자이크·흐림)', len: 5,
   D: { method: 'mosaic', notice: '개인정보 보호를 위해 일부를 가렸습니다', title: '신청자 명단 (예시 화면)', hide: ['email', 'phone'] },
-  html: (d) => { const rows = [['홍길동', 'hong@example.com', '010-0000-0000'], ['김○○', 'kim@example.com', '010-0000-0001'], ['이○○', 'lee@example.com', '010-0000-0002'], ['박○○', 'park@example.com', '010-0000-0003']];
+  html: (d) => { const rows = [['BUYLIFE', 'buylife@example.com', '010-0000-0000'], ['김○○', 'kim@example.com', '010-0000-0001'], ['이○○', 'lee@example.com', '010-0000-0002'], ['박○○', 'park@example.com', '010-0000-0003']];
     const fx = d.method === 'bar' ? 'background:var(--navy)' : d.method === 'blur' ? 'backdrop-filter:blur(14px);background:rgba(255,255,255,.12)'
       : 'backdrop-filter:blur(9px) saturate(.6);background:repeating-linear-gradient(0deg,rgba(0,0,0,.10) 0 2px,transparent 2px 20px),repeating-linear-gradient(90deg,rgba(0,0,0,.10) 0 2px,transparent 2px 20px)';
     const cell = (txt, col, i) => d.hide.includes(col) ? `<span style="position:relative">${esc(txt)}<i style="position:absolute;inset:-8px -12px;border-radius:8px;${fx}"></i>${i === 0 ? `<b class="pan" style="position:absolute;left:-12px;top:-46px;font-size:20px;padding:3px 10px;border-radius:6px;white-space:nowrap">${col === 'email' ? '이메일 가림' : '전화 가림'}</b>` : ''}</span>` : esc(txt);

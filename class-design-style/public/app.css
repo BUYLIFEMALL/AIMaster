@@ -158,7 +158,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .mp-shot img,.pk-shot img{width:100%;height:auto;aspect-ratio:16/10;object-fit:cover;object-position:top;border-radius:8px;display:block;background:var(--bg)}
 .mp-shot small{font-weight:500;color:var(--sub);font-size:12.5px}
 .mp-shot.sel{border-color:var(--acc);background:var(--acc2)}
-/* 주문서 — 고른 것 묶음(L11) */
+/* 프롬프트 — 고른 것 묶음(L11) */
 .picked{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:20px;align-items:center}
 .picked-card{cursor:default;padding-top:22px}
 .pk-x{font-weight:800;color:var(--acc)}
@@ -574,7 +574,7 @@ body.ds-dr #ndfb-btn,body.ds-dr #ndst-btn,body.ds-full #ndfb-btn,body.ds-full #n
   #ndfb-btn{bottom:calc(var(--dsbar,0px) + 12px + env(safe-area-inset-bottom,0px))!important}
   #ndst-btn{bottom:calc(var(--dsbar,0px) + 68px + env(safe-area-inset-bottom,0px))!important}
   html{scroll-padding-bottom:calc(var(--dsbar,0px) + 12px)}
-  /* 아래 띠(Q6) — 얇게, «고른 것 + 주문서» 두 개만 */
+  /* 아래 띠(Q6) — 얇게, «고른 것 + 프롬프트» 두 개만 */
   #pickbar{padding:6px 10px calc(6px + env(safe-area-inset-bottom,0px))}
   #pickbar .pb-x{display:none}
   #pickbar.more .pb-in{flex-wrap:wrap}
@@ -656,7 +656,7 @@ body.ds-dr #ndfb-btn,body.ds-dr #ndst-btn,body.ds-full #ndfb-btn,body.ds-full #n
   .ba-f img{aspect-ratio:390/560;max-height:70svh;object-fit:cover}
   .card.haspic .sw{display:none}
   .card-pic{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;object-position:top;border-radius:10px;border:1px solid var(--line)}
-  /* 주문서(Q13) — 복사 단추는 아래에 붙여 둔다 */
+  /* 프롬프트(Q13) — 복사 단추는 아래에 붙여 둔다 */
   .ord-copy{position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--card);border-top:3px solid var(--acc);box-shadow:0 -6px 20px rgba(0,0,0,.08);padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px));margin:0}
   .ord-copy .btn{min-height:56px;font-size:18px}
   body:has(.ord-copy) .wrap{padding-bottom:110px}

@@ -4,7 +4,7 @@
  *  규칙 = 10/1 병원협회 때 대표가 승인한 방식(kha-edit1 cutlist.py SCENES):
  *    «카드 강조색을 배경·인물에 맞춘다 — 나무 벽=호박 갈색, 정장=네이비, 넥타이=버건디».
  *    → 강조색 = 장면에 «이미 있는» 색 중 더 또렷한 것(배경 vs 옷), 판(어두운 바탕) = 나머지 하나를 깊게.
- *    → 둘 다 무채색(흰 벽·검정 옷 등)이면 연구소 기본색(남색 판 + 호박색 강조).
+ *    → 둘 다 무채색(흰 벽·검정 옷 등)이면 기본색(남색 판 + 호박색 강조).
  *  글자 대비는 계산으로 보장: 판 위 글자 ≥ 7, 강조 위 글자 ≥ 4.5, 강조 대 판 ≥ 3.
  *
  *  일반 스크립트·ES 모듈 양쪽에서 쓸 수 있게 globalThis.NDPALETTE 에 붙인다(import/export 없음).
@@ -130,7 +130,7 @@
     let pal, why;
     if (!bgC && !clC) {
       pal = { ...BRAND, meta: { mode: 'auto-brand' } }; pal.check = { panelText: +contrast(BRAND.panelInk, BRAND.panel).toFixed(1), accOnPanel: +contrast(BRAND.acc, BRAND.panel).toFixed(1), accText: +contrast(BRAND.accInk, BRAND.acc).toFixed(1), paperText: +contrast(BRAND.ink, BRAND.paper).toFixed(1) };
-      why = `배경(${bg.name})·옷(${cl.name}) 모두 무채색 → 연구소 기본색(남색 판 + 호박색 강조)`;
+      why = `배경(${bg.name})·옷(${cl.name}) 모두 무채색 → 기본색(남색 판 + 호박색 강조)`;
     } else {
       // 더 또렷한 쪽 = 강조, 나머지 = 판(무채색이면 강조와 같은 색 계열의 깊은 판)
       const accFrom = !clC ? 'bg' : !bgC ? 'cloth' : (bgC.strength > clC.strength * 1.15 ? 'bg' : 'cloth');

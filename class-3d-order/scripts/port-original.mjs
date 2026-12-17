@@ -82,7 +82,7 @@ for (const name of PAGES) {
   h = sw(h, "의견함·방문 기록", /<!--NDFB:START-->[\s\S]*?<!--NDFB:END-->\n?/g, "");
   h = sw(h, "사연 보내기", /<!--NDSTORY:START-->[\s\S]*?<!--NDSTORY:END-->\n?/g, "");
   // 2. 첫 주석(원본 빌드 도구 설명)
-  if (name === "index" || name === "order") h = sw(h, "첫 주석", /^(<!doctype html>\n)<!--[\s\S]*?-->\n/i, `$1<!-- © BUYLIFE (buylife.xyz). AIMaster AI Class 「3D 요청 사전」 ${path} 화면. 원본 변환: scripts/port-original.mjs -->\n`);
+  if (name === "index" || name === "order") h = sw(h, "첫 주석", /^(<!doctype html>\n)<!--[\s\S]*?-->\n/i, (m, a) => `${a}<!-- © BUYLIFE (buylife.xyz). AIMaster AI Class 「3D 요청 사전」 ${path} 화면. 원본 변환: scripts/port-original.mjs -->\n`);
   // 3. 검색·공유 정보(로그인 뒤 화면이므로 색인하지 않음)
   h = sw(h, "검색 허용", /<meta name="robots" content="index,follow"\s*\/?>/g, '<meta name="robots" content="noindex,nofollow" />');
   h = sw(h, "대표 주소", /<link rel="canonical"[^>]*>/g, `<link rel="canonical" href="${SELF}${path}" />`);

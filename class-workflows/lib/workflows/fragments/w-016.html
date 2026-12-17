@@ -1,0 +1,110 @@
+<header class="wf-top"><a href="/" id="wf-back">← 목록으로</a><span class="wf-row"><button type="button" class="wf-btn" id="wf-share">주소 복사</button></span></header>
+<nav class="wf-crumb" aria-label="현재 위치"><a href="/">홈</a><span aria-hidden="true">›</span><a href="/">업무 자동화 패턴 사전</a><span aria-hidden="true">›</span><span>일정·현장 준비 / W-016</span></nav>
+<div class="wf-warnbox" id="wf-flowbar" hidden></div>
+<main id="wf-main">
+<h1 class="wf-h1">인쇄 수량 여분까지 계산 <small>W-016 · Print Quantities for Course Materials · 규칙으로 처리</small></h1>
+<div class="wf-problem"><b>“그룹마다 자료가 달라 인쇄 수량을 자꾸 틀려요.”</b><span>수강생이 24명이면 교재는 24부만 찍으면 될까요?</span></div>
+
+<section class="wf-stagebox" aria-labelledby="wf-stage-h">
+  <div class="hd"><b id="wf-stage-h">직접 눌러 보세요</b><a href="#wf-base-h">프롬프트로 바로 가기 ↓</a></div>
+  <p class="wf-ex"><b>예시 상황</b> 외부 강사 출강 준비 — 다른 업종에서도 같은 순서로 쓸 수 있어요.<span class="wf-mobonly"> 모두 가상이라 실제로 보내거나 결제되지 않아요.</span></p>
+  <p class="wf-note wf-pconly" style="margin-top:0">이 체험은 모두 가상입니다. 실제 발송·결제·예약·출고는 일어나지 않고, 화면 밖으로 나가는 자료도 없습니다.</p>
+  <div id="wf-demo" data-src="/wf/demos/w-016.js"><noscript>이 체험은 자바스크립트를 켜야 움직입니다. 아래 프롬프트는 그대로 쓸 수 있습니다.</noscript></div>
+  <p class="wf-say" id="wf-say" role="status" aria-live="polite"></p>
+</section>
+
+<h2 class="wf-h2" id="wf-flow-h">이 업무는 이렇게 흘러가요</h2>
+<div class="wf-flowA" role="list" aria-label="처리 순서와 담당"><div class="st o-program" role="listitem"><span class="n">1</span><span class="t">명단 확정</span><span class="wf-who o-program">프로그램</span></div><div class="ar" aria-hidden="true">→</div><div class="st o-program" role="listitem"><span class="n">2</span><span class="t">교재별 인원·여분 계산</span><span class="wf-who o-program">프로그램</span></div><div class="ar" aria-hidden="true">→</div><div class="st o-program" role="listitem"><span class="n">3</span><span class="t">최신판 확인</span><span class="wf-who o-program">프로그램</span></div><div class="ar" aria-hidden="true">→</div><div class="st o-program" role="listitem"><span class="n">4</span><span class="t">인쇄 요청서 작성</span><span class="wf-who o-program">프로그램</span></div></div>
+<div class="wf-flowban"><p class="h"><span class="wf-who o-human">사람</span>사람이 맡는 일: 최신 파일과 반별 여분 수량 확인</p>
+<p class="p"><span class="wf-who o-program">프로그램</span>이 업무는 AI 없이 정해진 규칙으로 처리해요. 일반 프로그램은 “교재 버전별 인원과 추가 부수를 합쳐 인쇄 의뢰표 작성”을(를) 맡아요.</p></div>
+<p class="wf-note">가상 예시: 수강생 24명에 강사용 1부와 여분 2부를 더해 27부 요청 · 확인 기준: 인쇄 요청서에 교재 버전과 총수량 계산 근거가 남아야 합니다.</p>
+
+<details class="wf-fold"><summary>내 업무라면 한 달에 몇 분이 줄까요? (선택)</summary>
+  <p class="wf-note">적은 칸만 계산합니다. 직접 일하는 시간만 세고, 기다리는 시간은 넣지 않습니다.</p>
+  <div class="wf-time" id="wf-time">
+    <label>한 달 처리 건수<input type="number" min="0" inputmode="numeric" data-t="count" /></label>
+    <label>지금: 건당 사람 작업(분)<input type="number" min="0" inputmode="decimal" data-t="perBefore" /></label>
+    <label>적용 후: 건당 사람 작업(분)<input type="number" min="0" inputmode="decimal" data-t="perAfter" /></label>
+    <label>적용 후: 한 달 묶음 검토 횟수<input type="number" min="0" inputmode="numeric" data-t="batchN" /></label>
+    <label>적용 후: 묶음 검토 1회(분)<input type="number" min="0" inputmode="decimal" data-t="batchMin" /></label>
+    <label>지금: 한 달 예외 처리(분)<input type="number" min="0" inputmode="decimal" data-t="excBefore" /></label>
+    <label>적용 후: 한 달 예외 처리(분)<input type="number" min="0" inputmode="decimal" data-t="excAfter" /></label>
+  </div>
+  <p class="wf-status" id="wf-time-out" role="status" aria-live="polite"></p>
+</details>
+
+<h2 class="wf-h2" id="wf-pat-h">이 사례에 쓰인 원리</h2>
+<div class="wf-pats"><div class="wf-pat"><div class="pi"><svg viewBox="0 0 64 64" width="44" height="44" aria-hidden="true"><path d="M6 34l10-24h32l10 24v20H6z" fill="#E9F7F3" fill="none" stroke="#0E7C66" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 34h16l4 8h12l4-8h16" fill="none" stroke="#0E7C66" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>일이 생기면 시작</b><small>Event trigger</small></span></div><p>신청서 한 장이 도착하면 검사를 시작해요.</p><div class="ex"><span class="wf-note" style="margin:0;width:100%">같은 원리의 다른 사례</span><a href="/w-001">W-001 신청 중복 걸러 안내</a><a href="/w-041">W-041 단가표로 견적 바로 작성</a><a href="/w-061">W-061 주문 확인부터 출고까지</a></div></div><div class="wf-pat"><div class="pi"><svg viewBox="0 0 64 64" width="44" height="44" aria-hidden="true"><rect x="18" y="12" width="34" height="44" rx="5" fill="#E9F7F3" fill="none" stroke="#0E7C66" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><rect x="10" y="6" width="34" height="44" rx="5" fill="#fff" fill="none" stroke="#0E7C66" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M17 18h20M17 27h20M17 36h12" fill="none" stroke="#0E7C66" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>모아서 한 번에 처리</b><small>Batch processing</small></span></div><p>정해진 범위에 든 기록을 한 묶음으로 처리해요.</p><div class="ex"><span class="wf-note" style="margin:0;width:100%">같은 원리의 다른 사례</span><a href="/w-006">W-006 중복 출석 빼고 집계</a><a href="/w-021">W-021 최신 보고서만 모아 합치기</a><a href="/w-100">W-100 월말 증빙 묶음 준비</a></div></div><div class="wf-pat"><div class="pi"><svg viewBox="0 0 64 64" width="44" height="44" aria-hidden="true"><rect x="6" y="10" width="52" height="44" rx="5" fill="#E9F7F3" fill="none" stroke="#0E7C66" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 24h52M6 38h52M24 10v44" fill="none" stroke="#0E7C66" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>자료 모아 형식 맞추기</b><small>Data collection and transformation</small></span></div><p>다른 이름의 표 열과 단위를 하나의 기준에 맞춰요.</p><div class="ex"><span class="wf-note" style="margin:0;width:100%">같은 원리의 다른 사례</span><a href="/w-062">W-062 여러 판매처 주문 취합</a><a href="/w-082">W-082 긴 영상 챕터 나누기</a><a href="/w-091">W-091 영수증과 지출 내역 연결</a></div></div><div class="wf-pat"><div class="pi"><svg viewBox="0 0 64 64" width="44" height="44" aria-hidden="true"><rect x="6" y="12" width="22" height="40" rx="4" fill="#E9F7F3" fill="none" stroke="#0E7C66" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><rect x="36" y="12" width="22" height="40" rx="4" fill="#fff" fill="none" stroke="#0E7C66" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M28 26h8M28 38h8" fill="none" stroke="#0E7C66" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>기록끼리 대조하기</b><small>Reconciliation</small></span></div><p>두 자료의 번호, 수량, 시각 등을 맞춰 차이만 찾아요.</p><div class="ex"><span class="wf-note" style="margin:0;width:100%">같은 원리의 다른 사례</span><a href="/w-011">W-011 이동 여유 일정 점검</a><a href="/w-070">W-070 센 수량과 장부 차이 찾기</a><a href="/w-095">W-095 입금 내역과 청구 대조</a></div></div></div>
+
+<h2 class="wf-h2" id="wf-base-h">기본 프롬프트 — 그대로 복사해 내 AI에 붙여 넣으세요</h2>
+<section class="wf-prompt" aria-labelledby="wf-base-h">
+  <pre id="wf-base" tabindex="0">‘교재 인쇄 수량 산출’ 업무의 자동화 설계를 도와주세요. 현재 겪는 어려움은 다음과 같습니다. 반마다 교재가 달라 인쇄 요청 수량을 자꾸 틀려요.
+업무 순서는 ‘명단 확정 → 교재별 인원·여분 계산 → 최신판 확인 → 인쇄 요청서 작성’입니다. 각 단계의 입력, 처리 담당, 다음 단계로 넘길 값과 완료 조건을 표로 정리해 주세요.
+프로그램이 맡을 일은 ‘교재 버전별 인원과 추가 부수를 합쳐 인쇄 의뢰표 작성’입니다. 우선 정해진 규칙으로 처리하고 별도 AI 없이 구현할 수 있는 방법을 제안해 주세요. 사람이 맡을 일은 ‘최신 파일과 반별 여분 수량 확인’입니다.
+설계 전에 ‘교재별 수강 인원’ 및 ‘추가 인쇄 부수’ 기준을 확인해 주세요. 자료에 없는 값은 [확인 필요]로 표시하세요.
+가상 시험 조건은 ‘수강생 24명에 강사용 1부와 여분 2부를 더해 27부 요청’입니다. 인쇄 요청서에 교재 버전과 총수량 계산 근거가 남아야 합니다. 복구 시험에는 ‘교재 판번호 조회가 끊기면 수량표를 보관하고 판번호 대조부터 재개’ 상황을 포함해 주세요.
+같은 요청의 재처리, 누락, 검토 반려, 중단 후 재개를 시험하고 결과가 불명확하면 먼저 기록을 조회하세요. 현재 도구에서 가능한 방법과 대안의 권한·비용·한계를 비교하고 구현 순서와 검수표를 주세요. 우선 가상 자료로 설계하고 실제 전송이나 원본 변경은 하지 마세요.</pre>
+  <div class="wf-row">
+    <button type="button" class="wf-btn pri big" id="btn-copy-wf-base" data-copy="wf-base" data-nd-kind="wf:W-016:base">프롬프트 복사</button>
+    <button type="button" class="wf-btn" data-open="wf-base">전체 보기</button>
+    <button type="button" class="wf-btn" data-md="wf-base" data-name="W-016_기본프롬프트">MD로 저장</button>
+    <button type="button" class="wf-btn" id="wf-cart-add">＋ 통합 프롬프트에 담기</button>
+    <a class="wf-btn" href="#wf-stage-h">↑ 체험으로 돌아가기</a>
+    <span class="wf-msg" role="status" aria-live="polite"></span>
+  </div>
+  <p class="wf-note">ChatGPT·Claude·Gemini 같은 AI 대화창이나 AI 코딩 도구에 붙여 넣으면 됩니다. [확인 필요]는 AI가 되물어 보도록 남겨 둔 자리입니다. 이 프롬프트는 설계와 시험 계획을 받는 용도이고, 실제 계정에 접속해 일을 처리하지 않습니다.</p>
+</section>
+
+<section class="wf-glow" aria-labelledby="wf-fit-h"><div class="in">
+  <div class="wf-glow-h"><h2 id="wf-fit-h">✨ 내 업무로 바꿔 보기</h2><div class="wf-glow-steps"><span>① 칸 적기</span><span>② 바로 바뀌는 프롬프트</span><span>③ 복사</span></div></div>
+  <p class="wf-note" style="margin-top:0">적고 싶은 칸만 적으세요. 적는 즉시 오른쪽 프롬프트에 노란색으로 들어갑니다. 적은 내용은 이 브라우저 밖으로 나가지 않습니다.</p>
+  <div class="wf-wtabs" role="tablist" aria-label="적기와 미리보기"><button type="button" role="tab" id="wf-wt-l" data-wt="l" aria-selected="true" aria-controls="wf-fit">✏️ 적기</button><button type="button" role="tab" id="wf-wt-r" data-wt="r" aria-selected="false" aria-controls="wf-custom">📄 미리보기<em id="wf-mk">0</em></button></div>
+  <div class="wf-split" data-wt="l">
+    <div class="wf-split-l"><form class="wf-form" id="wf-fit" aria-labelledby="wf-fit-h" autocomplete="off">
+  <div class="wf-f"><label for="f-context">지금 하고 있는 업무</label><textarea class="wf-ta" id="f-context" data-k="context" rows="2" maxlength="600" style="min-height:72px" placeholder="예: 구글 폼으로 신청을 받아 엑셀 명단에 옮기고 있어요"></textarea>
+    <div class="wf-row"><button type="button" class="wf-btn" id="wf-usediag" hidden>진단에 적은 글 가져오기</button><small>누를 때만 위 칸에 들어갑니다. 고쳐서 쓰세요.</small></div></div>
+  <div class="wf-f"><label for="f-c1">교재별 수강 인원</label><input class="wf-in" type="text" id="f-c1" data-k="c1" maxlength="300" /></div>
+  <div class="wf-f"><label for="f-c2">추가 인쇄 부수</label><input class="wf-in" type="text" id="f-c2" data-k="c2" maxlength="300" /></div>
+  <details class="wf-fold" id="wf-detail"><summary>상세 설정 (선택)</summary>
+    <div class="wf-form">
+    <div class="wf-f"><label for="f-tools">사용 중인 도구·가능한 연동</label><input class="wf-in" type="text" id="f-tools" data-k="tools" maxlength="300" placeholder="예: 구글 폼, 구글 시트, 문자 발송 서비스" /></div>
+    <div class="wf-f"><label for="f-owner">담당자</label><input class="wf-in" type="text" id="f-owner" data-k="owner" maxlength="200" placeholder="예: 교육 담당 1명, 승인은 팀장" /></div>
+    <div class="wf-f"><label for="f-approval">승인 기준</label><input class="wf-in" type="text" id="f-approval" data-k="approval" maxlength="300" placeholder="예: 대상 명단과 문구를 본 뒤 승인" /></div>
+    <div class="wf-f"><label for="f-format">원하는 결과물</label><input class="wf-in" type="text" id="f-format" data-k="format" maxlength="300" placeholder="예: 순서표와 검수표" /></div>
+    <div class="wf-f"><label for="f-limits">제외할 업무</label><input class="wf-in" type="text" id="f-limits" data-k="limits" maxlength="300" placeholder="예: 결제는 다루지 않음" /><small>실제 이름·전화번호·비밀번호 같은 정보는 적지 마세요. 적은 내용은 이 브라우저 밖으로 나가지 않습니다.</small></div>
+    </div>
+  </details>
+  <div class="wf-active" id="wf-active" aria-label="켜져 있는 조건"></div>
+  <div class="wf-warnbox" id="wf-conflict" hidden role="status"></div>
+</form></div>
+    <div class="wf-split-r"><h3 class="wf-h3" id="wf-custom-h">맞춤 프롬프트 미리보기</h3>
+      <pre id="wf-custom" tabindex="0"></pre>
+  <div class="wf-row">
+    <button type="button" class="wf-btn pri big" id="btn-copy-wf-custom" data-copy="wf-custom" data-nd-kind="wf:W-016:custom">맞춤 프롬프트 복사</button>
+    <button type="button" class="wf-btn" data-open="wf-custom">전체 보기</button>
+    <button type="button" class="wf-btn" data-md="wf-custom" data-name="W-016_맞춤프롬프트">MD로 저장</button>
+    <button type="button" class="wf-btn" id="wf-fit-reset">적은 것 지우기</button>
+    <span class="wf-msg" role="status" aria-live="polite"></span>
+  </div>
+    </div>
+  </div>
+</div></section>
+<details class="wf-fold"><summary>어디서 만들까요? 상황별로 비교할 후보</summary>
+  <div class="wf-tablewrap" role="region" tabindex="0" aria-label="구현 후보 비교"><table class="wk-table" style="font-size:15.5px"><thead><tr><th>상황</th><th>검토할 후보</th><th>먼저 확인할 것</th></tr></thead><tbody>
+  <tr><td style="white-space:normal">구글 폼·시트 중심의 일정·문서 처리</td><td style="white-space:normal">Google Apps Script</td><td style="white-space:normal">계정 소유자, 접근 허용, 시간대, 호출 제한</td></tr>
+  <tr><td style="white-space:normal">승인된 외부 앱 사이의 단순 전달</td><td style="white-space:normal">Make 또는 n8n</td><td style="white-space:normal">실제 지원 연결, 데이터 이동 범위, 비용, 장애 이력</td></tr>
+  <tr><td style="white-space:normal">여러 승인 조건과 내부 시스템을 함께</td><td style="white-space:normal">기존 서버 또는 전용 프로그램</td><td style="white-space:normal">접근 권한, 로그·백업, 운영·유지보수 담당</td></tr>
+  <tr><td style="white-space:normal">프로그램을 AI와 함께 구현</td><td style="white-space:normal">Claude Code·Codex 등 개발 보조 도구</td><td style="white-space:normal">소스·테스트·배포 환경, 실제 실행할 서버나 예약 도구</td></tr>
+  <tr><td style="white-space:normal">규칙이 명확하고 내부 문서만 다룸</td><td style="white-space:normal">기존 프로그램·수식·스크립트 우선</td><td style="white-space:normal">외부 전송 가능 여부, 예외 때 사람 확인</td></tr>
+  </tbody></table></div>
+</details>
+
+<h2 class="wf-h2">관련 사례</h2>
+<div class="wf-rel"><a href="/w-009">W-009 그룹별 자료 맞춰 보내기</a><a href="/w-074">W-074 색상별 재료 소요량 계산</a></div>
+<p class="wf-row" style="margin-top:18px"><a class="wf-btn" href="/w-015">← W-015 바뀐 일정만 해당자 안내</a><a class="wf-btn" href="/w-017">W-017 공유 링크 미리 열어 보기 →</a><a class="wf-btn" href="/">전체 100개 보기</a></p>
+
+
+</main>
+</div>
+<div class="wf-cart" id="wf-cart" hidden></div>
+<script type="application/json" id="wf-item">{"row":{"id":"W-016","title":"인쇄 수량 여분까지 계산","prompt":"‘교재 인쇄 수량 산출’ 업무의 자동화 설계를 도와주세요. 현재 겪는 어려움은 다음과 같습니다. 반마다 교재가 달라 인쇄 요청 수량을 자꾸 틀려요.\n업무 순서는 ‘명단 확정 → 교재별 인원·여분 계산 → 최신판 확인 → 인쇄 요청서 작성’입니다. 각 단계의 입력, 처리 담당, 다음 단계로 넘길 값과 완료 조건을 표로 정리해 주세요.\n프로그램이 맡을 일은 ‘교재 버전별 인원과 추가 부수를 합쳐 인쇄 의뢰표 작성’입니다. 우선 정해진 규칙으로 처리하고 별도 AI 없이 구현할 수 있는 방법을 제안해 주세요. 사람이 맡을 일은 ‘최신 파일과 반별 여분 수량 확인’입니다.\n설계 전에 ‘교재별 수강 인원’ 및 ‘추가 인쇄 부수’ 기준을 확인해 주세요. 자료에 없는 값은 [확인 필요]로 표시하세요.\n가상 시험 조건은 ‘수강생 24명에 강사용 1부와 여분 2부를 더해 27부 요청’입니다. 인쇄 요청서에 교재 버전과 총수량 계산 근거가 남아야 합니다. 복구 시험에는 ‘교재 판번호 조회가 끊기면 수량표를 보관하고 판번호 대조부터 재개’ 상황을 포함해 주세요.\n같은 요청의 재처리, 누락, 검토 반려, 중단 후 재개를 시험하고 결과가 불명확하면 먼저 기록을 조회하세요. 현재 도구에서 가능한 방법과 대안의 권한·비용·한계를 비교하고 구현 순서와 검수표를 주세요. 우선 가상 자료로 설계하고 실제 전송이나 원본 변경은 하지 마세요.","conditions":["교재별 수강 인원","추가 인쇄 부수"],"human":"최신 파일과 반별 여분 수량 확인","usesAI":false}}</script>

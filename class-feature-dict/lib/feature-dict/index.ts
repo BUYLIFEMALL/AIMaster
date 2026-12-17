@@ -66,13 +66,15 @@ export function getScene(id: string): FeatureScene | null {
 
 export const AIMASTER_CLASS = {
   slug: "aimaster-class",
-  title: "프로그램 기능 사전",
+  title: "바이브코딩 프로그램 프롬프트",
+  // 왼쪽 메뉴에서 두 줄로 보여 줄 제목(2026-12-17 주인님 지시: 「바이브코딩 / 프로그램 프롬프트 로 바꿔」)
+  titleLines: ["바이브코딩", "프로그램 프롬프트"],
   brand: "AIMaster AI Class",
   owner: "BUYLIFE",
   href: "/references/aimaster-class",
   tagline: "필요한 프로그램 기능을 실행해보고 원하는 것을 골라 명령 프롬프트를 복사해가세요.",
   description:
-    "일상어로 기능을 찾고, 적용 전과 후를 비교한 뒤, 내 프로그램에 맞는 명령 프롬프트를 복사하는 150종 기능 사전입니다. 무료 · 로그인 없음.",
+    "일상어로 기능을 찾고, 적용 전과 후를 비교한 뒤, 내 프로그램에 맞는 프롬프트를 복사하는 150종 바이브코딩 프로그램 프롬프트 사전입니다. 회원 로그인 후 사용.",
 } as const;
 
 export function getFeatureById(id: string): FeatureItem | undefined {

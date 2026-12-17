@@ -1,0 +1,622 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ==========================================================================
+   AIMaster AI Class — 업무 자동화 패턴 사전 1안(에디토리얼 화이트 + 틸)
+   ========================================================================== */
+:root {
+  --aim-bg: #f6f7fb;
+  --aim-surface: #ffffff;
+  --aim-ink: #0f172a;
+  --aim-muted: #64748b;
+  --aim-line: #e2e8f0;
+  --aim-teal: #0e7c66;
+  --aim-teal-dark: #0a6150;
+  --aim-teal-bg: #ecfdf5;
+  --aim-teal-bd: #a7f3d0;
+  --aim-ai: #6d28d9;
+  --aim-ai-bg: #f5f3ff;
+  --aim-sb-w: 268px;
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--aim-bg) !important;
+  color: var(--aim-ink) !important;
+  font-family: "Pretendard", "Pretendard Variable", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  overflow-x: hidden;
+}
+
+body[data-page="list"],
+body[data-page="item"] {
+  --bg: var(--aim-bg);
+  --fg: var(--aim-ink);
+  --muted: var(--aim-muted);
+  --line: var(--aim-line);
+  --card: var(--aim-surface);
+  --wf: var(--aim-teal);
+  --wf-bg: var(--aim-teal-bg);
+  --shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+}
+
+:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+
+/* ── 2단 앱 레이아웃 ── */
+.aim-app {
+  display: grid;
+  grid-template-columns: var(--aim-sb-w) minmax(0, 1fr);
+  min-height: 100vh;
+  background: var(--aim-bg);
+}
+
+/* ── 좌측 고정 사이드바 ── */
+.aim-sb {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  background: var(--aim-surface);
+  border-right: 1px solid var(--aim-line);
+  display: flex;
+  flex-direction: column;
+  padding: 18px 14px 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  z-index: 30;
+}
+
+.aim-sb-top {
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--aim-line);
+  margin-bottom: 12px;
+}
+
+.aim-brand-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.aim-brand-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.aim-close {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  border: 1px solid var(--aim-line);
+  background: #f8fafc;
+  color: #334155;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.aim-close:hover {
+  background: #f1f5f9;
+  color: var(--aim-ink);
+}
+
+.aim-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--aim-teal-bg);
+  color: var(--aim-teal);
+  border: 1px solid var(--aim-teal-bd);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.aim-ver {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--aim-muted);
+  background: #f1f5f9;
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+
+.aim-title-link {
+  display: block;
+  white-space: nowrap;
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--aim-ink);
+  text-decoration: none;
+  letter-spacing: -0.03em;
+  line-height: 1.3;
+}
+
+.aim-title-link:hover {
+  color: var(--aim-teal);
+}
+
+.aim-sub {
+  margin: 5px 0 0;
+  font-size: 12px;
+  color: var(--aim-muted);
+  line-height: 1.45;
+}
+
+.aim-sb-sec {
+  font-size: 11px;
+  font-weight: 800;
+  color: #94a3b8;
+  letter-spacing: 0.02em;
+  padding: 0 8px;
+  margin: 10px 0 6px;
+}
+
+.aim-sb-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.aim-sb-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 10px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #334155;
+  text-decoration: none;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.aim-sb-link:hover {
+  background: #f1f5f9;
+  color: var(--aim-ink);
+}
+
+.aim-sb-link.is-back {
+  background: #f8fafc;
+  border: 1px solid var(--aim-line);
+  color: var(--aim-ink);
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.aim-sb-link.is-back:hover {
+  border-color: var(--aim-teal);
+  color: var(--aim-teal);
+}
+
+.aim-sb-cats {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--aim-line);
+  flex: 1;
+}
+
+.aim-sb-catbtn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #334155;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.aim-sb-catbtn:hover {
+  background: #f1f5f9;
+  color: var(--aim-ink);
+}
+
+.aim-sb-catbtn.is-active {
+  background: var(--aim-teal-bg);
+  color: var(--aim-teal);
+  border-color: var(--aim-teal-bd);
+  font-weight: 800;
+}
+
+.aim-cat-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.aim-cat-cnt {
+  font-style: normal;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #94a3b8;
+  font-variant-numeric: tabular-nums;
+  flex: none;
+}
+
+.aim-sb-catbtn.is-active .aim-cat-cnt {
+  color: var(--aim-teal);
+}
+
+.aim-sb-foot {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--aim-line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.aim-acc {
+  font-size: 12px;
+  color: var(--aim-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.aim-out-form {
+  margin: 0;
+  flex: none;
+}
+
+.aim-out {
+  flex: none;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  color: #475569;
+  text-decoration: none;
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--aim-line);
+  background: #f8fafc;
+  cursor: pointer;
+}
+
+.aim-out:hover {
+  border-color: #cbd5e1;
+  color: var(--aim-ink);
+  background: #ffffff;
+}
+
+/* ── 모바일 상단 헤더 (기본 숨김) ── */
+.aim-mobbar,
+.aim-backdrop {
+  display: none;
+}
+
+/* ── 우측 메인 작업 영역 ── */
+.aim-main {
+  min-width: 0;
+  padding: 24px 32px 108px;
+}
+
+.aim-main-inner {
+  max-width: 1160px;
+  margin: 0 auto;
+}
+
+/* 목록에서는 원작 상단 헤더 숨김 (좌측 사이드바가 대체) */
+.aim-app[data-page-kind="list"] .wf-top {
+  display: none !important;
+}
+
+/* 상세에서는 깔끔한 상단 돌아가기/복사 유틸 바 */
+.aim-app[data-page-kind="item"] .wf-top {
+  background: var(--aim-surface);
+  border: 1px solid var(--aim-line);
+  border-radius: 14px;
+  padding: 10px 16px;
+  margin-bottom: 14px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+}
+
+.aim-app .wf-h1 {
+  font-size: clamp(24px, 3vw, 32px);
+  font-weight: 800;
+  color: var(--aim-ink);
+  letter-spacing: -0.025em;
+  margin: 0 0 14px;
+}
+
+.aim-app .wf-h1 small {
+  font-size: 14.5px;
+  color: var(--aim-muted);
+  margin-top: 6px;
+  font-weight: 500;
+}
+
+/* 검색 + AI 분석 히어로 바 */
+.aim-app .wf-sbar {
+  position: sticky;
+  top: 12px;
+  z-index: 15;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--aim-line);
+  border-radius: 16px;
+  padding: 14px 16px;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+}
+
+.aim-app .wf-sbar .wf-in {
+  min-height: 46px;
+  border-radius: 11px;
+  border: 1.5px solid #cbd5e1;
+  background: #ffffff;
+  font-size: 15px;
+}
+
+.aim-app .wf-sbar .wf-in:focus {
+  border-color: var(--aim-teal);
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(14, 124, 102, 0.14);
+}
+
+.aim-app .wf-btn {
+  border-radius: 11px;
+  font-size: 14.5px;
+  min-height: 44px;
+  border: 1px solid var(--aim-line);
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+}
+
+.aim-app .wf-btn.pri {
+  background: var(--aim-teal);
+  border-color: var(--aim-teal);
+  color: #ffffff;
+}
+
+.aim-app .wf-btn.pri:hover {
+  background: var(--aim-teal-dark);
+  border-color: var(--aim-teal-dark);
+}
+
+.aim-app #wf-ai-btn {
+  background: var(--aim-ai-bg);
+  border-color: #ddd6fe;
+  color: var(--aim-ai);
+}
+
+.aim-app #wf-ai-btn:hover {
+  background: #ede9fe;
+  border-color: var(--aim-ai);
+}
+
+/* 본문 2열: 보조 필터(처리 방식/자동화 원리/고민) + 패턴 목록 */
+.aim-app .wf-body2 {
+  grid-template-columns: 232px minmax(0, 1fr);
+  gap: 20px;
+  margin-top: 18px;
+}
+
+/* 좌측 AIMaster 사이드바에 이미 10개 업무 분야가 있으므로 #wf-side 내부 중복 업무 분야 숨김 */
+.aim-app #wf-side > h2:first-of-type,
+.aim-app #wf-side > .wf-sl:first-of-type {
+  display: none;
+}
+
+.aim-app .wf-side {
+  top: 96px;
+  background: var(--aim-surface);
+  border: 1px solid var(--aim-line);
+  border-radius: 16px;
+  padding: 10px 12px 14px;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+}
+
+.aim-app .wf-side h2 {
+  font-size: 12px;
+  font-weight: 800;
+  color: #94a3b8;
+  margin: 12px 6px 6px;
+}
+
+.aim-app .wf-side h2:nth-of-type(2) {
+  margin-top: 4px;
+}
+
+.aim-app .wf-sl .wf-chipbtn {
+  font-size: 13.5px;
+  min-height: 36px;
+  padding: 5px 10px;
+  border-radius: 8px;
+}
+
+/* 패턴 카드 리스트 — 1안 에디토리얼 화이트 카드 */
+.aim-app .wf-list {
+  gap: 12px;
+}
+
+.aim-app .wf-list .wf-item {
+  border-radius: 16px;
+  border: 1px solid var(--aim-line);
+  background: var(--aim-surface);
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
+}
+
+.aim-app .wf-list .wf-item:hover {
+  border-color: var(--aim-teal);
+  box-shadow: 0 8px 22px rgba(14, 124, 102, 0.09);
+  transform: translateY(-1px);
+}
+
+.aim-app .wf-list .wf-item .wf-thumb {
+  border-right: 1px solid #f1f5f9;
+  background: #fafcfd;
+}
+
+.aim-app .wf-list .wf-item .ttl {
+  font-size: 17.5px;
+  font-weight: 800;
+  color: var(--aim-ink);
+}
+
+.aim-app .wf-list .wf-item .one {
+  font-size: 14.5px;
+  color: #475569;
+}
+
+.aim-app .wf-item .tags i {
+  font-size: 12px;
+  border-radius: 6px;
+  padding: 2px 8px;
+}
+
+.aim-app .wf-item .tags i.rule {
+  background: var(--aim-teal-bg);
+  color: var(--aim-teal);
+}
+
+.aim-app .wf-item .tags i.ai {
+  background: var(--aim-ai-bg);
+  color: var(--aim-ai);
+}
+
+/* 상세 페이지 카드·체험·프롬프트 */
+.aim-app .wf-stagebox,
+.aim-app .wf-prompt,
+.aim-app .wf-problem {
+  border-radius: 16px;
+  border-color: var(--aim-line);
+  background: var(--aim-surface);
+  box-shadow: 0 2px 12px rgba(15, 23, 42, 0.04);
+}
+
+/* 우하단 공용 저장공간 위젯과 통합 프롬프트 장바구니 겹침 방지 */
+.aim-app #wf-cart {
+  bottom: 76px !important;
+  z-index: 25;
+}
+
+/* ── 태블릿·모바일 반응형 (<= 1024px) ── */
+@media (max-width: 1024px) {
+  .aim-app {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .aim-mobbar {
+    position: sticky;
+    top: 0;
+    z-index: 35;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 14px;
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--aim-line);
+  }
+
+  .aim-mobbtn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--aim-line);
+    background: #ffffff;
+    color: var(--aim-ink);
+    font: inherit;
+    font-size: 13.5px;
+    font-weight: 700;
+    cursor: pointer;
+    min-height: 40px;
+  }
+
+  .aim-mobtitle {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 14.5px;
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .aim-mobtitle strong {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .aim-mobback {
+    flex: none;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--aim-teal);
+    text-decoration: none;
+    padding: 6px 10px;
+    border-radius: 8px;
+    background: var(--aim-teal-bg);
+    border: 1px solid var(--aim-teal-bd);
+  }
+
+  .aim-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.45);
+    z-index: 40;
+  }
+
+  .aim-sb {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: min(290px, 84vw);
+    height: 100vh;
+    transform: translateX(-105%);
+    transition: transform 0.22s ease;
+    z-index: 45;
+    box-shadow: 0 12px 36px rgba(15, 23, 42, 0.2);
+  }
+
+  .aim-app.aim-drawer-open .aim-sb {
+    transform: translateX(0);
+  }
+
+  .aim-close {
+    display: inline-flex;
+  }
+
+  .aim-main {
+    padding: 16px 14px 108px;
+  }
+
+  .aim-app .wf-sbar {
+    top: 66px;
+    padding: 10px 12px;
+  }
+
+  .aim-app .wf-body2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

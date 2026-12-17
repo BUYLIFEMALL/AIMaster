@@ -1,0 +1,27 @@
+# class-workflows — 업무 자동화 패턴 사전 (AI Class)
+
+> 저작권·분석 금지 고지: 루트 `NOTICE`·`class-workflows/NOTICE`·`public/ai.txt`·`public/robots.txt`. 0번 규칙 확인·보완함(2026-12-17).
+
+## 1. 사용목적 및 대상
+반복 업무를 적으면 맞는 자동화 사례와 실행 순서를 추천하는 사전. 업무 100가지를 분야 10·문제 묶음 6·자동화 원리 19로 정리. BUYLIFE(주인님) 소유 원본 공개 사전를 AI Class로 원본 그대로 복원. 대상: 반복 업무를 자동화하려는 수강생·일반 회원.
+
+## 2. 개발 도구·기술 스택
+Next.js 14(App Router)·TypeScript·Tailwind·Supabase. 화면 본문은 검수된 원본 조각(`lib/workflows/fragments/*.html`)을 그대로 주입하고, 원본 동작 자바스크립트·데이터는 `public/wf/`로 이식(wf.js·search.js·kit.js·wf.css·catalog/prompts/stills.json·demos×100). 서버 기능 2개만 AIMaster 방식으로 재구현.
+
+## 3. 핵심 기능·구조·장단점
+- 목록(`/`): 검색·거르기·통합 주문서 담기·AI 추천. 상세(`/w-001`~`/w-100`): 흐름·원리·기본 주문서 복사·동작 체험 데모·관련 사례·문의.
+- 서버: `app/api/wf-recommend`(AI 추천 — 회원이 OpenAI·Claude·Gemini 3종 중 최신 모델 선택, 본인 키. 입출력 JSON은 원본과 동일 {status,matches,flow,questions,gaps}, 사례 이름·역할·체험은 사전에서) · `app/api/wf-inquiry`(강의·컨설팅 문의 → `workflow_inquiries` 접수함, 회원 소유 RLS).
+- 셸: `components/workflows/workflow-shell.tsx`가 원본 본문을 넣고 body dataset(page/assets/ai/inqmode) 설정 후 wf.js 로드. 상단에 AIMaster 바(다른 프로그램 보기·계정).
+- 장점: 원본 화면·100사례·데모를 그대로 복원, AI는 3종 모델 선택. 단점: 서버 추천 프롬프트는 원본 서버 코드가 비공개라 재구성(동작 동일 지향).
+
+## 4. 버전
+- v1.00 (2026-12-17) 복원 초판: 뼈대·원본 이식·목록/상세·AI 추천(3종)·문의 접수.
+
+## 5. 남은 일(배포 전)
+로컬 빌드·시험 검증 → 전담 테스터 검수 → Vercel 프로젝트·도메인(class-workflows.buylife.xyz)·DB programs 등록(slug class-workflows)·`workflow_inquiries` 마이그레이션 적용 → AI Class 카드. 배포는 Codex-master 단일 순번.
+
+## 6. 연계·아이디어
+기능 사전(class-feature-dict)과 자매 — 둘 다 AI Class 사전형. 추천 결과의 AI 주문서를 프롬프트 사전과 연계 가능.
+
+## 7. UI/UX
+원본 디자인(wf.css) 유지 + AIMaster 공용 껍데기(좌측/상단 바·저장공간 위젯). 모바일은 원본 반응형 유지.

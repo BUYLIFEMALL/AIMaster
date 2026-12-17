@@ -5,7 +5,7 @@ import { Copy, Check } from "lucide-react";
 
 import type { FeatureItem, FeatureSceneEntry } from "@/lib/feature-dict";
 
-// 맞춤 주문서 — 칸을 적으면 basePrompt의 [확인 필요] 자리가 실시간으로 채워지고, 그대로 복사한다.
+// 맞춤 프롬프트 — 칸을 적으면 basePrompt의 [확인 필요] 자리가 실시간으로 채워지고, 그대로 복사한다.
 // 원본 상세의 "✨ 내 프로그램에 맞추기" 기능.
 const PLACEHOLDER = "[확인 필요]";
 

@@ -1,4 +1,4 @@
-// © BUYLIFE (buylife.xyz). 화면 레이아웃 25가지. 설명·예시·주문서·도면·견본은 BUYLIFE가 새로 작성했다.
+// © BUYLIFE (buylife.xyz). 화면 레이아웃 25가지. 설명·예시·프롬프트·도면·견본은 BUYLIFE가 새로 작성했다.
 import type { Item } from "./types.ts";
 
 const L = (n: number) => `UI-${String(n).padStart(3, "0")}`;

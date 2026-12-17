@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script>if (location.pathname.replace(/\/$/, "") === "/effects") document.documentElement.dataset.effectPage = "";</script>
-<title>영상 편집 사전 — 내 영상에 넣을 효과를 시간마다 골라 AI에게 주문 | AIMaster AI Class</title>
+<title>영상 편집 사전 — 내 영상에 넣을 효과를 시간마다 골라 AI에게 요청 | AIMaster AI Class</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🎬%3C/text%3E%3C/svg%3E" />
 <meta name="description" content="내 영상과 자막을 넣고 시간을 찍어 방송 틀·예능 자막 67가지 중 고르면, 내 영상 장면 위에 내가 적은 글자로 바로 미리 보고 AI에게 줄 사전이 완성돼요. 모션그래픽 88가지와 편집 효과 196가지(컷·줌·전환·색·소리)도 같은 창에서, 자막을 읽고 «여기엔 이런 효과»도 추천해 줘요. AIMaster 회원 무료, 영상은 내 컴퓨터 밖으로 나가지 않아요." />
 <link rel="canonical" href="https://class-video-order.buylife.xyz/" />
@@ -143,7 +143,7 @@ input:focus,textarea:focus,select:focus{outline:2px solid var(--acc-soft);border
 .badge.rec{background:var(--ok-soft);color:var(--ok);border-color:transparent}
 .badge.self{background:var(--warn-soft);color:var(--warn);border-color:transparent}
 
-/* 주문 */
+/* 요청 */
 #orders{display:flex;flex-direction:column;gap:10px}
 .empty{padding:26px;text-align:center;color:var(--mute)}
 .ord{display:grid;grid-template-columns:86px 1fr;background:var(--panel);border:1px solid var(--line);border-left:6px solid var(--kc,#999);border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden}
@@ -278,7 +278,7 @@ html[data-public] [data-local-only]{display:none!important}
 .tip1{position:absolute;right:12px;top:58px;z-index:5;background:var(--acc);color:#fff;font-weight:700;font-size:14px;border-radius:10px;padding:10px 12px;box-shadow:0 8px 24px rgba(0,0,0,.25);max-width:260px}
 .tip1::after{content:"";position:absolute;right:28px;bottom:-8px;border:8px solid transparent;border-bottom:0;border-top-color:var(--acc)}
 .tip1 button{margin-left:8px;border:0;background:rgba(255,255,255,.25);color:#fff;border-radius:6px;padding:1px 7px}
-.tip1{pointer-events:none}.tip1 button{pointer-events:auto}   /* 10/10: 풍선이 첫 ✨·[+주문]을 가려도 누르면 밑의 단추가 눌리게(누르면 풍선은 사라짐) */
+.tip1{pointer-events:none}.tip1 button{pointer-events:auto}   /* 10/10: 풍선이 첫 ✨·[+요청]을 가려도 누르면 밑의 단추가 눌리게(누르면 풍선은 사라짐) */
 .kinds .more{border-style:dashed}
 /* P1·P2·P5 샘플 카드 — 모션 사전과 같은 16:9 미리보기 칸 · 방송 틀은 내 장면 위에 실시간 */
 .sc .vid .live{position:absolute;inset:0;overflow:hidden;background:#000}
@@ -415,8 +415,8 @@ header.top .btn small{font-weight:600;opacity:.75;margin-left:3px;font-size:12.5
 /* AI Class 표준 좌측 고정 사이드바(248px) + 모바일 ☰ 서랍 (AGY-classdesign, 2026-12-16) */
 .bl-sb{position:fixed;top:0;left:0;bottom:0;width:248px;z-index:30;background:#ffffff;border-right:1px solid #e2e8f0;display:flex;flex-direction:column;font-family:"Pretendard","Pretendard Variable",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:#0f172a}
 .bl-sb-head{flex-shrink:0;padding:18px 18px 14px;border-bottom:1px solid #e2e8f0}
-.bl-sb-title{margin:0;display:flex;align-items:center;gap:8px;font-size:15.5px;font-weight:800;color:#0f172a;letter-spacing:-.2px}
-.bl-sb-ver{display:inline-block;padding:2px 8px;border-radius:999px;background:#eff6ff;color:#2563eb;font-size:11px;font-weight:700}
+.bl-sb-title{margin:0;display:flex;align-items:center;gap:8px;font-size:24px;line-height:1.25;font-weight:800;color:#0f172a;letter-spacing:-.4px;white-space:nowrap}
+.bl-sb-ver{display:inline-block;flex-shrink:0;padding:2px 8px;border-radius:999px;background:#eff6ff;color:#2563eb;font-size:11px;font-weight:700}
 .bl-sb-link{display:block;margin-top:10px;font-size:13.5px;font-weight:700;color:#2563eb;text-decoration:none}
 .bl-sb-link:hover{color:#1d4ed8;text-decoration:underline}
 .bl-sb-link.sub{margin-top:5px;font-weight:600;color:#64748b}
@@ -507,7 +507,7 @@ html[data-effect-page] .effect-detail .tx{padding:12px 16px}
   <section class="guide" data-pub-only aria-label="쓰는 순서">
     <ol class="steps3" id="steps3">
       <li data-s="1"><b>1</b><span><strong>영상·자막 넣기</strong><small>내 영상(mp4)과 자막(SRT) — 업로드 없이 이 브라우저에서만 열려요</small></span></li>
-      <li data-s="2"><b>2</b><span><strong>시간 찍고 효과 고르기</strong><small>자막 줄 [+주문]이나 ✨ 효과 추천 → 효과 고르기(방송 틀·모션·편집 효과) → 내 장면 위에서 미리 보기</small></span></li>
+      <li data-s="2"><b>2</b><span><strong>시간 찍고 효과 고르기</strong><small>자막 줄 [+요청]이나 ✨ 효과 추천 → 효과 고르기(방송 틀·모션·편집 효과) → 내 장면 위에서 미리 보기</small></span></li>
       <li data-s="3"><b>3</b><span><strong>사전 복사해 내 AI에게</strong><small>클로드 코드·코덱스 같은 AI에 붙여 넣으면 한 건씩 만들어 줘요</small></span></li>
     </ol>
     <div class="gd-row">
@@ -515,12 +515,12 @@ html[data-effect-page] .effect-detail .tx{padding:12px 16px}
         <div class="mbd">
           <ol>
             <li><b>영상·자막 넣기</b> — 아래 칸에 영상(mp4)과 자막(SRT)을 함께 끌어다 놓거나 «영상 고르기»·«자막 고르기». 자막 파일이 없으면 영상만 넣어도 10초 눈금으로 쓸 수 있어요.</li>
-            <li><b>시간 찍기</b> — 오른쪽 자막 줄의 <b>[+주문]</b>을 누르거나, 재생하며 <kbd>I</kbd>(시작) → <kbd>O</kbd>(끝). 여러 줄은 줄 왼쪽 <b>○</b>를 시작 줄·끝 줄 순서로. 줄 옆 <b>✨</b>는 그 대사에 어울리는 효과 추천, 위쪽 <b>✨ 효과 추천</b>은 영상 전체를 한 번에 봐 줘요(말 없는 곳 자르기까지).</li>
-            <li><b>효과 고르기</b> — 주문 카드의 <b>«무엇을 할까요?»</b>(자막·글자 / 그래픽 / 사진·화면 / ✂️ 편집 효과 / 구간)를 고른 뒤 «샘플 고르기». 고른 효과에 맞는 칸만 나와요. 방송 틀·예능 자막은 <b>내 영상 그 장면 위에, 내가 적은 글자로</b> 바로 움직여요.</li>
+            <li><b>시간 찍기</b> — 오른쪽 자막 줄의 <b>[+요청]</b>을 누르거나, 재생하며 <kbd>I</kbd>(시작) → <kbd>O</kbd>(끝). 여러 줄은 줄 왼쪽 <b>○</b>를 시작 줄·끝 줄 순서로. 줄 옆 <b>✨</b>는 그 대사에 어울리는 효과 추천, 위쪽 <b>✨ 효과 추천</b>은 영상 전체를 한 번에 봐 줘요(말 없는 곳 자르기까지).</li>
+            <li><b>효과 고르기</b> — 요청 카드의 <b>«무엇을 할까요?»</b>(자막·글자 / 그래픽 / 사진·화면 / ✂️ 편집 효과 / 구간)를 고른 뒤 «샘플 고르기». 고른 효과에 맞는 칸만 나와요. 방송 틀·예능 자막은 <b>내 영상 그 장면 위에, 내가 적은 글자로</b> 바로 움직여요.</li>
             <li><b>전체 설정</b> — «내 AI 도구»(공통·클로드 코드·코덱스)와 «결과물»(투명 겹치기 영상 / 편집 지시 목록)을 고르세요. 채널 이름·끝 안내는 필요할 때만.</li>
             <li><b>사전 복사 → 내 AI에 붙여 넣기</b> — AI가 한 건씩 만들어 보여 줘요. 처음이라면 <a href="/effects?guide=install" target="_blank" rel="noopener">AIMaster 설치 안내</a>부터.</li>
           </ol>
-          <details><summary>영상이 인터넷으로 올라가나요?</summary><p>아니요. 영상·자막은 이 브라우저 안에서만 열리고 어디에도 보내지 않아요. 적은 주문은 이 브라우저에 자동 저장돼요.</p></details>
+          <details><summary>영상이 인터넷으로 올라가나요?</summary><p>아니요. 영상·자막은 이 브라우저 안에서만 열리고 어디에도 보내지 않아요. 적은 요청은 이 브라우저에 자동 저장돼요.</p></details>
           <details><summary>돈이 드나요?</summary><p>AIMaster에 가입·로그인한 회원이면 무료로 쓸 수 있어요. 사전을 붙여 넣는 AI는 각자 쓰는 서비스의 요금제를 따라요.</p></details>
           <details><summary>AI가 효과를 못 만들면요?</summary><p>전체 설정의 «결과물»을 «편집 지시 목록만»으로 바꿔 다시 복사하세요. 몇 초에 무엇을 어디에 넣을지 목록을 받아 내 편집 프로그램에서 직접 넣을 수 있어요.</p></details>
           <details><summary>휴대폰에서도 되나요?</summary><p>볼 수는 있지만 영상 작업은 PC(크롬 브라우저)를 권해요. 휴대폰에선 «영상 고르기»·«자막 고르기» 버튼으로 하나씩 넣으세요.</p></details>
@@ -535,14 +535,14 @@ html[data-effect-page] .effect-detail .tx{padding:12px 16px}
     <b>쓰는 순서</b>
     <ol>
       <li><b>영상(mp4)과 자막(SRT)</b>을 아래 칸에 함께 끌어다 놓습니다. 영상마다 작성 내용이 자동 저장됩니다(같은 영상을 다시 넣으면 이어서).</li>
-      <li>오른쪽 자막 목록에서 줄을 누르면 그 시간으로 갑니다. <b>[+주문]</b>을 누르면 그 자막 시간으로 주문 한 건이 생깁니다.
-        <b>여러 줄을 한 주문으로</b>: 줄 왼쪽 <b>○</b>를 시작 줄에서 한 번, 끝 줄에서 한 번 누르고 → 위에 뜨는 <b>[이 구간으로 주문]</b>. (줄을 <kbd>Shift</kbd>+클릭해도 끝 줄이 됩니다)
+      <li>오른쪽 자막 목록에서 줄을 누르면 그 시간으로 갑니다. <b>[+요청]</b>을 누르면 그 자막 시간으로 요청 한 건이 생깁니다.
+        <b>여러 줄을 한 요청으로</b>: 줄 왼쪽 <b>○</b>를 시작 줄에서 한 번, 끝 줄에서 한 번 누르고 → 위에 뜨는 <b>[이 구간으로 요청]</b>. (줄을 <kbd>Shift</kbd>+클릭해도 끝 줄이 됩니다)
         또는 재생하면서 <kbd>I</kbd>(시작) → <kbd>O</kbd>(끝)로 찍어도 됩니다.</li>
-      <li>주문마다 <b>종류 · 샘플 · 위치 · 화면 글자 · 디렉션 · 소재</b>를 적고, 필요하면 «추가 옵션»을 엽니다. 비워 둔 칸은 클로드가 알아서 채웁니다.</li>
+      <li>요청마다 <b>종류 · 샘플 · 위치 · 화면 글자 · 디렉션 · 소재</b>를 적고, 필요하면 «추가 옵션»을 엽니다. 비워 둔 칸은 클로드가 알아서 채웁니다.</li>
       <li>위쪽 <b>전체 설정</b>에서 영상 종류·채널 버그·중간 CTA·끝 안내를 한 번만 정합니다.</li>
       <li>아래 <b>「사전 복사하기」</b> → 클로드 채팅에 붙여 넣으면 됩니다. 제작 후엔 번호 붙은 검수표로 먼저 보여 드리고, 승인 뒤 최종 렌더합니다.</li>
     </ol>
-    단축키: <kbd>Space</kbd> 재생/정지 · <kbd>I</kbd> 시작 찍기 · <kbd>O</kbd> 끝 찍고 주문 · <kbd>←</kbd><kbd>→</kbd> 1초 · <kbd>Shift</kbd>+<kbd>←</kbd><kbd>→</kbd> 0.1초 · <kbd>Esc</kbd> 취소/닫기
+    단축키: <kbd>Space</kbd> 재생/정지 · <kbd>I</kbd> 시작 찍기 · <kbd>O</kbd> 끝 찍고 요청 · <kbd>←</kbd><kbd>→</kbd> 1초 · <kbd>Shift</kbd>+<kbd>←</kbd><kbd>→</kbd> 0.1초 · <kbd>Esc</kbd> 취소/닫기
   </div>
 
   <div id="drop" class="empty0">
@@ -586,13 +586,13 @@ html[data-effect-page] .effect-detail .tx{padding:12px 16px}
     <div class="ctl">
       <span class="now" id="now">00:00.0 / --:--</span>
       <button class="btn sm" id="bI" type="button" title="지금 시각을 시작으로 찍기 (I)">I 시작 찍기</button>
-      <button class="btn sm" id="bO" type="button" title="지금 시각을 끝으로 찍고 주문 만들기 (O)">O 끝 찍고 주문</button>
-      <button class="btn sm" id="bAdd" type="button" title="지금 시각부터 4초짜리 주문">+ 지금 시각 주문</button>
+      <button class="btn sm" id="bO" type="button" title="지금 시각을 끝으로 찍고 요청 만들기 (O)">O 끝 찍고 요청</button>
+      <button class="btn sm" id="bAdd" type="button" title="지금 시각부터 4초짜리 요청">+ 지금 시각 요청</button>
       <span class="pend" id="pend"></span>
       <span class="sp"></span>
       <label class="chk"><input type="checkbox" id="g9"> 9칸 격자</label>
       <details class="keysd"><summary>⌨️ 단축키</summary><table>
-        <tr><td><kbd>Space</kbd></td><td>재생 / 정지</td></tr><tr><td><kbd>I</kbd></td><td>지금을 시작으로 찍기</td></tr><tr><td><kbd>O</kbd></td><td>지금을 끝으로 찍고 주문 만들기</td></tr>
+        <tr><td><kbd>Space</kbd></td><td>재생 / 정지</td></tr><tr><td><kbd>I</kbd></td><td>지금을 시작으로 찍기</td></tr><tr><td><kbd>O</kbd></td><td>지금을 끝으로 찍고 요청 만들기</td></tr>
         <tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>1초 앞뒤로</td></tr><tr><td><kbd>Shift</kbd>+<kbd>←</kbd><kbd>→</kbd></td><td>0.1초 앞뒤로</td></tr><tr><td><kbd>Esc</kbd></td><td>찍기 취소 · 창 닫기</td></tr></table></details>
     </div>
     <div id="tl" title="누르면 그 시각으로 이동"></div>
@@ -605,8 +605,8 @@ html[data-effect-page] .effect-detail .tx{padding:12px 16px}
   </details>
 
   <section class="blk">
-    <div class="blkhead">📝 주문 목록 <span class="badge" id="osum">0건</span><span class="sp"></span>
-      <button class="btn sm" id="bAdd2" type="button">+ 빈 주문 추가</button></div>
+    <div class="blkhead">📝 요청 목록 <span class="badge" id="osum">0건</span><span class="sp"></span>
+      <button class="btn sm" id="bAdd2" type="button">+ 빈 요청 추가</button></div>
     <div id="orders"></div>
   </section>
 
@@ -635,11 +635,11 @@ html[data-effect-page] .effect-detail .tx{padding:12px 16px}
 
 <div class="modal" id="pv" role="dialog" aria-modal="true" aria-label="이 장면에 얹어 보기">
   <div class="mbox"><div class="mhead"><div class="mrow"><b id="pvTitle">이 장면에 얹어 보기</b><span class="sp"></span>
-    <button class="btn copy-btn" id="pvCopy" type="button" title="이 효과의 요청 문장(이 주문의 글자·시각) 복사">📋 요청 문장 복사</button><button class="btn" id="pvAgain" type="button">다시 재생</button><button class="btn" id="pvClose" type="button">닫기 (Esc)</button></div></div>
+    <button class="btn copy-btn" id="pvCopy" type="button" title="이 효과의 요청 문장(이 요청의 글자·시각) 복사">📋 요청 문장 복사</button><button class="btn" id="pvAgain" type="button">다시 재생</button><button class="btn" id="pvClose" type="button">닫기 (Esc)</button></div></div>
     <div class="pvbody"><div class="pvst" id="pvStage"></div>
-      <div class="pvctl"><button class="btn sm" id="pvPlay" type="button">❚❚ 멈춤</button><input type="range" id="pvT" min="0" max="5" step="0.05" value="0" aria-label="미리보기 시각"><span id="pvTxt" class="hint">0.0초</span><span class="sp"></span><button class="btn sm" id="pvRegrab" type="button" title="이 주문 구간의 시작 → 가운데 → 끝 장면을 차례로">🎨 구간의 다른 장면으로</button></div>
+      <div class="pvctl"><button class="btn sm" id="pvPlay" type="button">❚❚ 멈춤</button><input type="range" id="pvT" min="0" max="5" step="0.05" value="0" aria-label="미리보기 시각"><span id="pvTxt" class="hint">0.0초</span><span class="sp"></span><button class="btn sm" id="pvRegrab" type="button" title="이 요청 구간의 시작 → 가운데 → 끝 장면을 차례로">🎨 구간의 다른 장면으로</button></div>
       <div id="pvWhy" class="hint"></div>
-      <div class="hint">글자는 주문 칸(비어 있으면 그 시각 자막)에서 가져왔어요 — 사진·숫자 같은 나머지는 예시예요. 실제로 만들 땐 주문 내용대로 바뀝니다.</div></div></div></div>
+      <div class="hint">글자는 요청 칸(비어 있으면 그 시각 자막)에서 가져왔어요 — 사진·숫자 같은 나머지는 예시예요. 실제로 만들 땐 요청 내용대로 바뀝니다.</div></div></div></div>
 
 <div class="modal" id="nx" role="dialog" aria-modal="true" aria-label="다음 할 일">
   <div class="mbox"><div class="mhead"><div class="mrow"><b>✅ 사전을 복사했어요 — 이제 이렇게 하세요</b><span class="sp"></span><button class="btn" id="nxClose" type="button">닫기 (Esc)</button></div></div>
@@ -656,8 +656,8 @@ html[data-effect-page] .effect-detail .tx{padding:12px 16px}
   <div class="mbox">
     <div class="mhead">
       <div class="mrow rhead"><b id="recTitle">✨ 효과 추천</b><span class="sp"></span>
-        <button class="btn sm" id="recStar" type="button" title="⭐ 표시만 주문으로">⭐만 넣기</button>
-        <button class="btn sm pri" id="recGo" type="button" title="«넣기 ✓»로 둔 것만 주문으로">고른 것 넣기</button>
+        <button class="btn sm" id="recStar" type="button" title="⭐ 표시만 요청으로">⭐만 넣기</button>
+        <button class="btn sm pri" id="recGo" type="button" title="«넣기 ✓»로 둔 것만 요청으로">고른 것 넣기</button>
         <button class="btn" id="recClose" type="button">닫기 (Esc)</button></div>
       <div class="rnote" id="recNote">자막 글자와 시간만 보고 추천해요(화면은 안 봐요) · ⭐ = 먼저 넣으면 좋은 것 · 효과음은 큰 강조에만 · 효과 칩을 누르면 그 효과만 빼요</div>
     </div>
@@ -754,7 +754,7 @@ function itemKind(tab, it) {
   if (tab === 'past') return /화면 전체/.test(it.name || '') ? 'full' : 'card';
   return 'card';
 }
-function normOrder(o) {   // 10/10 전 주문(파일·자동 저장) → 새 종류로 · 빠진 칸 채움
+function normOrder(o) {   // 10/10 전 요청(파일·자동 저장) → 새 종류로 · 빠진 칸 채움
   if (!o) return o;
   if (o.kind === 'frame' || !KMAP[o.kind]) { const it = o.sample && findSample(o.sample.tab, o.sample.code); o.kind = it ? itemKind(o.sample.tab, it) : 'card'; }
   if (!o.fv || typeof o.fv !== 'object') o.fv = {};
@@ -913,7 +913,7 @@ let CUES = [];
 let pendIn = null;           // I 로 찍은 시작
 let rsel = null;             // 자막 여러 줄 구간 { a: 시작 줄, b: 끝 줄 } (CUES 칸 번호 · b=null 이면 끝 줄 고르는 중)
 let focusId = null;
-let pickFor = null;          // 샘플 고를 주문 id (null = 둘러보기)
+let pickFor = null;          // 샘플 고를 요청 id (null = 둘러보기)
 const effectPage = document.documentElement.hasAttribute('data-effect-page');
 const effectParams = new URLSearchParams(location.search);
 let pk = { g: 'all', s: '', q: '' };   // 효과 고르기 창: 묶음(g)·작은 칸(s)·찾기(q)
@@ -968,7 +968,7 @@ function loadFor(v) {
 function showLast() {
   try {
     const l = STORE ? JSON.parse(localStorage.getItem(STORE + 'last') || 'null') : null;
-    if (l) $('#lastInfo').textContent = `지난번 작성: ${l.name} (주문 ${l.n}건, ${new Date(l.at).toLocaleString('ko-KR')}) — 같은 영상을 다시 넣으면 이어서 씁니다.`;
+    if (l) $('#lastInfo').textContent = `지난번 작성: ${l.name} (요청 ${l.n}건, ${new Date(l.at).toLocaleString('ko-KR')}) — 같은 영상을 다시 넣으면 이어서 씁니다.`;
   } catch (e) { /* 무시 */ }
 }
 
@@ -991,9 +991,9 @@ function openVideo(f) {
     if (o) {
       S = o.S; S.v = { ...o.S.v, ...meta, dur: o.S.v.dur || 0 }; CUES = o.CUES || [];
       S.orders.forEach(normOrder);
-      msg(`지난번 작성 내용을 불러왔습니다 (주문 ${S.orders.length}건)`, 6000);
+      msg(`지난번 작성 내용을 불러왔습니다 (요청 ${S.orders.length}건)`, 6000);
     } else {
-      // 새 영상: 전체 설정(영상 종류·채널 버그·끝 안내)은 이어 쓰고, 중간 CTA 시각·주문은 비움
+      // 새 영상: 전체 설정(영상 종류·채널 버그·끝 안내)은 이어 쓰고, 중간 CTA 시각·요청은 비움
       S = { v: meta, srt: first ? S.srt : null, g: { ...S.g, mid: [], color: { ...(S.g.color || {}), sample: null } }, orders: [], seq: 0 };
       if (!first) CUES = [];
     }
@@ -1041,7 +1041,7 @@ function parseSubs(txt) {
   return out.sort((a, b) => a.s - b.s).map((c, i) => ({ id: i + 1, s: r3(c.s), e: r3(c.e), t: c.t }));
 }
 function r3(x) { return Math.round(x * 1000) / 1000; }
-function makeTicks() {   // E5: 자막 파일이 없으면 10초 눈금 줄로 — 줄을 눌러 이동·[+주문]은 그대로
+function makeTicks() {   // E5: 자막 파일이 없으면 10초 눈금 줄로 — 줄을 눌러 이동·[+요청]은 그대로
   const D = dur(); if (!D || (CUES.length && !S.fakeCues)) return;
   const step = D > 1800 ? 30 : 10, out = [];
   for (let t = 0, i = 1; t < D - 0.05; t += step, i++) out.push({ id: i, s: r3(t), e: r3(Math.min(D, t + step)), t: '' });
@@ -1053,7 +1053,7 @@ function cueIdx(t) {   // t 이하에서 시작하는 마지막 자막
   return ans;
 }
 function cueAt(t) { const i = cueIdx(t); return i >= 0 && t < CUES[i].e ? CUES[i] : null; }
-function anchorOf(t) {     // 주문 시작의 기준 자막: 그 시각 자막 → 2초 안의 다음 자막 → 바로 앞 자막
+function anchorOf(t) {     // 요청 시작의 기준 자막: 그 시각 자막 → 2초 안의 다음 자막 → 바로 앞 자막
   if (!CUES.length) return null;
   const c = cueAt(t + 0.05); if (c) return { id: c.id, s: c.s, t: c.t };   // +0.05 = 시각을 0.1초로 반올림해 줄 시작보다 살짝 이른 경우
   const i = cueIdx(t), nx = CUES[i + 1];
@@ -1062,7 +1062,7 @@ function anchorOf(t) {     // 주문 시작의 기준 자막: 그 시각 자막 
   return nx ? { id: nx.id, s: nx.s, t: nx.t } : null;
 }
 
-// ───────────────────────── 주문 ─────────────────────────
+// ───────────────────────── 요청 ─────────────────────────
 function newOrder(st, en, extra = {}, quiet = false) {
   const D = dur() || Infinity;
   st = Math.max(0, r1(st)); en = Math.min(D, r1(en));
@@ -1095,7 +1095,7 @@ const IMGK = /^(img|imgs|image|images|photo|photos|logo|shot|screen|rec|video2|t
 function parseFields(it) {
   return ((it && it.fields) || []).map((f) => { const key = String((f && f[0]) || ''), opt = /\?$/.test(key); return { k: opt ? key.slice(0, -1) : key, opt, label: String((f && f[1]) || ''), ex: String(f && f[2] != null ? f[2] : '') }; }).filter((f) => f.k);
 }
-// 칸 값: 내가 적은 값 > 주문에서 저절로(파일·시각·길이·자막 글자) > «값» 칸 기본값 > ''(사전엔 «(알아서)»)
+// 칸 값: 내가 적은 값 > 요청에서 저절로(파일·시각·길이·자막 글자) > «값» 칸 기본값 > ''(사전엔 «(알아서)»)
 function fieldVals(it, tab, o) {
   const fs = parseFields(it), v = {}, how = {};
   const lines = o ? textOf(o).split(/\n|\s\/\s/).map((x) => x.trim()).filter(Boolean) : [];
@@ -1166,7 +1166,7 @@ const QUICK = {
   sound: ['작게(-6dB)', '딱 한 번만', '말소리 밑으로 깔기(더킹 ducking)'],
 };
 const quickHtml = (o) => (QUICK[o.kind] || []).length ? `<div class="qchips">${QUICK[o.kind].map((q) => `<button type="button" data-act="quick" data-v="${esc(q)}">+ ${esc(q)}</button>`).join('')}</div>` : '';
-// I9 짝꿍 — 이 주문에 곁들이면 좋은 편집 효과(누르면 같은 시각에 주문 하나 더) · I10 효과음은 큰 강조·전환·CTA 에만
+// I9 짝꿍 — 이 요청에 곁들이면 좋은 편집 효과(누르면 같은 시각에 요청 하나 더) · I10 효과음은 큰 강조·전환·CTA 에만
 const PAIRS = {
   'frames:F28': { fx: [['edit', 'C03'], ['edit', 'G07']], why: '핵심 한 줄엔 펀치 인 + «쿵» — 큰 강조라 효과음 OK' },
   'frames:F31': { fx: [['edit', 'C03']], why: '강조 자막엔 펀치 인 한 번 — 같은 순간 화면도 당기면 힘이 실려요' },
@@ -1202,7 +1202,7 @@ function pairHtml(o) {
     const it = findSample(tab, code); if (!it) return '';
     const k = itemKind(tab, it), dupe = S.orders.some((z) => z !== o && z.sample && z.sample.tab === tab && z.sample.code === code && Math.abs(z.start - o.start) < 0.6);
     const sfx = k === 'sound' && soundNear(o.start, o.id);
-    return `<button type="button" data-act="pair" data-v="${tab}:${esc(code)}" ${dupe || sfx ? 'disabled' : ''} title="${dupe ? '이미 넣었어요' : sfx ? '8초 안에 효과음이 이미 있어요 — 효과음은 아껴 써요' : '같은 시각에 주문 하나 더'}">＋ ${esc(code)} ${esc(it.card_name || it.name)}${dupe ? ' ✓' : ''}</button>`;
+    return `<button type="button" data-act="pair" data-v="${tab}:${esc(code)}" ${dupe || sfx ? 'disabled' : ''} title="${dupe ? '이미 넣었어요' : sfx ? '8초 안에 효과음이 이미 있어요 — 효과음은 아껴 써요' : '같은 시각에 요청 하나 더'}">＋ ${esc(code)} ${esc(it.card_name || it.name)}${dupe ? ' ✓' : ''}</button>`;
   }).join('');
   return chips ? `<div class="pairs"><b>✨ 곁들이면 좋은 효과</b>${chips}<span class="why">${esc(P.why)}</span></div>` : '';
 }
@@ -1215,18 +1215,18 @@ function sampleBox(o) {
   const it = findSample(o.sample.tab, o.sample.code);
   const img = it && it.poster ? `<img src="${esc(it.poster)}" alt="">` : '<div class="ph0"></div>';
   return `<div class="smp">${img}<div class="nm">${esc(o.sample.code)} ${esc(o.sample.name)}<small><span class="lib ${esc(o.sample.tab)}">${esc(LIBN[o.sample.tab] || '')}</span> «이 느낌으로»${it && it.site ? ` · <a href="${esc(effectHref(o.sample.tab + ":" + it.code))}" target="_blank" rel="noopener">↗ 사전</a>` : ''}</small>
-    <span style="display:flex;gap:4px;margin-top:4px;flex-wrap:wrap"><button class="btn sm" type="button" data-act="pick">바꾸기</button><button class="btn sm" type="button" data-act="unpick">빼기</button>${o.sample.tab === 'frames' ? '<button class="btn sm pri" type="button" data-act="preview" title="지금 영상의 이 주문 시각 장면 위에, 색을 맞춰 재생해 봅니다">▶ 이 장면에 얹어 보기</button>' : ''}</span></div></div>`;
+    <span style="display:flex;gap:4px;margin-top:4px;flex-wrap:wrap"><button class="btn sm" type="button" data-act="pick">바꾸기</button><button class="btn sm" type="button" data-act="unpick">빼기</button>${o.sample.tab === 'frames' ? '<button class="btn sm pri" type="button" data-act="preview" title="지금 영상의 이 요청 시각 장면 위에, 색을 맞춰 재생해 봅니다">▶ 이 장면에 얹어 보기</button>' : ''}</span></div></div>`;
 }
 const swatch = (c, l) => `<span class="sw"><i style="background:${esc(c)}"></i>${esc(l)} <code>${esc(c)}</code></span>`;
 const cmode = (o) => (o.color && o.color.mode) || 'global';
 function optCount(o) { return Object.keys(OPT_DEF).filter((k) => o.opt[k] !== OPT_DEF[k]).length + (cmode(o) !== 'global' ? 1 : 0); }
 function colorRow(o) {
   const cm = cmode(o), c = o.color || {};
-  return `<div><span class="lab">색 (영상 배경·옷에 맞추기)</span>${segG('ocolor', cm, [['global', '전체 설정 따름'], ['scene', '이 주문 장면에서 뽑기'], ['manual', '직접 고르기']])}
+  return `<div><span class="lab">색 (영상 배경·옷에 맞추기)</span>${segG('ocolor', cm, [['global', '전체 설정 따름'], ['scene', '이 요청 장면에서 뽑기'], ['manual', '직접 고르기']])}
     ${cm === 'scene' ? (c.pal ? `<div class="palrow">${swatch(c.pal.panel, '판')}${swatch(c.pal.acc, '강조')}${swatch(c.pal.paper, '종이')}<span class="hint">${esc(palPlain(c.info || { why: c.why }))}</span></div>` : '<div class="hint">뽑는 중…</div>') : ''}
     ${cm === 'manual' ? `<div class="palrow">판 <input type="color" class="colin" data-f="color.panel" value="${esc(c.panel || '#0f1d3a')}"> 강조 <input type="color" class="colin" data-f="color.acc" value="${esc(c.acc || '#ffb020')}"></div>` : ''}</div>`;
 }
-function cueTail(o, c) {   // 주문이 여러 줄에 걸치면 «… #10까지 · 8줄»
+function cueTail(o, c) {   // 요청이 여러 줄에 걸치면 «… #10까지 · 8줄»
   const j = cueIdx(o.end - 0.05);
   return !c.before && j > c.id - 1 && CUES[j].s < o.end ? ` <span style="color:var(--sel);font-weight:700">… #${CUES[j].id}까지 · ${j - c.id + 2}줄</span>` : '';
 }
@@ -1287,7 +1287,7 @@ function orderHTML(o) {
         <button class="btn sm" type="button" data-act="nextCue" title="끝을 다음 자막 끝까지 늘리기">+다음 줄</button>
         <button class="btn sm" type="button" data-act="play">▶ 구간 보기</button>
         <span class="sp"></span>
-        <button class="btn sm" type="button" data-act="dup" title="같은 주문을 하나 더 — 시각만 바꾸면 돼요">복제</button>
+        <button class="btn sm" type="button" data-act="dup" title="같은 요청을 하나 더 — 시각만 바꾸면 돼요">복제</button>
         <button class="btn sm danger" type="button" data-act="del">삭제</button>
       </div>
       <div class="cueln">${cue}</div>
@@ -1301,7 +1301,7 @@ function orderHTML(o) {
 function renderOrders() {
   const box = $('#orders');
   if (!S.orders.length) {
-    box.innerHTML = `<div class="card empty">아직 주문이 없습니다. ${S.v ? '자막 목록의 <b>[+주문]</b>, 또는 재생하며 <kbd>I</kbd> → <kbd>O</kbd>.' : '먼저 위에 영상과 SRT를 넣어 주세요.'}</div>`;
+    box.innerHTML = `<div class="card empty">아직 요청이 없습니다. ${S.v ? '자막 목록의 <b>[+요청]</b>, 또는 재생하며 <kbd>I</kbd> → <kbd>O</kbd>.' : '먼저 위에 영상과 SRT를 넣어 주세요.'}</div>`;
   } else box.innerHTML = S.orders.map(orderHTML).join('');
   renderCounts(); fillThumbs();
 }
@@ -1341,14 +1341,14 @@ function allWarns() {
     const es = dur() - S.g.end.sec;
     if (S.g.end.sec * 2 > dur()) w.push(`끝 안내(마지막 ${S.g.end.sec}초)가 영상(${fmt(dur())})의 절반을 넘습니다 — 초를 줄이거나 끄세요`);
     const hit = S.orders.filter((z) => z.on && z.end > es + 0.05);
-    if (hit.length) w.push(`끝 안내(${fmt(es)}~)와 겹치는 주문: #${hit.map((z) => noOf(z.id)).join('·#')}`);
+    if (hit.length) w.push(`끝 안내(${fmt(es)}~)와 겹치는 요청: #${hit.map((z) => noOf(z.id)).join('·#')}`);
   }
   return w;
 }
 function renderCounts() {
   const on = S.orders.filter((o) => o.on), c = (k) => on.filter((o) => o.kind === k).length;
   const vis = on.filter((o) => !ZONE(o.kind) && !EDITK(o.kind)).length, eds = on.filter((o) => EDITK(o.kind)).length;
-  $('#cnt').innerHTML = `주문 <b>${S.orders.length}</b>건 · 넣음 <b>${on.length}</b> (그림·자막 ${vis} · ✂️편집 ${eds} · ✅반드시 ${c('must')} · ⛔넣지 말 ${c('never')}) · 뺌 ${S.orders.length - on.length} · 중간 CTA ${S.g.mid.length} · 끝 안내 ${S.g.end.on ? '켬' : '끔'}`;
+  $('#cnt').innerHTML = `요청 <b>${S.orders.length}</b>건 · 넣음 <b>${on.length}</b> (그림·자막 ${vis} · ✂️편집 ${eds} · ✅반드시 ${c('must')} · ⛔넣지 말 ${c('never')}) · 뺌 ${S.orders.length - on.length} · 중간 CTA ${S.g.mid.length} · 끝 안내 ${S.g.end.on ? '켬' : '끔'}`;
   const stp = !S.v ? 1 : !S.orders.length ? 2 : 3;   // G1: 지금 몇 단계인지
   $$('#steps3 li').forEach((li) => { const n = +li.dataset.s; li.classList.toggle('on', n === stp); li.classList.toggle('done', n < stp); });
   $('#osum').textContent = S.orders.length + '건';
@@ -1364,7 +1364,7 @@ function renderSubs() {
   $('#subN').textContent = CUES.length + '줄';
   rsel = null;
   RECS = S.fakeCues || !CUES.length ? [] : recommend(CUES, dur() || (CUES.length ? CUES[CUES.length - 1].e : 0));
-  if (!CUES.length) { ol.innerHTML = `<div class="none">SRT 자막을 넣으면 여기에 대사가 시간순으로 나옵니다.<br>줄을 누르면 그 시간으로 이동, <b>[+주문]</b>은 그 대사 시간으로 주문.<br>여러 줄은 왼쪽 <b>○</b>를 시작 줄 → 끝 줄 순서로 누르세요.</div>`; renderRange(); return; }
+  if (!CUES.length) { ol.innerHTML = `<div class="none">SRT 자막을 넣으면 여기에 대사가 시간순으로 나옵니다.<br>줄을 누르면 그 시간으로 이동, <b>[+요청]</b>은 그 대사 시간으로 요청.<br>여러 줄은 왼쪽 <b>○</b>를 시작 줄 → 끝 줄 순서로 누르세요.</div>`; renderRange(); return; }
   const first = new Map(), gapAfter = new Map();
   RECS.forEach((r) => { if (r.type === 'cut') gapAfter.set(r.after, r); else if (r.i0 != null && !first.has(r.i0)) first.set(r.i0, r); });
   ol.innerHTML = CUES.map((c, i) => {
@@ -1372,7 +1372,7 @@ function renderSubs() {
     return `<li data-i="${c.id}"><button type="button" class="rg" data-rg="${c.id}" title="여러 줄 구간 — 시작 줄에서 한 번, 끝 줄에서 한 번"></button><span class="tm">${fmt(c.s)}</span>`
       + `<span class="tx${S.fakeCues ? ' tick' : ''}">${S.fakeCues ? '(자막 없음 — 10초 눈금)' : esc(c.t)}</span>`
       + `<button type="button" class="sug${r && r.star ? ' star' : ''}" data-sug="${c.id}"${r ? ` data-rec="${r.id}" title="${esc(r.why + ' — 누르면 ✨ 효과 추천 창에서 바로 넣기')}"` : ''}>${r ? '✨ ' + esc(RTITLE[r.type].replace(/^\S+\s/, '')) : ''}</button>`
-      + `<button type="button" class="btn sm add" data-add="${c.id}">+주문</button></li>`
+      + `<button type="button" class="btn sm add" data-add="${c.id}">+요청</button></li>`
       + (g ? `<li class="gap" data-gap="${g.id}"><button type="button" data-rec="${g.id}" title="${esc(g.why)}">✂️ 말 없는 ${g.gap.toFixed(1)}초 — ${g.gap >= 1.5 ? '무음 구간 삭제' : '점프 컷'} 추천</button></li>` : '');
   }).join('');
   filterSubs(); renderSubsUsed(); renderRange(); maybeTip();
@@ -1464,7 +1464,7 @@ const recKey = (r) => `${r.type}@${r.s}`;
 function recUI(r) { const k = recKey(r); if (!REC_UI.has(k)) REC_UI.set(k, { on: r.p >= 2, off: new Set([...(r.offFx || []), ...(r.alt || [])]) }); return REC_UI.get(k); }   // 대체 효과(alt)는 처음엔 빠진 채 — «또는 …» 칩을 누르면 들어감
 const recStartOf = (r, tab, c) => (r.type === 'cut' ? r.s : spanFor(itemKind(tab, findSample(tab, c)), r.s, r.e)[0]);
 const recDone = (r) => r.fx.every(([tab, c]) => recUI(r).off.has(c) || S.orders.some((z) => z.sample && z.sample.tab === tab && z.sample.code === c && Math.abs(z.start - recStartOf(r, tab, c)) < 0.6));
-function recToOrders(r) {   // 추천 하나 → 효과마다 주문 하나(이미 같은 효과·같은 시각이면 건너뜀)
+function recToOrders(r) {   // 추천 하나 → 효과마다 요청 하나(이미 같은 효과·같은 시각이면 건너뜀)
   let n = 0;
   for (const [tab, code] of r.fx) {
     if (recUI(r).off.has(code)) continue;
@@ -1485,7 +1485,7 @@ function closeRec() { $('#rec').classList.remove('on'); }
 function renderRec(focusRec) {
   const box = $('#recList');
   if (!CUES.length || S.fakeCues) { $('#recTitle').textContent = '✨ 효과 추천'; box.innerHTML = '<div class="mnote">자막(SRT)이 있어야 추천할 수 있어요 — 자막 파일을 같이 넣어 주세요.</div>'; return; }
-  if (!RECS.length) { $('#recTitle').textContent = '✨ 효과 추천'; box.innerHTML = '<div class="mnote">이 자막에선 추천할 곳을 못 찾았어요 — 줄마다 [+주문]으로 직접 넣어 주세요.</div>'; return; }
+  if (!RECS.length) { $('#recTitle').textContent = '✨ 효과 추천'; box.innerHTML = '<div class="mnote">이 자막에선 추천할 곳을 못 찾았어요 — 줄마다 [+요청]으로 직접 넣어 주세요.</div>'; return; }
   const on = RECS.filter((r) => recUI(r).on).length, star = RECS.filter((r) => r.star).length;
   $('#recTitle').textContent = `✨ 효과 추천 ${RECS.length}곳 · ⭐ ${star} · 넣을 것 ${on}`;
   box.innerHTML = RECS.map((r) => {
@@ -1495,7 +1495,7 @@ function renderRec(focusRec) {
       return `<button type="button" class="fxc${off ? (alt ? ' alt' : ' off') : ''}" data-fx="${r.id}|${esc(c)}" title="${off ? (alt ? '다른 방법 — 누르면 이것도 넣기' : '다시 넣기') : '이 효과만 빼기'}">${alt && off ? '또는 ' : ''}<span class="lib ${tab}">${LIBN[tab]}</span>${esc(c)} ${esc(it.card_name || it.name)}</button>`; }).join('');
     return `<div class="ri${r.type === 'cut' ? ' cut' : ''}${done ? ' done' : ''}" data-r="${r.id}"><button type="button" class="tm" data-seek="${r.s}" title="이 시각으로 이동">${fmt(r.s)}<small>~${fmt(r.e)}</small></button>`
       + `<div><div class="tt">${r.star ? '⭐ ' : ''}${RTITLE[r.type]}${lab}</div>${r.lines.length ? `<div class="ln">「${r.lines.map(esc).join(' / ')}」</div>` : ''}<div class="fxs">${chips}</div>`
-      + `<div class="why">${esc(r.why)}${r.offWhy ? ' · ' + esc(r.offWhy) : ''}${done ? ' · ✓ 주문에 넣음' : ''}</div></div>`
+      + `<div class="why">${esc(r.why)}${r.offWhy ? ' · ' + esc(r.offWhy) : ''}${done ? ' · ✓ 요청에 넣음' : ''}</div></div>`
       + `<div class="rbtns"><button type="button" class="tg2${u.on ? ' on' : ''}" data-rtog="${r.id}" title="«고른 것 넣기»에 넣을지">${u.on ? '넣기 ✓' : '안 넣기'}</button><button type="button" class="btn sm" data-rone="${r.id}" ${done ? 'disabled' : ''}>이것만 넣기</button></div></div>`;
   }).join('');
   if (focusRec) { const el = box.querySelector(`[data-r="${focusRec}"]`); if (el) { el.scrollIntoView({ block: 'center' }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1800); } }
@@ -1503,15 +1503,15 @@ function renderRec(focusRec) {
 function recInsert(which) {   // which: 'star' | 'on'
   const list = RECS.filter((r) => which === 'star' ? r.star : recUI(r).on);
   let n = 0; list.forEach((r) => { n += recToOrders(r); });
-  if (!n) { msg('넣을 새 주문이 없어요 — 이미 넣었거나 «안 넣기»로 두셨어요', 6000); renderRec(); return; }
+  if (!n) { msg('넣을 새 요청이 없어요 — 이미 넣었거나 «안 넣기»로 두셨어요', 6000); renderRec(); return; }
   sortOrders(); renderOrders(); renderTL(); renderSubsUsed(); renderCounts(); save(); renderRec();
-  msg(`✨ 추천 ${list.length}곳에서 주문 ${n}건을 넣었습니다 — 아래 주문 목록에서 칸을 확인하세요 (필요 없는 건 ✕로 빼면 돼요)`, 9000);
+  msg(`✨ 추천 ${list.length}곳에서 요청 ${n}건을 넣었습니다 — 아래 요청 목록에서 칸을 확인하세요 (필요 없는 건 ✕로 빼면 돼요)`, 9000);
 }
 function maybeTip() {   // G5: 공개판 첫 방문 1회 풍선
   if (!PUB || S.orders.length || !CUES.length || $('#tip1')) return;
   try { if (localStorage.getItem('io1:tip1')) return; } catch (e) { return; }
   const box = $('.subs'); if (!box) return;
-  box.insertAdjacentHTML('beforeend', '<div class="tip1" id="tip1">자막 줄 오른쪽 <b>[+주문]</b>이나 <b>✨ 추천</b>을 눌러 첫 주문을 만들어 보세요 <button type="button" aria-label="안내 닫기">✕</button></div>');
+  box.insertAdjacentHTML('beforeend', '<div class="tip1" id="tip1">자막 줄 오른쪽 <b>[+요청]</b>이나 <b>✨ 추천</b>을 눌러 첫 요청을 만들어 보세요 <button type="button" aria-label="안내 닫기">✕</button></div>');
   $('#tip1 button').addEventListener('click', dismissTip);
 }
 function dismissTip() { const t = $('#tip1'); if (t) t.remove(); try { if (PUB) localStorage.setItem('io1:tip1', '1'); } catch (e) { /* 무시 */ } }
@@ -1519,7 +1519,7 @@ function filterSubs() {
   const q = $('#subQ').value.trim().replace(/\s+/g, '');
   $$('#subs li').forEach((li) => { const tx = li.querySelector('.tx'); li.hidden = !!q && (!tx || !tx.textContent.replace(/\s+/g, '').includes(q)); });
 }
-function renderSubsUsed() {   // 주문 시간에 걸친 자막 줄 전부 ● (여러 줄 주문은 모든 줄)
+function renderSubsUsed() {   // 요청 시간에 걸친 자막 줄 전부 ● (여러 줄 요청은 모든 줄)
   const used = new Set(S.orders.filter((o) => o.cue).map((o) => o.cue.id));
   S.orders.forEach((o) => CUES.forEach((c) => { if (c.s < o.end && o.start < c.e) used.add(c.id); }));
   $$('#subs li').forEach((li) => li.classList.toggle('used', used.has(+li.dataset.i)));
@@ -1551,17 +1551,17 @@ function renderRange() {
   bar.hidden = false;
   bar.innerHTML = rsel.b == null
     ? `<span><b>시작 줄 #${CUES[lo].id}</b> ${fmt(s)} — 이제 <b>끝 줄의 ○</b>를 누르세요</span><span class="sp"></span>
-       <button type="button" class="btn sm" data-ract="go">이 줄만 주문</button><button type="button" class="btn sm" data-ract="clear">취소</button>`
+       <button type="button" class="btn sm" data-ract="go">이 줄만 요청</button><button type="button" class="btn sm" data-ract="clear">취소</button>`
     : `<span><b>자막 #${CUES[lo].id} ~ #${CUES[hi].id}</b> · ${fmt(s)} ~ ${fmt(e)} · <b>${r1(e - s)}초</b> · ${hi - lo + 1}줄</span><span class="sp"></span>
-       <button type="button" class="btn sm" data-ract="play">▶ 구간 보기</button><button type="button" class="btn sm pri" data-ract="go">이 구간으로 주문</button><button type="button" class="btn sm" data-ract="clear">취소</button>`;
+       <button type="button" class="btn sm" data-ract="play">▶ 구간 보기</button><button type="button" class="btn sm pri" data-ract="go">이 구간으로 요청</button><button type="button" class="btn sm" data-ract="clear">취소</button>`;
   renderTL();
 }
 function rangeOrder() {
   const lh = rangeLoHi(); if (!lh) return;
-  const [lo, hi] = lh, s = CUES[lo].s, e = lo === hi ? Math.max(CUES[lo].e, s + 4) : CUES[hi].e;   // 한 줄이면 [+주문]과 같게
+  const [lo, hi] = lh, s = CUES[lo].s, e = lo === hi ? Math.max(CUES[lo].e, s + 4) : CUES[hi].e;   // 한 줄이면 [+요청]과 같게
   rsel = null; renderRange();
   newOrder(s, e);
-  msg(`#${noOf(focusId)} 주문을 만들었습니다 (자막 #${CUES[lo].id}${hi > lo ? ` ~ #${CUES[hi].id} · ${hi - lo + 1}줄` : ''}) — 아래에서 칸을 채워 주세요`);
+  msg(`#${noOf(focusId)} 요청을 만들었습니다 (자막 #${CUES[lo].id}${hi > lo ? ` ~ #${CUES[hi].id} · ${hi - lo + 1}줄` : ''}) — 아래에서 칸을 채워 주세요`);
 }
 let lastCur = -1, userScrollAt = 0;
 function markCur(t) {
@@ -1612,7 +1612,7 @@ function renderG() {
       <span class="hint">${PRIV ? '새 시리즈면 «기존 유지»여도 클로드가 처음에 시안 비교를 보여 드립니다.' : '고르지 않으면 AI가 영상 분위기에 맞게 정해요.'}</span></div>
     ${colorBlock(g)}
     <div class="f"><label>${PUB ? '남의 영상(납품용)인가요?' : '외부 발주 영상인가요?'}</label>
-      <label class="chk"><input type="checkbox" data-g="external" ${ext ? 'checked' : ''}><span>${PUB ? '예 — 기관·회사에 납품하는 영상 (채널 이름·내 사이트·연락처 안내를 <b>자동으로 뺌</b>)' : '예 — 기관·기업에 납품하는 영상 (채널 버그·연구소·사이트 홍보 <b>전부 자동으로 뺌</b>)'}</span></label></div>
+      <label class="chk"><input type="checkbox" data-g="external" ${ext ? 'checked' : ''}><span>${PUB ? '예 — 기관·회사에 납품하는 영상 (채널 이름·내 사이트·연락처 안내를 <b>자동으로 뺌</b>)' : '예 — 기관·회사에 납품하는 영상 (채널 이름·내 사이트·연락처 안내를 <b>자동으로 뺌</b>)'}</span></label></div>
     <div class="f"><label>웹 사진 출처 표기</label>
       <label class="chk"><input type="checkbox" data-g="credit" ${g.credit ? 'checked' : ''}><span>사진 아래 작게 «출처: ○○» 자동 표기</span></label>
       <span class="hint">출처를 적어도 저작권 허락은 아닙니다 — 뉴스·공식 사진은 신고되면 삭제·수익 정지가 될 수 있어요.</span></div>
@@ -1661,11 +1661,11 @@ function fixG() {   // 저장된 설정에 없는 값(예: 공개판에 없는 �
 function colorBlock(g) {
   const gc = g.color || { mode: 'auto' }, s = gc.sample;
   return `<div class="f full"><label>색 맞춤 — 영상 배경·옷 색에 맞추기</label>
-    ${segG('g-color', gc.mode, [['auto', '자동 — 장면에서 뽑기 (추천)'], ['brand', PUB ? '기본색 (남색 + 호박)' : '연구소 기본색'], ['manual', '직접 고르기']])}
+    ${segG('g-color', gc.mode, [['auto', '자동 — 장면에서 뽑기 (추천)'], ['brand', '기본색 (남색 + 호박)'], ['manual', '직접 고르기']])}
     ${gc.mode === 'auto' ? `<div class="palrow">${s ? `${swatch(s.bgHex, '배경 ' + s.bg)}${swatch(s.clothHex, '옷 ' + s.cloth)} → ${swatch(s.panel, '판')}${swatch(s.acc, '강조')}${swatch(s.paper, '종이')}` : '<span class="hint">영상을 넣으면 한 장면에서 견본을 뽑아 보여 드립니다</span>'}
         <button class="btn sm" type="button" data-gact="colorGrab">지금 장면에서 다시 뽑기</button></div>
       ${s ? `<span class="hint"><b>${esc(palPlain(s))}</b> — ${fmt(s.t)} 장면 기준</span>` : ''}
-      <span class="hint">자동이면 만들 때 <b>주문마다 그 시각 장면</b>에서 다시 뽑아 맞춰요(강조 = 장면에서 더 또렷한 색 — 옷 또는 배경, 판 = 나머지 색을 짙게).</span>` : ''}
+      <span class="hint">자동이면 만들 때 <b>요청마다 그 시각 장면</b>에서 다시 뽑아 맞춰요(강조 = 장면에서 더 또렷한 색 — 옷 또는 배경, 판 = 나머지 색을 짙게).</span>` : ''}
     ${gc.mode === 'manual' ? `<div class="palrow">판 <input type="color" class="colin" data-g="color.panel" value="${esc(gc.panel)}"> 강조 <input type="color" class="colin" data-g="color.acc" value="${esc(gc.acc)}"><span class="hint">종이·글자 색은 이 두 색에 맞춰 계산합니다</span></div>` : ''}
     ${gc.mode === 'brand' ? `<div class="palrow">${swatch('#0f1d3a', '판 남색')}${swatch('#ffb020', '강조 호박색')}</div>` : ''}</div>`;
 }
@@ -1755,7 +1755,7 @@ function fvFrame(o) {   // 샘플 칸에 직접 적은 값 → 틀 미리보기 
   Object.entries((o && o.fv) || {}).forEach(([k, v]) => { v = String(v == null ? '' : v).trim(); if (v) d[k] = k === 'num' ? (+v.replace(/,/g, '') || 0) : v; });
   return d;
 }
-function resolvePal(o, r) {   // 주문의 색 규칙(주문별 > 전체 설정 > 장면 자동)
+function resolvePal(o, r) {   // 요청의 색 규칙(요청별 > 전체 설정 > 장면 자동)
   const cm = cmode(o), gm = (S.g.color || {}).mode || 'auto';
   if (cm === 'manual') return slimPal(NDPALETTE.fromColors(o.color.panel || '#0f1d3a', o.color.acc || '#ffb020'));
   if (cm === 'scene' && o.color.pal) return o.color.pal;
@@ -1765,8 +1765,8 @@ function resolvePal(o, r) {   // 주문의 색 규칙(주문별 > 전체 설정 
 }
 function palNote(o, r) {
   const cm = cmode(o), gm = (S.g.color || {}).mode || 'auto';
-  return cm === 'scene' ? '이 주문 장면에서 뽑은 색 — ' + palPlain(o.color.info || { why: o.color.why }) : cm === 'manual' ? '이 주문에 직접 고른 색'
-    : gm === 'brand' ? (PUB ? '기본색(남색 판 + 호박색 강조)' : '연구소 기본색') : gm === 'manual' ? '전체 설정에서 직접 고른 색' : palPlain(r && r.info);
+  return cm === 'scene' ? '이 요청 장면에서 뽑은 색 — ' + palPlain(o.color.info || { why: o.color.why }) : cm === 'manual' ? '이 요청에 직접 고른 색'
+    : gm === 'brand' ? '기본색(남색 판 + 호박색 강조)' : gm === 'manual' ? '전체 설정에서 직접 고른 색' : palPlain(r && r.info);
 }
 let PV = null;   // P4 얹어 보기 { o, r, L, k }
 async function openPreview(o, at) {
@@ -1851,13 +1851,13 @@ function openPicker(forId, opt = {}) {
   pickFor = forId;
   pk.q = ''; $('#pkQ').value = '';   // 지난번 검색어가 남아 샘플이 안 보이는 일 방지
   const o = forId && byId(forId);
-  if (o && !ZONE(o.kind)) { pk.g = KMAP[o.kind].g; pk.s = o.kind; }   // 주문에서 열면 그 주문의 묶음·칸으로
+  if (o && !ZONE(o.kind)) { pk.g = KMAP[o.kind].g; pk.s = o.kind; }   // 요청에서 열면 그 요청의 묶음·칸으로
   else { pk.g = opt.g || 'all'; pk.s = opt.s || ''; }
-  $('#pkTitle').textContent = o ? `#${noOf(forId)} 주문의 ${EDITK(o.kind) ? '효과' : '샘플'} 고르기` : '🔎 효과 고르기';
+  $('#pkTitle').textContent = o ? `#${noOf(forId)} 요청의 ${EDITK(o.kind) ? '효과' : '샘플'} 고르기` : '🔎 효과 고르기';
   pkLive = defaultLive();
   $('#picker').classList.add('on');
   renderPicker(); setTimeout(() => $('#pkQ').focus(), 50);
-  // P2: 주문에서 열었고 영상이 있으면 → 그 주문 시각 장면 + 내 글자로 바꿔 다시 그림(방송 틀 카드)
+  // P2: 요청에서 열었고 영상이 있으면 → 그 요청 시각 장면 + 내 글자로 바꿔 다시 그림(방송 틀 카드)
   if (o && S.v && V.videoWidth) scenePalAt(o.start, true).then((r) => {
     if (!r || pickFor !== forId) return;
     pkLive = { img: r.img, pal: resolvePal(o, r), text: textOf(o), mine: true };
@@ -1892,8 +1892,8 @@ function renderPicker() {
   if (!list.length) { grid.innerHTML = exact ? '<div class="mnote">해당 효과가 없습니다. <a href="/effects">전체 사전에서 찾기</a></div>' : '<div class="mnote">찾는 효과가 없어요 — 다른 말로 찾거나 «전체»를 눌러 보세요.</div>'; return; }
   const live = !!window.NDFRAMES && pkLive;
   const head = `<div class="mhint">${q ? `🔎 «${esc(pk.q.trim())}» — <b>세 사전 전체</b>에서 ${list.length}개 · ` : ''}${first ? '⭐ <b>처음이라면 이것부터</b> — 이름 자막·요점 한 줄 띠·큰 숫자 + 무음 구간 삭제·점프 컷·펀치 인 · ' : ''}`
-    + (pickFor ? `<b>이걸로</b> = 이 주문에(종류도 저절로 맞춰져요)` : `<b>＋ 넣기</b> = 지금 재생 위치${S.v ? `(${fmt(now())})` : ''}에 주문으로`)
-    + ` · <b>📋 복사</b> = 요청 문장을 바로 내 AI에 · <b>↗</b> = 사전을 새 탭으로(넣어 둔 영상은 그대로)${pkLive && pkLive.mine ? ' · 방송 틀은 <b>내 영상 이 주문 장면 위에, 내 글자로</b> 움직여요' : ''}</div>`;
+    + (pickFor ? `<b>이걸로</b> = 이 요청에(종류도 저절로 맞춰져요)` : `<b>＋ 넣기</b> = 지금 재생 위치${S.v ? `(${fmt(now())})` : ''}에 요청으로`)
+    + ` · <b>📋 복사</b> = 요청 문장을 바로 내 AI에 · <b>↗</b> = 사전을 새 탭으로(넣어 둔 영상은 그대로)${pkLive && pkLive.mine ? ' · 방송 틀은 <b>내 영상 이 요청 장면 위에, 내 글자로</b> 움직여요' : ''}</div>`;
   grid.innerHTML = (exact ? '' : head) + list.map((x) => {
     const it = x.it, tab = x.tab, key = keyOfX(x), sel = cur && cur.tab === tab && cur.code === it.code;
     const isF = tab === 'frames' && live && NDFRAMES.FR[it.code];
@@ -1907,8 +1907,8 @@ function renderPicker() {
     return `<div class="sc ${sel ? 'pick' : ''}" data-key="${esc(key)}"><div class="vid"${isF ? ` data-live="${esc(it.code)}"` : ''}>${media}${isF ? '<div class="live" hidden></div>' : ''}<span class="cd">${esc(it.code)}</span>${isF && pkLive.mine ? '<span class="lv">내 장면 · 실시간</span>' : ''}<span class="lib ${tab}">${esc(LIBN[tab])}</span>${first && FIRST.includes(key) ? '<span class="star">⭐ 처음이라면</span>' : ''}</div>
       <div class="tx"><b>${esc(nm)}</b><span class="meta">${K.ic} ${esc(K.l)}${meta ? ' · ' + meta : ''}</span><p>${esc(desc)}</p>
       ${exact && it.tpl ? `<section class="effect-request"><h2>AI에게 이렇게 요청하세요</h2><p>${esc(promptFor(tab, it.code, null))}</p></section>` : ''}
-      <div class="act">${effectPage ? '' : pickFor ? `<button class="btn sm pri" type="button" data-choose="${esc(key)}">이걸로</button>` : `<button class="btn sm add" type="button" data-add2="${esc(key)}" title="${S.v ? '지금 재생 위치에 이 효과로 주문을 넣어요' : '영상을 넣으면 지금 시각에 바로 넣을 수 있어요'}">＋ 넣기</button>`}
-      ${it.tpl ? `<button class="btn sm copy-btn" type="button" data-copy="${esc(key)}" data-nd-kind="${esc(nk)}" title="이 효과의 요청 문장을 복사 — 내 AI에 붙여 넣으면 바로 만들어 줘요${pickFor ? ' (이 주문의 글자·시각이 들어감)' : ''}">📋 복사</button>` : ''}
+      <div class="act">${effectPage ? '' : pickFor ? `<button class="btn sm pri" type="button" data-choose="${esc(key)}">이걸로</button>` : `<button class="btn sm add" type="button" data-add2="${esc(key)}" title="${S.v ? '지금 재생 위치에 이 효과로 요청을 넣어요' : '영상을 넣으면 지금 시각에 바로 넣을 수 있어요'}">＋ 넣기</button>`}
+      ${it.tpl ? `<button class="btn sm copy-btn" type="button" data-copy="${esc(key)}" data-nd-kind="${esc(nk)}" title="이 효과의 요청 문장을 복사 — 내 AI에 붙여 넣으면 바로 만들어 줘요${pickFor ? ' (이 요청의 글자·시각이 들어감)' : ''}">📋 복사</button>` : ''}
       ${it.site && !exact ? `<a class="btn sm" href="${esc(effectHref(key))}" target="_blank" rel="noopener" title="새 탭으로 — 넣어 둔 영상은 그대로">↗ ${tab === 'edit' ? '편집 효과 사전' : '모션 사전'}</a>` : ''}</div></div></div>`;
   }).join('');
   if (liveIO) liveIO.disconnect();
@@ -1936,7 +1936,7 @@ function renderPicker() {
   }), { root: grid, rootMargin: '100px' });
   $$('video', grid).forEach((v) => vidIO.observe(v));
 }
-function chooseSample(o, tab, code) {   // I5: 샘플·효과를 고르면 종류가 저절로(구간 표시 주문은 그대로)
+function chooseSample(o, tab, code) {   // I5: 샘플·효과를 고르면 종류가 저절로(구간 표시 요청은 그대로)
   const it = findSample(tab, code); if (!o || !it) return null;
   o.sample = { tab, code: it.code, name: it.card_name || it.name };
   if (!ZONE(o.kind)) o.kind = itemKind(tab, it);
@@ -1958,7 +1958,7 @@ function optText(o) {
   const d = Object.keys(OPT_DEF).filter((k) => o.opt[k] !== OPT_DEF[k]);
   return d.map((k) => `${OPTS[k][0]} ${OPTS[k][1].find(([v]) => v === o.opt[k])[1]}`).join(' · ');
 }
-function composeReq(it, o, tab) {   // 요청 문장 조립 — 사전 카드 tpl 에 주문 값을 넣음(칸 값 규칙은 fieldVals 한 곳) · o 가 없으면(둘러보기) 필수 칸은 그 칸의 예시로
+function composeReq(it, o, tab) {   // 요청 문장 조립 — 사전 카드 tpl 에 요청 값을 넣음(칸 값 규칙은 fieldVals 한 곳) · o 가 없으면(둘러보기) 필수 칸은 그 칸의 예시로
   if (!it || !it.tpl) return '';
   tab = tab || (o && o.sample && o.sample.tab) || '';
   const { fs, v } = fieldVals(it, tab, o);
@@ -2008,7 +2008,7 @@ function orderText() {
   L.push(`전체: 영상 종류=${VTYPES[g.vtype][0]} · 스타일=${STYLES[g.style]} · ${PUB ? '납품용' : '외부 발주'}=${g.external ? (PUB ? '예(내 홍보 전부 뺌)' : '예(자사 홍보 전부 뺌)') : '아니오'} · 웹 사진 출처 표기=${g.credit ? '켬' : '끔'}`);
   L.push(`채널 버그: ${g.bug.on && !g.external ? `켬 「${g.bug.text}」 ${{ TL: '왼쪽 위', TR: '오른쪽 위', BL: '왼쪽 아래', BR: '오른쪽 아래' }[g.bug.corner]}${g.bug.hideFull ? ' · 화면 전체 인서트 때 숨김' : ''}` : '끔'}`);
   const gc = g.color || { mode: 'auto' };
-  L.push(`색 맞춤: ${gc.mode === 'auto' ? '자동 — 주문마다 그 시각 장면의 배경·옷 색에서 뽑기' + (gc.sample ? ` (견본 ${fmt(gc.sample.t)}: 판 ${gc.sample.panel} · 강조 ${gc.sample.acc} — ${palPlain(gc.sample)})` : '') : gc.mode === 'brand' ? (PUB ? '기본색(남색 판 + 호박색 강조)' : '연구소 기본색(남색 판 + 호박색 강조)') : `직접 — 판 ${gc.panel} · 강조 ${gc.acc}`}`);
+  L.push(`색 맞춤: ${gc.mode === 'auto' ? '자동 — 요청마다 그 시각 장면의 배경·옷 색에서 뽑기' + (gc.sample ? ` (견본 ${fmt(gc.sample.t)}: 판 ${gc.sample.panel} · 강조 ${gc.sample.acc} — ${palPlain(gc.sample)})` : '') : gc.mode === 'brand' ? '기본색(남색 판 + 호박색 강조)' : `직접 — 판 ${gc.panel} · 강조 ${gc.acc}`}`);
   const cr = CAPREF.find((c) => c.k === g.capref);
   L.push(`자막 느낌(레퍼런스): ${cr ? `«${cr.name}»(참고: ${cr.prog}) — ${cr.recipe} · 원본 방송의 화면·로고·글꼴 파일은 쓰지 말고 모양·움직임 느낌만(글꼴은 비슷한 무료 글꼴로) · 큰 자막이 뜨는 동안 대사 자막은 빼고 얼굴은 가리지 않게${CAPREF_LOCAL ? ` · ${CAPREF_LOCAL}${cr.k}/` : ''}` : '고르지 않음(평소 방식)'}`);
   L.push(`중간 CTA: ${g.mid.length ? g.mid.map((m) => `${fmt(m.t)} ${CTA_T[m.type][0]} 「${m.text}」 ${m.dur}초`).join(' / ') : '없음'}`);
@@ -2021,7 +2021,7 @@ function orderText() {
     if (o.on && !g.external) {
       const r = recOpen(), k = o.style === 'auto' ? r.k : o.style;
       o.rec = r.k; o.recWhy = r.why;   // 사전 JSON 에도 «자동 추천 결과»가 남게
-      L.push(`앞뒤 예고편 오프닝: 켬 — 틀 «${OPEN_T[k][0]}»${o.style === 'auto' ? ` (자동 추천: ${r.why})` : ' (대표 선택)'} · 약 21~26초 · 끝 빨간 마무리 «${PRIV.sign}» 2초 · 엔진 ${PRIV.trailer} (styles/${k}.json 을 본떠 이 영상 설계도를 새로 만듦)`);
+      L.push(`앞뒤 예고편 오프닝: 켬 — 틀 «${OPEN_T[k][0]}»${o.style === 'auto' ? ` (자동 추천: ${r.why})` : ' (직접 선택)'} · 약 21~26초 · 끝 빨간 마무리 «${PRIV.sign}» 2초 · 엔진 ${PRIV.trailer} (styles/${k}.json 을 본떠 이 영상 설계도를 새로 만듦)`);
       const ls = (o.lines || []).filter((x) => x.on);
       L.push(`   대사 후보${k === 'sete' ? '(1마디만 씀)' : ''}: ${ls.length ? ls.map((x) => `${fmt(x.s)} 「${x.t}」`).join(' / ') : '(없음 — 자막을 보고 고를 것)'}`);
     } else L.push(`앞뒤 예고편 오프닝: 끔${g.external ? '(외부 발주)' : ''}`);
@@ -2030,7 +2030,7 @@ function orderText() {
   if (g.memo.trim()) L.push(`전체 메모: ${g.memo.trim()}`);
   L.push('');
   const on = S.orders.filter((o) => o.on).length;
-  L.push(`주문 (넣음 ${on}건 · 뺌 ${S.orders.length - on}건)`);
+  L.push(`요청 (넣음 ${on}건 · 뺌 ${S.orders.length - on}건)`);
   S.orders.forEach((o, i) => {
     const K = kindLabel(o.kind);
     const head = `${i + 1}. ${o.on ? '' : '[뺌] '}${fmt(o.start)}~${fmt(o.end)} (${r1(o.end - o.start)}초) · ${K}`;
@@ -2039,9 +2039,9 @@ function orderText() {
       L.push(head + (o.sample ? ` · 효과 ${o.sample.code} ${o.sample.name}(${tabName(o.sample.tab)})` : ' · 효과는 디렉션대로'));
       const rq = requestOf(o); if (rq) L.push(`   요청 문장: ${rq}`);
       if (o.dir.trim()) L.push(`   디렉션: ${o.dir.trim().replace(/\n/g, ' / ')}`);
-      // 효과음 카드 문장 중엔 «화면 당기기»까지 든 것이 있음(G07 등) — 같은 시각 줌 주문이 따로 있으면 두 번 당기지 않게
+      // 효과음 카드 문장 중엔 «화면 당기기»까지 든 것이 있음(G07 등) — 같은 시각 줌 요청이 따로 있으면 두 번 당기지 않게
       const zm = o.kind === 'sound' && /당겨|펀치 인|줌/.test(rq) ? S.orders.find((z) => z !== o && z.on && z.kind === 'move' && Math.abs(z.start - o.start) < 0.6) : null;
-      if (zm) L.push(`   ※ 같은 시각에 줌 주문(#${noOf(zm.id)})이 따로 있어요 — 화면은 한 번만 당기고, 이 주문은 소리만 넣어 주세요`);
+      if (zm) L.push(`   ※ 같은 시각에 줌 요청(#${noOf(zm.id)})이 따로 있어요 — 화면은 한 번만 당기고, 이 요청은 소리만 넣어 주세요`);
     }
     else {
       const bits = [];
@@ -2055,7 +2055,7 @@ function orderText() {
       if (o.src.type !== 'claude' || o.src.q.trim()) L.push(`   소재: ${SRCS[o.src.type][0]}${o.src.q.trim() ? ` — ${o.src.q.trim()}` : ''}${o.src.credit.trim() ? ` (출처: ${o.src.credit.trim()})` : ''}`);
       const ot = optText(o); if (ot) L.push(`   옵션: ${ot}`);
       const oc = o.color || {};
-      if (oc.mode === 'scene') L.push(`   색: 이 주문 장면에서 뽑음 — 판 ${oc.pal ? oc.pal.panel : '?'} · 강조 ${oc.pal ? oc.pal.acc : '?'}${oc.why ? ' (' + oc.why + ')' : ''}`);
+      if (oc.mode === 'scene') L.push(`   색: 이 요청 장면에서 뽑음 — 판 ${oc.pal ? oc.pal.panel : '?'} · 강조 ${oc.pal ? oc.pal.acc : '?'}${oc.why ? ' (' + oc.why + ')' : ''}`);
       else if (oc.mode === 'manual') L.push(`   색: 직접 — 판 ${oc.panel} · 강조 ${oc.acc}`);
     }
     if (o.cue && !S.fakeCues) L.push(`   자막 #${o.cue.id} ${fmt(o.cue.s)} 「${o.cue.t}」`);
@@ -2082,7 +2082,7 @@ function renderFileline() {
   fl.innerHTML = `<span>🎞️ <b>${esc(S.v.name)}</b> · ${S.v.dur ? fmt(S.v.dur) : '…'} · ${S.v.w ? S.v.w + '×' + S.v.h : ''} · ${fsize(S.v.size)}</span>${sb}`;
 }
 function renderAll() { renderFileline(); renderSubs(); renderG(); renderOrders(); renderTL(); renderGrid(); if ($('#crefGrid').children.length) markCref(); }
-function renderGrid() {   // 9칸 격자: 켜 두었거나, 고른 주문에 위치가 정해져 있으면 그 칸을 밝혀 보여 줌
+function renderGrid() {   // 9칸 격자: 켜 두었거나, 고른 요청에 위치가 정해져 있으면 그 칸을 밝혀 보여 줌
   const g = $('#grid9'), o = focusId && byId(focusId);
   const shown = $('#g9').checked || (o && !ZONE(o.kind) && o.pos !== 'auto');
   g.classList.toggle('on', !!shown);
@@ -2110,7 +2110,7 @@ $('#loadIn').addEventListener('change', (e) => {
       if (!S.v && o.video) S.v = { ...o.video };
       if (!S.srt && o.srt) S.srt = o.srt;
       renderAll(); save();
-      msg(`사전을 불러왔습니다 (주문 ${S.orders.length}건)${o.video ? ` — 영상 «${o.video.name}»을 넣으면 화면에서 볼 수 있어요` : ''}`, 7000);
+      msg(`사전을 불러왔습니다 (요청 ${S.orders.length}건)${o.video ? ` — 영상 «${o.video.name}»을 넣으면 화면에서 볼 수 있어요` : ''}`, 7000);
     } catch (err) { msg('불러오기 실패: ' + err.message, 6000); }
   };
   rd.readAsText(f, 'utf-8');
@@ -2137,7 +2137,7 @@ $('#subs').addEventListener('click', (e) => {
   if (rc) { dismissTip(); openRec(+rc.dataset.rec); return; }   // I7: 줄별 ✨·말 없는 곳 → ✨ 효과 추천 창(그 추천에 밑줄)에서 바로 넣기
   if (e.target.closest('[data-sug]')) return;   // 추천 없는 줄의 빈 ✨ 칸
   const a = e.target.closest('[data-add]');
-  if (a) { const c = CUES[+a.dataset.add - 1]; newOrder(c.s, Math.max(c.e, c.s + 4)); msg(`#${noOf(focusId)} 주문을 만들었습니다 — 아래에서 칸을 채워 주세요`); return; }
+  if (a) { const c = CUES[+a.dataset.add - 1]; newOrder(c.s, Math.max(c.e, c.s + 4)); msg(`#${noOf(focusId)} 요청을 만들었습니다 — 아래에서 칸을 채워 주세요`); return; }
   const r = e.target.closest('[data-rg]');
   if (r) { pickRange(+r.dataset.rg - 1, false); return; }
   const li = e.target.closest('li'); if (!li || !li.dataset.i) return;
@@ -2159,7 +2159,7 @@ $('#tl').addEventListener('click', (e) => {
   const r = $('#tl').getBoundingClientRect(); if (!dur()) return;
   V.currentTime = (e.clientX - r.left) / r.width * dur(); tick();
 });
-function markIn() { pendIn = r1(now()); $('#pend').textContent = `시작 ${fmt(pendIn)} 찍힘 → O 누르면 주문 (Esc 취소)`; renderTL(); }
+function markIn() { pendIn = r1(now()); $('#pend').textContent = `시작 ${fmt(pendIn)} 찍힘 → O 누르면 요청 (Esc 취소)`; renderTL(); }
 function markOut() {
   if (pendIn == null) { msg('먼저 I로 시작을 찍어 주세요'); return; }
   const a = pendIn, b = r1(now()); pendIn = null; $('#pend').textContent = '';
@@ -2219,12 +2219,12 @@ box.addEventListener('click', (e) => {
       if (v === 'cta' && !o.text) { o.cta = 'sub'; o.text = CTA_T.sub[1]; }
       break;
     case 'quick': o.dir = (o.dir.trim() ? o.dir.trim() + ', ' : '') + v; break;   // I6
-    case 'pair': {   // I9: 짝꿍 — 같은 시각에 주문 하나 더(화면은 그대로)
+    case 'pair': {   // I9: 짝꿍 — 같은 시각에 요청 하나 더(화면은 그대로)
       const [tab, code] = v.split(':'), it = findSample(tab, code); if (!it) return;
       const kind = itemKind(tab, it), [a, b2] = spanFor(kind, o.start, o.end);
       newOrder(a, b2, { kind, sample: { tab, code: it.code, name: it.card_name || it.name }, memo: `✨ 짝꿍 — #${noOf(o.id)}에 곁들임` }, true);
       sortOrders(); focusId = o.id; renderOrders(); renderTL(); renderSubsUsed(); renderCounts(); save();
-      msg(`${code} ${it.card_name || it.name}을 ${fmt(a)}에 넣었습니다 — 주문 목록에서 확인하세요`, 6000);
+      msg(`${code} ${it.card_name || it.name}을 ${fmt(a)}에 넣었습니다 — 요청 목록에서 확인하세요`, 6000);
       return;
     }
     case 'pos': o.pos = v; if (v === 'full') o.size = 'full'; else if (o.size === 'full') o.size = 'auto'; break;
@@ -2240,7 +2240,7 @@ box.addEventListener('click', (e) => {
       V.currentTime = o[k]; tick();
       sortOrders(); renderOrders(); renderTL(); renderSubsUsed(); save(); return;
     }
-    case 'dup': {   // E2: 복제 — 지금 재생 위치(그 주문 구간 안이면 그 뒤)에 같은 주문 하나 더
+    case 'dup': {   // E2: 복제 — 지금 재생 위치(그 요청 구간 안이면 그 뒤)에 같은 요청 하나 더
       const d0 = o.end - o.start, tn = now(), at = tn >= o.start && tn < o.end ? o.end + 0.5 : tn;
       const { id, start, end, cue, ...rest } = JSON.parse(JSON.stringify(o));
       newOrder(at, at + d0, rest); msg(`#${noOf(focusId)}로 복제했습니다 — 시각만 바꾸면 돼요`); return;
@@ -2264,7 +2264,7 @@ box.addEventListener('click', (e) => {
       if (!b.classList.contains('armed')) { b.classList.add('armed'); b.textContent = '한 번 더 누르면 삭제'; setTimeout(() => { if (b.isConnected) { b.classList.remove('armed'); b.textContent = '삭제'; } }, 3000); return; }
       S.orders = S.orders.filter((x) => x !== o); focusId = null; renderOrders(); renderTL(); renderSubsUsed(); renderGrid(); save(); return;
   }
-  if (act === 'tog' || act === 'kind' || act === 'grp') renderOrders(); else rerenderOne(o.id);   // 넣음/뺌·종류는 다른 주문의 겹침 경고도 바뀜
+  if (act === 'tog' || act === 'kind' || act === 'grp') renderOrders(); else rerenderOne(o.id);   // 넣음/뺌·종류는 다른 요청의 겹침 경고도 바뀜
   renderTL(); renderGrid(); save();
 });
 const gb = $('#gbody');
@@ -2306,7 +2306,7 @@ $('#gReset').addEventListener('click', (e) => {
   const b = e.currentTarget;
   if (!b.classList.contains('armed')) { b.classList.add('armed'); b.textContent = '한 번 더 누르면 전체 설정을 기본값으로'; setTimeout(() => { b.classList.remove('armed'); b.textContent = '기본 세팅으로 자동 입력'; }, 3000); return; }
   b.classList.remove('armed'); b.textContent = '기본 세팅으로 자동 입력';
-  S.g = defG(); renderG(); renderTL(); renderCounts(); markCref(); save(); msg('전체 설정을 기본값으로 넣었습니다 (주문은 그대로)');
+  S.g = defG(); renderG(); renderTL(); renderCounts(); markCref(); save(); msg('전체 설정을 기본값으로 넣었습니다 (요청은 그대로)');
 });
 
 // 샘플 창
@@ -2323,7 +2323,7 @@ $('#picker').addEventListener('click', (e) => {
     return;
   }
   const ad = e.target.closest('[data-add2]');
-  if (ad) {   // I2: 둘러보다가 바로 — 지금 재생 위치에 그 효과로 주문
+  if (ad) {   // I2: 둘러보다가 바로 — 지금 재생 위치에 그 효과로 요청
     if (!S.v) { msg('먼저 영상을 넣어 주세요 — 위 «▶ 예시 영상으로 해 보기»로 바로 해 볼 수 있어요', 7000); return; }
     const [tab, code] = ad.dataset.add2.split(':'), it = findSample(tab, code); if (!it) return;
     const kind = itemKind(tab, it), [a, b2] = spanFor(kind, now(), now() + 4);
@@ -2339,14 +2339,14 @@ $('#rec').addEventListener('click', (e) => {
   const fx = e.target.closest('[data-fx]'); if (fx) { const [rid, code] = fx.dataset.fx.split('|'), r = RECS.find((x) => x.id === +rid); if (r) { const off = recUI(r).off; if (off.has(code)) off.delete(code); else off.add(code); renderRec(); } return; }
   const sk = e.target.closest('[data-seek]'); if (sk) { V.currentTime = +sk.dataset.seek; tick(); return; }
   const one = e.target.closest('[data-rone]');
-  if (one) {   // 이 추천 하나만 바로 — 창을 닫고 첫 주문으로
+  if (one) {   // 이 추천 하나만 바로 — 창을 닫고 첫 요청으로
     const r = RECS.find((x) => x.id === +one.dataset.rone); if (!r) return;
     const before = new Set(S.orders.map((o) => o.id)), n = recToOrders(r);
     if (!n) { msg('이미 넣었거나 뺀 효과뿐이에요', 5000); renderRec(); return; }
     const made = S.orders.filter((o) => !before.has(o.id)); focusId = made.length ? made[0].id : focusId;
     sortOrders(); closeRec(); renderOrders(); renderTL(); renderSubsUsed(); renderCounts(); save();
     requestAnimationFrame(() => { const el = $(`.ord[data-id="${focusId}"]`); if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); });
-    msg(`✨ ${RTITLE[r.type]} — 주문 ${n}건을 넣었습니다 (${made.map((o) => '#' + noOf(o.id)).join('·')})`, 8000);
+    msg(`✨ ${RTITLE[r.type]} — 요청 ${n}건을 넣었습니다 (${made.map((o) => '#' + noOf(o.id)).join('·')})`, 8000);
   }
 });
 $('#recClose').addEventListener('click', closeRec);
@@ -2382,7 +2382,7 @@ async function loadDemo() {
     const get = async (u, type) => { const r = await fetch(u); if (!r.ok) throw new Error(r.status + ' ' + u); return new File([await r.blob()], u.split('/').pop(), { type }); };
     const [vf, sf] = await Promise.all([get('demo/demo-30s.mp4', 'video/mp4'), get('demo/demo-30s.srt', 'text/plain')]);
     takeFiles([vf, sf]);
-    msg('예시 영상을 넣었습니다 — 오른쪽 자막 줄의 [+주문]이나 ✨ 추천을 눌러 보세요', 9000);
+    msg('예시 영상을 넣었습니다 — 오른쪽 자막 줄의 [+요청]이나 ✨ 추천을 눌러 보세요', 9000);
     setTimeout(() => { const w = $('#work'); if (w) w.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 300);
   } catch (e) { msg('예시 영상을 불러오지 못했습니다 — ' + e.message, 9000); }
 }
@@ -2410,7 +2410,7 @@ window.addEventListener('keydown', (e) => {
 $('#bCopy').addEventListener('click', async () => {
   if (!S.v && !S.orders.length) { msg('아직 적은 내용이 없습니다'); return; }
   const t = orderText(), fb = $('#fallback');
-  try { await navigator.clipboard.writeText(t); fb.classList.remove('on'); msg(`사전을 복사했습니다 (주문 ${S.orders.length}건) — ${PUB ? '내 AI 대화창에' : '클로드 채팅에'} 붙여 넣어 주세요`, 7000); if (PUB) openNext(); }
+  try { await navigator.clipboard.writeText(t); fb.classList.remove('on'); msg(`사전을 복사했습니다 (요청 ${S.orders.length}건) — ${PUB ? '내 AI 대화창에' : '클로드 채팅에'} 붙여 넣어 주세요`, 7000); if (PUB) openNext(); }
   catch (err) { fb.value = t; fb.classList.add('on'); fb.focus(); fb.select(); msg('자동 복사가 막혔습니다 — 아래 글상자가 선택돼 있으니 ⌘C 로 복사해 주세요', 9000); }
 });
 $('#bSave').addEventListener('click', () => {
@@ -2424,10 +2424,10 @@ $('#bSave').addEventListener('click', () => {
 });
 $('#bNew').addEventListener('click', (e) => {
   const b = e.currentTarget;
-  if (!b.classList.contains('armed')) { b.classList.add('armed'); b.textContent = '한 번 더 누르면 이 영상 주문을 비웁니다'; setTimeout(() => { b.classList.remove('armed'); b.textContent = '새로 시작'; }, 3000); return; }
+  if (!b.classList.contains('armed')) { b.classList.add('armed'); b.textContent = '한 번 더 누르면 이 영상 요청을 비웁니다'; setTimeout(() => { b.classList.remove('armed'); b.textContent = '새로 시작'; }, 3000); return; }
   b.classList.remove('armed'); b.textContent = '새로 시작';
   S.orders = []; S.seq = 0; S.g.mid = []; focusId = null; pendIn = null; $('#pend').textContent = '';
-  renderAll(); save(); msg('이 영상의 주문을 비웠습니다 (전체 설정은 그대로)');
+  renderAll(); save(); msg('이 영상의 요청을 비웠습니다 (전체 설정은 그대로)');
 });
 const cpBtn = document.getElementById('closePage');   // 로컬판만(공개판은 publish_form.py 가 버튼을 뺌)
 if (cpBtn) cpBtn.addEventListener('click', () => { window.close(); setTimeout(() => { const m = document.getElementById('msg'); if (m) m.textContent = ' 브라우저가 닫기를 막았습니다 — ⌘W 로 닫아 주세요'; }, 300); });
@@ -2436,14 +2436,14 @@ if (cpBtn) cpBtn.addEventListener('click', () => { window.close(); setTimeout(()
 function renderCref() {
   $('#crefGrid').innerHTML = CAPREF.map((c) => `<div class="ci" data-ck="${c.k}"><button class="cplay" type="button" data-play="${c.k}" title="견본 재생(소리 없음)"><img src="samples/capref/${c.k}.jpg" alt="${esc(c.name)} 견본 첫 화면" loading="lazy"><span>▶ 견본 13.6초 · 소리 없음</span></button>`
     + `<div class="cb"><div class="cn">${esc(c.name)}</div><div class="cp">참고한 방송: ${esc(c.prog)}</div><div class="cl">${esc(c.tags)}</div>`
-    + `<button class="btn cbtn" type="button" data-cref="${c.k}" aria-pressed="false">이 느낌으로 주문</button></div></div>`).join('');
+    + `<button class="btn cbtn" type="button" data-cref="${c.k}" aria-pressed="false">이 느낌으로 요청</button></div></div>`).join('');
   markCref();
 }
 function markCref() {
   const k = S.g.capref || '';
   document.querySelectorAll('#crefGrid .ci').forEach((el) => {
     const on = el.dataset.ck === k; el.classList.toggle('on', on);
-    const b = el.querySelector('[data-cref]'); b.setAttribute('aria-pressed', on); b.textContent = on ? '✓ 이 느낌으로 주문 중' : '이 느낌으로 주문';
+    const b = el.querySelector('[data-cref]'); b.setAttribute('aria-pressed', on); b.textContent = on ? '✓ 이 느낌으로 요청 중' : '이 느낌으로 요청';
   });
   const c = CAPREF.find((x) => x.k === k); $('#crefSum').textContent = c ? `고름: ${c.name}` : '방송 6가지 느낌 · 고르지 않음';
 }

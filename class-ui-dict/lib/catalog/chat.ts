@@ -1,4 +1,4 @@
-// © BUYLIFE (buylife.xyz). 대화·AI 화면 6가지(2026-12-16 추가). 설명·예시·주문서·도면·견본은 BUYLIFE가 새로 작성했다.
+// © BUYLIFE (buylife.xyz). 대화·AI 화면 6가지(2026-12-16 추가). 설명·예시·프롬프트·도면·견본은 BUYLIFE가 새로 작성했다.
 import type { Item } from "./types.ts";
 
 const N = (n: number) => `UI-${String(1200 + n).padStart(3, "0")}`;

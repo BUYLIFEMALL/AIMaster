@@ -1,26 +1,4 @@
-# 바이브코딩 디자인/UI사전 (class-ui-dict) 인수인계
-
-## 00. 2026-12-16 밤 v2.11 운영 — 새 분류 3개·항목 20개 (Claude-class)
-- 주인님 지시 「새분류 만들어 넣어」「니가 직접 해」: 분류 `chat`(대화·AI 화면 6)·`account`(회원·계정·설정 7)·`shop`(쇼핑·미디어 7) 추가, 전체 321→341. 파일 `lib/catalog/chat.ts`(UI-1201~)·`account.ts`(UI-1301~)·`shop.ts`(UI-1401~), 연결 `categories.ts`·`index.ts`
-- 새 공용 견본 동작 `data-act="keep:클래스"`(`content/app.js`): 클래스를 붙이고 이 탭 sessionStorage `swn-demo-keep:<slug>`에 기억, 다시 그려도 유지, 「처음으로」만 지움(상담 버튼 읽은 배지에 사용)
-- 검수: R17 지적 3건(입력창이 입력한 글 대신 예문 전송, 상담 배지 재등장, 설정 화면 390px 넘침) → R18 수정, Codex-classtest R18 독립 PASS(D:/PDS/_tmp/CODEX-CLASSTEST-CLASS-UI-DICT-R18/REPORT.md)
-- 운영: 순번 1216-UIDICT-R18, `dpl_4whrLkTNkvSYAYH7iPLQSBXvEjEW`(복귀 기준 `dpl_GtLe9mogBV2RDm9eomLRLLERwrf5` v2.10). 시험 계정 운영 확인 통과, programs 1행 version v2.10→v2.11
-- 결과·지문: `.ai/results/CLASS-UI-DICT-MIGRATION-20261216/RESULT-1216-UIDICT-R18.md`, R17·R18 SHA 목록·diff, `r18-fix-check.mjs`
-- 주의: 후보 배포 주소는 Vercel 보호 뒤 앱이 운영 주소로 308 이동시켜 후보 단독 화면 확인이 안 된다 — 격리 사본 검수 지문으로 대신한다
-- 원격 반영: 4397c109161(순번 1216-UIDICT-R18-GIT), 메인 빌드 건너뛰기 확인
-- 2026-12-17 `scripts/cat-check.mjs` 개선(주인님 승인): 누름으로 안 바뀌면 휴대폰 폭·견본 안 스크롤로도 확인, 조작할 것 없는 견본은 「보기전용」으로 따로 표시. 실행 `{ echo 'globalThis.CHECK={cat:"layout"};'; cat scripts/cat-check.mjs; } | ego-browser nodejs`(ego 실행 환경에는 셸 환경변수가 넘어가지 않음). 레이아웃 오판 17→0, 움직임 15→7(남은 7은 누르는 순간·끌기·애니메이션 도중에만 바뀌는 견본이라 이 방식으로는 못 잡음)
-
-## 0. 2026-12-16 AI Class 이관·v2.10 운영 (Claude-class, 담당)
-- 폴더 `class-ui-dict`(옛 `screen-word-note` 폴더는 삭제 승인 전까지 보존), 운영 주소 https://class-ui-dict.buylife.xyz . 정책 `docs/AI_CLASS_PROGRAM_POLICY.md`
-- 운영 배포 `dpl_9ZL8FqgW8aJnF5cCQED8MX2vJfSJ`(Vercel 프로젝트 이름은 그대로 `screen-word-note`, 도메인 두 개). 복귀 기준 `dpl_4Q1B9x7jX3T7jSGYYBnsAT3ntNGv`(v2.08 R5)
-- 옛 주소: 화면 GET·HEAD만 307 + no-store로 새 주소(경로·쿼리 유지). `/api/*`·`/logout`·`/sync`는 옛 주소 그 자리 처리. `/sync`는 그 브라우저에 남은 옛 즐겨찾기를 회원이 「더하기」로만 복구하는 좁은 경로
-- v2.10 화면: 위 제목 띠 + 아래 왼쪽 서브 메뉴 + 오른쪽 상세, 메뉴 머리 `← AI Class 보기`
-- 즐겨찾기 저장: 마지막 확인 서버 목록(swn-fav-base:<계정>) 대비 더한 것·뺀 것만 최신 서버 목록에 얹음, 조회 직렬화, 순수 취소, 기준 없는 옛 대기는 자동 저장·삭제 없이 제안만. 주문서·설정·움직임은 계정별 키, 계정 구분 없는 예전 키는 보존만
-- DB slug는 `screen-word-note` 유지. programs 1행(app_url → 새 주소, version → v2.10)은 로그인 운영 검수 뒤 반영 예정(실행자 Claude-class)
-- 검수: Codex-classtest R6 독립 PASS(D:/PDS/_tmp/CODEX-CLASSTEST-CLASS-UI-DICT-R6/REPORT.md), 운영 비로그인 확인 PASS, 운영 로그인 검수 대기
-- 결과·지문·시험 장치: `.ai/results/CLASS-UI-DICT-MIGRATION-20261216/` (RESULT-R2-R3·R4·R5·R6, fav-r6-check.mjs, mw-redirect-check.mjs)
-- 아래 1절부터는 이관 전 원문(이름·주소는 옛 기준)
-
+# 바이브코딩 디자인/UI사전 (screen-word-note) 인수인계
 
 이 프로그램을 이어받는 세션은 이 문서를 먼저 읽는다. 작성: Claude-analysis(Dev), 2026-12-15.
 

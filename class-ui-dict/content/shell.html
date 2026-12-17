@@ -17,7 +17,7 @@
 <div class="shell">
 <aside class="sb" id="sb" aria-label="UI사전 메뉴">
   <div class="sb-head">
-    <a class="sb-brand" href="/"><span>바이브코딩</span><span>디자인/UI사전 <i class="ver">v2.11</i></span></a>
+    <a class="sb-brand" href="/"><span>디자인/UI사전 <i class="ver">v2.12</i></span></a>
     <button type="button" class="sb-x" id="mclose" aria-label="메뉴 닫기">✕</button>
     <div class="sb-backs"><a class="sb-back" href="https://www.buylife.xyz/class">← AI Class 보기</a><a class="sb-back" href="https://www.buylife.xyz/programs">← 다른 프로그램 보기</a></div>
   </div>
@@ -30,15 +30,15 @@
   </div>
   <div class="sb-util">
     <a href="/guide" data-guide>📖 사용 매뉴얼</a>
-    <button type="button" id="sbcart" hidden>🧺 담은 주문서 <b id="sbcartn">0</b></button>
+    <button type="button" id="sbcart" hidden>🧺 담은 프롬프트 <b id="sbcartn">0</b></button>
   </div>
   <div class="sb-acct"><span class="who">{{email}}</span><form method="post" action="/logout"><button>로그아웃</button></form></div>
 </aside>
-<div class="mbar"><a href="/">바이브코딩 디자인/UI사전 <i class="ver">v2.11</i></a><span class="mbar-r"><button type="button" class="mo-btn" data-motion title="목록 그림의 움직임을 켜고 끕니다">⏸ 움직임 끄기</button><button type="button" id="mopen" aria-label="메뉴 열기" aria-expanded="false" aria-controls="sb">☰</button></span></div>
+<div class="mbar"><a href="/">바이브코딩 디자인/UI사전 <i class="ver">v2.12</i></a><span class="mbar-r"><button type="button" class="mo-btn" data-motion title="목록 그림의 움직임을 켜고 끕니다">⏸ 움직임 끄기</button><button type="button" id="mopen" aria-label="메뉴 열기" aria-expanded="false" aria-controls="sb">☰</button></span></div>
 <div class="stage">
 <!-- 제목 띠: 가운데 서브 메뉴와 오른쪽 상세 위를 가로로 길게(v2.10, 주인님 12-16) -->
 <header class="tband">
-  <div class="tb-txt"><a class="tb-title" href="/">바이브코딩 디자인/UI사전</a><p class="tb-lead">만들 화면을 AI에게 어떻게 말해야 할지 막막하다면? 문제를 고르고, 직접 눌러 보고, 주문서를 복사하세요.</p></div>
+  <div class="tb-txt"><a class="tb-title" href="/">바이브코딩 디자인/UI사전</a><p class="tb-lead">만들 화면을 AI에게 어떻게 말해야 할지 막막하다면? 문제를 고르고, 직접 눌러 보고, 프롬프트를 복사하세요.</p></div>
   <div class="mo-top"><button type="button" class="mo-btn" data-motion title="목록 그림의 움직임을 켜고 끕니다">⏸ 움직임 끄기</button></div>
 </header>
 <div class="stage-b">
@@ -68,7 +68,7 @@
     else{sb.removeAttribute("role");sb.removeAttribute("aria-modal");main.inert=false;if(was&&!keepFocus&&getComputedStyle(op).display!=="none")op.focus();}
   }
   window.swnMenu=menu;
-  // 덮는 화면(휴대폰 메뉴·주문서 창)이 하나라도 열려 있으면 저장공간 위젯을 숨긴다
+  // 덮는 화면(휴대폰 메뉴·프롬프트 창)이 하나라도 열려 있으면 저장공간 위젯을 숨긴다
   var covers={};
   function swnWidgetHide(who,on){covers[who]=on;var any=false;for(var k in covers)if(covers[k])any=true;if(any)document.documentElement.setAttribute("data-aimaster-storage-hide","");else document.documentElement.removeAttribute("data-aimaster-storage-hide");}
   window.swnWidgetHide=swnWidgetHide;
@@ -88,7 +88,7 @@
   window.swnNavSync(window.SWN_CAT);
 })();
 </script>
-<!-- 저장공간 위젯: 왼쪽 메뉴와 겹치지 않게 오른쪽 아래, 휴대폰 메뉴·주문서 창이 열리면 숨김 -->
+<!-- 저장공간 위젯: 왼쪽 메뉴와 겹치지 않게 오른쪽 아래, 휴대폰 메뉴·프롬프트 창이 열리면 숨김 -->
 <script src="https://www.buylife.xyz/storage-widget.js" data-position="bottom-right" data-hide-attr="data-aimaster-storage-hide" defer></script>
 </body>
 </html>
