@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Settings } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import Modal from "@/components/ui/Modal";
-import { groupCategoriesBySection, type CategorySectionKey } from "@/components/admin/categorySections";
+import { DEDICATED_CATALOG_CATEGORY_SLUGS } from "@/lib/programs/visibleCategories";
 import type { Category } from "@/types/database.types";
 
 interface CategoryManagerButtonProps {
@@ -23,7 +23,6 @@ export default function CategoryManagerButton({ categories: initialCategories }:
   const [isOpen, setIsOpen] = useState(false);
   const [categories, setCategories] = useState(initialCategories);
   const [categoryError, setCategoryError] = useState("");
-  const [newCategorySection, setNewCategorySection] = useState<CategorySectionKey>("program");
   const [newCategoryName, setNewCategoryName] = useState("");
   const [newCategorySlug, setNewCategorySlug] = useState("");
   const [editingCategoryId, setEditingCategoryId] = useState<string | null>(null);
@@ -47,18 +46,20 @@ export default function CategoryManagerButton({ categories: initialCategories }:
     router.refresh();
   };
 
-  const handleAddCategory = async (sectionKey: CategorySectionKey = newCategorySection) => {
+  const visibleCategories = categories.filter(
+    (c) => !c.parent_id && !DEDICATED_CATALOG_CATEGORY_SLUGS.has((c.slug || "").trim().toLowerCase()),
+  );
+
+  const handleAddCategory = async () => {
     setCategoryError("");
     const name = newCategoryName.trim();
     const slug = newCategorySlug.trim() || slugify(name);
     if (!name || !slug) { setCategoryError("카테고리명과 슬러그를 입력해주세요."); return; }
 
-    const section = groupCategoriesBySection(categories).find((s) => s.key === sectionKey);
-    const parentId = section?.parentId ?? null;
     const nextSortOrder = categories.length > 0 ? Math.max(...categories.map((c) => c.sort_order)) + 1 : 1;
     const { error: e } = await supabase
       .from("categories")
-      .insert({ name, slug, sort_order: nextSortOrder, parent_id: parentId });
+      .insert({ name, slug, sort_order: nextSortOrder, parent_id: null });
     if (e) { setCategoryError(e.message); return; }
 
     setNewCategoryName("");
@@ -98,12 +99,19 @@ export default function CategoryManagerButton({ categories: initialCategories }:
   // 원하는 순서로 배열한 뒤 0,1,2...로 통째로 재번호를 매긴다(중복 sort_order로 인해 맞바꿔도
   // 순서가 안 바뀌는 문제 방지). 낙관적 업데이트로 클릭 즉시 반영한다.
   const moveCategory = async (id: string, direction: "up" | "down") => {
-    const index = categories.findIndex((c) => c.id === id);
+    const index = visibleCategories.findIndex((c) => c.id === id);
     const targetIndex = direction === "up" ? index - 1 : index + 1;
-    if (targetIndex < 0 || targetIndex >= categories.length) return;
+    if (index < 0 || targetIndex < 0 || targetIndex >= visibleCategories.length) return;
 
-    const reordered = [...categories];
-    [reordered[index], reordered[targetIndex]] = [reordered[targetIndex], reordered[index]];
+    const reorderedVisible = [...visibleCategories];
+    [reorderedVisible[index], reorderedVisible[targetIndex]] = [
+      reorderedVisible[targetIndex],
+      reorderedVisible[index],
+    ];
+    const hiddenCategories = categories.filter(
+      (c) => !visibleCategories.some((v) => v.id === c.id),
+    );
+    const reordered = [...reorderedVisible, ...hiddenCategories];
     const updates = reordered.map((c, i) => ({ id: c.id, sort_order: i }));
     const sortMap = new Map(updates.map((u) => [u.id, u.sort_order]));
 
@@ -142,22 +150,12 @@ export default function CategoryManagerButton({ categories: initialCategories }:
           <p className="text-xs text-subtext">
             카테고리를 만들어두면 프로그램 등록/수정 화면에서 어느 카테고리에 넣을지 선택할 수
             있고, 목록 화면(/admin/programs)과 공개 페이지(/programs)에서 이 카테고리 단위로
-            묶여서 노출됩니다.
+            묶여서 노출됩니다. AI Class와 레퍼런스 카테고리는 각 전용 관리 메뉴에서 따로 관리됩니다.
           </p>
 
           <div className="space-y-2">
             <label className="text-xs font-bold text-white">➕ 새 카테고리 추가</label>
             <div className="flex items-center gap-2">
-              <select
-                value={newCategorySection}
-                onChange={(e) => setNewCategorySection(e.target.value as CategorySectionKey)}
-                className="input-dark w-32 shrink-0 text-sm"
-                aria-label="카테고리 섹션"
-              >
-                <option value="program">Program</option>
-                <option value="class">Class</option>
-                <option value="reference">Reference</option>
-              </select>
               <input
                 type="text"
                 value={newCategoryName}
@@ -172,7 +170,7 @@ export default function CategoryManagerButton({ categories: initialCategories }:
                 className="input-dark flex-1 text-sm"
                 placeholder="슬러그 (비우면 자동 생성)"
               />
-              <button type="button" onClick={() => handleAddCategory(newCategorySection)}
+              <button type="button" onClick={handleAddCategory}
                 className="shrink-0 rounded-lg bg-gold/10 text-gold px-3 py-2 text-xs font-bold hover:bg-gold/20">
                 추가
               </button>
@@ -181,98 +179,78 @@ export default function CategoryManagerButton({ categories: initialCategories }:
 
           <div className="space-y-2">
             <label className="text-xs font-bold text-white">
-              📋 현재 등록된 카테고리 목록 ({categories.length}개)
+              📋 현재 등록된 프로그램 카테고리 목록 ({visibleCategories.length}개)
             </label>
-            {categories.length === 0 ? (
+            {visibleCategories.length === 0 ? (
               <div className="py-8 text-center text-xs text-subtext">등록된 카테고리가 없습니다.</div>
             ) : (
-              <div className="space-y-4">
-                {groupCategoriesBySection(categories).map((section) => (
-                  <div key={section.key} className="rounded-xl border border-white/10 bg-white/[0.03] p-3 space-y-2">
-                    <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-white/10">
+              <ul className="space-y-2">
+                {visibleCategories.map((cat, visibleIdx) => (
+                  <li key={cat.id} className="rounded-lg border border-white/10 p-2">
+                    {editingCategoryId === cat.id ? (
                       <div className="flex items-center gap-2">
-                        <span className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-semibold ${section.accentClass}`}>
-                          {section.label}
-                        </span>
-                        <span className="text-[11px] text-subtext">{section.description}</span>
+                        <input
+                          type="text"
+                          value={editCategoryName}
+                          onChange={(e) => setEditCategoryName(e.target.value)}
+                          className="input-dark flex-1 text-sm"
+                          placeholder="카테고리명"
+                        />
+                        <input
+                          type="text"
+                          value={editCategorySlug}
+                          onChange={(e) => setEditCategorySlug(e.target.value)}
+                          className="input-dark flex-1 text-sm"
+                          placeholder="슬러그"
+                        />
+                        <button type="button" onClick={() => handleSaveCategory(cat.id)}
+                          className="shrink-0 text-xs font-bold text-gold hover:underline">
+                          저장
+                        </button>
+                        <button type="button" onClick={() => setEditingCategoryId(null)}
+                          className="shrink-0 text-xs font-bold text-subtext hover:underline">
+                          취소
+                        </button>
                       </div>
-                      <span className="text-[11px] text-subtext">{section.items.length}개</span>
-                    </div>
-                    <ul className="space-y-2">
-                      {section.items.map((cat) => {
-                        const index = categories.findIndex((c) => c.id === cat.id);
-                        return (
-                          <li key={cat.id} className="rounded-lg border border-white/10 p-2">
-                            {editingCategoryId === cat.id ? (
-                              <div className="flex items-center gap-2">
-                                <input
-                                  type="text"
-                                  value={editCategoryName}
-                                  onChange={(e) => setEditCategoryName(e.target.value)}
-                                  className="input-dark flex-1 text-sm"
-                                  placeholder="카테고리명"
-                                />
-                                <input
-                                  type="text"
-                                  value={editCategorySlug}
-                                  onChange={(e) => setEditCategorySlug(e.target.value)}
-                                  className="input-dark flex-1 text-sm"
-                                  placeholder="슬러그"
-                                />
-                                <button type="button" onClick={() => handleSaveCategory(cat.id)}
-                                  className="shrink-0 text-xs font-bold text-gold hover:underline">
-                                  저장
-                                </button>
-                                <button type="button" onClick={() => setEditingCategoryId(null)}
-                                  className="shrink-0 text-xs font-bold text-subtext hover:underline">
-                                  취소
-                                </button>
-                              </div>
-                            ) : (
-                              <div className="flex items-center justify-between">
-                                <div className="flex items-center gap-1">
-                                  <button
-                                    type="button"
-                                    title="위로 이동"
-                                    disabled={index <= 0}
-                                    onClick={() => moveCategory(cat.id, "up")}
-                                    className="rounded px-1.5 py-0.5 text-xs text-subtext hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-30"
-                                  >
-                                    ▲
-                                  </button>
-                                  <button
-                                    type="button"
-                                    title="아래로 이동"
-                                    disabled={index < 0 || index >= categories.length - 1}
-                                    onClick={() => moveCategory(cat.id, "down")}
-                                    className="rounded px-1.5 py-0.5 text-xs text-subtext hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-30"
-                                  >
-                                    ▼
-                                  </button>
-                                  <span className={`ml-1 text-sm font-medium ${cat.parent_id ? "pl-2 text-white/90" : "text-white"}`}>
-                                    {cat.parent_id ? `└ ${cat.name}` : cat.name}
-                                  </span>
-                                  <span className="text-xs text-subtext">{cat.slug}</span>
-                                </div>
-                                <div className="flex items-center gap-3">
-                                  <button type="button" onClick={() => startEditCategory(cat)}
-                                    className="text-xs font-bold text-gold hover:underline">
-                                    수정
-                                  </button>
-                                  <button type="button" onClick={() => handleDeleteCategory(cat.id)}
-                                    className="text-xs font-bold text-red-400 hover:underline">
-                                    삭제
-                                  </button>
-                                </div>
-                              </div>
-                            )}
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  </div>
+                    ) : (
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            title="위로 이동"
+                            disabled={visibleIdx === 0}
+                            onClick={() => moveCategory(cat.id, "up")}
+                            className="rounded px-1.5 py-0.5 text-xs text-subtext hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-30"
+                          >
+                            ▲
+                          </button>
+                          <button
+                            type="button"
+                            title="아래로 이동"
+                            disabled={visibleIdx === visibleCategories.length - 1}
+                            onClick={() => moveCategory(cat.id, "down")}
+                            className="rounded px-1.5 py-0.5 text-xs text-subtext hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-30"
+                          >
+                            ▼
+                          </button>
+                          <span className="ml-1 text-sm font-medium text-white">{cat.name}</span>
+                          <span className="text-xs text-subtext">{cat.slug}</span>
+                        </div>
+                        <div className="flex items-center gap-3">
+                          <button type="button" onClick={() => startEditCategory(cat)}
+                            className="text-xs font-bold text-gold hover:underline">
+                            수정
+                          </button>
+                          <button type="button" onClick={() => handleDeleteCategory(cat.id)}
+                            className="text-xs font-bold text-red-400 hover:underline">
+                            삭제
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </li>
                 ))}
-              </div>
+              </ul>
             )}
           </div>
 

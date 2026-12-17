@@ -405,7 +405,12 @@ export default function ProgramForm({ program }: ProgramFormProps) {
 
               {showCategoryManager && (
                 <div className="mt-3 rounded-xl border border-white/10 bg-white/5 p-4 space-y-4">
-                  {groupCategoriesBySection(categories).map((section) => {
+                  <p className="text-[11px] text-subtext">
+                    AI Class와 레퍼런스 카테고리는 좌측 전용 관리 메뉴(AI Class 관리 · 레퍼런스 관리)에서 따로 관리됩니다.
+                  </p>
+                  {groupCategoriesBySection(categories)
+                    .filter((section) => section.key === "program")
+                    .map((section) => {
                     const input = newCategoryInputs[section.key];
                     const canAddInSection = section.key === "program" || section.parentId !== null;
                     return (
