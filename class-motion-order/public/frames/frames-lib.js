@@ -1,4 +1,4 @@
-/* 공중파식 인서트 틀 — 공용 정의 (로컬 엔진 · 인서트컷 양식표 · AIMaster 모션그래픽 주문 사전이 같이 씀)
+/* 공중파식 인서트 틀 — 공용 정의 (로컬 엔진 · 인서트컷 양식표 · AIMaster 바이브코딩 모션그래픽 프롬프트이 같이 씀)
  *
  *  NDFRAMES.render(stage, code, data, opts) → 1920×1080 무대(stage, class="ndf")에 틀을 그림
  *     data = 칸 내용(FR[code].D 와 같은 이름) · opts = { pal(색 — NDPALETTE), base(그림 폴더, 기본 'assets/'),

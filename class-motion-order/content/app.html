@@ -430,7 +430,7 @@ body.setup-pop .setup-grid{ grid-template-columns:minmax(0,1fr); }
 <div class="wrap">
   <nav class="topnav" aria-label="이 페이지 안내">
     <a class="home" href="https://www.buylife.xyz/class">← AIMaster 교실</a>
-    <div class="jump"><a href="#list">152가지 보기</a><a href="#how">주문 공식</a><a href="#start">시작하는 법</a></div>
+    <div class="jump"><a href="#list">152가지 보기</a><a href="#how">요청 공식</a><a href="#start">시작하는 법</a></div>
   </nav>
 
   <header class="hero">
@@ -441,7 +441,7 @@ body.setup-pop .setup-grid{ grid-template-columns:minmax(0,1fr); }
     </div>
     <div class="side">
       <div class="stats"><span><b>152</b>가지</span><span><b>19</b>가지 3D</span><span><b>16</b>개 종류</span><span><b>19</b>개 업종</span></div>
-      <div class="hero-links"><a href="#start">처음이세요? 설치부터 차근차근 ↓ <span class="vbadge">▶ 1분 영상</span></a><a href="#how">주문 공식 ↓</a></div>
+      <div class="hero-links"><a href="#start">처음이세요? 설치부터 차근차근 ↓ <span class="vbadge">▶ 1분 영상</span></a><a href="#how">요청 공식 ↓</a></div>
     </div>
   </header>
 
@@ -571,9 +571,9 @@ body.setup-pop .setup-grid{ grid-template-columns:minmax(0,1fr); }
   <p class="empty" id="empty">조건에 맞는 그래픽이 없어요. 필터를 풀거나 다른 말로 찾아보세요.</p>
 
   <section class="box" id="how">
-    <h2>주문 공식 — 이렇게 말하면 잘 알아들어요</h2>
+    <h2>요청 공식 — 이렇게 말하면 잘 알아들어요</h2>
     <p class="sub">카드의 <b>✏️ 내 내용 넣기</b> 칸을 채우면 아래 모양으로 문장이 저절로 완성돼요. 직접 쓸 때도 이 순서를 따르면 됩니다.</p>
-    <div class="formula" aria-label="주문 공식">
+    <div class="formula" aria-label="요청 공식">
       <span class="f f0">① 부르는 말</span><span class="plus">+</span>
       <span class="f f1">② 그래픽 이름</span><span class="plus">+</span>
       <span class="f f2">③ 넣을 글자·파일</span><span class="plus">+</span>
@@ -646,7 +646,7 @@ body.setup-pop .setup-grid{ grid-template-columns:minmax(0,1fr); }
       <p class="g-k">4. 작업 폴더를 만들고 그 폴더에서 AI 도구 열기(맥·윈도 같음)</p><div class="cmd"><code>mkdir my-video</code><button type="button" class="cmd-copy" id="btn-copy-setup-mkdir" data-copy="mkdir my-video" aria-label="명령 복사">복사</button></div><div class="cmd"><code>cd my-video</code><button type="button" class="cmd-copy" id="btn-copy-setup-cd" data-copy="cd my-video" aria-label="명령 복사">복사</button></div><p>그다음 클로드 코드는 <code class="in">claude</code>, 코덱스는 <code class="in">codex</code>를 입력하면 열리고, 처음 한 번 브라우저로 로그인해요. 데스크톱 앱이면 앱에서 이 폴더를 고르면 됩니다.</p>
       <p class="g-k">5. 하이퍼프레임 스킬 설치(작업 폴더에서)</p><div class="cmd"><code>npx skills add heygen-com/hyperframes</code><button type="button" class="cmd-copy" id="btn-copy-setup-skills" data-copy="npx skills add heygen-com/hyperframes" aria-label="명령 복사">복사</button></div><p>고르기 화면에서 <b>Core Skills</b>만 고르면 충분해요. 고르기 화면이 어렵다면 대신 아래 한 줄을 써도 됩니다(필요한 기본 묶음만 설치).</p><div class="cmd"><code>npx hyperframes skills update</code><button type="button" class="cmd-copy" id="btn-copy-setup-skills-update" data-copy="npx hyperframes skills update" aria-label="명령 복사">복사</button></div><p>설치가 끝나면 <b>AI 도구를 껐다가 다시 여세요.</b></p>
       <p class="g-k">6. 준비 점검</p><div class="cmd"><code>npx hyperframes doctor</code><button type="button" class="cmd-copy" id="btn-copy-setup-doctor" data-copy="npx hyperframes doctor" aria-label="명령 복사">복사</button></div><p><b>Node.js · FFmpeg · FFprobe · Chrome</b>에 ✓가 뜨면 준비 끝이에요. <b>TTS · BGM · Docker</b>에 ✗가 떠도 괜찮아요(음성·배경음악·특수 렌더용 선택 기능).</p>
-      <p class="g-k">7. 주문하고 영상으로 저장하기</p><p>카드의 요청 문장을 붙여 넣으세요. 부르는 말은 클로드 코드 <code class="in">/hyperframes</code>, 코덱스 <code class="in">$hyperframes</code>예요. 결과를 미리 보고, 마음에 들면 영상 파일로 만듭니다.</p><div class="cmd"><code>npx hyperframes preview</code><button type="button" class="cmd-copy" id="btn-copy-setup-preview" data-copy="npx hyperframes preview" aria-label="명령 복사">복사</button></div><div class="cmd"><code>npx hyperframes render --output video.mp4</code><button type="button" class="cmd-copy" id="btn-copy-setup-render" data-copy="npx hyperframes render --output video.mp4" aria-label="명령 복사">복사</button></div>
+      <p class="g-k">7. 요청하고 영상으로 저장하기</p><p>카드의 요청 문장을 붙여 넣으세요. 부르는 말은 클로드 코드 <code class="in">/hyperframes</code>, 코덱스 <code class="in">$hyperframes</code>예요. 결과를 미리 보고, 마음에 들면 영상 파일로 만듭니다.</p><div class="cmd"><code>npx hyperframes preview</code><button type="button" class="cmd-copy" id="btn-copy-setup-preview" data-copy="npx hyperframes preview" aria-label="명령 복사">복사</button></div><div class="cmd"><code>npx hyperframes render --output video.mp4</code><button type="button" class="cmd-copy" id="btn-copy-setup-render" data-copy="npx hyperframes render --output video.mp4" aria-label="명령 복사">복사</button></div>
     </div>
 
     <h3 class="g-h">④ 설치 없이 먼저 해 보기 <span class="g-tag beta">베타</span></h3>

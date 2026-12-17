@@ -1,6 +1,6 @@
 // 영상 대본 — slide: 안내 화면, cap: 자막 띠, motion: 카드 미리보기 실제 움직임, still: 사전 화면 정지 캡처
 export const SLIDES = {
-  i_title: `<p class="k">AIMaster AI Class · 바이브코딩</p><h1>모션그래픽 주문 사전</h1><p>카드를 <b>고르고</b> · 내 내용을 <b>채우고</b> · 요청 문장을 <b>복사</b>하면 끝.<br>AI 도구가 움직이는 그래픽 영상으로 만들어 줘요.</p>`,
+  i_title: `<p class="k">AIMaster AI Class · 바이브코딩</p><h1>바이브코딩 모션그래픽 프롬프트</h1><p>카드를 <b>고르고</b> · 내 내용을 <b>채우고</b> · 요청 문장을 <b>복사</b>하면 끝.<br>AI 도구가 움직이는 그래픽 영상으로 만들어 줘요.</p>`,
   i_steps: `<p class="k">시작은 세 단계</p><h1>고르고 · 채우고 · 복사</h1><ol><li>고르기 <small>카드 미리보기를 보고 마음에 드는 장면을 고릅니다</small></li><li>채우기 <small>✏️ 내 내용 넣기로 이름·문구·숫자를 적습니다</small></li><li>복사 <small>완성된 요청 문장을 AI 도구에 붙여 넣습니다</small></li></ol>`,
   i_tool: `<p class="k">붙여 넣으면</p><h1>AI 도구가 영상으로<br>만들어 줘요</h1><p>클로드 코드나 코덱스에 요청 문장을 붙여 넣으면<br>하이퍼프레임(HyperFrames)이 MP4 영상으로 저장합니다.</p>`,
   i_end: `<p class="k">지금 시작해 보세요</p><h1>카드 152가지</h1><p>처음이라면 아래 «처음이세요?» 설치 안내부터 따라 하세요.</p>`,
@@ -11,7 +11,7 @@ export const SLIDES = {
   s_win: `<p class="k">직접 설치 · 윈도</p><ol><li>Node.js <small>nodejs.org에서 LTS 설치 파일(.msi) → 새 터미널에서 <code>node -v</code></small></li><li>FFmpeg <small><code>winget install Gyan.FFmpeg</code> → <code>ffmpeg -version</code></small></li><li>AI 도구 하나 <small>클로드 코드 또는 코덱스 설치 명령(아래 글에서 복사)</small></li></ol>`,
   s_skill: `<p class="k">작업 폴더와 스킬</p><ol><li>작업 폴더 만들기 <small><code>mkdir my-video</code> <code>cd my-video</code></small></li><li>그 폴더에서 AI 도구 열기 <small>클로드 코드는 <code>claude</code>, 코덱스는 <code>codex</code></small></li><li>하이퍼프레임 스킬 설치 <small><code>npx hyperframes skills update</code> → AI 도구를 껐다가 다시 열기</small></li></ol>`,
   s_doctor: `<p class="k">준비 점검</p><h1><code>npx hyperframes doctor</code></h1><p>Node.js · FFmpeg · FFprobe · Chrome에 ✓가 뜨면 준비 끝이에요.<br>TTS · BGM · Docker의 ✗는 선택 기능이라 괜찮아요.</p>`,
-  s_order: `<p class="k">주문하고 저장하기</p><ol><li>카드의 요청 문장을 복사해 붙여 넣기 <small>클로드 코드 <code>/hyperframes</code> · 코덱스 <code>$hyperframes</code></small></li><li>미리 보기 <small><code>npx hyperframes preview</code></small></li><li>영상 파일로 저장 <small><code>npx hyperframes render --output video.mp4</code></small></li></ol>`,
+  s_order: `<p class="k">요청하고 저장하기</p><ol><li>카드의 요청 문장을 복사해 붙여 넣기 <small>클로드 코드 <code>/hyperframes</code> · 코덱스 <code>$hyperframes</code></small></li><li>미리 보기 <small><code>npx hyperframes preview</code></small></li><li>영상 파일로 저장 <small><code>npx hyperframes render --output video.mp4</code></small></li></ol>`,
 };
 export const CAPS = {
   c_m01: `예시 1 · <b>도시 소개 3D 비행</b> — 미니어처 도시 위를 카메라가 날아요`,
