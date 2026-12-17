@@ -3,7 +3,7 @@ import Script from "next/script";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "모션그래픽 주문 사전",
+  title: "바이브코딩 모션그래픽 프롬프트",
   description: "내 영상에 넣을 자막·틀·효과를 시간마다 골라 AI에게 줄 편집 주문서를 만듭니다.",
   authors: [{ name: "BUYLIFE" }],
 };
