@@ -3,7 +3,7 @@ import Script from "next/script";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "디자인 스타일 사전",
+  title: "바이브코딩 디자인 스타일 프롬프트",
   description: "내 영상에 넣을 자막·틀·효과를 시간마다 골라 AI에게 줄 편집 프롬프트를 만듭니다.",
   authors: [{ name: "BUYLIFE" }],
 };

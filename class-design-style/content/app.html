@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<title>디자인 스타일 사전 — AIMaster AI Class</title>
+<title>바이브코딩 디자인 스타일 프롬프트 — AIMaster AI Class</title>
 <style>
 @font-face{font-family:"Pretendard";src:url("/fonts/PretendardVariable.woff2") format("woff2-variations");font-weight:100 900;font-display:swap}
 :root{
@@ -109,8 +109,8 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
 .sb-backdrop{display:none}
 /* R13 배치: 좌측 머리(이름 2줄+버전)·돌아가기·도움말·계정 하단, 본문 제목 카드·STEP 카드 (색상은 기존 변수) */
 .sb-brand-row{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
-.sb-brand h1 .sb-n1,.sb-brand h1 .sb-n2{display:inline}
-.sb-brand h1 .sb-n1{margin-right:.25em}
+.sb-brand h1 .sb-n1,.sb-brand h1 .sb-n2{display:block}
+.sb-brand h1 .sb-n2{font-size:20px}
 .sb-brand-row .tb-ver{margin-top:0;flex-shrink:0}
 .sb-backs{display:flex;flex-direction:column;gap:3px;margin-top:9px}
 .sb-back{font-size:12px;font-weight:600;color:var(--muted)}
@@ -409,7 +409,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
 <header class="topbar">
   <div class="tb-left">
     <button class="tb-menu-btn" id="menuToggle" type="button" aria-label="메뉴 열기" aria-expanded="false">☰</button>
-    <span class="tb-title">디자인 스타일 사전</span>
+    <span class="tb-title">바이브코딩 디자인 스타일 프롬프트</span>
     <span class="tb-ver">{{version}}</span>
   </div>
 </header>
@@ -422,7 +422,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
     <div class="sb-brand">
       <span class="sb-kicker">AI Class · 디자인 아틀리에</span>
       <div class="sb-brand-row">
-        <h1><span class="sb-n1">🎨 디자인</span><span class="sb-n2">스타일 사전</span></h1>
+        <h1><span class="sb-n1">🎨 바이브코딩</span><span class="sb-n2">디자인 스타일 프롬프트</span></h1>
         <span class="tb-ver">{{version}}</span>
       </div>
       <div class="sb-backs">
@@ -466,7 +466,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
     <div id="homeWrap" style="display:flex;flex-direction:column;gap:22px">
       <section class="page-head" aria-label="프로그램 소개">
         <div>
-          <h2>🎨 디자인 스타일 사전 <span class="tb-ver">{{version}}</span></h2>
+          <h2>🎨 바이브코딩 디자인 스타일 프롬프트 <span class="tb-ver">{{version}}</span></h2>
           <p>18가지 화면 스타일을 실시간 견본으로 보고 비교한 뒤, AI 디자인 프롬프트를 복사해 바이브코딩 도구에 붙여넣는 사전입니다.</p>
         </div>
       </section>
@@ -563,7 +563,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
     <!-- 상세 2단 스튜디오 -->
     <section id="detailWrap" hidden aria-label="스타일 상세 스튜디오"></section>
 
-    <footer class="foot">© BUYLIFE · 디자인 스타일 사전 {{version}} · {{email}} 님</footer>
+    <footer class="foot">© BUYLIFE · 바이브코딩 디자인 스타일 프롬프트 {{version}} · {{email}} 님</footer>
   </main>
 </div>
 
@@ -582,7 +582,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
-/* 바이브코딩 디자인 스타일 사전 1안 — © BUYLIFE */
+/* 바이브코딩 디자인 스타일 프롬프트 1안 — © BUYLIFE */
 (function(){
 "use strict";
 var $=function(id){return document.getElementById(id)};

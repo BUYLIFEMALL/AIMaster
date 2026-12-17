@@ -4,7 +4,7 @@ import { requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
 /**
- * AIMaster 바이브코딩 디자인/UI사전(폴더 class-ui-dict, DB slug는 screen-word-note 유지) 이용 권한. 로그인이 필수이고 판정 순서는 루트 이용 권한 정책을 따른다.
+ * 바이브코딩 디자인/UI 프롬프트(폴더 class-ui-dict, DB slug는 screen-word-note 유지) 이용 권한. 로그인이 필수이고 판정 순서는 루트 이용 권한 정책을 따른다.
  */
 type SupabaseLike = {
   from: (table: string) => any; // eslint-disable-line @typescript-eslint/no-explicit-any

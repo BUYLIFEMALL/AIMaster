@@ -1,4 +1,4 @@
-/* 디자인 스타일 사전 — 사전 화면(견본 속 꾸밈과 분리). 기준: 본문 18px · 단추와 입력칸 56px · 문제 상자가 가장 크게. */
+/* 바이브코딩 디자인 스타일 프롬프트 — 사전 화면(견본 속 꾸밈과 분리). 기준: 본문 18px · 단추와 입력칸 56px · 문제 상자가 가장 크게. */
 @font-face{font-family:"Pretendard";src:url("/fonts/PretendardVariable.woff2") format("woff2");font-weight:100 900;font-display:swap}
 *,*::before,*::after{box-sizing:border-box}
 :root{--bg:#f5f6f3;--card:#fff;--ink:#16191c;--sub:#4c555c;--line:#c9cec8;--acc:#0c5c4a;--acc2:#e2f1ec;--tip:#fff6d9;--tipline:#c79a00;--warn:#fdecea;--warnline:#b3261e;--r:14px}

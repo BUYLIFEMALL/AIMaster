@@ -9,7 +9,7 @@ const esc = (v: string) => v.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 /** 스크립트 안에 넣는 JSON: </script> 로 끊기지 않게 < 를 바꾼다 */
 const safeJson = (v: unknown) => JSON.stringify(v).replace(/</g, "\\u003c");
 
-export const PROGRAM_NAME = "AIMaster 바이브코딩 디자인/UI사전";
+export const PROGRAM_NAME = "바이브코딩 디자인/UI 프롬프트";
 
 export function titleFor(view: View) {
   if (view.kind === "detail") {

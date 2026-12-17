@@ -1,4 +1,4 @@
-// © BUYLIFE (buylife.xyz). 바이브코딩 디자인/UI사전 전체 자료.
+// © BUYLIFE (buylife.xyz). 바이브코딩 디자인/UI 프롬프트 전체 자료.
 import { categories } from "./categories.ts";
 import { layoutItems } from "./layout.ts";
 import { navItems } from "./nav.ts";

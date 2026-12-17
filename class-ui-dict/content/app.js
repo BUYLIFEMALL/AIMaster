@@ -830,7 +830,7 @@
     var asked = function () { return !!(st.q || st.cat || st.sub || st.type); };
     app.innerHTML =
       /* 제목·설명은 위쪽 제목 띠(shell.html .tband)에 있으므로 여기 제목은 화면 읽기용으로만 둔다(v2.10) */
-      '<section class="hero"><h1 class="sr">바이브코딩 디자인/UI사전</h1>' +
+      '<section class="hero"><h1 class="sr">바이브코딩 디자인/UI 프롬프트</h1>' +
       '<form class="search" role="search"><label class="sr" for="q" hidden>찾을 화면</label><input id="q" name="q" type="search" placeholder="예) 옆 메뉴를 접었다 폈다 하고 싶어요" autocomplete="off" value="' + esc(st.q) + '"><button class="btn pri">검색</button></form>' +
       '<div class="exrow"><span class="muted">예시 검색어</span>' + D.examples.map(function (x) { return '<button type="button" class="chip" data-q="' + esc(x) + '">' + esc(x) + "</button>"; }).join("") + "</div>" +
       '<div class="steps"><span><b>1</b>찾기</span><span><b>2</b>눌러 보기</span><span><b>3</b>프롬프트를 복사해 내 AI에 붙여 넣기</span><span>FREE · AIMaster 회원</span></div>' +
@@ -921,7 +921,7 @@
     var full = false;
 
     app.innerHTML =
-      '<nav class="crumbs" aria-label="현재 위치"><a href="https://www.buylife.xyz/programs">AIMaster</a> › <a href="/">바이브코딩 디자인/UI사전</a> › <a href="/?cat=' + esc(it.cat) + '">' + esc(catName(it.cat)) + "</a> / " + esc(it.id) + "</nav>" +
+      '<nav class="crumbs" aria-label="현재 위치"><a href="https://www.buylife.xyz/programs">AIMaster</a> › <a href="/">바이브코딩 디자인/UI 프롬프트</a> › <a href="/?cat=' + esc(it.cat) + '">' + esc(catName(it.cat)) + "</a> / " + esc(it.id) + "</nav>" +
       '<div class="dhead"><h1>' + esc(it.ko) + " <small>(" + esc(it.en) + ')</small> <span class="badge">' + esc(it.type) + "</span></h1>" + favBtn(it.slug, true) + "</div>" +
       '<div class="pair"><div class="pane"><h4>이런 문제</h4><p>' + esc(it.problem) + '</p></div><div class="pane blue"><h4>이렇게 풉니다</h4><p>' + esc(it.solve) + "</p></div></div>" +
       '<div class="pair"><div class="pane soft"><h4>불편한 구성</h4><p>' + esc(it.bad) + '</p></div><div class="pane softblue"><h4>고친 구성</h4><p>' + esc(it.good) + "</p></div></div>" +
@@ -1140,7 +1140,7 @@
   }
 
   /* ---------- 왼쪽 메뉴에서 고르면 오른쪽만 바꾸기 ---------- */
-  var NAME = "AIMaster 바이브코딩 디자인/UI사전";
+  var NAME = "바이브코딩 디자인/UI 프롬프트";
   function route() {
     var p = location.pathname;
     if (p.indexOf("/u/") === 0) {

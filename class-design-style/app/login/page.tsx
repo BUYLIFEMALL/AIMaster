@@ -160,7 +160,7 @@ export default function LoginPage() {
         <div className="mb-6 flex flex-col items-center text-center">
           <div className="mb-4 flex h-[68px] w-[68px] items-center justify-center rounded-[20px] border border-teal-200 bg-gradient-to-br from-teal-500 to-teal-700 text-3xl shadow-lg" aria-hidden="true">🎬</div>
           <span className="mb-3 inline-flex rounded-full bg-teal-50 px-4 py-1 text-[11px] font-extrabold uppercase tracking-wider text-teal-800">AIMaster AI Class</span>
-          <h1 className="mb-1.5 text-[26px] font-black tracking-tight">디자인 스타일 사전</h1>
+          <h1 className="mb-1.5 text-[26px] font-black tracking-tight">바이브코딩 디자인 스타일 프롬프트</h1>
           <p className="text-[13.5px] font-medium text-slate-500">AIMaster 계정(이메일·비밀번호)으로 로그인하세요.</p>
         </div>
         <Suspense>

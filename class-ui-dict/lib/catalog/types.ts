@@ -1,4 +1,4 @@
-// © BUYLIFE (buylife.xyz). AIMaster 바이브코딩 디자인/UI사전 항목 자료의 모양.
+// © BUYLIFE (buylife.xyz). 바이브코딩 디자인/UI 프롬프트 항목 자료의 모양.
 
 /** 160×100 도면 안의 상자. 마지막 값: o 테두리, f 옅은 채움, a 강조색, d 점선, t 글줄 */
 export type Rect = [number, number, number, number, ("o" | "f" | "a" | "d" | "t")?];
