@@ -12,26 +12,26 @@
 <style>
 @font-face{font-family:'Pretendard Variable';src:url('/fonts/PretendardVariable.woff2') format('woff2-variations');font-weight:45 920;font-display:swap;}
 :root{
-  --side-w:256px;
-  --bg:#F8FAFC;
-  --surface:#FFFFFF;
-  --ink:#0F172A;
-  --ink-2:#334155;
-  --dim:#64748B;
-  --line:#E2E8F0;
-  --line-soft:#F1F5F9;
-  --brand:#2563EB;
-  --brand-soft:#EFF6FF;
-  --brand-border:#BFDBFE;
-  --amber:#C2410C;
-  --amber-soft:#FFF7ED;
-  --amber-border:#FED7AA;
-  --green:#0F7A4F;
-  --green-bg:#ECFDF5;
-  --green-border:#A7F3D0;
-  --pin:#0369A1;
-  --pin-bg:#F0F9FF;
-  --pin-border:#BAE6FD;
+  --side-w:264px;
+  --bg:#FAF8F4;
+  --surface:#FFFDF9;
+  --ink:#1C1917;
+  --ink-2:#44403C;
+  --dim:#78716C;
+  --line:#E7E1D6;
+  --line-soft:#EFECE4;
+  --brand:#B45309;
+  --brand-soft:#FEF3C7;
+  --brand-border:#FDE68A;
+  --amber:#B45309;
+  --amber-soft:#FEF3C7;
+  --amber-border:#FDE68A;
+  --green:#15803D;
+  --green-bg:#DCFCE7;
+  --green-border:#BBF7D0;
+  --pin:#92400E;
+  --pin-bg:#FAF7F2;
+  --pin-border:#E7E1D6;
   --font:'Pretendard Variable','Pretendard',-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;
 }
 *{box-sizing:border-box}
@@ -70,50 +70,43 @@ body{
 .am-brand-ico{
   width:34px;height:34px;
   border-radius:10px;
-  background:linear-gradient(145deg,#E28566 0%,#D97757 100%);
+  background:linear-gradient(135deg,#D97706 0%,#B45309 100%);
   color:#fff;
   display:inline-flex;align-items:center;justify-content:center;
   font-size:17px;
   flex-shrink:0;
-  box-shadow:0 2px 6px rgba(217,119,87,.28);
+  box-shadow:0 2px 6px rgba(180,83,9,.24);
 }
 .am-title{
   margin:0;
-  font-size:16px;
+  font-size:14.5px;
   font-weight:800;
-  line-height:1.28;
+  line-height:1.25;
   color:var(--ink);
   letter-spacing:-0.02em;
   word-break:keep-all;
 }
 .am-title-line{display:block}
-.am-ver-row{display:flex;align-items:center;gap:6px;margin-top:8px}
 .am-ver{
   display:inline-block;
   font-size:11px;
-  font-weight:800;
-  color:var(--brand);
-  background:var(--brand-soft);
-  border:1px solid var(--brand-border);
-  border-radius:6px;
-  padding:2px 7px;
-}
-.am-back-links{
-  display:flex;
-  flex-direction:column;
-  gap:3px;
-  margin-top:10px;
-}
-.am-back-links a{
-  font-size:12.5px;
   font-weight:700;
-  color:var(--brand);
-  text-decoration:none;
-  line-height:1.5;
+  color:#92400E;
+  background:#FEF3C7;
+  border:1px solid #FDE68A;
+  border-radius:999px;
+  padding:1px 7px;
+  white-space:nowrap;
+  flex-shrink:0;
 }
-.am-back-links a:hover{text-decoration:underline}
-.am-back-links a.secondary{color:var(--dim);font-weight:600}
-.am-back-links a.secondary:hover{color:var(--ink)}
+.am-other{margin-top:11px;background:#F3EFE6;border:1px solid #E7E1D6;border-radius:12px;padding:9px}
+.am-other-hd{font-size:11px;font-weight:800;color:#78716C;padding:0 4px 5px}
+.am-other-all{display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:8px;background:#FFFDF9;border:1px solid #E7E1D6;color:#1C1917;font-size:12px;font-weight:700;text-decoration:none;margin-bottom:5px}
+.am-other-all:hover{border-color:#D97706;background:#FEF3C7;color:#92400E}
+.am-other-list{display:flex;flex-direction:column;gap:2px;max-height:132px;overflow-y:auto;padding-right:2px}
+.am-other-list a{display:flex;align-items:center;gap:6px;padding:4px 7px;border-radius:7px;font-size:11.5px;font-weight:600;color:#44403C;text-decoration:none}
+.am-other-list a:hover{background:#FFFDF9;color:#92400E}
+.am-other-list a.cur{background:#FEF3C7;color:#92400E;font-weight:800}
 
 /* Sidebar Search */
 .am-search-box{
@@ -640,21 +633,35 @@ a:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible{
     <div class="am-side-head">
       <div class="am-brand-row">
         <div class="am-brand">
-          <span class="am-brand-ico" aria-hidden="true">📘</span>
+          <span class="am-brand-ico" aria-hidden="true">🤖</span>
           <h2 class="am-title">
             <span class="am-title-line">Claude Code</span>
             <span class="am-title-line">바이블</span>
           </h2>
         </div>
+        <span class="am-ver">{{version}}</span>
         <button type="button" class="am-mclose" id="am-close-menu" aria-label="목차 메뉴 닫기">✕</button>
       </div>
-      <div class="am-ver-row">
-        <span class="am-ver">{{version}}</span>
+      <div class="am-other">
+        <div class="am-other-hd">다른 AI Class 프로그램</div>
+        <a class="am-other-all" href="https://www.buylife.xyz/class">← AI Class 전체 목록</a>
+        <div class="am-other-list">
+          <a href="https://class-vibe-terms.buylife.xyz/">📚 바이브코딩 용어 바이블</a>
+          <a class="cur" href="https://class-claude-code.buylife.xyz/">🤖 Claude Code 바이블</a>
+          <a href="https://class-codex.buylife.xyz/">💻 Codex 바이블</a>
+          <a href="https://class-feature-dict.buylife.xyz/">🧩 바이브코딩 프로그램 바이블</a>
+          <a href="https://class-ui-dict.buylife.xyz/">🎨 바이브코딩 디자인/UI 바이블</a>
+          <a href="https://class-design-style.buylife.xyz/">🖌️ 바이브코딩 디자인 스타일 바이블</a>
+          <a href="https://class-code-anim.buylife.xyz/">✨ 바이브코딩 애니메이션 바이블</a>
+          <a href="https://class-video-order.buylife.xyz/">🎬 바이브코딩 영상편집 바이블</a>
+          <a href="https://class-video-effects.buylife.xyz/">🎞️ 바이브코딩 영상효과 바이블</a>
+          <a href="https://class-motion-order.buylife.xyz/">🌀 바이브코딩 모션그래픽 바이블</a>
+          <a href="https://class-3d-order.buylife.xyz/">🧊 바이브코딩 3D 바이블</a>
+          <a href="https://class-workflows.buylife.xyz/">⚡ 바이브코딩 업무자동화 바이블</a>
+          <a href="https://class-work-tools.buylife.xyz/">🛠️ 바이브코딩 업무 도구 바이블</a>
+          <a href="https://class-biz-prompts.buylife.xyz/">📱 업종별 디바이스 목업 바이블</a>
+        </div>
       </div>
-      <nav class="am-back-links" aria-label="AIMaster 이동">
-        <a href="https://www.buylife.xyz/class">← AI Class 보기</a>
-        <a href="https://www.buylife.xyz/programs" class="secondary">← 다른 프로그램 보기</a>
-      </nav>
     </div>
 
     <div class="am-search-box">
