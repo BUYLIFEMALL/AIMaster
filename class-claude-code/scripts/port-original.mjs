@@ -1,9 +1,10 @@
-// © BUYLIFE (buylife.xyz). 원본 공개 공부자료 「클로드 코드 정석」(s2/00)을 AI Class 화면(바이브코딩 클로드 코드 정석)으로 옮기는 변환 스크립트.
+// © BUYLIFE (buylife.xyz). 원본 공개 공부자료 「클로드 코드 정석」(s2/00)을 AI Class 화면(Claude Code(클로드 코드) 바이블)으로 옮기는 변환 스크립트.
 // 사용: node scripts/port-original.mjs <원본 s2-00.html 경로>
 // 결과: content/index.html(로그인 뒤 내보낼 한 화면). 글꼴은 public/fonts 에 이미 있음.
 // 원본 스크립트는 실행하지 않고 글자로만 바꾼다. 바꿀 곳을 정해진 횟수만큼 못 찾거나 원본 흔적이 남으면 멈춘다.
 // 지시(2026-12-17 주인님 채팅): 「https://edu.aiacademykim.co.kr/s2/00/」「원본 분석후 복제,복구해」「AI Class 카테고리」.
 // 이름 「바이브코딩 클로드 코드 정석」, AI Class 「실전 활용」 칸(주인님 답).
+// v1.02(2026-12-18): 주인님이 관리자 화면에서 이름을 「Claude Code(클로드 코드) 바이블」, 칸을 「바이브코딩 기본」으로 바꿔 화면 제목도 맞춤(주인님 채팅 「화면 제목도 맞춰서 v1.02로 진행해」).
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -14,7 +15,7 @@ if (!srcFile || !existsSync(srcFile)) {
   console.error("사용: node scripts/port-original.mjs <원본 s2-00.html>");
   process.exit(1);
 }
-const NAME = "바이브코딩 클로드 코드 정석";
+const NAME = "Claude Code(클로드 코드) 바이블";
 const SELF = "https://class-claude-code.buylife.xyz";
 const CLASS_HOME = "https://www.buylife.xyz/class";
 
@@ -58,7 +59,10 @@ h = sw(h, "위치 줄 스타일", /<!--NDLIB-H:START-->[\s\S]*?<!--NDLIB-H:END--
 h = sw(h, "위치 줄", /<!--NDLIB-B:START-->[\s\S]*?<!--NDLIB-B:END-->/g, TOP_NAV);
 h = sw(h, "떠 있는 단추", /<!-- portal-nav:[\s\S]*?-->\n?<div id="portal-nav"[\s\S]*?<\/div>\n?/g, "");
 // 4. 아직 옮기지 않은 자매편 링크는 글자만
-h = sw(h, "자매편 링크", g('<a href="/s2/codex/">「코덱스 정석」</a>'), "「코덱스 정석」", 2);
+// v1.02: 자매편이 class-codex(「Codex(코덱스) 바이블」)로 운영에 올라가 링크를 새 주소로 연결(Claude-dev msg_13ee0db13a85).
+const CODEX = "https://class-codex.buylife.xyz/";
+h = sw(h, "자매편 링크(을)", g('<a href="/s2/codex/">「코덱스 정석」</a>을'), '<a href="' + CODEX + '">「Codex(코덱스) 바이블」</a>를', 1);
+h = sw(h, "자매편 링크", g('<a href="/s2/codex/">「코덱스 정석」</a>'), '<a href="' + CODEX + '">「Codex(코덱스) 바이블」</a>', 1);
 // 5. 제목·첫 주석
 h = sw(h, "제목", /<title>[^<]*<\/title>/g, `<title>📚 ${NAME} — 비개발자를 위한 공부자료 | AIMaster AI Class</title>`);
 h = sw(h, "첫 주석", /^(<!DOCTYPE html>)/i, (m, a) => `${a}\n<!-- © BUYLIFE (buylife.xyz). AIMaster AI Class 「${NAME}」 화면. 원본 변환: scripts/port-original.mjs -->`);

@@ -4,7 +4,7 @@ import { requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
 /**
- * AIMaster 바이브코딩 클로드 코드 정석(class-claude-code) 이용 권한. 로그인이 필수이고 판정 순서는 루트 이용 권한 정책을 따른다.
+ * AIMaster Claude Code(클로드 코드) 바이블(class-claude-code) 이용 권한. 로그인이 필수이고 판정 순서는 루트 이용 권한 정책을 따른다.
  */
 type SupabaseLike = {
   from: (table: string) => any; // eslint-disable-line @typescript-eslint/no-explicit-any

@@ -4,7 +4,7 @@
 insert into programs (slug, name, short_desc, description, app_url, version, category_id, badges, required_grade_id, is_active, detail_sections)
 select
   'class-claude-code',
-  '바이브코딩 클로드 코드 정석',
+  'Claude Code(클로드 코드) 바이블',
   '비개발자가 클로드 코드를 설치부터 권한·MCP·비용까지 공식 문서 근거로 익히는 공부자료',
   '<p>📚 <strong>클로드 코드를 비개발자 눈높이로 한 권에 정리한 공부자료입니다.</strong></p>'
   || '<p>🧭 영상에서 한 문장으로 지나가는 것들의 배경부터 시작해, 공식 매뉴얼 순서대로 설치·터미널 조작·슬래시 명령·권한·서브에이전트·MCP·비용을 차근차근 짚습니다.</p>'
@@ -12,7 +12,7 @@ select
   || '<p>📝 지금 현업에서 어떻게 쓰는지 정리한 실무 편과 치트시트 1장, 자주 묻는 질문 34개가 있고, 전체 펼치기·접기와 인쇄로 복습하기 좋습니다.</p>'
   || '<p>🔒 읽기 전용 자료라 입력한 내용을 서버로 보내지 않습니다. 클로드 코드 사용 요금은 회원 본인 요금제를 따릅니다.</p>',
   'https://class-claude-code.buylife.xyz',
-  'v1.01',
+  'v1.02',
   category_id,
   array['free', 'new'],
   required_grade_id,

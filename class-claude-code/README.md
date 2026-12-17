@@ -1,4 +1,4 @@
-# class-claude-code — 바이브코딩 클로드 코드 정석 (AIMaster AI Class)
+# class-claude-code — Claude Code(클로드 코드) 바이블 (AIMaster AI Class)
 
 > © BUYLIFE. 0번 규칙 고지: `NOTICE`, `public/ai.txt`, `public/robots.txt`.
 
@@ -12,11 +12,12 @@ Next.js 14 App Router(화면은 `content/index.html`을 로그인 뒤 그대로 
 - 주소 `/` 한 화면(로그인·이용 권한 필요). PART A 영상에 나오는 것들의 배경, PART B 공식 매뉴얼 정석, PART C 지금 세상은 이렇게 쓴다, 부록 치트시트·자주 묻는 질문 34개. 외부 출처 링크 120개.
 - 원본 변환: `node scripts/port-original.mjs <원본 s2-00.html>` — 글자 치환만, 횟수가 어긋나거나 원본 흔적이 남으면 멈춤.
 - 원본 서버 호출 0(의견함·방문 기록·사연 팝업·원본 주소 이동 제거), 브라우저 저장 없음.
-- 자매편 「코덱스 정석」(원본 /s2/codex/)은 아직 옮기지 않아 링크 없이 글자만 남김.
+- 자매편 「코덱스 정석」(원본 /s2/codex/)은 v1.02부터 class-codex(「Codex(코덱스) 바이블」) https://class-codex.buylife.xyz/ 로 연결. class-codex 화면은 이 화면의 A-3·A-6 앵커 id로 링크하므로 앵커 id를 바꾸지 않는다.
 - 내용은 원본 2026-10-01 개정판 기준 — 클로드 코드가 바뀌면 원본 개정판을 다시 받아 변환한다.
 
 ## 4. 버전
 - v1.01 (2026-12-17) 원본 「클로드 코드 정석」(s2/00) 복원, 이름 「바이브코딩 클로드 코드 정석」, AI Class 「실전 활용」 칸. 후보 R1(Claude-class).
+- v1.02 (2026-12-18) 주인님이 관리자 화면에서 이름을 「Claude Code(클로드 코드) 바이블」, AI Class 칸을 「바이브코딩 기본」으로 바꿔 화면 제목(탭 제목·본문 큰 제목·상단 글자·로그인 화면)도 같은 이름으로 맞춤. 자매편 글자 2곳을 class-codex 링크로 연결.
 
 ## 5. 대기 작업
 `docs/HANDOFF_20261217.md`.
