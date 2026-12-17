@@ -1,0 +1,10 @@
+import fs from 'node:fs';
+const { SLIDES, CAPS } = await import('file:///D:/PDS/_tmp/claude-class/R5-MEDIA/plan.mjs');
+const t=await claimTaskSpace('모션 사전 R5 영상 장면 캡처');const p=t.page('p1');await p.cdp('Page.bringToFront');
+await p.cdp('Emulation.setDeviceMetricsOverride',{width:1280,height:720,deviceScaleFactor:1,mobile:false});
+const shot=async(m,k,h)=>{ await p.goto('file:///D:/PDS/_tmp/claude-class/R5-MEDIA/slides.html?m='+m+'&h='+encodeURIComponent(h)); await new Promise(r=>setTimeout(r,500));
+  if(m==='cap') await p.cdp('Emulation.setDefaultBackgroundColorOverride',{color:{r:0,g:0,b:0,a:0}}); else await p.cdp('Emulation.setDefaultBackgroundColorOverride',{});
+  const r=await p.cdp('Page.captureScreenshot',{format:'png',clip:{x:0,y:0,width:1280,height:720,scale:1}}); fs.writeFileSync('D:/PDS/_tmp/claude-class/R5-MEDIA/cap/'+k+'.png',Buffer.from(r.data,'base64')); };
+for (const [k,h] of Object.entries(SLIDES)) await shot('full',k,h);
+for (const [k,h] of Object.entries(CAPS)) await shot('cap',k,h);
+await p.cdp('Emulation.setDefaultBackgroundColorOverride',{});await p.cdp('Emulation.clearDeviceMetricsOverride');console.log('done');

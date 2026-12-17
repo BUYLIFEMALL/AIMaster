@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>BUYLIFE 영상 장면</title>
+<style>
+html,body{margin:0;width:1280px;height:720px;overflow:hidden;font-family:"Malgun Gothic","Apple SD Gothic Neo",sans-serif;background:transparent}
+.full{position:absolute;inset:0;background:linear-gradient(135deg,#fff7f4 0%,#fdeee9 45%,#f3f1fb 100%);display:flex;flex-direction:column;justify-content:center;padding:0 110px;box-sizing:border-box;color:#1d2433}
+.full .k{font-size:26px;font-weight:900;color:#d9485f;letter-spacing:.02em;margin:0 0 14px}
+.full h1{font-size:64px;line-height:1.2;margin:0 0 22px;font-weight:900;letter-spacing:-.02em}
+.full p{font-size:30px;line-height:1.55;margin:0;color:#4a5263;font-weight:600}
+.full ol,.full ul{margin:8px 0 0;padding:0;list-style:none;counter-reset:n}
+.full li{font-size:32px;line-height:1.45;margin:0 0 18px;font-weight:800;display:block;position:relative;padding-left:64px}
+.full ol li::before{counter-increment:n;content:counter(n);position:absolute;left:0;top:2px;width:44px;height:44px;border-radius:50%;background:#d9485f;color:#fff;font-size:24px;display:grid;place-items:center}
+.full ul li::before{content:"✔";color:#2f9e6f;position:absolute;left:8px;top:0}
+.full li small{display:block;font-size:24px;color:#6b7385;font-weight:600;margin-top:4px}
+.full code{font-family:Consolas,"Malgun Gothic",monospace;background:#1d2433;color:#f5f7fb;border-radius:10px;padding:4px 14px;font-size:25px;font-weight:600}
+.full .note{margin-top:20px;font-size:24px;color:#6b7385}
+.brand{position:absolute;right:48px;bottom:34px;font-size:20px;font-weight:800;color:#a3aab8}
+.cap{position:absolute;left:50%;width:max-content;bottom:34px;transform:translateX(-50%);max-width:1120px;background:rgba(18,22,32,.86);color:#fff;border-radius:18px;padding:16px 30px;font-size:30px;font-weight:800;line-height:1.4;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.cap b{color:#ffb45a}
+</style></head>
+<body><script>
+const q = new URLSearchParams(location.search), m = q.get('m') || 'full', h = (q.get('h') || '');
+if (m === 'cap') document.body.innerHTML = `<div class="cap">${h}</div>`;
+else { document.body.innerHTML = `<div class="full">${h}<div class="brand">BUYLIFE · AIMaster AI Class</div></div>`; document.body.style.background = '#fff'; }
+</script></body></html>

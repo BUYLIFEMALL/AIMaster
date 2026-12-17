@@ -1,0 +1,12 @@
+import fs from 'node:fs';
+const t=await claimTaskSpace('모션 사전 R5 영상 장면 캡처');const p=t.page('p1');await p.cdp('Page.bringToFront');
+await p.cdp('Emulation.setDeviceMetricsOverride',{width:1280,height:720,deviceScaleFactor:1,mobile:false});
+const W=ms=>new Promise(r=>setTimeout(r,ms));
+const snap=async(k)=>{const r=await p.cdp('Page.captureScreenshot',{format:'png'});fs.writeFileSync('D:/PDS/_tmp/claude-class/R5-MEDIA/cap/'+k+'.png',Buffer.from(r.data,'base64'));};
+await p.goto('http://127.0.0.1:4560/?r='+Date.now()); await W(3000);
+await p.evaluate(()=>{for(const e of document.querySelectorAll('body *')){if(getComputedStyle(e).position==='fixed')e.style.visibility='hidden';}});
+await p.evaluate(async()=>{const l=document.getElementById('list')||document.querySelector('.mcard');l.scrollIntoView({block:'start'});await new Promise(r=>setTimeout(r,400));scrollBy(0,-90);await new Promise(r=>setTimeout(r,1500));}); await snap('list');
+await p.evaluate(async()=>{const c=document.getElementById('T16');const f=c.querySelector('.ask-form');if(f.hidden)c.querySelector('.edit-btn').click();await new Promise(r=>setTimeout(r,300));const i=c.querySelector('input[data-f="role"]');i.value='AIMaster 교실';i.dispatchEvent(new Event('input',{bubbles:true}));c.querySelector('.ask-form').scrollIntoView({block:'center'});await new Promise(r=>setTimeout(r,1200));}); await snap('form');
+await p.evaluate(async()=>{const c=document.getElementById('T16');c.querySelector('.ask-txt[data-lvl="s"]').scrollIntoView({block:'center'});await new Promise(r=>setTimeout(r,1000));}); await snap('ask');
+await p.evaluate(async()=>{const c=document.getElementById('T16');const i=c.querySelector('input[data-f="role"]');i.value='';i.dispatchEvent(new Event('input',{bubbles:true}));document.getElementById('start').scrollIntoView({block:'start'});await new Promise(r=>setTimeout(r,1200));}); await snap('start');
+await p.cdp('Emulation.clearDeviceMetricsOverride');console.log('ok');

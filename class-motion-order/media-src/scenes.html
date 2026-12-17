@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>BUYLIFE 자체 제작 장면</title>
+<style>html,body{margin:0;padding:0;background:#000;overflow:hidden}svg{display:block}</style></head>
+<body>
+<script>
+// BUYLIFE 자체 제작 장면 그림(사람 없음) — ?s=talk(1920x1080) | hall(1920x1080, 화면 784,176–1586,658) | bag(1344x768)
+const s = new URLSearchParams(location.search).get('s') || 'talk';
+const grain = (id, o) => `<filter id="${id}" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="7"/><feColorMatrix values="0 0 0 0 .5  0 0 0 0 .5  0 0 0 0 .5  0 0 0 ${o} 0"/><feComposite in2="SourceGraphic" operator="in"/></filter>`;
+const blur = (id, d) => `<filter id="${id}" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="${d}"/></filter>`;
+let svg = '';
+if (s === 'talk') {
+  // 촬영실 한쪽 — 왼쪽 문틀·스위치, 가운데 밝은 벽과 빈 의자, 오른쪽 나무 벽, 책상 위 마이크·화분
+  let planks = '';
+  for (let i = 0; i < 8; i++) planks += `<rect x="${1660 + i * 34}" y="0" width="33" height="1080" fill="hsl(${28 + (i % 3) * 3} ${38 + (i % 2) * 6}% ${52 + (i % 4) * 3}%)"/><rect x="${1692 + i * 34}" y="0" width="2" height="1080" fill="#6b4a2b" opacity=".35"/>`;
+  svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080"><defs>
+  <linearGradient id="wall" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#d9d4cb"/><stop offset=".45" stop-color="#ebe6dc"/><stop offset="1" stop-color="#d4cdc0"/></linearGradient>
+  <radialGradient id="glow" cx=".5" cy=".38" r=".55"><stop offset="0" stop-color="#fff8ea" stop-opacity=".75"/><stop offset="1" stop-color="#fff8ea" stop-opacity="0"/></radialGradient>
+  <linearGradient id="curt" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#c9c7c2"/><stop offset=".5" stop-color="#e3e1dc"/><stop offset="1" stop-color="#bfbcb5"/></linearGradient>
+  <linearGradient id="door" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#9a6a3c"/><stop offset=".5" stop-color="#b98450"/><stop offset="1" stop-color="#8d5f35"/></linearGradient>
+  <linearGradient id="desk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5b4632"/><stop offset="1" stop-color="#3a2c20"/></linearGradient>
+  <linearGradient id="chair" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1c1d21"/><stop offset=".5" stop-color="#34363c"/><stop offset="1" stop-color="#18191c"/></linearGradient>
+  ${blur('b6', 6)}${blur('b18', 18)}${blur('b40', 40)}${grain('g', .07)}</defs>
+  <rect width="1920" height="1080" fill="url(#wall)"/>
+  <rect x="0" y="0" width="300" height="1080" fill="url(#curt)"/>
+  ${[30, 90, 150, 210, 270].map((x) => `<rect x="${x}" y="0" width="14" height="1080" fill="#a9a6a0" opacity=".25" filter="url(#b6)"/>`).join('')}
+  <rect x="270" y="0" width="72" height="1080" fill="url(#door)"/><rect x="420" y="0" width="38" height="1080" fill="url(#door)"/>
+  <rect x="306" y="300" width="60" height="98" rx="6" fill="#f4f2ee" stroke="#c9c4ba" stroke-width="3"/><rect x="322" y="318" width="28" height="26" rx="3" fill="#e7e3dc"/><rect x="322" y="352" width="28" height="26" rx="3" fill="#e7e3dc"/>
+  <rect x="460" y="0" width="1200" height="1080" fill="url(#glow)"/>
+  <rect x="1640" y="0" width="20" height="1080" fill="#7d5733"/>${planks}
+  <ellipse cx="960" cy="1060" rx="760" ry="120" fill="#000" opacity=".18" filter="url(#b40)"/>
+  <!-- 빈 의자(등받이) -->
+  <path d="M760 420 Q760 360 820 352 L1100 352 Q1160 360 1160 420 L1150 760 L770 760 Z" fill="url(#chair)"/>
+  <path d="M800 400 L1120 400" stroke="#4a4c53" stroke-width="3" opacity=".5"/>
+  <rect x="740" y="720" width="440" height="70" rx="26" fill="#202227"/>
+  <!-- 책상 -->
+  <rect x="380" y="860" width="1240" height="220" fill="url(#desk)"/><rect x="380" y="852" width="1240" height="16" fill="#6e5640"/>
+  <!-- 탁상 마이크 -->
+  <rect x="1240" y="842" width="120" height="16" rx="8" fill="#26272b"/><rect x="1294" y="700" width="10" height="148" fill="#3a3b40"/>
+  <rect x="1262" y="600" width="74" height="128" rx="34" fill="#2c2d32"/>${[0, 1, 2, 3, 4, 5].map((i) => `<rect x="1270" y="${616 + i * 16}" width="58" height="4" rx="2" fill="#55575e"/>`).join('')}
+  <!-- 노트북 -->
+  <path d="M520 852 L560 700 L800 700 L780 852 Z" fill="#c9ccd2"/><path d="M534 846 L570 712 L790 712 L772 846 Z" fill="#9aa3b3" opacity=".55"/><rect x="480" y="846" width="360" height="14" rx="6" fill="#b8bcc3"/>
+  <!-- 화분 -->
+  <rect x="1450" y="760" width="96" height="96" rx="10" fill="#e9e4da"/>
+  ${[[1498, 760, -40], [1498, 760, -10], [1498, 760, 20], [1498, 760, 48], [1498, 760, -66]].map(([x, y, a]) => `<ellipse cx="${x}" cy="${y - 80}" rx="22" ry="80" fill="#4f7a43" transform="rotate(${a} ${x} ${y})"/>`).join('')}
+  <rect width="1920" height="1080" fill="#000" opacity=".0" filter="url(#g)"/>
+  <rect width="1920" height="1080" filter="url(#g)"/>
+  </svg>`;
+} else if (s === 'hall') {
+  // 강연장 — 나무 벽, 천장 조명, 큰 화면(784,176–1586,658), 왼쪽 창과 연단, 빈 의자·책상 줄
+  let rows = '';
+  const rowsY = [720, 800, 900, 1010];
+  rowsY.forEach((y, r) => {
+    const sc = 0.75 + r * 0.17, w = 150 * sc, gap = 26 * sc;
+    rows += `<rect x="0" y="${y + 40 * sc}" width="1920" height="${18 * sc}" fill="#e9e3d6"/><rect x="0" y="${y + 40 * sc + 18 * sc}" width="1920" height="${8 * sc}" fill="#b9ad97"/>`;
+    for (let x = -60 + (r % 2) * 60; x < 1980; x += w + gap) rows += `<path d="M${x} ${y} Q${x} ${y - 70 * sc} ${x + w * .5} ${y - 78 * sc} Q${x + w} ${y - 70 * sc} ${x + w} ${y} Z" fill="#23262c"/><rect x="${x + 6}" y="${y - 50 * sc}" width="${w - 12}" height="${6 * sc}" fill="#3a3e46" opacity=".6"/>`;
+  });
+  svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080"><defs>
+  <linearGradient id="wood" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#a87245"/><stop offset=".5" stop-color="#c48d58"/><stop offset="1" stop-color="#a46d40"/></linearGradient>
+  <linearGradient id="ceil" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3f2ef"/><stop offset="1" stop-color="#dcdad5"/></linearGradient>
+  <linearGradient id="scr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#eef1f5"/></linearGradient>
+  <linearGradient id="win" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#e6f1fb"/><stop offset="1" stop-color="#cfe0f0"/></linearGradient>
+  <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7b6a57"/><stop offset="1" stop-color="#4e4236"/></linearGradient>
+  ${blur('b10', 10)}${blur('b30', 30)}${grain('g', .06)}</defs>
+  <rect width="1920" height="1080" fill="url(#wood)"/>
+  ${Array.from({ length: 12 }, (_, i) => `<rect x="${i * 170 + 120}" y="150" width="3" height="560" fill="#7c4f2c" opacity=".45"/>`).join('')}
+  <rect x="0" y="300" width="1920" height="3" fill="#7c4f2c" opacity=".35"/><rect x="0" y="470" width="1920" height="3" fill="#7c4f2c" opacity=".35"/>
+  <path d="M0 0 L1920 0 L1920 140 L0 160 Z" fill="url(#ceil)"/>
+  ${[300, 760, 1220, 1620].map((x) => `<rect x="${x}" y="58" width="150" height="22" rx="4" fill="#fffef8"/><ellipse cx="${x + 75}" cy="110" rx="160" ry="40" fill="#fff6dc" opacity=".35" filter="url(#b30)"/>`).join('')}
+  <circle cx="1060" cy="40" r="26" fill="#e4e2dd" stroke="#c9c6bf" stroke-width="3"/>
+  <rect x="0" y="80" width="130" height="720" fill="url(#win)"/>${[0, 1, 2].map((i) => `<rect x="${i * 44}" y="80" width="3" height="720" fill="#b7c3cf"/>`).join('')}
+  <ellipse cx="200" cy="500" rx="240" ry="340" fill="#ffffff" opacity=".22" filter="url(#b30)"/>
+  <!-- 화면 -->
+  <rect x="760" y="150" width="850" height="14" fill="#1d1f24"/>
+  <rect x="772" y="164" width="826" height="506" fill="#2a2d33"/>
+  <rect x="784" y="176" width="802" height="482" fill="url(#scr)"/>
+  <rect x="784" y="658" width="802" height="10" fill="#1d1f24"/>
+  <!-- 연단·마이크 -->
+  <path d="M250 560 L440 560 L420 840 L270 840 Z" fill="#5a3f28"/><rect x="236" y="540" width="218" height="28" rx="6" fill="#6f4f33"/>
+  <rect x="300" y="600" width="90" height="60" rx="6" fill="#f2ede2" opacity=".85"/><text x="345" y="640" font-family="sans-serif" font-size="22" font-weight="800" fill="#7a5a3a" text-anchor="middle">BUYLIFE</text>
+  <path d="M400 540 L430 470" stroke="#26272b" stroke-width="6"/><ellipse cx="434" cy="462" rx="12" ry="18" fill="#26272b"/>
+  <rect x="0" y="690" width="1920" height="390" fill="url(#floor)"/>
+  ${rows}
+  <rect width="1920" height="1080" filter="url(#g)"/>
+  </svg>`;
+} else {
+  // 포장 작업장 — 밝은 창, 나무 작업대 위 종이 묶음·쇼핑백·테이프·작은 상자(사람 없음)
+  const bag = (x, y, w, h, c) => `<path d="M${x} ${y} L${x + w} ${y} L${x + w - 8} ${y + h} L${x + 8} ${y + h} Z" fill="${c}"/><path d="M${x + w * .28} ${y} Q${x + w * .28} ${y - h * .38} ${x + w * .5} ${y - h * .38} Q${x + w * .72} ${y - h * .38} ${x + w * .72} ${y}" fill="none" stroke="#b8956a" stroke-width="7"/><path d="M${x} ${y} L${x + w} ${y} L${x + w} ${y + 16} L${x} ${y + 16} Z" fill="#000" opacity=".08"/>`;
+  let paper = '';
+  for (let i = 0; i < 16; i++) paper += `<rect x="${60 + (i % 2) * 3}" y="${470 - i * 7}" width="300" height="6" fill="${i % 2 ? '#f4efe6' : '#e7e0d3'}"/>`;
+  svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1344" height="768" viewBox="0 0 1344 768"><defs>
+  <linearGradient id="wall" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#f6efe2"/><stop offset="1" stop-color="#e9dcc7"/></linearGradient>
+  <linearGradient id="tbl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8d2b0"/><stop offset="1" stop-color="#cfb38b"/></linearGradient>
+  <linearGradient id="kraft" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#d8c09c"/><stop offset=".6" stop-color="#ead6b6"/><stop offset="1" stop-color="#cdb48e"/></linearGradient>
+  <radialGradient id="sun" cx=".15" cy=".3" r=".8"><stop offset="0" stop-color="#fffaf0" stop-opacity=".95"/><stop offset="1" stop-color="#fffaf0" stop-opacity="0"/></radialGradient>
+  ${blur('b20', 20)}${grain('g', .05)}</defs>
+  <rect width="1344" height="768" fill="url(#wall)"/>
+  <rect x="0" y="0" width="360" height="420" fill="#fdfbf6"/>${[0, 1, 2].map((i) => `<rect x="${i * 120 + 116}" y="0" width="8" height="420" fill="#e6ddcd"/>`).join('')}<rect x="0" y="200" width="360" height="8" fill="#e6ddcd"/><rect x="0" y="414" width="372" height="14" fill="#ddd2bf"/>
+  <rect width="1344" height="768" fill="url(#sun)"/>
+  <rect x="1270" y="270" width="60" height="46" rx="4" fill="#d9c3a0"/><rect x="1200" y="360" width="140" height="10" fill="#c9ad86"/><rect x="1214" y="332" width="34" height="28" rx="3" fill="#f2ece2"/>
+  <!-- 작업대 -->
+  <path d="M0 560 L1344 470 L1344 520 L0 640 Z" fill="url(#tbl)"/><path d="M0 640 L1344 520 L1344 768 L0 768 Z" fill="#b99c74"/>
+  <ellipse cx="560" cy="560" rx="560" ry="60" fill="#000" opacity=".08" filter="url(#b20)"/>
+  <g transform="translate(0 70)">${paper}<rect x="60" y="358" width="300" height="2" fill="#c9b89c"/><path d="M210 356 L210 476" stroke="#c4a77c" stroke-width="3"/></g>
+  ${bag(300, 330, 200, 240, 'url(#kraft)')}${bag(470, 300, 150, 230, 'url(#kraft)')}${bag(580, 290, 130, 220, '#e6d3b3')}
+  <!-- 펼친 종이·테이프·상자 -->
+  <path d="M640 560 L960 520 L1010 560 L690 604 Z" fill="#fbf8f2"/><path d="M650 572 L970 534" stroke="#e3dccd" stroke-width="2"/>
+  <circle cx="1040" cy="512" r="40" fill="#e9dfcd"/><circle cx="1040" cy="512" r="16" fill="#cbb999"/><rect x="1060" y="520" width="70" height="20" rx="4" fill="#c8a978" opacity=".8"/>
+  <path d="M1130 470 L1270 452 L1290 500 L1150 520 Z" fill="#d8bc92"/><path d="M1150 520 L1290 500 L1290 560 L1150 582 Z" fill="#c8a679"/><path d="M1130 470 L1150 520 L1150 582 L1130 532 Z" fill="#b9966a"/><path d="M1200 462 L1220 510" stroke="#e8d6b4" stroke-width="10"/>
+  <rect width="1344" height="768" filter="url(#g)"/>
+  </svg>`;
+}
+document.body.innerHTML = svg;
+</script>
+</body></html>
