@@ -9,7 +9,7 @@ const esc = (v: string) => v.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 /** 스크립트 안에 넣는 JSON: </script> 로 끊기지 않게 < 를 바꾼다 */
 const safeJson = (v: unknown) => JSON.stringify(v).replace(/</g, "\\u003c");
 
-export const PROGRAM_NAME = "바이브코딩 디자인/UI 프롬프트";
+export const PROGRAM_NAME = "바이브코딩 디자인/UI 바이블";
 
 export function titleFor(view: View) {
   if (view.kind === "detail") {
@@ -20,6 +20,24 @@ export function titleFor(view: View) {
   return `${PROGRAM_NAME} — 화면 이름을 몰라도 찾고, 눌러 보고, AI 프롬프트 복사`;
 }
 
+const CAT_ICONS: Record<string, string> = {
+  layout: "📐",
+  nav: "🧭",
+  button: "🔘",
+  form: "📝",
+  popup: "💬",
+  card: "🃏",
+  table: "📊",
+  chart: "📈",
+  work: "📋",
+  motion: "✨",
+  loading: "⏳",
+  search: "🔍",
+  chat: "🤖",
+  account: "👤",
+  shop: "🛍️",
+};
+
 /** 왼쪽 메뉴의 분류 목록(B안). 링크라서 스크립트 없이도(사용 매뉴얼 화면 포함) 이동된다. 지금 분류는 표시한다 */
 export function navHtml(activeCat: string | null) {
   const { categories, items } = catalog;
@@ -28,7 +46,8 @@ export function navHtml(activeCat: string | null) {
     const n = items.filter((i) => i.cat === c.id).length;
     if (!n) continue;
     const on = c.id === activeCat;
-    html += `<a class="tc${on ? " on" : ""}" href="/?cat=${c.id}" data-cat="${c.id}"${on ? ` aria-current="true"` : ""}><span>${esc(c.name)}</span><em>${n}</em></a>`;
+    const ic = CAT_ICONS[c.id] ?? "📄";
+    html += `<a class="tc${on ? " on" : ""}" href="/?cat=${c.id}" data-cat="${c.id}"${on ? ` aria-current="true"` : ""}><span><i class="tc-ic" aria-hidden="true">${ic}</i> ${esc(c.name)}</span><em>${n}</em></a>`;
   }
   return `<nav class="cats" id="tree" aria-label="분류">${html}</nav>`;
 }

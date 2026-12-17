@@ -15,30 +15,61 @@
 <body>
 
 <div class="shell">
-<aside class="sb" id="sb" aria-label="디자인/UI 프롬프트 메뉴">
+<aside class="sb" id="sb" aria-label="바이브코딩 디자인/UI 바이블 메뉴">
   <div class="sb-head">
-    <a class="sb-brand" href="/"><span>바이브코딩 디자인/UI 프롬프트 <i class="ver">v2.13</i></span></a>
+    <div class="sb-brand-box">
+      <div class="sb-brand-ic" aria-hidden="true">🎨</div>
+      <div class="sb-brand-txt">
+        <div class="sb-brand-row">
+          <a class="sb-brand" href="/">바이브코딩<br>디자인/UI 바이블</a>
+          <i class="ver">v2.14</i>
+        </div>
+      </div>
+    </div>
     <button type="button" class="sb-x" id="mclose" aria-label="메뉴 닫기">✕</button>
-    <div class="sb-backs"><a class="sb-back" href="https://www.buylife.xyz/class">← AI Class 보기</a><a class="sb-back" href="https://www.buylife.xyz/programs">← 다른 프로그램 보기</a></div>
+    <div class="sb-other">
+      <div class="sb-other-hd">다른 AI Class 프로그램</div>
+      <a class="sb-other-all" href="https://www.buylife.xyz/class">← AI Class 전체 목록</a>
+      <div class="sb-other-list">
+        <a href="https://class-vibe-terms.buylife.xyz/">📚 바이브코딩 용어 바이블</a>
+        <a href="https://class-claude-code.buylife.xyz/">🤖 Claude Code 바이블</a>
+        <a href="https://class-codex.buylife.xyz/">💻 Codex 바이블</a>
+        <a href="https://class-feature-dict.buylife.xyz/">🧩 바이브코딩 프로그램 바이블</a>
+        <a class="cur" href="https://class-ui-dict.buylife.xyz/">🎨 바이브코딩 디자인/UI 바이블</a>
+        <a href="https://class-design-style.buylife.xyz/">🖌️ 바이브코딩 디자인 스타일 바이블</a>
+        <a href="https://class-code-anim.buylife.xyz/">✨ 바이브코딩 애니메이션 바이블</a>
+        <a href="https://class-video-order.buylife.xyz/">🎬 바이브코딩 영상편집 바이블</a>
+        <a href="https://class-video-effects.buylife.xyz/">🎞️ 바이브코딩 영상효과 바이블</a>
+        <a href="https://class-motion-order.buylife.xyz/">🌀 바이브코딩 모션그래픽 바이블</a>
+        <a href="https://class-3d-order.buylife.xyz/">🧊 바이브코딩 3D 바이블</a>
+        <a href="https://class-workflows.buylife.xyz/">⚡ 바이브코딩 업무자동화 바이블</a>
+        <a href="https://class-work-tools.buylife.xyz/">🛠️ 바이브코딩 업무 도구 바이블</a>
+        <a href="https://class-biz-prompts.buylife.xyz/">📱 업종별 디바이스 목업 바이블</a>
+      </div>
+    </div>
   </div>
   <div class="sb-menu">
     <a class="sb-home" href="/" data-view=""><i aria-hidden="true">🔎</i><span>문제로 찾기<small>상황을 고르면 맞는 화면 추천</small></span></a>
-    <a class="sb-home" href="/?view=all" data-view="all"><i aria-hidden="true">▦</i><span>전체 UI 둘러보기<small>모든 화면을 카드로 보기</small></span></a>
-    <a class="sb-home" href="/?view=fav" data-view="fav"><i aria-hidden="true">★</i><span>즐겨찾는 UI <b class="favn" data-favn></b><small>내가 고른 화면 모아 보기</small></span></a>
+    <a class="sb-home" href="/?view=all" data-view="all"><i aria-hidden="true">🗂️</i><span>전체 UI 둘러보기<small>모든 화면을 카드로 보기</small></span></a>
+    <a class="sb-home" href="/?view=fav" data-view="fav"><i aria-hidden="true">⭐</i><span>즐겨찾는 UI <b class="favn" data-favn></b><small>내가 고른 화면 모아 보기</small></span></a>
     <p class="sb-lab">분류</p>
     {{nav}}
   </div>
   <div class="sb-util">
-    <a href="/guide" data-guide>📖 사용 매뉴얼</a>
+    <a href="/guide" data-guide>📖 사용 매뉴얼 · Q&A</a>
     <button type="button" id="sbcart" hidden>🧺 담은 프롬프트 <b id="sbcartn">0</b></button>
   </div>
-  <div class="sb-acct"><span class="who">{{email}}</span><form method="post" action="/logout"><button>로그아웃</button></form></div>
+  <div class="sb-acct">
+    <span class="sb-acct-k">로그인 계정</span>
+    <span class="who" title="{{email}}">{{email}}</span>
+    <form method="post" action="/logout"><button>↪ 로그아웃</button></form>
+  </div>
 </aside>
-<div class="mbar"><a href="/">바이브코딩 디자인/UI 프롬프트 <i class="ver">v2.13</i></a><span class="mbar-r"><button type="button" class="mo-btn" data-motion title="목록 그림의 움직임을 켜고 끕니다">⏸ 움직임 끄기</button><button type="button" id="mopen" aria-label="메뉴 열기" aria-expanded="false" aria-controls="sb">☰</button></span></div>
+<div class="mbar"><a href="/">🎨 바이브코딩 디자인/UI 바이블 <i class="ver">v2.14</i></a><span class="mbar-r"><button type="button" class="mo-btn" data-motion title="목록 그림의 움직임을 켜고 끕니다">⏸ 움직임 끄기</button><button type="button" id="mopen" aria-label="메뉴 열기" aria-expanded="false" aria-controls="sb">☰</button></span></div>
 <div class="stage">
 <!-- 제목 띠: 가운데 서브 메뉴와 오른쪽 상세 위를 가로로 길게(v2.10, 주인님 12-16) -->
 <header class="tband">
-  <div class="tb-txt"><a class="tb-title" href="/">바이브코딩 디자인/UI 프롬프트</a><p class="tb-lead">만들 화면을 AI에게 어떻게 말해야 할지 막막하다면? 문제를 고르고, 직접 눌러 보고, 프롬프트를 복사하세요.</p></div>
+  <div class="tb-txt"><a class="tb-title" href="/">바이브코딩 디자인/UI 바이블</a><p class="tb-lead">만들 화면을 AI에게 어떻게 말해야 할지 막막하다면? 문제를 고르고, 직접 눌러 보고, 프롬프트를 복사하세요.</p></div>
   <div class="mo-top"><button type="button" class="mo-btn" data-motion title="목록 그림의 움직임을 켜고 끕니다">⏸ 움직임 끄기</button></div>
 </header>
 <div class="stage-b">
