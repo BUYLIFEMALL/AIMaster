@@ -1,5 +1,12 @@
 # 작업 중요 지침 — 에러 해결 기록 · 점검 체크리스트
 
+## 2026-12-18 [역할: claude-class] 폴더 이동 실패 뒤 `;`로 이어진 명령이 저장소 맨 위 `.env.local`을 지움 (`class-claude-code` 운영 반영, Claude-class)
+- **증상**: 새 Vercel 프로젝트에 연결값을 넣으려는데 `D:\AIMaster\.env.local`이 없었다. 다른 세션 탓으로 보고했다가, 내 명령이 원인인 것을 뒤늦게 찾았다. 처음 적은 「새 프로젝트 번호」도 사실은 메인 `aimaster` 번호였다.
+- **원인**: 배포 폴더 준비 명령을 `…; cd <배포 폴더>; vercel link …; rm -f .env.local`처럼 `;`로 이어 썼다. 앞 단계(`diff`)가 실패해 `cd`가 실행되지 않았는데, 뒤의 `vercel link`와 `rm -f .env.local`이 그대로 `D:\AIMaster`에서 실행됐다. 연결값 등록은 파일이 없어 실패해서 메인 프로젝트 설정은 바뀌지 않았다.
+- **해결**: 주인님이 Supabase 「API Keys」 화면에서 세 줄(URL·publishable·secret)로 다시 만들어 주셨다(그 밖의 값은 잃음). 배포 폴더를 다시 만들어 `cd "$D" || exit 1` 뒤 `projectId`를 확인하고 진행했다.
+- **다음부터 확인**: 폴더 이동 뒤 명령은 `cd "<폴더>" || exit 1` + `&&`로만 잇는다. `.env*` 지우기는 전체 경로로만, 저장소 맨 위 `.env*`는 절대 지우지 않는다. `vercel link`·`env add`·`deploy` 직전에 `.vercel/project.json`의 `projectId`·`projectName`을 확인한다. 공용 파일이 사라지면 남을 탓하기 전에 내 명령 기록부터 확인한다. 메인 지침 🔐 블록 다섯째.
+
+
 
 ## 2026-11-29 [역할: sns] 도구 실패 직후 한국어 상기가 뜨지 않아 진행 안내·최종 보고가 영어로 나감 (Claude-sns, 영어 51줄)
 - 증상: Bash 따옴표 오류(`unexpected EOF`) 직후부터 안내 3줄과 최종 보고 전체가 영어. 종료 검사 훅이 막았지만 화면에는 이미 나간 뒤.
