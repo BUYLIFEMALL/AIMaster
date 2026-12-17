@@ -4,11 +4,11 @@
 
 ## 남은 일
 - [ ] 새 항목 추가는 넣기 전 중복 확인(전체 341개, 분류 15개). 번호대: 차트 UI-700~799, 대화·AI 1200번대, 회원·계정·설정 1300번대, 쇼핑·미디어 1400번대 사용 중. 새 분류는 1500번대부터
-- [ ] 움직임 검사(`scripts/cat-check.mjs`)로 못 잡는 견본 7개 — 누르는 순간·끌기·애니메이션 도중에만 바뀌는 견본이라 눈으로 확인 필요
 - [제안] 안정화 뒤 옛 주소 307 → 308 전환(별도 결정), 옛 `screen-word-note` 폴더 정리(삭제 승인 필요)
 - [제안] 담은 주문서·설정 회원 주도 내보내기/가져오기
 
 ## 끝난 일
+- 2026-12-17 움직임 검사로 못 잡던 견본 7개를 실제 마우스 누름·끌기로 확인(ego, 일반 동작 설정): `press-feedback`·`ripple-effect`·`reduced-motion-toggle`은 누르는 도중, `page-transition`·`shared-element-transition`·`count-up-number`는 놓은 뒤 250ms, `drag-to-dismiss`는 판을 연 뒤 손잡이를 160px 끌면 따라 내려오고 놓으면 닫힘. 7개 모두 정상, 고칠 것 없음. 근거 `.ai/results/CLASS-UI-DICT-MIGRATION-20261216/MOTION7-MANUAL-20261217/`
 - 2026-12-17 `scripts/cat-check.mjs` 개선: 휴대폰 폭·견본 안 스크롤 확인, 조작할 것 없는 견본은 「보기전용」 표시. 레이아웃 오판 17→0, 움직임 15→7
 - 2026-12-16 밤 v2.11 운영: 새 분류 3개(대화·AI 화면 6, 회원·계정·설정 7, 쇼핑·미디어 7) 추가, 321→341. programs 1행 version v2.11
 - 2026-12-16 v2.10(R7~R16) 운영: 제목 띠·서브 메뉴·상세 배치, AI Class 이관(`class-ui-dict`, https://class-ui-dict.buylife.xyz), 로그인 수정(R7), programs 1행 app_url·short_desc 반영
