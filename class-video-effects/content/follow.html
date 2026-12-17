@@ -1,0 +1,752 @@
+<!doctype html>
+<!-- «보고 만들기»(/follow/) — 편집 효과 사전 2편 자료 페이지 (2026-10-11)
+     · 글은 대표가 쓴 «내용.md» 를 글자 그대로 옮긴 것(문장을 고치거나 보태지 않는다).
+     · 머리말(title·description·canonical·OG)·견본 칸·질문 칸·암호문은 build.mjs 7.59 단계가 아래 자리표에 채운다:
+         BUILD:FOLLOW_HEAD · BUILD:FOLLOW_MEDIA:p1~p3 · BUILD:FOLLOW_DEMO:p1·p2 · BUILD:FOLLOW_Q · BUILD:FOLLOW_VAULT
+     · 프롬프트 3개 칸(내용.md 7번)은 locked.html + prompts/p1~p3.txt 를 빌드가 암호문으로 바꿔 넣는다. 이 파일에 프롬프트 글을 직접 적지 말 것.
+     · 견본: media/p1_날짜.mp4 · media/p1.jpg(포스터) · demo/p1.html 이 생기면 빌드가 알아서 영상·단추를 보인다(없으면 «곧 올라옵니다» 빈 틀·단추 없음). -->
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E👀%3C/text%3E%3C/svg%3E" />
+<title>저거, 뭐라고 시키지? — 영상효과 사전 따라 만들기 | AIMaster AI Class</title>
+<meta name="description" content="신기한 3D 영상, 3D 랜딩 페이지, 영상 편집 효과를 봤는데 AI에게 뭐라고 시켜야 할지 모를 때. 비개발자가 실제로 걸어 본 다섯 단계와 바로 쓰는 프롬프트 3개. 가입 없이 무료." />
+<link rel="canonical" href="https://class-video-effects.buylife.xyz/follow" />
+<meta name="robots" content="noindex,nofollow" />
+<style>
+/* 보고 만들기 — 편집 효과 사전(/edit/)과 같은 색·글꼴(Pretendard 는 사이트가 가진 파일 · 그 밖엔 기기 글꼴) · 밝은 화면 한 가지 */
+@font-face{ font-family:'Pretendard'; font-weight:45 920; font-style:normal; font-display:swap; src:url('/fonts/PretendardVariable.woff2') format('woff2'); }
+:root{
+  --bg:#F7F5F0; --paper:#FFFFFF; --ink:#1A1A1A; --dim:#4B5563; --soft:#6B7280; --line:#E2DED5; --line2:#EAE7E0;
+  --blue:#2563EB; --rose:#C2294A; --rose-d:#8A1C33; --rose-bg:#FFF0F2; --rose-line:#F7C5CF;
+  --ask:#F4F6FA; --ask-line:#DCE3EE; --mark:#FDE68A;
+  --ok:#15803D; --ok-bg:#ECFDF3; --ok-line:#BBF7D0; --no:#B91C1C; --no-bg:#FEF2F2; --no-line:#FECACA;
+  --night:#0F172A; --media:#0B1220;
+  --shadow:0 1px 2px rgba(0,0,0,.04), 0 8px 24px rgba(0,0,0,.06);
+  --font:'Pretendard','Pretendard Variable',-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;
+}
+*{ box-sizing:border-box; }
+html,body{ margin:0; padding:0; }
+body{ background:var(--bg); color:var(--ink); font-family:var(--font); font-weight:500; line-height:1.7; word-break:keep-all; overflow-wrap:break-word; -webkit-font-smoothing:antialiased; }
+a{ color:var(--blue); }
+button, input{ font:inherit; }
+[hidden]{ display:none !important; }   /* 이 사이트에서 [hidden] 이 다른 display 규칙에 진 전례가 있어 못 박음 */
+.sr-only{ position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; border:0; }
+:focus-visible{ outline:3px solid #93B4F5; outline-offset:2px; }
+.wrap{ max-width:980px; margin:0 auto; padding:14px 20px 130px; }
+body .ndlib-crumb{ max-width:980px; padding-left:20px; padding-right:20px; }   /* 빌드가 맨 위에 넣는 «홈 › 자료실 › 보고 만들기» 줄을 본문 폭에 맞춤 */
+
+/* 1. 첫 화면 */
+.hero{ padding:22px 0 0; }
+.eyebrow{ display:inline-block; font-size:13px; font-weight:800; color:var(--rose); background:var(--rose-bg); border:1px solid var(--rose-line); border-radius:999px; padding:3px 12px; }
+.hero h1{ font-size:clamp(34px,6.4vw,62px); font-weight:920; line-height:1.14; letter-spacing:-.022em; margin:14px 0 14px; }
+.hero h1 span{ display:inline-block; }
+.hero h1 .hl{ color:var(--rose); }
+.hero .lead{ margin:0; max-width:740px; font-size:clamp(17px,2.1vw,21px); line-height:1.65; color:#374151; }
+.hero .free{ margin:10px 0 0; font-size:14.5px; font-weight:800; color:var(--soft); }
+.jump{ display:flex; flex-wrap:wrap; gap:8px; margin:20px 0 0; }
+.jump a{ display:inline-flex; align-items:center; min-height:42px; padding:8px 16px; border-radius:999px; font-size:14.5px; font-weight:800; text-decoration:none; color:var(--ink); background:#fff; border:1px solid var(--line); }
+.jump a:hover{ border-color:var(--rose); color:var(--rose-d); }
+.jump a.go{ background:var(--ink); border-color:var(--ink); color:#fff; }
+.jump a.go:hover{ background:var(--rose-d); border-color:var(--rose-d); color:#fff; }
+
+.samples{ margin:30px 0 0; }
+.smp-grid{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; }
+.smp{ display:flex; flex-direction:column; min-width:0; background:var(--paper); border:1px solid var(--line); border-radius:20px; padding:12px; box-shadow:var(--shadow); }
+.vbox{ position:relative; aspect-ratio:1/1; border-radius:12px; overflow:hidden; background:var(--media); }   /* 세로 영상·가로 영상 어느 쪽이 와도 자르지 않고(contain) 같은 높이로 */
+.vbox video, .vbox img{ display:block; width:100%; height:100%; object-fit:contain; background:var(--media); }
+.vplay{ position:absolute; inset:0; z-index:2; display:grid; place-items:center; border:0; padding:0; margin:0; background:transparent; cursor:pointer; }
+.vplay .pi{ display:grid; place-items:center; width:54px; height:54px; border-radius:50%; background:rgba(194,41,74,.94); color:#fff; font-size:19px; padding-left:3px; box-shadow:0 8px 22px rgba(0,0,0,.35); transition:transform .12s ease, opacity .12s ease; }
+.vplay:hover .pi, .vplay:focus-visible .pi{ transform:scale(1.08); }
+.vplay:focus-visible{ outline-offset:-4px; border-radius:12px; }
+.vbox.playing .vplay .pi{ opacity:0; }
+.vwait{ display:grid; place-items:center; aspect-ratio:1/1; border-radius:12px; text-align:center; padding:10px;
+  background:repeating-linear-gradient(135deg,#F3F1EC 0 14px,#EEEBE4 14px 28px); border:1px dashed #CFCAC0; color:var(--dim); }
+.vwait b{ font-size:15.5px; font-weight:800; }
+.smp-b{ display:flex; flex-direction:column; flex:1; gap:6px; padding:13px 6px 4px; min-width:0; }
+.smp-t{ margin:0; font-size:18.5px; font-weight:900; line-height:1.35; letter-spacing:-.01em; }
+.smp-d{ margin:0; font-size:14.5px; line-height:1.65; color:var(--dim); }
+.btn-demo{ align-self:flex-start; margin-top:auto; display:inline-flex; align-items:center; gap:5px; min-height:40px; padding:8px 15px; border-radius:999px; font-size:14px; font-weight:800; text-decoration:none; color:#fff; background:var(--night); border:1px solid var(--night); }
+.btn-demo::after{ content:"↗"; font-weight:900; }
+.btn-demo:hover{ background:#1E293B; border-color:#1E293B; }
+.smp-d + .btn-demo{ margin-top:8px; }
+.smp-note{ margin:14px 2px 0; font-size:15px; font-weight:700; color:var(--dim); }
+
+/* 공통 — 구역 */
+.sec{ margin:72px 0 0; scroll-margin-top:16px; }
+.sec > h2{ margin:0 0 8px; font-size:clamp(25px,3.6vw,36px); font-weight:920; line-height:1.25; letter-spacing:-.018em; }
+.sec > .sub{ margin:0 0 22px; font-size:15.5px; color:var(--dim); }
+.btn{ font-size:14.5px; font-weight:800; border-radius:999px; padding:9px 18px; min-height:42px; cursor:pointer; border:1px solid var(--ask-line); background:#fff; color:var(--ink); white-space:nowrap; }
+.copy-btn{ background:var(--rose); border-color:var(--rose); color:#fff; }
+.copy-btn:hover{ background:var(--rose-d); border-color:var(--rose-d); }
+.copy-btn.done{ background:#16A34A; border-color:#16A34A; color:#fff; }
+.prow{ display:flex; justify-content:flex-end; gap:8px; flex-wrap:wrap; margin-top:10px; }
+
+/* 2. 먼저 드리는 말 */
+.letter .paper{ background:var(--paper); border:1px solid var(--line); border-radius:22px; padding:28px 30px 26px; box-shadow:var(--shadow); margin-top:18px; }
+.letter p{ margin:0; font-size:clamp(16px,1.9vw,18px); line-height:1.95; color:#27303D; }
+.letter p + p{ margin-top:18px; }
+.letter .sign{ margin-top:22px; text-align:right; font-weight:900; color:var(--ink); }
+
+/* 3. 다섯 단계 — 번호가 선으로 이어지는 그림 */
+.steps{ list-style:none; margin:28px 0 0; padding:0; }
+.step h3{ display:flex; align-items:center; gap:14px; margin:0; font-size:clamp(20px,2.7vw,26px); font-weight:900; line-height:1.3; letter-spacing:-.012em; }
+.step .no{ flex:none; width:48px; text-align:center; font-size:46px; font-weight:800; line-height:1; color:var(--rose); }
+.step h3 small{ font-size:.78em; font-weight:700; color:var(--soft); white-space:nowrap; }
+.step .tt{ min-width:0; }
+.st-b{ margin-left:23px; padding:8px 0 40px 39px; border-left:2px solid var(--line); }
+.step:last-child .st-b{ border-left-color:transparent; padding-bottom:0; }
+.said{ margin:10px 0 0; background:var(--paper); border:1px solid var(--line); border-left:5px solid var(--rose); border-radius:6px 18px 18px 6px; padding:15px 20px 17px; box-shadow:var(--shadow); }
+.said .lab{ display:block; margin:0 0 5px; font-size:12.5px; font-weight:900; letter-spacing:.02em; color:var(--rose-d); }
+.said blockquote, .said .act{ margin:0; font-size:clamp(18px,2.35vw,23px); font-weight:800; line-height:1.55; letter-spacing:-.01em; color:#111827; }
+.said .ret{ margin:11px 0 0; padding-top:10px; border-top:1px dashed var(--line); font-size:15.5px; font-weight:600; color:var(--dim); }
+.said.miss{ border-left-color:#B8B2A6; }
+.said.miss .lab{ color:var(--soft); }
+.said.miss blockquote{ color:#4B5563; font-weight:700; }
+.said.did{ border-left-color:var(--night); }
+.said.did .lab{ color:var(--night); }
+.got{ display:flex; align-items:flex-start; gap:10px; margin:14px 0 0; font-size:16.5px; color:#374151; }
+.got .lab, .one .lab{ flex:none; margin-top:3px; font-size:12.5px; font-weight:900; border-radius:999px; padding:1px 11px; white-space:nowrap; }
+.got .lab{ color:var(--dim); background:#ECE9E2; }
+.got p{ margin:0; min-width:0; }
+.one{ margin:18px 0 0; }
+.one .lab{ display:inline-block; margin:0; color:#fff; background:var(--ink); }
+.one p{ margin:7px 0 0; font-size:clamp(23px,3.5vw,33px); font-weight:920; line-height:1.4; letter-spacing:-.02em; color:var(--ink); }
+.one p span{ background:linear-gradient(transparent 56%, var(--mark) 56%); -webkit-box-decoration-break:clone; box-decoration-break:clone; padding:0 2px; }
+
+/* 4. AI가 틀린 장면 */
+.wrongs{ list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.wrongs li{ position:relative; background:var(--paper); border:1px solid var(--line); border-radius:14px; padding:13px 16px 13px 44px; font-size:16px; font-weight:700; color:#27303D; }
+.wrongs li::before{ content:"✕"; position:absolute; left:16px; top:12px; font-weight:900; color:var(--no); }
+.surface{ margin:16px 0 0; background:var(--night); color:#CBD5E1; border-radius:24px; padding:30px 30px 32px; box-shadow:0 14px 40px rgba(15,23,42,.25); }
+.surface h3{ margin:0 0 12px; font-size:clamp(26px,4vw,40px); font-weight:920; line-height:1.25; letter-spacing:-.018em; color:var(--mark); }
+.surface p{ margin:0; font-size:clamp(16px,1.95vw,18.5px); line-height:1.85; }
+.surface p + p{ margin-top:6px; }
+.surface p.end{ margin-top:14px; color:#fff; font-weight:800; }
+
+/* 5. 물고기 잡는 법 — 잠그지 않는 칸 */
+.qbox{ background:var(--paper); border:1px solid var(--line); border-radius:22px; padding:24px 26px 26px; box-shadow:var(--shadow); }
+.q-title{ margin:0 0 16px; font-size:14px; font-weight:800; color:var(--rose-d); }
+.qpart + .qpart{ margin-top:22px; padding-top:20px; border-top:1px solid var(--line2); }
+.qpart h3{ margin:0 0 8px; font-size:clamp(17.5px,2.1vw,19.5px); font-weight:900; line-height:1.4; }
+.qpart ul, .qpart ol{ margin:0; padding-left:21px; font-size:15.5px; color:#374151; }
+.qpart li + li{ margin-top:5px; }
+.qpart p{ margin:8px 0 0; font-size:15.5px; color:#374151; }
+.qpart.qq h3{ color:#1E3A8A; }
+.qtxt{ background:var(--ask); border:1px solid var(--ask-line); border-radius:14px; padding:14px 16px; font-size:15.5px; line-height:1.85; color:#111827; white-space:pre-wrap; overflow-wrap:anywhere; }
+
+/* 6. 잠금 칸 */
+.lock{ background:var(--paper); border:2px solid var(--ink); border-radius:26px; padding:34px 26px 30px; text-align:center; box-shadow:var(--shadow); }
+.lock h2{ margin:0 0 10px; font-size:clamp(25px,3.6vw,36px); font-weight:920; line-height:1.25; letter-spacing:-.018em; }
+.lock h2::before{ content:"🔒"; display:block; font-size:30px; line-height:1; margin-bottom:10px; }
+.lock.is-open h2::before{ content:"🔓"; }
+.lk-p{ margin:0; font-size:clamp(16px,1.95vw,18px); color:#27303D; }
+.lk-s{ margin:8px auto 0; max-width:540px; font-size:14px; color:var(--soft); }
+.lk-video{ margin:10px 0 0; font-size:14.5px; font-weight:800; }
+.lk-form{ display:flex; gap:8px; justify-content:center; max-width:430px; margin:22px auto 0; }
+.lk-form input{ flex:1 1 auto; min-width:0; font-size:18px; font-weight:800; text-align:center; padding:13px 14px; border-radius:14px; border:1.5px solid #CFCAC0; background:#fff; color:var(--ink); }
+.lk-form input::placeholder{ color:#9CA3AF; font-weight:700; }
+.lk-form input:focus{ outline:none; border-color:var(--blue); box-shadow:0 0 0 3px rgba(37,99,235,.14); }
+.lk-form button{ flex:none; min-width:84px; font-size:17px; font-weight:900; padding:13px 22px; border-radius:14px; border:0; background:var(--rose); color:#fff; cursor:pointer; }
+.lk-form button:hover{ background:var(--rose-d); }
+.lk-form button:disabled, .lk-form input:disabled{ opacity:.55; cursor:default; }
+.lk-msg{ margin:14px 0 0; min-height:1.7em; font-size:16px; font-weight:800; }
+.lk-msg.bad{ color:var(--no); }
+.lk-msg.ok{ color:var(--ok); font-size:clamp(17px,2.2vw,20px); margin-top:4px; }
+.lock.is-open .lk-form, .lock.is-open .lk-p, .lock.is-open .lk-s, .lock.is-open .lk-video{ display:none !important; }
+.lock.shake .lk-form{ animation:lkShake .32s ease; }
+@keyframes lkShake{ 20%{ transform:translateX(-7px); } 45%{ transform:translateX(6px); } 70%{ transform:translateX(-4px); } 100%{ transform:none; } }
+
+/* 7. 프롬프트 3개 — 비밀번호로 풀린 뒤에만 이 자리에 들어온다 */
+#open[hidden]{ display:none !important; }
+#open .sec{ margin-top:36px; }
+.use-lab{ margin:14px 0 6px; font-size:13px; font-weight:900; color:var(--soft); }
+.use{ list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; counter-reset:use; }
+.use li{ counter-increment:use; position:relative; background:#FCFBF8; border:1px solid var(--line2); border-radius:14px; padding:13px 14px 13px 46px; font-size:15px; line-height:1.6; color:#27303D; }
+.use li::before{ content:counter(use); position:absolute; left:13px; top:13px; display:grid; place-items:center; width:23px; height:23px; border-radius:50%; background:var(--ink); color:#fff; font-size:12.5px; font-weight:900; }
+.pcard{ margin-top:16px; background:var(--paper); border:1px solid var(--line); border-radius:22px; padding:24px 26px; box-shadow:var(--shadow); scroll-margin-top:16px; }
+.pcard h3{ margin:0 0 14px; font-size:clamp(20px,2.7vw,25px); font-weight:900; line-height:1.35; letter-spacing:-.012em; }
+.pcard h3 .pn{ display:block; margin:0 0 2px; font-size:17px; font-weight:900; letter-spacing:0; color:var(--rose); }   /* «프롬프트 ①» — 동그라미 숫자가 작으면 안 읽혀서 알약 대신 한 줄 위에 */
+.pcard dl{ margin:0; }
+.pcard dl > div{ display:grid; grid-template-columns:108px minmax(0,1fr); gap:2px 14px; padding:10px 0; border-top:1px solid var(--line2); }
+.pcard dt{ padding-top:2px; font-size:13.5px; font-weight:900; color:var(--soft); }
+.pcard dd{ margin:0; font-size:15.5px; color:#27303D; }
+.pcard .prow{ justify-content:flex-start; margin-top:14px; }
+.pcard .copy-btn{ font-size:16px; padding:11px 24px; min-height:48px; }
+.pmore{ margin-top:12px; }
+.pmore summary{ display:inline-block; cursor:pointer; padding:6px 2px; font-size:14.5px; font-weight:800; color:var(--blue); list-style:none; }
+.pmore summary::-webkit-details-marker{ display:none; }
+.pmore summary::before{ content:"▸ "; }
+.pmore[open] summary::before{ content:"▾ "; }
+.ptxt{ margin:8px 0 0; max-height:440px; overflow:auto; background:var(--ask); border:1px solid var(--ask-line); border-radius:14px; padding:14px 16px;
+  font-family:var(--font); font-size:13.5px; font-weight:500; line-height:1.8; color:#111827; white-space:pre-wrap; overflow-wrap:anywhere; word-break:normal; }
+/* 빈칸 채우기 (2026-10-11 대표 «빈칸 만들어서 넣으면 프롬프트에 채워지게») — 입력 칸 data-k ↔ 프롬프트 글 속 ⟦이름⟧ */
+.fill{ margin-top:16px; background:#FFFBEB; border:1px solid #F1E2A8; border-radius:16px; padding:16px 18px 14px; }
+.fill-h{ margin:0 0 12px; font-size:16.5px; font-weight:900; color:var(--ink); }
+.fill-h span{ display:block; margin-top:3px; font-size:14px; font-weight:500; line-height:1.6; color:var(--dim); }
+.fgrid{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:11px 12px; }
+.fld{ display:flex; flex-direction:column; gap:5px; min-width:0; }
+.fld.wide{ grid-column:1 / -1; }
+.fld .fl{ font-size:13.5px; font-weight:900; color:#27303D; }
+.fld .fl em{ margin-left:4px; font-style:normal; font-weight:500; color:var(--soft); }
+.fld input, .fld select, .fld textarea{ width:100%; min-width:0; font-family:var(--font); font-size:16px; font-weight:600; line-height:1.5; color:var(--ink); background:#fff; border:1.5px solid #D9D2BF; border-radius:11px; padding:10px 12px; }
+.fld select{ min-height:46px; }
+.fld textarea{ resize:vertical; min-height:78px; }
+.fld input::placeholder, .fld textarea::placeholder{ color:#9CA3AF; font-weight:500; }
+.fld input:focus, .fld select:focus, .fld textarea:focus{ outline:none; border-color:var(--rose); box-shadow:0 0 0 3px rgba(194,41,74,.14); }
+.fill-foot{ display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-top:10px; }
+.fcount{ font-size:13.5px; font-weight:800; color:var(--soft); font-variant-numeric:tabular-nums; }
+.fill.has .fcount{ color:var(--ok); }
+.fclear{ font-family:var(--font); font-size:13.5px; font-weight:800; color:var(--dim); background:none; border:0; padding:6px 2px; cursor:pointer; text-decoration:underline; text-underline-offset:3px; }
+.fclear:hover{ color:var(--ink); }
+.pmore summary span{ margin-left:6px; font-weight:600; color:var(--soft); }
+.ptxt{ position:relative; }
+.ptxt .blank{ border-radius:5px; padding:1px 5px; font-weight:800; background:var(--mark); color:var(--ink); -webkit-box-decoration-break:clone; box-decoration-break:clone; }
+.ptxt .blank.empty{ background:#fff; color:var(--rose-d); font-weight:700; outline:1.5px dashed var(--rose-line); outline-offset:-1px; }
+.ptxt .blank.flash{ animation:blankFlash .8s ease-out; }
+@keyframes blankFlash{ from{ box-shadow:0 0 0 5px rgba(245,158,11,.55); } to{ box-shadow:0 0 0 0 rgba(245,158,11,0); } }
+.pnote{ margin:18px 2px 0; font-size:15.5px; color:var(--dim); }
+
+/* 8. 출처와 형식 참고 */
+.srcs{ list-style:none; margin:16px 0 0; padding:0; display:grid; gap:8px; }
+.srcs li{ background:var(--paper); border:1px solid var(--line); border-radius:14px; padding:12px 16px; font-size:15px; color:#27303D; }
+.srcs a{ font-size:14px; overflow-wrap:anywhere; word-break:break-all; }
+.src-p{ margin:0; font-size:16px; color:#374151; }
+.tail{ margin:34px 0 0; padding-top:20px; border-top:1px solid var(--line); text-align:center; font-size:14.5px; color:var(--soft); }
+.tail a{ font-weight:800; }
+
+.toast{ position:fixed; left:50%; top:14px; transform:translateX(-50%) translateY(-16px); background:var(--night); color:#fff; font-weight:700;
+  font-size:14px; padding:11px 18px; border-radius:999px; box-shadow:0 10px 30px rgba(0,0,0,.25); opacity:0; pointer-events:none;
+  transition:opacity .2s ease, transform .2s ease; z-index:60; max-width:calc(100% - 32px); text-align:center; }
+.toast.on{ opacity:1; transform:translateX(-50%) translateY(0); }
+
+@media (max-width:820px){
+  .smp-grid{ grid-template-columns:minmax(0,1fr); }
+  .vwait{ aspect-ratio:16/7; }
+  .use{ grid-template-columns:minmax(0,1fr); }
+  .wrongs{ grid-template-columns:minmax(0,1fr); }
+}
+@media (max-width:560px){
+  .wrap{ padding:10px 16px 140px; }
+  body .ndlib-crumb{ padding-left:16px; padding-right:16px; }
+  .hero{ padding-top:16px; }
+  .sec{ margin-top:56px; }
+  .letter .paper{ padding:22px 20px 20px; }
+  .step h3{ gap:10px; align-items:flex-start; }
+  .step .no{ width:30px; font-size:32px; margin-top:-1px; }
+  .step h3 small{ display:block; white-space:normal; margin-top:1px; }
+  .st-b{ margin-left:14px; padding:6px 0 34px 16px; }
+  .said{ padding:13px 15px 15px; }
+  .got{ flex-direction:column; gap:4px; }
+  .got .lab{ margin-top:0; }
+  .surface{ padding:24px 20px 26px; border-radius:20px; }
+  .qbox{ padding:20px 16px 20px; }
+  .lock{ padding:28px 16px 24px; border-radius:22px; }
+  .lk-form button{ padding:13px 18px; }
+  .pcard{ padding:20px 16px; }
+  .fill{ padding:14px 14px 12px; }
+  .fgrid{ grid-template-columns:minmax(0,1fr); }
+  .pcard dl > div{ grid-template-columns:minmax(0,1fr); }
+  .pcard .prow .copy-btn{ width:100%; }
+}
+@media (prefers-reduced-motion: reduce){
+  .ptxt .blank.flash{ animation:none; }
+  .toast, .vplay .pi{ transition:none; }
+  .lock.shake .lk-form{ animation:none; }
+}
+</style>
+<style>
+.bl-top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;max-width:1100px;margin:0 auto;padding:12px 16px 0;font:600 13px/1.5 "Pretendard","Pretendard Variable",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:#5B6470;position:relative;z-index:2;word-break:keep-all}
+.bl-top a{color:#2B5FB8;text-decoration:none;font-weight:800}.bl-top a:hover{text-decoration:underline}
+.bl-top .bl-ver{font-size:11.5px;color:#8A93A0;font-weight:700}.bl-top .bl-sp{flex:1}
+.bl-top .bl-me{font-size:12.5px;color:#5B6470}.bl-top form{display:inline;margin:0}
+.bl-top button{font:inherit;font-size:12.5px;font-weight:800;color:#5B6470;background:#F1F3F6;border:1px solid #DDE1E7;border-radius:8px;padding:3px 10px;cursor:pointer}
+@media (max-width:560px){.bl-top .bl-me{display:none}}
+</style>
+<script src="/media-fallback.js"></script>
+</head>
+<body>
+<nav class="bl-top" aria-label="AIMaster 메뉴"><a href="https://www.buylife.xyz/class">← AI Class 보기</a><a href="https://www.buylife.xyz/programs">← 다른 프로그램 보기</a><span class="bl-ver">영상효과 사전 · 따라 만들기 {{version}}</span><span class="bl-sp"></span><span class="bl-me">{{email}}</span><form method="post" action="/logout"><button type="submit">로그아웃</button></form></nav>
+<div class="wrap">
+
+  <!-- 1. 첫 화면 -->
+  <header class="hero">
+    <span class="eyebrow">비개발자 AI 교실 · 편집 효과 사전 2편</span>
+    <h1><span>남이 만든 걸 보고,</span> <span class="hl">내 손으로</span></h1>
+    <p class="lead">신기한 걸 봤는데 뭐라고 시켜야 할지 모를 때. 제가 실제로 걸어 본 순서와, 그 끝에 나온 프롬프트 3개입니다.</p>
+    <p class="free">가입도 돈도 필요 없습니다.</p>
+    <nav class="jump" aria-label="이 페이지 안에서 이동">
+      <a href="#steps">묻는 순서 다섯 단계</a>
+      <a href="#ask">남의 영상에서 내 명령문을 뽑는 질문</a>
+      <a class="go" href="#prompts">📋 프롬프트 3개</a>
+    </nav>
+  </header>
+
+  <section class="samples" aria-label="견본 3장">
+    <div class="smp-grid">
+      <article class="smp" data-smp="p1">
+        <div class="smp-m"><div class="vbox"><video muted loop playsinline preload="none" poster="/follow/media/p1.jpg" src="/follow/media/p1_20261011b.mp4" aria-labelledby="smp-t-p1"></video><button type="button" class="vplay" aria-label="견본 영상 재생"><span class="pi" aria-hidden="true">▶</span></button></div></div>
+        <div class="smp-b">
+          <p class="smp-t" id="smp-t-p1">장소와 상황을 3D로 보여 주는 영상</p>
+          <p class="smp-d">장소 하나를 골라 어떤 상황인지 3D로 보여 줍니다. 계기판과 자막이 얹히고 시간표대로 장면이 흘러갑니다.</p>
+          <a class="btn-demo" href="/follow/demo/p1.html" target="_blank" rel="noopener">새 창에서 눌러 보기</a>
+        </div>
+      </article>
+      <article class="smp" data-smp="p2">
+        <div class="smp-m"><div class="vbox"><video muted loop playsinline preload="none" poster="/follow/media/p2.jpg" src="/follow/media/p2_20261011.mp4" aria-labelledby="smp-t-p2"></video><button type="button" class="vplay" aria-label="견본 영상 재생"><span class="pi" aria-hidden="true">▶</span></button></div></div>
+        <div class="smp-b">
+          <p class="smp-t" id="smp-t-p2">스크롤하면 날아다니는 3D 랜딩 페이지</p>
+          <p class="smp-d">스크롤 한 번에 한 곳씩, 미니어처 세계를 날아다니는 첫 화면입니다.</p>
+          <a class="btn-demo" href="/follow/demo/p2.html" target="_blank" rel="noopener">새 창에서 눌러 보기</a>
+        </div>
+      </article>
+      <article class="smp" data-smp="p3">
+        <div class="smp-m"><div class="vbox"><video muted loop playsinline preload="none" poster="/follow/media/p3.jpg" src="/follow/media/p3_20261011.mp4" aria-labelledby="smp-t-p3"></video><button type="button" class="vplay" aria-label="견본 영상 재생"><span class="pi" aria-hidden="true">▶</span></button></div></div>
+        <div class="smp-b">
+          <p class="smp-t" id="smp-t-p3">편집 효과 다섯 겹</p>
+          <p class="smp-d">같은 말 한마디를 다섯 번 되풀이하며 효과를 한 겹씩 얹습니다. (이 견본은 사람·목소리 없이 그림과 합성음으로 다시 만들었어요.)</p>
+        </div>
+      </article>
+    </div>
+    <p class="smp-note">셋 다 아래 프롬프트로 제가 만든 것입니다. 저는 3D도 코딩도 모릅니다.</p>
+  </section>
+
+  <!-- 2. 먼저 드리는 말 -->
+  <section class="sec letter" id="hello" aria-labelledby="h-hello">
+    <h2 id="h-hello">프롬프트만 가져가셔도 괜찮습니다</h2>
+    <div class="paper">
+      <p>저는 3D도, 코딩도, 영상 편집 용어도 모릅니다.<br />
+      인스타그램에서 신기한 걸 봤는데 뭐라고 시켜야 할지 몰랐습니다.<br />
+      그래서 물었습니다. 모른다고 말하고, 영상을 볼 수 있는 AI를 찾고, 질문을 고쳐 다시 묻고, 만들게 하고, 원본 옆에 놓아 봤습니다.<br />
+      아래 프롬프트 3개는 그렇게 해서 나온 것입니다.</p>
+      <p>프롬프트만 가져가셔도 정말 괜찮습니다.<br />
+      다만 다음에 또 신기한 걸 만났을 때 혼자서도 여기까지 오실 수 있도록, 제가 걸은 순서를 먼저 적어 둡니다.<br />
+      제가 능력이 좋아서 된 게 아닙니다. 이 순서만 알면 됩니다.</p>
+      <p class="sign">외부강사 BUYLIFE</p>
+    </div>
+  </section>
+
+  <!-- 3. 제가 걸은 다섯 단계 -->
+  <section class="sec" id="steps" aria-labelledby="h-steps">
+    <h2 id="h-steps">묻는 순서 다섯 단계</h2>
+    <p class="sub">단계마다 제가 실제로 친 말을 그대로 옮겼습니다. ③의 «다음 질문»과 «고친 질문»은 에이전트가 영상 보는 AI에게 보낸 질문입니다.</p>
+    <ol class="steps">
+      <li class="step">
+        <h3><span class="no">①</span> <span class="tt">문제 발견 <small>— 모른다고 말하기</small></span></h3>
+        <div class="st-b">
+          <div class="said"><span class="lab">제가 한 말</span>
+            <blockquote>«3d로 광화문을 표현했는데 저 3d 기능이 난 모르는 상황이다. 저렇게 구현하려면 어떤 프롬프트와 세팅이 되어야 하나?»</blockquote></div>
+          <div class="got"><span class="lab">나온 것</span><p>모르는 채로도 일이 시작됐습니다.</p></div>
+          <div class="one"><span class="lab">한 줄</span><p><span>모르는 걸 모른다고 말하는 데서 시작합니다.</span></p></div>
+        </div>
+      </li>
+      <li class="step">
+        <h3><span class="no">②</span> <span class="tt">해결해 줄 AI 찾기 <small>— 눈 빌리기</small></span></h3>
+        <div class="st-b">
+          <div class="said did"><span class="lab">제가 한 일</span>
+            <p class="act">영상을 볼 수 있는 AI에게 그 영상을 보여 줬습니다.</p></div>
+          <div class="got"><span class="lab">나온 것</span><p>52초 영상을 12장면으로 나눠, 순서와 화면 글자를 말로 옮겨 줬습니다.</p></div>
+          <div class="one"><span class="lab">한 줄</span><p><span>내가 말로 못 옮기는 것은, 볼 수 있는 AI의 눈을 빌립니다.</span></p></div>
+        </div>
+      </li>
+      <li class="step">
+        <h3><span class="no">③</span> <span class="tt">잘 이해시키기 <small>— 무엇을 만들지 짚기</small></span></h3>
+        <div class="st-b">
+          <div class="said miss"><span class="lab">처음 질문</span>
+            <blockquote>«이런 랜딩 페이지 구현하고 싶은데 어떻게 해야하나?»</blockquote>
+            <p class="ret">→ 프로그램 이름 11개가 돌아왔습니다.</p></div>
+          <div class="said miss"><span class="lab">다음 질문</span>
+            <blockquote>«이 영상과 같은 것을 만들어 줘»</blockquote>
+            <p class="ret">→ 노트북을 손으로 만지는 영상을 만들라는 답이 돌아왔습니다.</p></div>
+          <div class="said"><span class="lab">고친 질문</span>
+            <blockquote>«영상 자체가 아니라, 영상 속 컴퓨터 화면에 나오는 웹사이트를 만들고 싶다»</blockquote>
+            <p class="ret">→ 그제야 쓸 수 있는 명령문이 나왔습니다.</p></div>
+          <div class="one"><span class="lab">한 줄</span><p><span>«이 영상과 같은 것»이 아니라 «영상 속 ○○»라고 짚어 줍니다.</span></p></div>
+        </div>
+      </li>
+      <li class="step">
+        <h3><span class="no">④</span> <span class="tt">에이전트에게 구현 요청 <small>— 내 것으로 바꿔서</small></span></h3>
+        <div class="st-b">
+          <div class="said"><span class="lab">제가 한 말</span>
+            <blockquote>«광화문 똑같이 하면 배끼는거니까 서울역 앞으로 구현해죠»</blockquote></div>
+          <div class="got"><span class="lab">나온 것</span><p>에이전트가 글만 받고 22분에서 47분 사이에 네 가지를 만들었습니다.</p></div>
+          <div class="one"><span class="lab">한 줄</span><p><span>베끼지 않습니다. 장소와 문장을 내 것으로 바꿔서 시킵니다.</span></p></div>
+        </div>
+      </li>
+      <li class="step">
+        <h3><span class="no">⑤</span> <span class="tt">원본과 맞대 보기 <small>— 믿기 전에 놓아 보기</small></span></h3>
+        <div class="st-b">
+          <div class="said"><span class="lab">제가 한 말</span>
+            <blockquote>«트웰브랩스가 광화문 빼먹은 요소를 니가 발견한거면 트웰브의 기능을 믿어볼만 한건가?»</blockquote></div>
+          <div class="got"><span class="lab">나온 것</span><p>틀린 곳이 여럿 나왔습니다. 틀린 말을 그대로 넣어 만든 판에는 그 틀린 것이 그대로 들어갔습니다.</p></div>
+          <div class="one"><span class="lab">한 줄</span><p><span>AI가 한 말은 원본 옆에 놓아 봅니다.</span></p></div>
+        </div>
+      </li>
+    </ol>
+  </section>
+
+  <!-- 4. AI가 틀린 장면 -->
+  <section class="sec" id="wrong" aria-labelledby="h-wrong">
+    <h2 id="h-wrong">AI도 틀립니다</h2>
+    <p class="sub">영상을 보는 AI가 이번에 틀린 것입니다. 숨기지 않고 적어 둡니다.</p>
+    <ul class="wrongs">
+      <li>소리가 있는 영상인데 «소리가 없다»고 했습니다.</li>
+      <li>자막의 35도를 85도로 읽었습니다.</li>
+      <li>광화문을 남대문이라고 했습니다.</li>
+      <li>작은 로고 글자 ICG를 K03으로 읽었습니다.</li>
+    </ul>
+    <div class="surface">
+      <h3>겉모습만 봅니다</h3>
+      <p>랜딩 페이지를 보여 주고 어떻게 만드는지 물었더니 프로그램 이름 11개를 늘어놓았습니다.</p>
+      <p>그런데 그 사이트의 공개된 코드를 에이전트에게 열어 보게 했더니, 3D를 그 자리에서 그리는 게 아니라 미리 만든 3D 영상 한 편을 스크롤에 맞춰 트는 방식이었습니다.</p>
+      <p class="end">영상만 봐서는 이 둘을 가를 수 없습니다. 무엇으로 만들었는지는 속을 열어 봐야 압니다.</p>
+    </div>
+  </section>
+
+  <!-- 5. 물고기 잡는 법 (잠그지 않음) — 본문은 빌드가 prompts/q.txt 에서 그대로 옮겨 넣는다 -->
+  <section class="sec" id="ask" aria-labelledby="h-ask">
+    <h2 id="h-ask">남의 영상에서 내 명령문을 뽑는 질문</h2>
+    <p class="sub">이 칸은 잠그지 않았습니다. 이 페이지에서 가장 드리고 싶은 것이기 때문입니다.</p>
+    <div class="qbox"><p class="q-title">[물고기 잡는 법] 남이 만든 영상에서, 내 에이전트에게 줄 명령문을 뽑는 질문 두 개</p><section class="qpart"><h3>쓰는 법</h3><ul><li>따라 만들고 싶은 영상을 «영상을 볼 수 있는 AI»에 넣고 아래 질문을 차례로 붙여 넣습니다(저는 트웰브랩스를 썼습니다).</li><li>[ ] 안은 내 상황으로 바꿉니다. 가장 중요한 칸은 둘째 질문의 [영상 속 무엇을]입니다. 이 칸을 비우면 AI는 «찍힌 영상 전체»를 따라 만들라고 합니다.</li></ul></section><section class="qpart qq"><h3>질문 1 — 무엇이 보이고 어떻게 움직이나</h3><div class="qtxt" id="q-1">이 영상에서 무엇이 보이고 어떻게 움직이는지 시간 순서대로 한국어로 적어라. 장면은 12개 이하로 묶고, 장면마다 (1) 화면에 있는 것 (2) 움직임 — 무엇이 어느 방향으로 얼마나 빠르게 (3) 카메라 — 시점·이동·확대 (4) 화면의 글자·자막·그래픽 (5) 소리 — 말·음악·효과음 을 적어라. 실제로 보이고 들리는 것만 적고, 확실하지 않은 것은 «확실하지 않음»으로 따로 모아 적어라.</div><div class="prow"><button type="button" class="btn copy-btn" id="btn-copy-follow-q1" data-nd-kind="follow:q1" data-copy-from="q-1">복사하기</button></div></section><section class="qpart qq"><h3>질문 2 — 내 에이전트에게 줄 명령문</h3><div class="qtxt" id="q-2">내가 만들고 싶은 것은 이 영상 자체가 아니라, 영상 속 [영상 속 무엇을 — 예: 컴퓨터 화면에 나오는 웹사이트 / 쓰인 편집 효과들 / 3D 장면]이다. 코딩도 편집도 모르는 사람이 AI 코딩 에이전트(클로드 코드)에게 그것을 만들어 달라고 시킬 때 그대로 복사해 붙여 넣을 한국어 명령문을 써라. 명령문에는 (1) 화면에 무엇이 어디에 어떤 모양과 색으로 있는지 (2) 무엇이 언제, 어느 방향으로, 얼마나 빠르게 움직이는지 (3) 글자가 놓인 자리 (4) 결과물 형태([예: 브라우저에서 열리는 HTML 파일 하나 / mp4 영상])가 들어가야 한다. 손·책상·방 배경 같은 촬영 환경은 빼라. 영상에서 실제로 보이는 것만 쓰고, 짐작한 부분은 문장 앞에 (추측) 이라고 붙여라. 영상에 나온 계정 이름·회사 이름·로고·글 내용은 베끼지 말고 «예시 글자»로 바꿔라. 영상만 봐서는 알 수 없는 것은 끝에 따로 적어라.</div><div class="prow"><button type="button" class="btn copy-btn" id="btn-copy-follow-q2" data-nd-kind="follow:q2" data-copy-from="q-2">복사하기</button></div></section><section class="qpart"><h3>받은 명령문을 에이전트에게 넘기기 전에 — 다섯 칸 점검</h3><ol><li>만들 대상이 맞나: 영상 자체가 아니라 «영상 속 ○○»를 만들라는 글인가</li><li>생김새: 무엇이 어디에 어떤 모양으로 있는지, 따로 묻지 않고 만들 만큼 적혔나</li><li>움직임: 언제, 어느 쪽으로, 얼마나 빨리가 적혔나</li><li>결과물 형태: 파일 하나인지, 영상인지 적혔나</li><li>남의 이름: 남의 회사 이름·제목·문장을 그대로 옮겨 적지 않았나</li></ol><p>모자란 칸이 있으면 질문을 고쳐 다시 묻습니다.</p></section><section class="qpart"><h3>AI의 답을 믿을 때 조심할 것 (제가 겪은 것)</h3><ul><li>«무슨 프로그램으로 만들었나»는 맞히지 못했습니다. 겉모습만 보고 짐작합니다. 웹사이트라면 에이전트에게 «이 주소의 공개 코드를 열어 어떤 부품을 쓰는지 봐 줘»라고 시키는 쪽이 정확했습니다.</li><li>작은 글자와 숫자를 틀리게 읽었습니다(35를 85로).</li><li>소리가 있는데 없다고 한 적이 있습니다.</li><li>언제 일어났는지를 자막을 보고 지어낸 적이 있습니다.</li></ul><p>그래서 마지막에 꼭 한 번, 만들어진 것을 원본 옆에 놓고 맞대 봅니다.</p></section></div>
+  </section>
+
+  <!-- 6·7. 프롬프트 3개 — 잠금 없이 바로 보임(영상효과 사전이 새로 씀) -->
+  <div id="open">
+<section class="sec" id="prompts" aria-labelledby="h-prompts">
+  <h2 id="h-prompts">프롬프트 3개</h2>
+  <p class="sub">위 세 견본을 보고, 위 다섯 단계 순서대로 다시 짚어 영상효과 사전이 새로 쓴 프롬프트입니다. 노란 칸을 채우면 프롬프트 속 빈칸이 바로 바뀌고, «복사하기»를 누르면 채운 그대로 복사됩니다. 클로드 코드 같은 AI 코딩 에이전트에 붙여 넣어 쓰세요.</p>
+
+  <article class="pcard" id="prompt-p1">
+    <h3><span class="pn">프롬프트 1</span>장소와 상황을 3D로 보여 주는 영상</h3>
+    <dl>
+      <div><dt>만드는 것</dt><dd>장소 하나를 골라 그곳의 하루(또는 한 상황)를 45초 동안 3D로 보여 주는 웹 페이지 한 장. 계기판과 자막이 얹히고 시간표대로 장면이 흘러갑니다.</dd></div>
+      <div><dt>준비물</dt><dd>AI 코딩 에이전트(예: 클로드 코드). 3D 모델·사진은 필요 없습니다(모양을 코드로 그립니다).</dd></div>
+      <div><dt>바꿀 곳</dt><dd>장소·상황·장면 문장·계기판 항목. 남의 장소를 그대로 베끼지 말고 내 장소로 바꿉니다.</dd></div>
+    </dl>
+    <div class="fill" data-fill="p1" data-pre="pt-p1">
+      <p class="fill-h">빈칸 채우기<span>안 채운 칸은 «(비움)»으로 복사됩니다. 에이전트가 알아서 정하게 두려면 비워 두세요.</span></p>
+      <div class="fgrid">
+      <label class="fld"><span class="fl">장소</span><input type="text" data-k="장소" placeholder="예: 우리 동네 시장 골목" autocomplete="off" /></label>
+      <label class="fld"><span class="fl">상황 한 줄</span><input type="text" data-k="상황" placeholder="예: 새벽에 불이 켜지고 밤에 꺼지는 하루" autocomplete="off" /></label>
+      <label class="fld wide"><span class="fl">장면 문장 5개</span><textarea data-k="장면" rows="3" placeholder="예: 새벽, 가게 불이 하나씩 켜집니다. / 한낮, 골목이 가장 붐빕니다. …"></textarea></label>
+      <label class="fld"><span class="fl">계기판 항목 3개</span><input type="text" data-k="계기판" placeholder="예: 손님 · 가게 불 · 경과" autocomplete="off" /></label>
+      </div>
+      <div class="fill-foot"><span class="fcount">빈칸 4개 중 0개 채움</span></div>
+    </div>
+    <pre class="ptxt" id="pt-p1">HTML 파일 하나로, ⟦장소⟧의 ⟦상황⟧을 45초 동안 3D로 보여 주는 웹 페이지를 만들어 줘. 나는 3D도 코딩도 모르니 설명은 쉬운 말로 해 줘.
+
+[화면]
+- 가로 16:9 검은 바탕 무대 하나. 안에 three.js로 장소를 미니어처처럼 그린다(건물·길·가로등·사람 대신 작은 점이나 원통 정도로 단순하게). 외부 3D 모델 파일이나 사진은 쓰지 않는다. three.js는 인터넷 주소가 아니라 같은 폴더의 파일로 불러온다.
+- 왼쪽 위 반투명 계기판: 맨 위에 장소 이름(작은 설명 한 줄), 그 아래 지금 시간대(새벽·한낮처럼)를 아주 큰 글자로, 그 아래 막대 3개 «⟦계기판⟧» — 막대는 시간표에 따라 차오르거나 줄어든다.
+- 화면 아래 가운데 자막: 장면이 바뀔 때마다 아래 문장이 한 줄씩 부드럽게 나왔다 사라진다.
+  ⟦장면⟧
+- 맨 아래에 재생 막대(지금 초 / 45초)와 «처음부터» 단추. 처음에는 «▶ 시작» 단추만 보이고 «누르면 소리와 함께 시작합니다»라고 적는다. 끝나면 마지막 문장을 보여 주고 «다시 보기» 단추를 띄운다.
+
+[움직임 — 시간표]
+- 45초를 장면 5개로 나눈다(각 9초 안팎). 장면마다 하늘 색·햇빛 각도·불 켜진 창 수·움직이는 점 수가 바뀐다.
+- 카메라는 장소 위를 천천히 한 바퀴 돌며, 장면이 바뀔 때 1초쯤 부드럽게 새 각도로 옮긴다(툭 끊지 않는다).
+- 모든 움직임은 «지난 시간»으로 계산해서, 컴퓨터가 느려도 45초에 정확히 끝나게 한다.
+
+[소리]
+- 녹음 파일은 쓰지 않는다. 브라우저에서 바로 합성한 잔잔한 배경음과, 장면이 바뀔 때 작은 효과음만. 시작 단추를 눌러야 소리가 난다.
+
+[확인 — 믿기 전에 놓아 보기]
+- 다 만들면 0초·10초·20초·30초·44초 화면을 캡처해서 보여 주고, 계기판 숫자와 자막이 시간표와 맞는지 표로 적어 줘.
+- 휴대폰 폭(390px)에서도 무대가 잘리지 않는지, 3D를 못 그리는 브라우저에서는 «이 브라우저에서는 3D 화면을 그릴 수 없습니다» 안내가 나오는지 확인해 줘.
+- 확실하지 않은 것은 «확인 못 함»으로 따로 적어 줘.</pre>
+    <div class="prow"><button type="button" class="btn copy-btn" id="btn-copy-follow-p1" data-nd-kind="follow:p1" data-copy-from="pt-p1">복사하기</button></div>
+  </article>
+
+  <article class="pcard" id="prompt-p2">
+    <h3><span class="pn">프롬프트 2</span>스크롤하면 날아다니는 3D 랜딩 페이지</h3>
+    <dl>
+      <div><dt>만드는 것</dt><dd>첫 화면이 3D 미니어처 세계이고, 스크롤 한 번에 한 곳씩 카메라가 날아가며 소개하는 랜딩 페이지. 마지막 곳을 지나면 보통 소개 페이지로 이어집니다.</dd></div>
+      <div><dt>준비물</dt><dd>AI 코딩 에이전트. 소개할 곳 4개의 이름과 한 줄 소개.</dd></div>
+      <div><dt>알아 둘 것</dt><dd>겉보기만으로는 «그 자리에서 3D를 그리는지», «미리 만든 3D 영상을 스크롤에 맞춰 트는지» 가를 수 없습니다. 이 프롬프트는 그 자리에서 그리는 쪽입니다.</dd></div>
+    </dl>
+    <div class="fill" data-fill="p2" data-pre="pt-p2">
+      <p class="fill-h">빈칸 채우기<span>안 채운 칸은 «(비움)»으로 복사됩니다.</span></p>
+      <div class="fgrid">
+      <label class="fld"><span class="fl">가게·회사 이름</span><input type="text" data-k="이름" placeholder="예: 예시 빵집" autocomplete="off" /></label>
+      <label class="fld wide"><span class="fl">정거장 4곳(이름: 한 줄 소개)</span><textarea data-k="정거장" rows="3" placeholder="예: 반죽실: 새벽 4시에 반죽을 시작합니다. / 오븐: … / 진열대: … / 포장대: …"></textarea></label>
+      <label class="fld wide"><span class="fl">서비스(최대 6개)</span><textarea data-k="서비스" rows="2" placeholder="예: 매일 아침 식빵 / 주문 케이크 / …"></textarea></label>
+      <label class="fld"><span class="fl">문의 연결</span><input type="text" data-k="문의" placeholder="예: 전화 02-000-0000 (없으면 비워 두기)" autocomplete="off" /></label>
+      </div>
+      <div class="fill-foot"><span class="fcount">빈칸 4개 중 0개 채움</span></div>
+    </div>
+    <pre class="ptxt" id="pt-p2">HTML 파일 하나로 «⟦이름⟧» 랜딩 페이지를 만들어 줘. 첫 화면은 three.js로 그린 3D 미니어처 세계이고, 스크롤 한 번에 한 곳씩 카메라가 날아가며 소개한다. 나는 코딩을 모르니 쉬운 말로 설명해 줘.
+
+[3D 구간]
+- 작은 섬 같은 땅 위에 아래 정거장 4곳을 건물·소품으로 단순하게 그린다(외부 모델 파일 없이 상자·원통·공 모양으로). 정거장끼리는 한 바퀴 도는 길로 잇는다.
+  ⟦정거장⟧
+- 화면 왼쪽 아래 글 카드: «01 / 04», 정거장 이름(크게), 한 줄 소개, «자세히 보기» 단추. 정거장이 바뀌면 글 카드도 바뀐다.
+- 스크롤(또는 휴대폰 손가락 밀기·키보드 아래 화살표) 한 번 = 다음 정거장. 카메라는 1.2초쯤 곡선으로 부드럽게 날아간다. 날아가는 동안 들어온 입력은 버린다(여러 칸 건너뛰지 않게).
+- 정거장에 머무는 동안 소품이 아주 조금 움직인다(연기·빛 깜빡임 정도).
+- 4번째 정거장에서 한 번 더 내리면 3D 구간이 풀리고 아래 보통 페이지로 부드럽게 넘어간다. 거꾸로 올라오면 마지막 정거장부터 다시 3D로 돌아간다.
+
+[보통 페이지]
+- 소개(큰 문장 두 줄), 서비스 카드(⟦서비스⟧), 문의 칸(⟦문의⟧ — 비어 있으면 «연결할 곳이 정해지면 이어집니다»라는 예시 단추), «맨 위로 ↑».
+- 위쪽에 이름·소개·서비스·문의 메뉴.
+
+[튼튼하게]
+- 3D를 못 그리면 «3D를 불러오지 못했습니다…» 안내를 띄우고 아래 글은 그대로 보이게 한다.
+- 되풀이되는 소품은 한꺼번에 그리고, 3D 구간이 화면 밖으로 나가면 그리기를 멈춘다.
+- 넓은 화면에서는 3D를 글 카드를 피해 조금 오른쪽으로, 휴대폰에서는 메뉴를 피해 조금 아래로 둔다.
+
+[확인 — 믿기 전에 놓아 보기]
+- 정거장 4곳 각각과 보통 페이지 첫 화면을 캡처해 보여 줘. 넓은 화면과 휴대폰 폭(390px) 둘 다.
+- 빠르게 여러 번 스크롤해도 한 칸씩만 가는지, 거꾸로 올라올 때 마지막 정거장부터 돌아오는지 직접 해 보고 결과를 적어 줘.
+- 확실하지 않은 것은 «확인 못 함»으로 따로 적어 줘.</pre>
+    <div class="prow"><button type="button" class="btn copy-btn" id="btn-copy-follow-p2" data-nd-kind="follow:p2" data-copy-from="pt-p2">복사하기</button></div>
+  </article>
+
+  <article class="pcard" id="prompt-p3">
+    <h3><span class="pn">프롬프트 3</span>편집 효과 다섯 겹</h3>
+    <dl>
+      <div><dt>만드는 것</dt><dd>내 영상 속 말 한마디를 다섯 번 되풀이하며, 되풀이할 때마다 편집 효과를 한 겹씩 더 얹는 세로 영상. 아래 단계 띠에 지금 몇 겹째인지 보입니다.</dd></div>
+      <div><dt>준비물</dt><dd>AI 코딩 에이전트와 ffmpeg(에이전트가 설치를 도와줍니다). 내 영상 파일 하나, 있으면 배경음악 파일.</dd></div>
+      <div><dt>효과 이름</dt><dd>자막·펀치 인 줌·효과음·색 보정·더킹 — 모르는 말은 위 «영상효과 사전»에서 견본으로 찾아보세요.</dd></div>
+    </dl>
+    <div class="fill" data-fill="p3" data-pre="pt-p3">
+      <p class="fill-h">빈칸 채우기<span>안 채운 칸은 «(비움)»으로 복사됩니다.</span></p>
+      <div class="fgrid">
+      <label class="fld"><span class="fl">내 영상 파일</span><input type="text" data-k="파일" placeholder="예: 강의.mp4" autocomplete="off" /></label>
+      <label class="fld"><span class="fl">쓸 구간(초)</span><input type="text" data-k="구간" placeholder="예: 12.4초부터 14.6초" autocomplete="off" /></label>
+      <label class="fld"><span class="fl">자막 문장</span><input type="text" data-k="문장" placeholder="예: 오늘은 편집을 배워 볼게요" autocomplete="off" /></label>
+      <label class="fld"><span class="fl">배경음악 파일</span><input type="text" data-k="음악" placeholder="예: bgm.mp3 (없으면 비워 두기)" autocomplete="off" /></label>
+      </div>
+      <div class="fill-foot"><span class="fcount">빈칸 4개 중 0개 채움</span></div>
+    </div>
+    <pre class="ptxt" id="pt-p3">ffmpeg로 내 영상 «⟦파일⟧»의 ⟦구간⟧ 부분(말 한마디)을 써서, 같은 장면을 다섯 번 되풀이하며 편집 효과를 한 겹씩 더 얹는 세로(9:16, 720×1280) 영상을 만들어 줘. 나는 편집을 모르니 쉬운 말로 설명해 줘.
+
+[다섯 겹 — 앞 겹은 다음 겹에도 그대로 남긴다]
+1. 원본: 그 구간을 세로로 맞춰 자르기만(얼굴이 가운데 오게).
+2. + 자막: «⟦문장⟧»을 화면 아래쪽에 흰 글자·검은 테두리로, 말하는 동안만.
+3. + 펀치 인 줌: 문장의 가장 힘준 낱말 순간에 0.1초 만에 1.2배로 당겨 문장 끝까지 유지.
+4. + 효과음·강조 자막: 그 낱말에 짧은 «뿅» 효과음, 자막의 그 낱말만 노랗게.
+5. + 색 보정·배경음악: 색을 조금 따뜻하고 또렷하게, 배경음악 «⟦음악⟧»을 깔되 말할 때는 자동으로 작아지게(더킹). 음악 파일이 «(비움)»이면 이 겹은 색 보정만.
+
+[화면 아래 단계 띠]
+- 다섯 칸짜리 띠(원본 · 자막 · 줌 · 효과음 · 색·음악)를 계속 보여 주고, 지금 겹까지만 노랗게 채운다. 겹이 바뀔 때마다 위에 «같은 장면, 다섯 번 · 효과를 한 겹씩» 같은 짧은 제목.
+
+[지키기]
+- 원본 소리를 지어내거나 바꾸지 않는다. 말 내용은 내가 준 문장 그대로만 자막에 쓴다.
+- 결과 파일과, 겹마다 쓴 ffmpeg 명령을 따로 남겨 줘(다음에 내가 겹을 빼거나 바꿀 수 있게).
+
+[확인 — 믿기 전에 놓아 보기]
+- 겹마다 같은 순간의 화면을 하나씩 캡처해 다섯 장을 나란히 보여 줘.
+- 자막 시각이 실제 말과 맞는지, 음악이 말할 때 작아지는지 소리 크기 숫자로 확인해 적어 줘. 소리를 들을 수 없으면 «들어서 확인 못 함»이라고 적어 줘.</pre>
+    <div class="prow"><button type="button" class="btn copy-btn" id="btn-copy-follow-p3" data-nd-kind="follow:p3" data-copy-from="pt-p3">복사하기</button></div>
+  </article>
+</section>
+  </div>
+
+  <!-- 8. 출처와 형식 참고 -->
+  <section class="sec" id="src" aria-labelledby="h-src">
+    <h2 id="h-src">형식을 참고한 영상</h2>
+    <p class="src-p">아래 세 영상을 보고 «이런 건 어떻게 시키지?»에서 시작했습니다. 이 페이지의 견본은 전부 제가 새 주제로 만든 것이고, 원본의 화면·문장·이름은 쓰지 않았습니다.</p>
+    <ul class="srcs">
+      <li>인스타그램 @hypothesis.kr «만약에 | 3D 시뮬레이션» — <a href="https://www.instagram.com/p/DeUbUHyzPTw/" target="_blank" rel="noopener">https://www.instagram.com/p/DeUbUHyzPTw/</a></li>
+      <li>인스타그램 @w.wearebrand «Websites in 2026» — <a href="https://www.instagram.com/p/DeRQnwxPM6r/" target="_blank" rel="noopener">https://www.instagram.com/p/DeRQnwxPM6r/</a></li>
+      <li>인스타그램 @blabla_lizzypark «릴스 퀄리티 5배 올리는 법» — <a href="https://www.instagram.com/p/DczH5_4ztdL/" target="_blank" rel="noopener">https://www.instagram.com/p/DczH5_4ztdL/</a></li>
+    </ul>
+    <p class="tail">1편은 <a href="/">«편집 효과 사전»</a>(/edit/)입니다.</p>
+  </section>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+
+  // ---------- 알림 띠 ----------
+  var toast = $('toast'), toastTimer = 0;
+  function say(msg) { if (!toast) return; toast.textContent = msg; toast.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(function () { toast.classList.remove('on'); }, 2600); }
+
+  // ---------- 복사 — season-src/edit/edit.js 의 copyText 를 옮김(클립보드 → 대체 방식 → 실패하면 글을 골라 줌) ----------
+  async function copyText(txt) {
+    try { if (navigator.clipboard && window.isSecureContext !== false) { await navigator.clipboard.writeText(txt); return true; } } catch (e) { /* 아래 방법으로 */ }
+    try {
+      var ta = document.createElement('textarea'); ta.value = txt; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.top = '0'; ta.style.opacity = '0';
+      document.body.append(ta); ta.select(); var ok = document.execCommand('copy'); ta.remove(); return !!ok;
+    } catch (e) { return false; }
+  }
+  function selectText(el) { try { var s = window.getSelection(); s.removeAllRanges(); var r = document.createRange(); r.selectNodeContents(el); s.addRange(r); } catch (e) { /* 무시 */ } }
+  // 단추: class="copy-btn" + data-nd-kind(통계는 공통 조각이 셈) + data-copy-from(복사할 글이 든 칸의 id)
+  document.addEventListener('click', async function (ev) {
+    var b = ev.target && ev.target.closest ? ev.target.closest('button.copy-btn[data-copy-from]') : null;
+    if (!b) return;
+    var src = $(b.getAttribute('data-copy-from')); if (!src) return;
+    if (!b.dataset.label) b.dataset.label = b.textContent;
+    var ok = await copyText(src.textContent);
+    if (ok) {
+      b.textContent = '복사됨 ✓'; b.classList.add('done');
+      clearTimeout(b._t); b._t = setTimeout(function () { b.textContent = b.dataset.label; b.classList.remove('done'); }, 1500);
+      say('복사했어요 — 내 AI에게 붙여 넣으세요');
+    } else {
+      var d = src.closest ? src.closest('details') : null; if (d) d.open = true;
+      selectText(src);
+      say('복사가 막혔어요 — 선택된 글을 길게 눌러 직접 복사해 주세요');
+    }
+  });
+
+  // ---------- 첫 화면의 이동 단추 — 누를 때만 부드럽게 내려감(주소로 바로 들어올 땐 곧장 그 자리 · 움직임 줄이기 설정이면 곧장) ----------
+  var calm = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  document.addEventListener('click', function (ev) {
+    var a = ev.target && ev.target.closest ? ev.target.closest('.jump a[href^="#"]') : null;
+    if (!a || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
+    var t = document.getElementById(a.getAttribute('href').slice(1)); if (!t) return;
+    ev.preventDefault();
+    t.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
+    try { history.replaceState(null, '', a.getAttribute('href')); } catch (e) { /* 무시 */ }
+  });
+
+  // ---------- 견본 영상 — 멈춰 있다가 누르면 재생(소리 없음·되풀이), 다시 누르면 멈춤. 하나가 돌면 나머지는 멈춤 ----------
+  document.addEventListener('click', function (ev) {
+    var b = ev.target && ev.target.closest ? ev.target.closest('.vplay') : null;
+    if (!b) return;
+    var box = b.closest('.vbox'), v = box && box.querySelector('video'); if (!v) return;
+    if (v.paused) {
+      [].forEach.call(document.querySelectorAll('.vbox video'), function (o) { if (o !== v && !o.paused) o.pause(); });
+      var p = v.play(); if (p && p.catch) p.catch(function () { /* 브라우저가 막으면 그대로 멈춘 화면 */ });
+    } else v.pause();
+  });
+  function vState(ev) {
+    var v = ev.target; if (!v || v.tagName !== 'VIDEO') return;
+    var box = v.closest ? v.closest('.vbox') : null; if (!box) return;
+    var on = ev.type === 'play';
+    box.classList.toggle('playing', on);
+    var b = box.querySelector('.vplay'); if (b) b.setAttribute('aria-label', on ? '견본 영상 멈춤' : '견본 영상 재생');
+  }
+  document.addEventListener('play', vState, true);
+  document.addEventListener('pause', vState, true);
+
+  // ---------- 빈칸 채우기 — 프롬프트 글 속 ⟦이름⟧ 을 빈칸으로 바꾸고, 같은 이름(data-k)의 입력 칸과 잇는다 ----------
+  //   복사 단추는 프롬프트 칸의 글자를 그대로 가져가므로, 빈칸에 보이는 글자가 곧 복사되는 글자다(안 적은 칸은 «(비움)»).
+  //   적은 글은 이 브라우저에만 남는다(다시 왔을 때 그대로). 저장이 막힌 브라우저에서도 화면은 그대로 움직인다.
+  var FILL_KEY = 'nd_follow_fill_v1', EMPTY = '(비움)';
+  function fillLoad() { try { var o = JSON.parse(localStorage.getItem(FILL_KEY) || '{}'); return (o && typeof o === 'object') ? o : {}; } catch (e) { return {}; } }
+  function fillSave(o) { try { localStorage.setItem(FILL_KEY, JSON.stringify(o)); } catch (e) { /* 저장이 막힌 브라우저 */ } }
+  function initFill(root) {
+    var store = fillLoad();
+    [].forEach.call(root.querySelectorAll('.fill[data-fill]'), function (box) {
+      var id = box.getAttribute('data-fill'), pre = $(box.getAttribute('data-pre')); if (!pre) return;
+      var txt = pre.textContent, re = /⟦([^⟧\s][^⟧]*)⟧/g, frag = document.createDocumentFragment(), last = 0, m, blanks = {};
+      while ((m = re.exec(txt))) {
+        if (m.index > last) frag.appendChild(document.createTextNode(txt.slice(last, m.index)));
+        var sp = document.createElement('span'); sp.className = 'blank empty'; sp.setAttribute('data-k', m[1]); sp.textContent = EMPTY;
+        frag.appendChild(sp); (blanks[m[1]] = blanks[m[1]] || []).push(sp); last = m.index + m[0].length;
+      }
+      frag.appendChild(document.createTextNode(txt.slice(last)));
+      pre.textContent = ''; pre.appendChild(frag);
+      var fields = [].slice.call(box.querySelectorAll('[data-k]')), mine = (store[id] && typeof store[id] === 'object') ? store[id] : {}, count = box.querySelector('.fcount');
+      function val(f) { return String(f.value || '').replace(/\r\n?/g, '\n').replace(/[⟦⟧]/g, '').replace(/[ \t]+\n/g, '\n').trim(); }
+      function paint(f, flash) {
+        var v = val(f);
+        (blanks[f.getAttribute('data-k')] || []).forEach(function (sp) {
+          sp.textContent = v || EMPTY; sp.classList.toggle('empty', !v);
+          if (flash) { sp.classList.remove('flash'); void sp.offsetWidth; sp.classList.add('flash'); }
+        });
+      }
+      function tally() {
+        var n = fields.filter(function (f) { return !!val(f); }).length;
+        if (count) count.textContent = '빈칸 ' + fields.length + '개 중 ' + n + '개 채움';
+        box.classList.toggle('has', n > 0);
+      }
+      function keep() {
+        var o = {}, all = fillLoad();
+        fields.forEach(function (f) { if (val(f)) o[f.getAttribute('data-k')] = f.value; });
+        if (Object.keys(o).length) all[id] = o; else delete all[id];
+        fillSave(all);
+      }
+      function show(f) {   // 프롬프트 칸 안에서만 굴려 그 빈칸이 보이게(페이지는 움직이지 않음)
+        var sp = (blanks[f.getAttribute('data-k')] || [])[0]; if (!sp || !pre.clientHeight) return;
+        var top = sp.offsetTop, bot = top + sp.offsetHeight;
+        if (top < pre.scrollTop + 8) pre.scrollTop = Math.max(0, top - 28);
+        else if (bot > pre.scrollTop + pre.clientHeight - 8) pre.scrollTop = bot - pre.clientHeight + 28;
+      }
+      fields.forEach(function (f) {
+        var k = f.getAttribute('data-k');
+        if (typeof mine[k] === 'string') f.value = mine[k];
+        paint(f, false);
+        var on = function () { paint(f, true); tally(); keep(); show(f); };
+        f.addEventListener('input', on); f.addEventListener('change', on);
+        f.addEventListener('focus', function () { show(f); });
+      });
+      var clr = box.querySelector('.fclear');
+      if (clr) clr.addEventListener('click', function () { fields.forEach(function (f) { f.value = ''; paint(f, false); }); tally(); keep(); pre.scrollTop = 0; say('적은 것을 지웠어요'); });
+      tally();
+    });
+  }
+
+  // ---------- 잠금 — 프롬프트 3개 칸만. 빌드가 넣은 암호문(#fl-vault)을 낱말로 푼다 ----------
+  //   푸는 법 = 빌드(build.mjs 7.59)와 같은 방식: PBKDF2(SHA-256 · 15만 번 · 소금 16바이트) → AES-256-GCM
+  //   낱말은 공백을 떼고 NFC 로 맞춘 뒤 쓴다(맥에서 풀어쓴 꼴(NFD)로 들어와도 열리게).
+  var LS_KEY = 'nd_follow_ok_v1';
+  var lock = $('lock'), form = $('lkForm'), inp = $('lkWord'), btn = $('lkBtn'), msg = $('lkMsg'), open = $('open'), vaultEl = $('fl-vault');
+  function lsGet() { try { return localStorage.getItem(LS_KEY) || ''; } catch (e) { return ''; } }
+  function lsSet(v) { try { localStorage.setItem(LS_KEY, v); } catch (e) { /* 저장이 막힌 브라우저 — 다음에 다시 물음 */ } }
+  function lsDel() { try { localStorage.removeItem(LS_KEY); } catch (e) { /* 무시 */ } }
+  function norm(w) { return String(w == null ? '' : w).replace(/[\s​-‍⁠﻿]+/g, '').normalize('NFC'); }
+  function bytes(b64) { var bin = atob(b64), u = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; }
+  function setMsg(kind) { if (!msg) return; msg.className = 'lk-msg' + (kind === 'ok' ? ' ok' : kind ? ' bad' : ''); msg.textContent = kind ? (msg.getAttribute('data-' + kind) || '') : ''; }
+  var canCrypto = !!(window.crypto && window.crypto.subtle && window.TextEncoder && window.TextDecoder);
+  async function unseal(word) {
+    var V = JSON.parse(vaultEl.textContent);
+    var km = await crypto.subtle.importKey('raw', new TextEncoder().encode(word), 'PBKDF2', false, ['deriveKey']);
+    var key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: bytes(V.salt), iterations: V.iter, hash: 'SHA-256' }, km, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+    var pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: bytes(V.iv) }, key, bytes(V.ct));   // 낱말이 틀리면 여기서 실패
+    return new TextDecoder().decode(pt);
+  }
+  var busy = false;
+  async function tryOpen(raw, auto) {
+    if (busy || !vaultEl || !open) return false;
+    var word = norm(raw);
+    if (!word) { if (!auto) { setMsg('bad'); shake(); } return false; }
+    busy = true; if (btn) btn.disabled = true;
+    var html = null;
+    try { html = await unseal(word); } catch (e) { html = null; }
+    busy = false; if (btn) btn.disabled = false;
+    if (html == null) {
+      if (auto) lsDel(); else { setMsg('bad'); shake(); if (inp) { inp.focus(); inp.select(); } }
+      return false;
+    }
+    open.innerHTML = html; open.hidden = false;
+    try { initFill(open); } catch (e) { /* 빈칸 잇기가 안 돼도 프롬프트는 그대로 복사됨(글 속 ⟦ ⟧ 표시는 프롬프트가 «없는 것»으로 읽음) */ }
+    if (lock) lock.classList.add('is-open');
+    setMsg('ok');
+    lsSet(word);
+    if (auto && location.hash.length > 1) {   // #prompts · #prompt-p1 처럼 풀린 칸을 가리키는 주소로 왔으면 그리로
+      var t = null; try { t = document.getElementById(decodeURIComponent(location.hash.slice(1))); } catch (e) { /* 무시 */ }
+      if (t && open.contains(t)) {
+        t.scrollIntoView();
+        var moved = false;   // 글꼴이 늦게 들어와 자리가 밀리면 한 번 더 맞춤 — 그 사이 사람이 직접 움직였으면 건드리지 않음
+        ['wheel', 'touchstart', 'keydown', 'mousedown'].forEach(function (n) { window.addEventListener(n, function () { moved = true; }, { once: true, passive: true }); });
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (!moved) t.scrollIntoView(); });
+      }
+    }
+    return true;
+  }
+  function shake() { if (!lock) return; lock.classList.remove('shake'); void lock.offsetWidth; lock.classList.add('shake'); }
+  if (form) form.addEventListener('submit', function (ev) { ev.preventDefault(); if (canCrypto) tryOpen(inp ? inp.value : '', false); });
+  if (inp) inp.addEventListener('input', function () { if (msg && msg.classList.contains('bad') && canCrypto) setMsg(''); });
+  if (!vaultEl) { if (open && !open.hidden) { try { initFill(open); } catch (e) { /* 빈칸 잇기가 안 돼도 프롬프트는 그대로 복사됨 */ } } }
+  else if (!canCrypto) { setMsg('https'); if (btn) btn.disabled = true; if (inp) inp.disabled = true; }   // http 주소 등 — 브라우저가 푸는 기능을 주지 않음
+  else { var saved = lsGet(); if (saved) tryOpen(saved, true); }
+
+  // ---------- 영상 안내 줄 — 주소·시각이 둘 다 채워졌을 때만 보임 ----------
+  var lv = $('lkVideo');
+  if (lv) {
+    var vu = (lv.getAttribute('data-video-url') || '').trim(), vt = (lv.getAttribute('data-video-time') || '').trim();
+    if (/^https:\/\//.test(vu) && vt) {
+      var a = document.createElement('a'); a.href = vu; a.target = '_blank'; a.rel = 'noopener'; a.textContent = '영상 ' + vt + '에 나옵니다';
+      lv.appendChild(a); lv.hidden = false;
+    }
+  }
+})();
+</script>
+<script src="https://www.buylife.xyz/storage-widget.js" defer></script>
+</body>
+</html>

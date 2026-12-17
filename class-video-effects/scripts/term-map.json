@@ -1,0 +1,137 @@
+[
+ [
+  "content/app.html",
+  "AI에게 주문하기 |",
+  "AI에게 요청하기 |"
+ ],
+ [
+  "content/app.html",
+  "넣을 주문 문장까지",
+  "넣을 요청 문장까지"
+ ],
+ [
+  "content/app.html",
+  "모션 주문 사전",
+  "모션 요청 사전"
+ ],
+ [
+  "content/app.html",
+  "️ 영상 편집 주문서</a></",
+  "️ 영상 편집 사전</a></"
+ ],
+ [
+  "content/app.html",
+  "AI에게 주문하기</",
+  "AI에게 요청하기</"
+ ],
+ [
+  "content/app.html",
+  " 들면 <b>주문 문장</b>",
+  " 들면 <b>요청 문장</b>"
+ ],
+ [
+  "content/app.html",
+  "\">영상 편집 주문서 틀 F26</",
+  "\">영상 편집 사전 틀 F26</"
+ ],
+ [
+  "content/app.html",
+  "아래 주문 문장에",
+  "아래 요청 문장에"
+ ],
+ [
+  "content/app.html",
+  "\">영상 편집 주문서 틀 F26 «",
+  "\">영상 편집 사전 틀 F26 «"
+ ],
+ [
+  "content/app.html",
+  ">«주문서 복사",
+  ">«프롬프트 복사"
+ ],
+ [
+  "content/app.html",
+  "\"«주문서 복사",
+  "\"«프롬프트 복사"
+ ],
+ [
+  "content/app.html",
+  " «주문서 복사",
+  " «프롬프트 복사"
+ ],
+ [
+  "content/app.html",
+  "글로 주문 →",
+  "글로 요청 →"
+ ],
+ [
+  "content/app.html",
+  ">카드의 <b>주문 문장</b>",
+  ">카드의 <b>요청 문장</b>"
+ ],
+ [
+  "content/app.html",
+  "️ 영상 편집 주문서</a>에서 ",
+  "️ 영상 편집 사전</a>에서 "
+ ],
+ [
+  "content/app.html",
+  "골라 주문서 한",
+  "골라 프롬프트 한"
+ ],
+ [
+  "content/app.html",
+  "h3>주문 공식",
+  "h3>요청 공식"
+ ],
+ [
+  "content/app.html",
+  "=\"주문 공식",
+  "=\"요청 공식"
+ ],
+ [
+  "content/app.html",
+  "· 주문 공식",
+  "· 요청 공식"
+ ],
+ [
+  "public/compose-edit.js",
+  "» 주문 문장",
+  "» 요청 문장"
+ ],
+ [
+  "public/edit.js",
+  "기본 주문 문장은",
+  "기본 요청 문장은"
+ ],
+ [
+  "public/edit.js",
+  "③ 주문 문장",
+  "③ 요청 문장"
+ ],
+ [
+  "public/edit.js",
+  "- 주문 문장",
+  "- 요청 문장"
+ ],
+ [
+  "public/live/prev-E.js",
+  "`, '주문서 복사')",
+  "`, '프롬프트 복사')"
+ ],
+ [
+  "public/live/prev-E.js",
+  " : '주문서 복사';",
+  " : '프롬프트 복사';"
+ ],
+ [
+  "public/live/prev-G.js",
+  "글로 주문하면 AI가",
+  "글로 요청하면 AI가"
+ ],
+ [
+  "public/live/prev-G.js",
+  "글로 주문',",
+  "글로 요청',"
+ ]
+]
