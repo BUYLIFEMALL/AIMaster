@@ -15,28 +15,33 @@ export default async function EditProgramPage({ params }: PageProps) {
 
   const { data: program } = await supabase
     .from("programs")
-    .select("*, pricing_plans(*)")
+    .select("*, pricing_plans(*), category:categories(slug)")
     .eq("id", id)
     .single();
 
   if (!program) notFound();
 
+  const rawCategory = (program as { category?: { slug?: string } | Array<{ slug?: string }> | null }).category;
+  const categorySlug = Array.isArray(rawCategory) ? rawCategory[0]?.slug : rawCategory?.slug;
+  const isClassProgram = categorySlug === "class";
+  const returnPath = isClassProgram ? "/admin/class" : "/admin/programs";
+
   return (
     <div>
       <div className="mb-8">
         <Link
-          href="/admin/programs"
+          href={returnPath}
           className="inline-flex items-center gap-2 text-subtext hover:text-white text-sm mb-4 transition-colors"
         >
           <ArrowLeft size={14} />
-          프로그램 목록
+          {isClassProgram ? "AI Class 목록" : "프로그램 목록"}
         </Link>
         <h1 className="text-2xl font-bold text-white">
           프로그램 <GoldGradientText>수정</GoldGradientText>
         </h1>
         <p className="text-subtext mt-1">{program.name}</p>
       </div>
-      <ProgramForm program={program} />
+      <ProgramForm program={program} returnPath={returnPath} />
     </div>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, Trash2, Save, Pencil, X, Check, Settings } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
@@ -10,6 +10,12 @@ import type { Program, Category, MemberGrade } from "@/types/database.types";
 import DetailSectionsEditor, { toEditable } from "@/components/admin/DetailSectionsEditor";
 import { groupCategoriesBySection, type CategorySectionKey } from "@/components/admin/categorySections";
 import { toDetailSectionsValue } from "@/lib/programs/detailSections";
+import {
+  applyCategoryLoadResult,
+  resolveAdminProgramReturnPath,
+  sanitizeAdminProgramReturnPath,
+  type CategoryLoadState,
+} from "@/lib/admin/programReturnPath";
 
 interface PricingPlanInput {
   id?: string;
@@ -23,6 +29,7 @@ interface PricingPlanInput {
 
 interface ProgramFormProps {
   program?: Program & { pricing_plans?: PricingPlanInput[] };
+  returnPath?: "/admin/class" | "/admin/programs";
 }
 
 // 실제 뱃지 색상(components/ui/Badge.tsx)과 동일하게 맞춰서, 편집 화면에서도
@@ -117,12 +124,19 @@ function FieldRow({ label, required, children }: { label: string; required?: boo
   );
 }
 
-export default function ProgramForm({ program }: ProgramFormProps) {
+export default function ProgramForm({ program, returnPath }: ProgramFormProps) {
   const router = useRouter();
   const supabase = createClient();
   const isEdit = !!program;
+  const cancelPath = sanitizeAdminProgramReturnPath(returnPath);
 
-  const [categories, setCategories] = useState<Category[]>([]);
+  const [categoryLoadState, setCategoryLoadState] = useState<CategoryLoadState<Category>>({
+    categories: [],
+    loaded: false,
+  });
+  const categories = categoryLoadState.categories;
+  const categoriesLoaded = categoryLoadState.loaded;
+  const categoriesReqIdRef = useRef(0);
   const [grades, setGrades] = useState<MemberGrade[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -166,10 +180,32 @@ export default function ProgramForm({ program }: ProgramFormProps) {
       : DEFAULT_PLANS
   );
 
+  const refreshCategories = useCallback(async () => {
+    const requestId = ++categoriesReqIdRef.current;
+    try {
+      const { data, error: catErr } = await supabase.from("categories").select("*").order("sort_order");
+      setCategoryLoadState((prev) =>
+        applyCategoryLoadResult(prev, {
+          requestId,
+          latestRequestId: categoriesReqIdRef.current,
+          data,
+          error: catErr,
+        })
+      );
+    } catch (err) {
+      setCategoryLoadState((prev) =>
+        applyCategoryLoadResult(prev, {
+          requestId,
+          latestRequestId: categoriesReqIdRef.current,
+          data: null,
+          error: err,
+        })
+      );
+    }
+  }, [supabase]);
+
   useEffect(() => {
-    supabase.from("categories").select("*").order("sort_order").then(({ data }) => {
-      setCategories(data ?? []);
-    });
+    void refreshCategories();
     supabase.from("member_grades").select("*").order("sort_order").then(({ data }) => {
       setGrades(data ?? []);
       // 새 프로그램 등록 시 기본값은 "전체 공개"가 아니라 가장 낮은 등급("일반")으로 시작한다.
@@ -194,11 +230,6 @@ export default function ProgramForm({ program }: ProgramFormProps) {
 
   const slugify = (val: string) =>
     val.toLowerCase().replace(/[^a-z0-9\s-]/g, "").replace(/\s+/g, "-").replace(/-+/g, "-");
-
-  const refreshCategories = async () => {
-    const { data } = await supabase.from("categories").select("*").order("sort_order");
-    setCategories(data ?? []);
-  };
 
   const handleAddCategory = async (sectionKey: CategorySectionKey, parentId: string | null) => {
     setCategoryError("");
@@ -354,7 +385,13 @@ export default function ProgramForm({ program }: ProgramFormProps) {
         if (ae) throw ae;
       }
 
-      router.push("/admin/programs");
+      const nextPath = resolveAdminProgramReturnPath({
+        selectedCategoryId: categoryId || null,
+        categories,
+        categoriesLoaded,
+        fallbackReturnPath: cancelPath,
+      });
+      router.push(nextPath);
       router.refresh();
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "저장 중 오류가 발생했습니다.");
@@ -764,7 +801,7 @@ export default function ProgramForm({ program }: ProgramFormProps) {
             <Save size={18} />
             {loading ? "저장 중..." : isEdit ? "수정 저장" : "프로그램 등록"}
           </GoldButton>
-          <GoldButton type="button" variant="outline" size="lg" onClick={() => router.push("/admin/programs")}>
+          <GoldButton type="button" variant="outline" size="lg" onClick={() => router.push(cancelPath)}>
             취소
           </GoldButton>
         </div>

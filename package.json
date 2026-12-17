@@ -43,7 +43,8 @@
     "recharts": "^3.7.0",
     "solapi": "^6.0.1",
     "tailwind-merge": "^3.4.0",
-    "undici": "^7.30.0"
+    "undici": "^7.30.0",
+    "whatwg-url": "14.2.0"
   },
   "devDependencies": {
     "@types/node": "^20",

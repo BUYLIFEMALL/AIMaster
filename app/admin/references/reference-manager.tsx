@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import {
   ArrowDown,
   ArrowUp,
@@ -23,7 +23,7 @@ import {
   DEFAULT_REFERENCE_HERO,
   moveItem,
   normalizeReferenceUrl,
-  parseReferenceLayout,
+  parseReferenceLayoutForSave,
   referenceSites,
   type ReferenceBadgeKey,
   type ReferenceCardPosition,
@@ -79,6 +79,8 @@ export default function ReferenceManager({
   grades?: ReferenceGradeOption[];
 }) {
   const [layout, setLayout] = useState(initialLayout);
+  const previousRef = useRef(initialLayout);
+  const savingRef = useRef(false);
   const [revision, setRevision] = useState(initialRevision);
   const [saved, setSaved] = useState(() => JSON.stringify(initialLayout));
   const [name, setName] = useState("");
@@ -107,7 +109,7 @@ export default function ReferenceManager({
   const gradeMap = useMemo(() => new Map(grades.map((g) => [g.id, g])), [grades]);
 
   function update(next: ReferenceLayout, nextNotice = "") {
-    if (!parseReferenceLayout(next)) {
+    if (!parseReferenceLayoutForSave(next, previousRef.current).ok) {
       setError("서로 다른 카테고리 이름을 50자 이내로 입력해 주세요. 전체와 미분류는 기본 분류입니다.");
       return false;
     }
@@ -213,13 +215,15 @@ export default function ReferenceManager({
 
   // 일괄 적용 핸들러
   async function persistNextLayout(next: ReferenceLayout, successMsg: string) {
-    const normalized = parseReferenceLayout(next);
-    if (!normalized) {
+    if (savingRef.current) return false;
+    const parsed = parseReferenceLayoutForSave(next, previousRef.current);
+    if (!parsed.ok) {
       setError("서로 다른 카테고리 이름을 50자 이내로 입력해 주세요. 전체와 미분류는 기본 분류입니다.");
       return false;
     }
-    if (busy) return false;
+    const normalized = parsed.layout;
     const prev = layout;
+    savingRef.current = true;
     setLayout(normalized);
     setBusy(true);
     setError("");
@@ -232,6 +236,7 @@ export default function ReferenceManager({
         return false;
       }
       setLayout(normalized);
+      previousRef.current = normalized;
       setRevision(result.revision);
       setSaved(JSON.stringify(normalized));
       setNotice(successMsg);
@@ -241,6 +246,7 @@ export default function ReferenceManager({
       setError("저장하지 못했습니다. 잠시 후 다시 시도해 주세요.");
       return false;
     } finally {
+      savingRef.current = false;
       setBusy(false);
     }
   }
@@ -323,26 +329,8 @@ export default function ReferenceManager({
   }
 
   async function save() {
-    if (busy || !dirty) return;
-    setBusy(true);
-    setError("");
-    setNotice("");
-    try {
-      const normalized = parseReferenceLayout(layout) ?? layout;
-      const result = await saveReferenceLayout(normalized, revision);
-      if (!result.ok) {
-        setError(result.message);
-        return;
-      }
-      setLayout(normalized);
-      setRevision(result.revision);
-      setSaved(JSON.stringify(normalized));
-      setNotice("변경 내용을 저장했습니다.");
-    } catch {
-      setError("저장하지 못했습니다. 잠시 후 다시 시도해 주세요.");
-    } finally {
-      setBusy(false);
-    }
+    if (!dirty) return;
+    await persistNextLayout(layout, "변경 내용을 저장했습니다.");
   }
 
   // 필터 적용
