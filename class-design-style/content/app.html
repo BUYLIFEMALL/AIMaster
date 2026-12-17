@@ -1,0 +1,1168 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>디자인 스타일 사전 — AIMaster AI Class</title>
+<style>
+@font-face{font-family:"Pretendard";src:url("/fonts/PretendardVariable.woff2") format("woff2-variations");font-weight:100 900;font-display:swap}
+:root{
+  --bg:#faf9f6;
+  --surface:#ffffff;
+  --surface-soft:#f5f2eb;
+  --ink:#141c2b;
+  --muted:#5a6478;
+  --line:#e5e0d5;
+  --line-strong:#d4cbb8;
+  --navy:#14213d;
+  --navy-hover:#1e3058;
+  --gold:#b8860b;
+  --gold-bright:#f5c443;
+  --gold-soft:#fbf5e4;
+  --gold-line:#e4cf94;
+  --ok:#0f766e;
+  --danger:#b91c1c;
+  --shadow-sm:0 2px 10px rgba(20,33,61,.05);
+  --shadow-md:0 10px 30px rgba(20,33,61,.08);
+  --radius:14px;
+  --topbar-h:54px;
+  --sidebar-w:264px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:"Pretendard",-apple-system,BlinkMacSystemFont,"Malgun Gothic",sans-serif;line-height:1.5;-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}
+a{color:inherit;text-decoration:none}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.skip{position:absolute;left:-9999px;top:0;background:var(--navy);color:#fff;padding:10px 14px;z-index:200;border-radius:8px}
+.skip:focus{left:12px;top:12px}
+
+/* AIMaster 공통 상단 바 */
+.topbar{
+  position:sticky;top:0;z-index:80;height:var(--topbar-h);
+  background:rgba(255,255,255,.94);backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--line);
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:0 20px;
+}
+.tb-left{display:flex;align-items:center;gap:10px;min-width:0}
+.tb-menu-btn{
+  display:none;align-items:center;justify-content:center;
+  width:36px;height:36px;border-radius:9px;border:1px solid var(--line);
+  background:var(--surface);cursor:pointer;font-size:17px;color:var(--navy);flex-shrink:0;
+}
+.tb-link{
+  display:inline-flex;align-items:center;gap:4px;
+  padding:6px 10px;border-radius:8px;font-size:12.5px;font-weight:700;
+  color:#2d4a8a;background:#f2f5fb;border:1px solid #dce4f5;
+  transition:background .15s,border-color .15s;white-space:nowrap;
+}
+.tb-link:hover{background:#e5ecfa;border-color:#b8c8eb}
+.tb-title{font-size:13.5px;font-weight:800;color:var(--navy);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tb-ver{
+  font-size:11px;font-weight:800;padding:2px 7px;border-radius:999px;
+  background:var(--gold-soft);color:#8a6204;border:1px solid var(--gold-line);white-space:nowrap;
+}
+.tb-right{display:flex;align-items:center;gap:10px;flex-shrink:0}
+.tb-email{font-size:12.5px;color:var(--muted);max-width:210px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tb-logout{
+  padding:6px 11px;border-radius:8px;border:1px solid var(--line);background:var(--surface);
+  font-size:12px;font-weight:700;color:var(--navy);cursor:pointer;transition:border-color .15s,background .15s;
+}
+.tb-logout:hover{border-color:var(--navy);background:var(--surface-soft)}
+
+/* 2단 워크스페이스 (좌측 고정 메뉴 + 우측 아틀리에) */
+.shell{display:grid;grid-template-columns:var(--sidebar-w) minmax(0,1fr);min-height:calc(100vh - var(--topbar-h))}
+.sidebar{
+  position:sticky;top:var(--topbar-h);height:calc(100vh - var(--topbar-h));
+  overflow-y:auto;background:var(--surface);border-right:1px solid var(--line);
+  padding:18px 14px 84px;display:flex;flex-direction:column;gap:16px;
+}
+.sb-brand{padding-bottom:14px;border-bottom:1px solid #f0ece3}
+.sb-kicker{
+  display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;
+  background:var(--gold-soft);border:1px solid var(--gold-line);color:#8a6204;
+  font-size:11px;font-weight:800;margin-bottom:7px;
+}
+.sb-brand h1{margin:0;font-size:17px;font-weight:800;letter-spacing:-.02em;color:var(--navy);line-height:1.3}
+.sb-brand p{margin:5px 0 0;font-size:12px;color:var(--muted);line-height:1.45}
+.sb-group-t{
+  font-size:11px;font-weight:800;letter-spacing:.04em;color:#838d9f;
+  padding:0 8px;margin-bottom:6px;text-transform:uppercase;
+}
+.sb-nav{display:flex;flex-direction:column;gap:4px}
+.sb-btn{
+  width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:9px 11px;border-radius:10px;border:1px solid transparent;
+  background:transparent;cursor:pointer;text-align:left;
+  font-size:13.5px;font-weight:600;color:#2c3548;transition:all .15s;
+}
+.sb-btn:hover{background:var(--surface-soft);color:var(--navy)}
+.sb-btn[aria-current="true"]{
+  background:var(--navy);color:#fff;font-weight:700;box-shadow:0 4px 12px rgba(20,33,61,.18);
+}
+.sb-btn .cnt{
+  font-size:11px;font-weight:800;padding:1px 7px;border-radius:999px;
+  background:#f0ece3;color:var(--muted);
+}
+.sb-btn[aria-current="true"] .cnt{background:rgba(245,196,67,.22);color:var(--gold-bright)}
+.sb-backdrop{display:none}
+/* R13 배치: 좌측 머리(이름 2줄+버전)·돌아가기·도움말·계정 하단, 본문 제목 카드·STEP 카드 (색상은 기존 변수) */
+.sb-brand-row{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.sb-brand h1 .sb-n1,.sb-brand h1 .sb-n2{display:block}
+.sb-brand-row .tb-ver{margin-top:3px;flex-shrink:0}
+.sb-backs{display:flex;flex-direction:column;gap:3px;margin-top:9px}
+.sb-back{font-size:12px;font-weight:600;color:var(--muted)}
+.sb-back:hover{color:var(--navy)}
+.sb-util{display:flex;flex-direction:column;gap:12px}
+.sb-util-menu{padding-top:14px;border-top:1px solid #f0ece3}
+.sb-acct{display:flex;flex-direction:column;gap:8px;padding-top:12px;border-top:1px solid #f0ece3}
+.sb-email{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sb-acct .tb-logout{width:100%;text-align:left;padding:9px 11px}
+.page-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:2px 2px 0}
+.page-head h2{margin:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:22px;font-weight:800;letter-spacing:-.02em;color:var(--navy)}
+.page-head p{margin:6px 0 0;font-size:13px;color:var(--muted);line-height:1.55}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.step{padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+.step-k{font-size:11px;font-weight:800;letter-spacing:.06em;color:#8a6204}
+.step b{display:block;margin-top:6px;font-size:14px;font-weight:800;color:var(--navy)}
+.step span{display:block;margin-top:3px;font-size:12px;color:var(--muted);line-height:1.5}
+.guide-steps{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:12px}
+.guide-steps li b{display:block;color:var(--navy);font-size:14px}
+.guide-steps li span{display:block;margin-top:3px;font-size:13px;color:var(--muted);line-height:1.6}
+.guide-tip{margin-top:16px;padding:12px 14px;border-radius:12px;background:var(--gold-soft);border:1px solid var(--gold-line);font-size:13px;line-height:1.6}
+.guide-faq-t{margin:20px 0 6px;font-size:15px;font-weight:800;color:var(--navy)}
+.guide-faq{margin:0}
+.guide-faq dt{margin-top:10px;font-size:13.5px;font-weight:700;color:var(--navy)}
+.guide-faq dd{margin:3px 0 0;font-size:13px;color:var(--muted);line-height:1.6}
+@media(min-width:921px){:root{--topbar-h:0px}.topbar{display:none}}
+
+/* 우측 메인 영역 */
+.main{padding:24px 28px 110px;max-width:1280px;width:100%;margin:0 auto;display:flex;flex-direction:column;gap:22px}
+
+/* 라이브 옷 갈아입기 히어로 */
+.hero-card{
+  background:linear-gradient(135deg,#ffffff 0%,#fbf7ec 60%,#f5ecd6 100%);
+  border:1px solid #e6d9b8;border-radius:18px;padding:20px 22px;
+  box-shadow:var(--shadow-sm);
+  display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:20px;align-items:center;
+}
+.hero-kicker{
+  display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:800;color:#8a6204;
+  background:#fff;border:1px solid var(--gold-line);padding:4px 10px;border-radius:999px;margin-bottom:10px;
+}
+.hero-title{margin:0;font-size:24px;font-weight:800;letter-spacing:-.02em;color:var(--navy);line-height:1.28}
+.hero-desc{margin:8px 0 0;font-size:14px;color:var(--muted);line-height:1.6}
+.hero-ctl{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:14px}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  min-height:38px;padding:0 14px;border-radius:10px;border:1px solid var(--line-strong);
+  background:var(--surface);color:var(--navy);font-size:13px;font-weight:700;cursor:pointer;
+  transition:all .15s;white-space:nowrap;
+}
+.btn:hover{border-color:var(--navy);background:var(--surface-soft)}
+.btn.pri{background:var(--navy);color:#fff;border-color:var(--navy)}
+.btn.pri:hover{background:var(--navy-hover)}
+.btn.gold{background:var(--gold-soft);color:#7a5603;border-color:var(--gold-line)}
+.btn.gold:hover{background:#f3e6c2;border-color:#c99a2e}
+.btn.sm{min-height:32px;padding:0 10px;font-size:12px;border-radius:8px}
+.btn[aria-pressed="true"]{background:var(--navy);color:var(--gold-bright);border-color:var(--navy)}
+
+.live-stage{
+  border-radius:14px;padding:16px;min-height:152px;
+  display:flex;flex-direction:column;justify-content:space-between;gap:10px;
+  border:1px solid rgba(20,33,61,.12);box-shadow:0 8px 22px rgba(20,33,61,.08);
+  transition:background .3s,color .3s,border-radius .3s;
+}
+.live-top{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;font-weight:800;opacity:.85}
+.live-name{font-size:22px;font-weight:900;line-height:1.2}
+.live-why{font-size:12.5px;opacity:.9;line-height:1.45}
+.live-dots{display:flex;flex-wrap:wrap;gap:5px;margin-top:4px}
+.live-dots button{
+  width:8px;height:8px;padding:0;border-radius:999px;border:0;cursor:pointer;
+  background:currentColor;opacity:.3;transition:all .15s;
+}
+.live-dots button[aria-pressed="true"]{width:20px;opacity:1}
+
+/* 검색 & 이럴 때 추천 바 */
+.toolbar{
+  background:var(--surface);border:1px solid var(--line);border-radius:14px;
+  padding:14px 16px;box-shadow:var(--shadow-sm);
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;
+}
+.search-box{display:flex;align-items:center;gap:8px;flex:1;min-width:240px}
+.search-inp{
+  flex:1;min-width:0;height:40px;border-radius:10px;border:1px solid var(--line-strong);
+  background:var(--bg);padding:0 14px;font-size:13.5px;color:var(--ink);
+}
+.search-inp:focus{background:#fff;border-color:var(--navy)}
+.prob-row{display:flex;flex-wrap:wrap;align-items:center;gap:7px}
+.prob-chip{
+  min-height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--line);
+  background:var(--surface-soft);color:var(--navy);font-size:12.5px;font-weight:700;
+  cursor:pointer;transition:all .15s;display:inline-flex;align-items:center;gap:5px;
+}
+.prob-chip:hover{border-color:var(--gold);background:var(--gold-soft)}
+.prob-chip[aria-pressed="true"]{background:var(--navy);color:var(--gold-bright);border-color:var(--navy)}
+
+/* 섹션 헤더 */
+.sec-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:14px}
+.sec-head h2{margin:0;font-size:19px;font-weight:800;color:var(--navy);letter-spacing:-.01em}
+.sec-cnt{font-size:13px;font-weight:700;color:var(--gold)}
+
+/* 18종 비주얼 프리뷰 카드 그리드 */
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.st-card{
+  background:var(--surface);border:1px solid var(--line);border-radius:16px;
+  overflow:hidden;display:flex;flex-direction:column;box-shadow:var(--shadow-sm);
+  transition:transform .16s,box-shadow .16s,border-color .16s;
+}
+.st-card:hover{transform:translateY(-2px);box-shadow:var(--shadow-md);border-color:#d4be86}
+.st-card.picked{border:2px solid var(--gold);box-shadow:0 8px 24px rgba(184,134,11,.15)}
+.st-preview{
+  height:126px;padding:14px;display:flex;flex-direction:column;justify-content:space-between;
+  cursor:pointer;position:relative;border-bottom:1px solid rgba(20,33,61,.08);
+}
+.st-prev-k{font-size:10px;letter-spacing:.1em;text-transform:uppercase;opacity:.78;font-weight:700}
+.st-prev-t{font-size:18px;line-height:1.2}
+.st-prev-row{display:flex;align-items:center;gap:6px}
+.st-prev-btn{
+  padding:4px 10px;font-size:11px;font-weight:800;display:inline-flex;align-items:center;
+}
+.st-prev-pill{
+  padding:3px 8px;font-size:10.5px;font-weight:700;opacity:.9;
+}
+.st-body{padding:14px 16px 16px;display:flex;flex-direction:column;gap:8px;flex:1}
+.st-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.st-ko{font-size:16px;font-weight:800;color:var(--navy)}
+.st-cat{
+  font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;
+  background:var(--gold-soft);color:#8a6204;border:1px solid var(--gold-line);white-space:nowrap;
+}
+.st-en{font-size:12px;color:#7b8598;margin-top:-4px}
+.st-why{font-size:13px;color:var(--muted);line-height:1.5;flex:1}
+.st-cues{display:flex;flex-wrap:wrap;gap:5px}
+.st-cues span{
+  font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:6px;
+  background:var(--surface-soft);color:#3a455a;border:1px solid #eae4d8;
+}
+.st-acts{display:grid;grid-template-columns:1fr 1fr 1.15fr;gap:6px;margin-top:6px;padding-top:10px;border-top:1px solid #f0ece3}
+
+/* 상세 2단 스튜디오 */
+.detail-head{
+  background:var(--surface);border:1px solid var(--line);border-radius:16px;
+  padding:16px 20px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;
+  box-shadow:var(--shadow-sm);
+}
+.detail-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(320px,.75fr);gap:20px;align-items:start}
+.panel{
+  background:var(--surface);border:1px solid var(--line);border-radius:16px;
+  padding:18px;box-shadow:var(--shadow-sm);display:flex;flex-direction:column;gap:14px;
+}
+.tab-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+.seg{display:inline-flex;background:var(--surface-soft);padding:3px;border-radius:10px;border:1px solid var(--line)}
+.seg button{
+  border:0;background:transparent;padding:6px 12px;border-radius:8px;
+  font-size:12.5px;font-weight:700;color:var(--muted);cursor:pointer;
+}
+.seg button[aria-pressed="true"]{background:var(--navy);color:var(--gold-bright)}
+.frame-box{
+  background:#edeae1;border:1px solid var(--line);border-radius:12px;
+  padding:12px;display:flex;justify-content:center;
+}
+.frame-box iframe{
+  width:100%;height:500px;border:0;border-radius:10px;background:#fff;
+  box-shadow:0 6px 20px rgba(20,33,61,.08);transition:width .2s;
+}
+.frame-box.mob iframe{width:375px;max-width:100%}
+.cmp-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.cmp-col{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff}
+.cmp-lab{
+  padding:8px 12px;background:var(--navy);color:var(--gold-bright);
+  font-size:12.5px;font-weight:800;display:flex;justify-content:space-between;
+}
+.cmp-col iframe{width:100%;height:460px;border:0;display:block}
+.ctx-chips{display:flex;flex-wrap:wrap;gap:6px}
+.ctx-chip{
+  padding:5px 10px;border-radius:8px;border:1px solid var(--line);background:var(--surface-soft);
+  font-size:12px;font-weight:700;color:var(--navy);cursor:pointer;
+}
+.ctx-chip[aria-pressed="true"]{background:var(--gold-soft);border-color:#c99a2e;color:#7a5603}
+.prompt-pre{
+  margin:0;padding:14px;border-radius:12px;background:#faf8f3;border:1px solid #e6dfd0;
+  font-family:"Pretendard",monospace;font-size:12.5px;line-height:1.65;
+  white-space:pre-wrap;word-break:keep-all;color:#1f293b;
+}
+.do-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.do-box{padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-size:12.5px}
+.do-box h4{margin:0 0 6px;font-size:12.5px;font-weight:800}
+.do-box.ok h4{color:var(--ok)}
+.do-box.no h4{color:var(--danger)}
+.do-box ul{margin:0;padding-left:16px;color:var(--muted)}
+.do-box li{margin-bottom:3px}
+
+/* TOP10 / 전체 지도 / 흔한 실수 */
+.rank-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.rank-item{
+  display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;
+  background:var(--surface);border:1px solid var(--line);cursor:pointer;text-align:left;
+  transition:all .15s;
+}
+.rank-item:hover{border-color:var(--gold);background:var(--gold-soft)}
+.rank-num{
+  width:28px;height:28px;border-radius:8px;background:var(--navy);color:var(--gold-bright);
+  display:grid;place-items:center;font-weight:900;font-size:13px;flex-shrink:0;
+}
+.map-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.map-group{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px}
+.map-group h3{margin:0 0 10px;font-size:14px;font-weight:800;color:var(--navy);padding-bottom:8px;border-bottom:1px solid #f0ece3}
+.map-list{display:flex;flex-direction:column;gap:6px}
+.map-btn{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:8px 10px;border-radius:9px;border:1px solid #eeeae1;background:var(--bg);
+  cursor:pointer;font-size:13px;font-weight:700;color:var(--navy);
+}
+.map-btn:hover{border-color:var(--gold);background:var(--gold-soft)}
+.sw{width:12px;height:12px;border-radius:4px;flex-shrink:0;border:1px solid rgba(0,0,0,.12)}
+.ba-list{display:flex;flex-direction:column;gap:16px}
+.ba-pair{
+  background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;
+  display:grid;grid-template-columns:1fr auto 1fr;gap:14px;align-items:center;
+}
+.ba-fig{margin:0}
+.ba-fig iframe{width:100%;height:200px;border:1px solid var(--line);border-radius:10px;background:#fff;display:block}
+.ba-fig figcaption{margin-top:8px;font-size:13px;font-weight:700;color:var(--navy);display:flex;align-items:center;gap:6px}
+.ba-badge{padding:2px 7px;border-radius:6px;font-size:11px;font-weight:800}
+.ba-badge.bad{background:#fee2e2;color:#b91c1c}
+.ba-badge.good{background:#dcfce7;color:#15803d}
+.ba-arrow{font-size:20px;font-weight:900;color:var(--gold)}
+
+/* 하단 우측 플로팅 비교함 띠 (좌측 하단 저장공간 위젯과 겹침 방지) */
+#pickbar{
+  position:fixed;right:24px;bottom:20px;z-index:70;
+  background:var(--navy);color:#fff;border:1px solid rgba(245,196,67,.45);
+  border-radius:14px;padding:10px 14px;box-shadow:0 12px 30px rgba(20,33,61,.28);
+  display:none;align-items:center;gap:12px;max-width:calc(100vw - 140px);
+}
+.pb-label{font-size:11px;color:#cbd5e1;font-weight:700}
+.pb-name{font-size:13.5px;font-weight:800;color:var(--gold-bright)}
+.pb-acts{display:flex;align-items:center;gap:6px}
+.pb-go{
+  background:var(--gold-bright);color:var(--navy);border:0;border-radius:8px;
+  padding:7px 12px;font-size:12.5px;font-weight:800;cursor:pointer;
+}
+.pb-x{
+  background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.22);
+  border-radius:8px;padding:7px 10px;font-size:12px;font-weight:700;cursor:pointer;
+}
+
+.toast{
+  position:fixed;left:50%;bottom:84px;transform:translateX(-50%) translateY(12px);
+  background:var(--navy);color:#fff;padding:10px 16px;border-radius:10px;
+  font-size:13px;font-weight:700;opacity:0;pointer-events:none;transition:all .2s;z-index:120;
+  box-shadow:0 8px 24px rgba(20,33,61,.25);
+}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.foot{font-size:12px;color:#838d9f;text-align:center;padding-top:10px;border-top:1px solid var(--line)}
+
+/* 반응형 */
+@media(max-width:1180px){
+  .steps{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .detail-grid{grid-template-columns:1fr}
+  .map-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:920px){
+  .shell{grid-template-columns:1fr}
+  .tb-menu-btn{display:inline-flex}
+  .tb-email{display:none}
+  .sidebar{
+    position:fixed;left:0;top:var(--topbar-h);bottom:0;width:272px;z-index:95;
+    transform:translateX(-100%);transition:transform .2s;box-shadow:0 12px 32px rgba(0,0,0,.22);
+  }
+  .sidebar.open{transform:translateX(0)}
+  .sb-backdrop.open{
+    display:block;position:fixed;inset:var(--topbar-h) 0 0 0;background:rgba(20,33,61,.45);z-index:90;
+  }
+  .hero-card{grid-template-columns:1fr}
+  .main{padding:18px 16px 120px}
+}
+@media(max-width:640px){
+  .cards,.rank-grid,.map-grid,.cmp-grid,.do-grid{grid-template-columns:1fr}
+  .steps{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .step{padding:11px 12px}
+  .ba-pair{grid-template-columns:1fr}
+  .ba-arrow{text-align:center;transform:rotate(90deg)}
+  .tb-link.extra{display:none}
+  #pickbar{right:12px;left:12px;bottom:76px;flex-wrap:wrap;max-width:calc(100vw - 24px);justify-content:space-between}
+  .main{padding-bottom:170px}
+  /* 저장공간 위젯 패널이 펼쳐진 동안 비교함 띠를 잠시 숨김(R10, 겹침 방지) */
+  body.aim-wg-open #pickbar{visibility:hidden;pointer-events:none}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#mainView">본문 바로가기</a>
+
+<!-- AIMaster 공통 상단 바 -->
+<header class="topbar">
+  <div class="tb-left">
+    <button class="tb-menu-btn" id="menuToggle" type="button" aria-label="메뉴 열기" aria-expanded="false">☰</button>
+    <span class="tb-title">디자인 스타일 사전</span>
+    <span class="tb-ver">{{version}}</span>
+  </div>
+</header>
+
+<div class="sb-backdrop" id="sbBackdrop"></div>
+
+<div class="shell">
+  <!-- 좌측 고정 메뉴 -->
+  <aside class="sidebar" id="sidebar" aria-label="디자인 스타일 메뉴">
+    <div class="sb-brand">
+      <span class="sb-kicker">AI Class · 디자인 아틀리에</span>
+      <div class="sb-brand-row">
+        <h1><span class="sb-n1">🎨 디자인</span><span class="sb-n2">스타일 사전</span></h1>
+        <span class="tb-ver">{{version}}</span>
+      </div>
+      <div class="sb-backs">
+        <a class="sb-back" href="https://www.buylife.xyz/class">← AI Class 보기</a>
+        <a class="sb-back" href="https://www.buylife.xyz/programs">← 다른 프로그램 보기</a>
+      </div>
+    </div>
+
+    <div>
+      <div class="sb-group-t">보기 모드</div>
+      <nav class="sb-nav" id="modeNav">
+        <button class="sb-btn" type="button" data-mode="all" aria-current="true"><span>🎨 전체 스타일</span><span class="cnt">18</span></button>
+        <button class="sb-btn" type="button" data-mode="top10"><span>✨ 많이 찾는 TOP 10</span><span class="cnt">10</span></button>
+        <button class="sb-btn" type="button" data-mode="map"><span>🗺️ 계열별 전체 지도</span><span class="cnt">6</span></button>
+        <button class="sb-btn" type="button" data-mode="mistakes"><span>⚖️ 흔한 실수 전/후</span><span class="cnt">3</span></button>
+      </nav>
+    </div>
+
+    <div>
+      <div class="sb-group-t">계열별 분류</div>
+      <nav class="sb-nav" id="catNav"></nav>
+    </div>
+
+    <div class="sb-util">
+      <div class="sb-util-menu">
+        <div class="sb-group-t">도움말</div>
+        <nav class="sb-nav" id="utilNav" aria-label="도움말">
+          <button class="sb-btn" type="button" data-mode="guide"><span>📖 사용 매뉴얼</span></button>
+        </nav>
+      </div>
+      <div class="sb-acct">
+        <span class="sb-email" title="{{email}}">{{email}}</span>
+        <form method="post" action="/logout" style="margin:0"><button class="tb-logout" type="submit">↪ 로그아웃</button></form>
+      </div>
+    </div>
+  </aside>
+
+  <!-- 우측 메인 아틀리에 -->
+  <main class="main" id="mainView" tabindex="-1">
+    <!-- 홈/목록 뷰 -->
+    <div id="homeWrap" style="display:flex;flex-direction:column;gap:22px">
+      <section class="page-head" aria-label="프로그램 소개">
+        <div>
+          <h2>🎨 디자인 스타일 사전 <span class="tb-ver">{{version}}</span></h2>
+          <p>18가지 화면 스타일을 실시간 견본으로 보고 비교한 뒤, AI 디자인 주문서를 복사해 바이브코딩 도구에 붙여넣는 사전입니다.</p>
+        </div>
+      </section>
+      <section class="steps" aria-label="사용 순서">
+        <div class="step"><div class="step-k">STEP 01</div><b>스타일 둘러보기</b><span>카드·검색·이럴 때 추천</span></div>
+        <div class="step"><div class="step-k">STEP 02</div><b>견본 열기</b><span>상세 견본과 설명 보기</span></div>
+        <div class="step"><div class="step-k">STEP 03</div><b>두 스타일 비교</b><span>비교함에 담아 나란히</span></div>
+        <div class="step"><div class="step-k">STEP 04</div><b>주문서 복사</b><span>AI 도구에 붙여넣기</span></div>
+      </section>
+      <!-- 라이브 옷 갈아입기 히어로 -->
+      <section class="hero-card" id="heroCard" aria-label="디자인 스타일 라이브 간판">
+        <div>
+          <div class="hero-kicker">🎨 라이브 옷 갈아입기 · 18종 스타일</div>
+          <h2 class="hero-title">원하는 화면 느낌을 눈으로 고르고,<br>AI 디자인 주문서를 1클릭으로 복사하세요</h2>
+          <p class="hero-desc">디자인 용어를 몰라도 괜찮습니다. 카드 속 실시간 견본을 보고 두 스타일을 나란히 비교한 뒤, 클로드 코드·코덱스에 바로 붙여 넣으세요.</p>
+          <div class="hero-ctl">
+            <button class="btn pri" id="hxOpenBtn" type="button">현재 스타일 자세히 보기</button>
+            <button class="btn gold" id="hxCopyBtn" type="button">현재 주문서 복사</button>
+            <button class="btn" id="hxPause" type="button" aria-pressed="false">⏸ 일시정지</button>
+          </div>
+        </div>
+        <div class="live-stage" id="liveStage">
+          <div class="live-top">
+            <span id="liveCat">절제·정돈</span>
+            <span id="liveEn">Minimalism</span>
+          </div>
+          <div>
+            <div class="live-name" id="liveName">미니멀</div>
+            <div class="live-why" id="liveWhy">군더더기를 덜어 내고 여백과 글자로만 말합니다.</div>
+          </div>
+          <div class="live-dots" id="hxDots" role="tablist" aria-label="스타일 순환 선택"></div>
+        </div>
+      </section>
+
+      <!-- 검색 & 이럴 때 추천 -->
+      <section class="toolbar" id="searchBar" aria-label="스타일 검색 및 상황 추천">
+        <div class="search-box">
+          <input class="search-inp" id="q" type="search" placeholder="예: 깔끔한, 고급스러운, 레트로, 어두운, 유리…" aria-label="스타일 검색">
+          <button class="btn pri" id="qClear" type="button" style="display:none">초기화</button>
+        </div>
+        <div class="prob-row" id="probs" role="group" aria-label="이럴 때 추천"></div>
+      </section>
+
+      <!-- 동적 본문 섹션 -->
+      <section id="listSection" aria-label="스타일 목록">
+        <div class="sec-head">
+          <h2 id="listTitle">전체 디자인 스타일</h2>
+          <span class="sec-cnt" id="listCount">18개</span>
+        </div>
+        <div class="cards" id="cards"></div>
+      </section>
+
+      <section id="top10Section" hidden aria-label="많이 찾는 TOP 10">
+        <div class="sec-head">
+          <h2>많이 찾는 스타일 TOP 10</h2>
+          <span class="sec-cnt">클릭하면 견본·주문서 열기</span>
+        </div>
+        <div class="rank-grid" id="rkList"></div>
+      </section>
+
+      <section id="mapSection" hidden aria-label="계열별 전체 지도">
+        <div class="sec-head">
+          <h2>계열별 전체 지도</h2>
+          <span class="sec-cnt">6개 계열 · 18종</span>
+        </div>
+        <div class="map-grid" id="mpGroups"></div>
+      </section>
+
+      <section id="mistakesSection" hidden aria-label="흔한 실수 전후 비교">
+        <div class="sec-head">
+          <h2>흔한 실수, 이렇게 고치세요</h2>
+          <span class="sec-cnt">정렬 · 대비 · 여백 3쌍</span>
+        </div>
+        <div class="ba-list" id="baBox"></div>
+      </section>
+      <section id="guideSection" hidden aria-label="사용 매뉴얼">
+        <div class="sec-head"><h2>📖 사용 매뉴얼</h2><span class="sec-cnt">4단계</span></div>
+        <ol class="guide-steps">
+          <li><b>스타일 둘러보기</b><span>좌측 「🎨 전체 스타일」에서 카드를 훑어보거나, 검색창과 「이럴 때 추천」 칩으로 상황에 맞는 스타일을 찾습니다. 「계열별 분류」로 비슷한 스타일끼리 모아 볼 수도 있습니다.</span></li>
+          <li><b>견본과 주문서 열기</b><span>카드를 누르면 견본 화면과 설명, AI 디자인 주문서가 함께 열립니다. 적용할 화면 종류를 고르면 주문서에 자동으로 반영됩니다.</span></li>
+          <li><b>두 스타일 비교하기</b><span>상세에서 「⚖️ 비교함에 담기」를 누른 뒤 다른 스타일을 열면 두 견본을 나란히 비교합니다. 화면 아래 비교함 띠에서 비우기도 할 수 있습니다.</span></li>
+          <li><b>주문서 복사해서 AI에게 붙여넣기</b><span>마음에 드는 스타일의 주문서를 복사해 쓰는 AI(바이브코딩 도구)에 그대로 붙여넣으면 그 분위기로 화면을 만들어 줍니다.</span></li>
+        </ol>
+        <div class="guide-tip">💡 「✨ 많이 찾는 TOP 10」과 「⚖️ 흔한 실수 전/후」를 먼저 보면 어떤 스타일이 내 프로그램에 맞는지 빨리 감이 옵니다.</div>
+        <h3 class="guide-faq-t">자주 묻는 질문</h3>
+        <dl class="guide-faq">
+          <dt>API 키나 다른 연동이 필요한가요?</dt><dd>필요 없습니다. 보고·비교하고 주문서를 복사하는 도구라 따로 등록할 것이 없습니다.</dd>
+          <dt>비교함에 담은 스타일은 저장되나요?</dt><dd>지금 쓰는 브라우저에 기억됩니다. 다른 기기에서는 다시 담아야 합니다.</dd>
+          <dt>복사가 안 되면 어떻게 하나요?</dt><dd>브라우저가 복사를 막은 경우입니다. 상세 화면의 주문서 글을 길게 눌러 직접 복사해 주세요.</dd>
+        </dl>
+      </section>
+    </div>
+
+    <!-- 상세 2단 스튜디오 -->
+    <section id="detailWrap" hidden aria-label="스타일 상세 스튜디오"></section>
+
+    <footer class="foot">© BUYLIFE · 디자인 스타일 사전 {{version}} · {{email}} 님</footer>
+  </main>
+</div>
+
+<!-- 하단 우측 플로팅 비교함 -->
+<div id="pickbar" role="region" aria-label="비교함">
+  <div>
+    <div class="pb-label">비교함에 담긴 스타일</div>
+    <div class="pb-name" id="pbName"></div>
+  </div>
+  <div class="pb-acts">
+    <button class="pb-go" id="pbGo" type="button">비교할 스타일 고르기</button>
+    <button class="pb-x" id="pbX" type="button">비우기</button>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* 바이브코딩 디자인 스타일 사전 1안 — © BUYLIFE */
+(function(){
+"use strict";
+var $=function(id){return document.getElementById(id)};
+var esc=function(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return "&#"+c.charCodeAt(0)+";"})};
+var UID={{uid_json}};
+var CMP_KEY=UID ? ("aimaster_design_style_cmp_"+UID) : null;
+
+var CATS=["절제·정돈","표면·깊이","그래픽·조형","복고·디지털","수공예·표현","응용 테마"];
+var STYLES=[
+ {id:"minimal",cat:"절제·정돈",ko:"미니멀",en:"Minimalism",cues:["여백","적은 색","큰 글자"],why:"군더더기를 덜어 내고 여백과 글자로만 말합니다.",desc:"군더더기를 덜어 내고 여백과 글자로만 말하는 스타일입니다.",dos:["여백을 넉넉히","색은 2~3가지","글자 위계로 구분"],donts:["장식 과다","여러 색 남발"]},
+ {id:"swiss",cat:"절제·정돈",ko:"스위스(인터내셔널)",en:"Swiss / International",cues:["격자","산세리프","빨강 포인트"],why:"격자에 반듯하게 맞춘 정보 중심의 디자인입니다.",desc:"격자에 반듯하게 맞추고 산세리프로 또박또박 전하는 스타일입니다.",dos:["격자 정렬","산세리프","빨강 한 점"],donts:["중앙 정렬 남발","장식 서체"]},
+ {id:"editorial",cat:"절제·정돈",ko:"에디토리얼(편집)",en:"Editorial",cues:["세로줄","기사 느낌","인용"],why:"잡지 기사처럼 읽는 흐름을 살린 디자인입니다.",desc:"잡지·기사처럼 제목과 본문의 위계를 또렷하게 세운 스타일입니다.",dos:["제목·본문 위계","왼쪽 포인트 선","넉넉한 행간"],donts:["꽉 찬 배치"]},
+ {id:"material",cat:"표면·깊이",ko:"머터리얼",en:"Material",cues:["그림자","떠 있는 카드","선명한 색"],why:"종이처럼 떠 있는 면과 그림자로 층을 보여 줍니다.",desc:"면과 그림자로 눌리고 떠오르는 층을 보여 주는 스타일입니다.",dos:["그림자로 층","선명한 강조색","둥근 버튼"],donts:["평평하게만"]},
+ {id:"neumorphism",cat:"표면·깊이",ko:"뉴모피즘",en:"Neumorphism",cues:["파인 느낌","부드러운 그림자","같은 색"],why:"바탕과 같은 색을 눌러 파거나 볼록하게 보이게 합니다.",desc:"바탕과 같은 색을 안팎 그림자로 눌러 파낸 듯한 스타일입니다.",dos:["바탕과 같은 색","안팎 그림자","은은한 대비"],donts:["작은 글자(가독성↓)","강한 색"]},
+ {id:"glass",cat:"표면·깊이",ko:"글래스모피즘",en:"Glassmorphism",cues:["반투명","흐림","빛나는 테두리"],why:"반투명한 유리 너머로 배경이 비치는 느낌입니다.",desc:"반투명 유리에 배경이 비치고 흐려 보이는 스타일입니다.",dos:["배경 흐림","반투명 카드","밝은 테두리"],donts:["글자 대비 부족"]},
+ {id:"brutal",cat:"그래픽·조형",ko:"브루탈리즘",en:"Brutalism",cues:["두꺼운 테두리","강한 대비","굵은 그림자"],why:"꾸밈 없이 굵고 거칠게 밀어붙이는 디자인입니다.",desc:"두꺼운 선과 강한 색으로 거칠고 당당하게 미는 스타일입니다.",dos:["굵은 테두리","딱딱한 그림자","큰 글자"],donts:["은은한 그라데이션"]},
+ {id:"bauhaus",cat:"그래픽·조형",ko:"바우하우스",en:"Bauhaus",cues:["기본 도형","삼원색","기하 구성"],why:"동그라미·세모·네모와 삼원색으로 짠 조형입니다.",desc:"기본 도형과 삼원색을 기하학적으로 짜 맞춘 스타일입니다.",dos:["삼원색","기본 도형","격자 구성"],donts:["복잡한 질감"]},
+ {id:"popart",cat:"그래픽·조형",ko:"팝아트·코믹",en:"Pop art / Comic",cues:["점무늬","외곽선","쾅 효과"],why:"만화처럼 점무늬와 굵은 외곽선으로 튀게 만듭니다.",desc:"망점·굵은 외곽선·효과음으로 만화처럼 튀는 스타일입니다.",dos:["망점 배경","굵은 외곽선","효과음 말풍선"],donts:["차분한 색"]},
+ {id:"synth",cat:"복고·디지털",ko:"신스웨이브",en:"Synthwave",cues:["네온","격자 바닥","노을"],why:"80년대 네온과 격자로 복고 미래를 그립니다.",desc:"네온 색과 격자 바닥으로 80년대 미래를 그리는 스타일입니다.",dos:["네온 분홍·하늘","격자 바닥","발광 글자"],donts:["밝은 흰 배경"]},
+ {id:"pixel",cat:"복고·디지털",ko:"픽셀·8비트",en:"Pixel / 8-bit",cues:["네모 픽셀","계단 글자","도트"],why:"옛 게임처럼 네모 점으로 그린 디자인입니다.",desc:"네모난 점과 계단 글자로 옛 게임 느낌을 내는 스타일입니다.",dos:["고정폭 글꼴","각진 테두리","제한된 색"],donts:["부드러운 곡선"]},
+ {id:"y2k",cat:"복고·디지털",ko:"Y2K",en:"Y2K",cues:["크롬 금속","형광","버블"],why:"2000년대 초의 금속·형광 감성입니다.",desc:"크롬 금속과 형광색으로 2000년대 초를 떠올리는 스타일입니다.",dos:["금속 질감","형광색","둥근 버블"],donts:["차분한 무채색"]},
+ {id:"clay",cat:"수공예·표현",ko:"클레이모피즘",en:"Claymorphism",cues:["말랑","둥근 모서리","파스텔"],why:"점토처럼 말랑하고 둥근 느낌입니다.",desc:"둥글고 말랑한 면과 파스텔로 귀엽게 만드는 스타일입니다.",dos:["큰 둥근 모서리","파스텔","도톰한 그림자"],donts:["날카로운 모서리"]},
+ {id:"handdrawn",cat:"수공예·표현",ko:"손그림·스케치",en:"Hand-drawn",cues:["삐뚤 테두리","물결 밑줄","낙서"],why:"손으로 쓱 그린 듯한 따뜻한 느낌입니다.",desc:"삐뚤빼뚤한 선과 물결 밑줄로 손맛을 내는 스타일입니다.",dos:["손글씨 느낌","물결 밑줄","비뚠 테두리"],donts:["완벽한 직선"]},
+ {id:"deco",cat:"응용 테마",ko:"아르데코",en:"Art Deco",cues:["금색","대칭","세리프"],why:"대칭과 금색으로 품격을 낸 고전 장식입니다.",desc:"대칭 구성과 금색 세리프로 품격을 내는 스타일입니다.",dos:["좌우 대칭","금색 포인트","세리프"],donts:["어수선한 비대칭"]},
+ {id:"luxserif",cat:"응용 테마",ko:"럭셔리 세리프",en:"Luxury serif",cues:["넓은 자간","가는 세리프","여백"],why:"넓은 자간과 가는 세리프로 고급스럽게 보입니다.",desc:"넓은 자간의 가는 세리프와 여백으로 고급스러운 스타일입니다.",dos:["넓은 자간","가는 세리프","넉넉한 여백"],donts:["굵고 빽빽한 글자"]},
+ {id:"terminal",cat:"응용 테마",ko:"터미널·코드",en:"Terminal / Code",cues:["고정폭","초록 글자","커서"],why:"검은 화면에 초록 글자, 개발자 감성입니다.",desc:"검은 바탕에 고정폭 초록 글자로 코드 느낌을 내는 스타일입니다.",dos:["검은 바탕","고정폭 글꼴","초록 글자·커서"],donts:["밝은 배경"]},
+ {id:"aurora",cat:"응용 테마",ko:"그라디언트·오로라",en:"Gradient / Aurora",cues:["번지는 색","은은한 빛","둥근 면"],why:"여러 색이 번지는 은은한 빛의 배경입니다.",desc:"여러 색이 부드럽게 번지는 오로라 같은 스타일입니다.",dos:["부드러운 그라데이션","둥근 큰 면","흐린 빛"],donts:["딱딱한 경계선"]}
+];
+var BYID={}; STYLES.forEach(function(s){BYID[s.id]=s});
+
+var T={
+ minimal:{bg:"#ffffff",ink:"#16191c",sub:"#6b7280",acc:"#14213d",btnInk:"#ffffff",card:"#ffffff",line:"#e5e7eb",r:"10px",f:"'Pretendard',system-ui,sans-serif",hw:"800",extra:""},
+ swiss:{bg:"#f2f0eb",ink:"#000000",sub:"#333333",acc:"#d10f14",btnInk:"#ffffff",card:"#ffffff",line:"#000000",r:"0px",f:"'Helvetica Neue',Arial,sans-serif",hw:"900",extra:".bx{border:2px solid #000}"},
+ editorial:{bg:"#ffffff",ink:"#1c2b3a",sub:"#51607a",acc:"#0b57b8",btnInk:"#ffffff",card:"#ffffff",line:"#dfe3ea",r:"6px",f:"'Noto Serif KR',Georgia,serif",hw:"700",extra:".hd{border-left:4px solid #0b57b8;padding-left:14px}"},
+ material:{bg:"#f5f5f7",ink:"#202124",sub:"#5f6368",acc:"#6200ee",btnInk:"#ffffff",card:"#ffffff",line:"#e0e0e0",r:"10px",f:"Roboto,system-ui,sans-serif",hw:"700",extra:".card{box-shadow:0 2px 6px rgba(0,0,0,.18)}.btn{box-shadow:0 2px 6px rgba(98,0,238,.35)}"},
+ neumorphism:{bg:"#e0e5ec",ink:"#3a4f86",sub:"#6b7a9e",acc:"#5b6ef5",btnInk:"#ffffff",card:"#e0e5ec",line:"transparent",r:"16px",f:"'Pretendard',system-ui,sans-serif",hw:"800",extra:".card,.btn,.inp{box-shadow:7px 7px 14px #b8c0cc,-7px -7px 14px #ffffff;border:0}"},
+ glass:{bg:"linear-gradient(135deg,#6a3df0,#00c4cc)",ink:"#ffffff",sub:"#eef0ff",acc:"rgba(255,255,255,.24)",btnInk:"#ffffff",card:"rgba(255,255,255,.14)",line:"rgba(255,255,255,.45)",r:"14px",f:"'Pretendard',system-ui,sans-serif",hw:"800",extra:".card{backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}.btn{background:rgba(255,255,255,.22);color:#fff}"},
+ brutal:{bg:"#ffd43b",ink:"#111111",sub:"#111111",acc:"#ff6b9d",btnInk:"#111111",card:"#ffffff",line:"#111111",r:"0px",f:"'Arial Black',system-ui,sans-serif",hw:"900",extra:".card,.btn,.inp{border:3px solid #111;box-shadow:6px 6px 0 #111}"},
+ bauhaus:{bg:"#ffffff",ink:"#111111",sub:"#333333",acc:"#d21f1b",btnInk:"#ffffff",card:"#ffffff",line:"#111111",r:"0px",f:"'Futura',system-ui,sans-serif",hw:"900",extra:".card,.btn{border:2px solid #111}"},
+ popart:{bg:"#fff8e7",ink:"#111111",sub:"#444444",acc:"#ff5fa8",btnInk:"#111111",card:"#ffffff",line:"#111111",r:"12px",f:"'Pretendard',system-ui,sans-serif",hw:"900",extra:"body{background-image:radial-gradient(#ffd23f 1.4px,transparent 1.6px);background-size:16px 16px}.card,.btn{border:3px solid #111}"},
+ synth:{bg:"linear-gradient(180deg,#0b0420,#2a0a4a)",ink:"#ffffff",sub:"#f4ecff",acc:"#ff3fa4",btnInk:"#ffffff",card:"rgba(11,4,32,.6)",line:"#ff3fa4",r:"8px",f:"system-ui,sans-serif",hw:"800",extra:".h1{text-shadow:0 0 8px #ff3fa4,0 0 22px #7b2cff}.card,.btn,.inp{border:1px solid #ff3fa4}"},
+ pixel:{bg:"#1d2b53",ink:"#fff1e8",sub:"#ffe6d5",acc:"#ff004d",btnInk:"#ffffff",card:"#29366b",line:"#fff1e8",r:"0px",f:"ui-monospace,'Courier New',monospace",hw:"900",extra:".card,.btn,.inp{border:3px solid #fff1e8}.btn{box-shadow:4px 4px 0 #000}"},
+ y2k:{bg:"linear-gradient(180deg,#fbeaff,#ffd1f0 60%,#b5f2f2)",ink:"#2a1446",sub:"#5a3a6e",acc:"#01cdfe",btnInk:"#2a1446",card:"rgba(255,255,255,.7)",line:"#c0c0c0",r:"0px",f:"system-ui,sans-serif",hw:"800",extra:".btn{background:linear-gradient(#fff,#c0c0c0);border:2px solid #fff;box-shadow:inset -2px -2px 0 #808080,inset 2px 2px 0 #fff;color:#2a1446}"},
+ clay:{bg:"#efe8ff",ink:"#5b3fa8",sub:"#6a5c99",acc:"#ff8f7d",btnInk:"#ffffff",card:"#ffffff",line:"transparent",r:"22px",f:"'Pretendard',system-ui,sans-serif",hw:"800",extra:".card,.btn,.inp{box-shadow:inset -6px -8px 14px rgba(91,63,168,.1),inset 5px 5px 12px #fff,10px 14px 26px rgba(91,63,168,.2);border:0}"},
+ handdrawn:{bg:"#fffdf7",ink:"#2b2622",sub:"#5a524a",acc:"#b3431c",btnInk:"#ffffff",card:"#ffffff",line:"#2b2622",r:"16px",f:"'Comic Sans MS','Pretendard',system-ui,sans-serif",hw:"700",extra:".card,.btn,.inp{border:2px solid #2b2622;border-radius:255px 18px 225px 18px/18px 225px 18px 255px}"},
+ deco:{bg:"#0b1220",ink:"#f2d27a",sub:"#e8dcc0",acc:"#c9a24a",btnInk:"#0b1220",card:"rgba(201,162,74,.08)",line:"#c9a24a",r:"0px",f:"'Noto Serif KR',Georgia,serif",hw:"700",extra:".wrapd{text-align:center}.card,.btn{border:1px solid #c9a24a}.h1{letter-spacing:.08em}"},
+ luxserif:{bg:"#fbf9f4",ink:"#151311",sub:"#5a544e",acc:"#1e3a2f",btnInk:"#ffffff",card:"#ffffff",line:"#d7ccb6",r:"0px",f:"'Noto Serif KR',Georgia,serif",hw:"400",extra:".h1{letter-spacing:.18em;font-weight:400}.card,.btn{border:1px solid #c9bfa8}"},
+ terminal:{bg:"#0b0f0b",ink:"#47e06f",sub:"#2faa55",acc:"#15361d",btnInk:"#47e06f",card:"#0f160f",line:"#1e3a24",r:"6px",f:"ui-monospace,'Courier New',monospace",hw:"700",extra:".card,.btn,.inp{border:1px solid #1e3a24}.btn{background:#0f160f;color:#47e06f}"},
+ aurora:{bg:"radial-gradient(120% 120% at 20% 0,#7b5cff,#00d4c8 45%,#ff7ad9 90%)",ink:"#17123a",sub:"#3a3568",acc:"#7b5cff",btnInk:"#ffffff",card:"rgba(255,255,255,.72)",line:"rgba(255,255,255,.6)",r:"22px",f:"'Pretendard',system-ui,sans-serif",hw:"800",extra:".card{backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}"}
+};
+function tok(st){return T[st.id]||T.minimal}
+
+var PROBS=[
+ {id:"clean",em:"✨",t:"깔끔하고 고급스럽게",go:["minimal","luxserif","swiss","editorial"]},
+ {id:"fun",em:"🎮",t:"튀고 재미있게",go:["brutal","popart","pixel","clay"]},
+ {id:"calm",em:"🌙",t:"차분하고 편안하게",go:["glass","aurora","neumorphism","deco"]}
+];
+var TOP10=["minimal","glass","neumorphism","material","aurora","brutal","deco","luxserif","terminal","synth"];
+var CONTEXTS=[
+ {id:"",label:"기본(전체)"},
+ {id:"랜딩·소개 페이지",label:"랜딩 페이지"},
+ {id:"로그인·회원가입 화면",label:"로그인 화면"},
+ {id:"관리자 대시보드",label:"대시보드"},
+ {id:"상품·쇼핑몰 상세 페이지",label:"쇼핑몰"}
+];
+
+function demoDoc(st){
+ var t=tok(st);
+ var css=""
+  +"*{box-sizing:border-box}"
+  +"body{margin:0;min-height:100vh;background:"+t.bg+";color:"+t.ink+";font-family:"+t.f+";display:grid;place-items:center;padding:28px}"
+  +".wrapd{width:100%;max-width:420px;display:grid;gap:18px}"
+  +".kick{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:"+t.sub+";margin:0}"
+  +".h1{margin:4px 0 0;font-size:34px;line-height:1.2;font-weight:"+t.hw+"}"
+  +".lead{margin:8px 0 0;color:"+t.sub+";font-size:14.5px;line-height:1.6}"
+  +".card{background:"+t.card+";border:1px solid "+t.line+";border-radius:"+t.r+";padding:18px;display:grid;gap:11px}"
+  +".inp{height:44px;border:1px solid "+t.line+";border-radius:calc("+t.r+" - 2px);background:transparent;color:inherit;padding:0 12px;font:inherit}"
+  +".btn{height:46px;border:1px solid "+t.acc+";border-radius:calc("+t.r+" - 2px);background:"+t.acc+";color:"+t.btnInk+";font-weight:800;cursor:pointer;font:inherit;display:grid;place-items:center}"
+  +".sub{height:42px;border:1px solid "+t.line+";border-radius:calc("+t.r+" - 2px);background:transparent;color:inherit;display:grid;place-items:center;font-weight:700}"
+  +".tags{display:flex;gap:6px;flex-wrap:wrap}.tag{font-size:11.5px;border:1px solid "+t.line+";border-radius:99px;padding:3px 10px;color:"+t.sub+"}"
+  +(t.extra||"");
+ var tags=st.cues.map(function(c){return '<span class="tag">'+esc(c)+'</span>'}).join("");
+ var body='<div class="wrapd">'
+  +'<div><p class="kick">'+esc(st.en)+'</p><h1 class="h1">'+esc(st.ko)+'</h1><p class="lead">'+esc(st.why)+'</p></div>'
+  +'<div class="card"><div class="tags">'+tags+'</div>'
+  +'<input class="inp" placeholder="이메일" aria-label="이메일"><input class="inp" placeholder="비밀번호" aria-label="비밀번호" type="password">'
+  +'<button class="btn">시작하기</button><button class="sub">둘러보기</button></div>'
+  +'</div>';
+ return '<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>'+css+'</style></head><body>'+body+'</body></html>';
+}
+
+function orderPrompt(st, ctxLabel){
+ var L=["아래 느낌으로 화면을 디자인해 주세요.",""];
+ if(ctxLabel) L.push("- 적용할 화면: "+ctxLabel);
+ L.push("- 스타일: "+st.ko+" ("+st.en+")");
+ L.push("- 느낌: "+st.why);
+ L.push("- 특징: "+st.cues.join(", "));
+ L.push("- 꼭 지킬 것: "+(st.dos||[]).join(" · "));
+ if(st.donts&&st.donts.length) L.push("- 피할 것: "+st.donts.join(" · "));
+ L.push("");
+ L.push("색·여백·글꼴·모서리·버튼·카드를 모두 이 스타일 하나로 통일하고, 글자가 잘 읽히게 대비를 지켜 주세요.");
+ return L.join("\n");
+}
+
+function copyText(txt, okMsg){
+ if(navigator.clipboard&&navigator.clipboard.writeText){
+  navigator.clipboard.writeText(txt).then(function(){toast(okMsg||"AI 주문서를 복사했습니다.")},function(){toast("복사가 막혔습니다. 상세에서 직접 복사해 주세요.")});
+ } else {
+  toast("이 브라우저에서는 상세에서 길게 눌러 복사해 주세요.");
+ }
+}
+
+var toastTimer=null;
+function toast(msg){
+ var t=$("toast"); t.textContent=msg; t.classList.add("on");
+ if(toastTimer) clearTimeout(toastTimer);
+ toastTimer=setTimeout(function(){t.classList.remove("on")},2000);
+}
+
+/* 상태 */
+var state={mode:"all",cat:null,probId:null,query:"",cmpPick:null,detailId:null,detailCtx:""};
+var lastOpener=null, lastOpenerStyleId=null;
+if(CMP_KEY){
+ try{ var saved=localStorage.getItem(CMP_KEY); if(saved && BYID[saved]) state.cmpPick=saved; }catch(_){}
+}
+function saveCmp(id){
+ state.cmpPick=id;
+ if(CMP_KEY){ try{ if(id) localStorage.setItem(CMP_KEY,id); else localStorage.removeItem(CMP_KEY); }catch(_){} }
+ updatePickbar();
+}
+
+/* 모바일 사이드바 (열림 시 첫 메뉴 초점, Esc/배경 닫힘 시 토글 버튼 복귀) */
+/* R14: 휴대폰(920px 이하) 서랍 — 열림 동안 뒤 화면(본문·비교함 띠) 비활성, Tab은 서랍 안에서만 순환(닫기는 Esc·바깥 누름).
+   닫힘 동안 화면 밖 서랍은 초점 대상에서 제외. 데스크톱은 비활성 처리를 모두 푼다. */
+var drawerMq=window.matchMedia?window.matchMedia("(max-width:920px)"):null;
+function drawerIsMobile(){return !!(drawerMq&&drawerMq.matches);}
+function applyDrawerInert(){
+ var mob=drawerIsMobile(),open=$("sidebar").classList.contains("open");
+ $("sidebar").inert=mob&&!open;
+ $("mainView").inert=mob&&open;
+ $("pickbar").inert=mob&&open;
+}
+function closeSidebar(focusTo){
+ var wasOpen=$("sidebar").classList.contains("open");
+ $("sidebar").classList.remove("open");
+ $("sbBackdrop").classList.remove("open");
+ $("menuToggle").setAttribute("aria-expanded","false");
+ applyDrawerInert();
+ if(!wasOpen) return;
+ if(focusTo===true){ $("menuToggle").focus(); }        /* Esc·바깥 누름: ☰ 버튼으로 */
+ else if(focusTo==="main"){ $("mainView").focus(); }    /* 메뉴 항목 선택: 바뀐 본문으로 */
+}
+$("menuToggle").addEventListener("click",function(){
+ var open=$("sidebar").classList.toggle("open");
+ $("sbBackdrop").classList.toggle("open",open);
+ this.setAttribute("aria-expanded",String(open));
+ applyDrawerInert();
+ if(open){
+  var firstBtn=$("sidebar").querySelector(".sb-btn");
+  if(firstBtn) firstBtn.focus();
+ }
+});
+document.addEventListener("keydown",function(e){
+ if(e.key!=="Tab"||!drawerIsMobile()||!$("sidebar").classList.contains("open")) return;
+ var list=([].slice.call($("sidebar").querySelectorAll('a[href],button:not([disabled]),input,select,textarea,[tabindex]:not([tabindex="-1"])')).filter(function(el){return el.getClientRects().length>0;}));
+ var i=list.indexOf(document.activeElement);
+ if(i<0){ e.preventDefault(); list[0].focus(); return; }
+ if(e.shiftKey&&i===0){ e.preventDefault(); list[list.length-1].focus(); }
+ else if(!e.shiftKey&&i===list.length-1){ e.preventDefault(); list[0].focus(); }
+});
+if(drawerMq){ if(drawerMq.addEventListener) drawerMq.addEventListener("change",function(){ if(!drawerIsMobile()){ $("sidebar").classList.remove("open"); $("sbBackdrop").classList.remove("open"); $("menuToggle").setAttribute("aria-expanded","false"); } applyDrawerInert(); }); }
+applyDrawerInert();
+$("sbBackdrop").addEventListener("click",function(){ closeSidebar(true); });
+document.addEventListener("keydown",function(e){
+ if(e.key==="Escape" && $("sidebar").classList.contains("open")){
+  e.preventDefault();
+  closeSidebar(true);
+ }
+});
+
+/* 좌측 계열 메뉴 렌더링 */
+(function(){
+ var box=$("catNav");
+ CATS.forEach(function(c){
+  var cnt=STYLES.filter(function(s){return s.cat===c}).length;
+  var b=document.createElement("button");
+  b.type="button"; b.className="sb-btn"; b.setAttribute("data-cat",c);
+  b.innerHTML='<span>'+esc(c)+'</span><span class="cnt">'+cnt+'</span>';
+  b.addEventListener("click",function(){
+   state.mode="all"; state.cat=c; state.probId=null; state.detailId=null; $("q").value=""; state.query="";
+   syncView(); closeSidebar("main");
+  });
+  box.appendChild(b);
+ });
+})();
+
+[].forEach.call(document.querySelectorAll("#modeNav .sb-btn, #utilNav .sb-btn"),function(btn){
+ btn.addEventListener("click",function(){
+  state.mode=btn.getAttribute("data-mode");
+  state.cat=null; state.probId=null; state.detailId=null;
+  if(state.mode==="all"){ $("q").value=""; state.query=""; }
+  syncView(); closeSidebar("main");
+ });
+});
+
+/* 상황 추천 칩 */
+(function(){
+ var box=$("probs");
+ PROBS.forEach(function(p){
+  var b=document.createElement("button");
+  b.type="button"; b.className="prob-chip"; b.setAttribute("data-prob",p.id); b.setAttribute("aria-pressed","false");
+  b.innerHTML='<span aria-hidden="true">'+p.em+'</span><span>'+esc(p.t)+'</span>';
+  b.addEventListener("click",function(){
+   state.mode="all"; state.cat=null;
+   state.probId=(state.probId===p.id)?null:p.id;
+   $("q").value=""; state.query="";
+   syncView();
+   if(state.probId) toast(p.t+" 추천 스타일입니다.");
+  });
+  box.appendChild(b);
+ });
+})();
+
+/* 검색 */
+$("q").addEventListener("input",function(){
+ state.query=this.value.trim();
+ state.mode="all"; state.probId=null;
+ syncView();
+});
+$("qClear").addEventListener("click",function(){
+ $("q").value=""; state.query=""; state.probId=null; state.cat=null;
+ syncView();
+});
+
+/* 라이브 옷 갈아입기 히어로 */
+var hxIdx=0, hxTimer=null, hxPaused=(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+function paintHero(idx){
+ hxIdx=((idx%STYLES.length)+STYLES.length)%STYLES.length;
+ var st=STYLES[hxIdx], t=tok(st), box=$("liveStage");
+ box.style.background=t.bg;
+ box.style.color=t.ink;
+ box.style.fontFamily=t.f;
+ box.style.borderRadius=t.r==="0px"?"6px":"14px";
+ $("liveCat").textContent=st.cat;
+ $("liveEn").textContent=st.en;
+ $("liveName").textContent=st.ko;
+ $("liveWhy").textContent=st.why;
+ var dots=$("hxDots");
+ if(dots.children.length!==STYLES.length){
+  dots.innerHTML="";
+  STYLES.forEach(function(s,di){
+   var d=document.createElement("button"); d.type="button"; d.setAttribute("role","tab");
+   d.setAttribute("aria-label",s.ko); d.setAttribute("aria-pressed",String(di===hxIdx));
+   d.addEventListener("click",function(){ paintHero(di); });
+   dots.appendChild(d);
+  });
+ } else {
+  [].forEach.call(dots.children,function(d,di){ d.setAttribute("aria-pressed",String(di===hxIdx)); });
+ }
+}
+$("hxPause").addEventListener("click",function(){
+ hxPaused=!hxPaused;
+ this.setAttribute("aria-pressed",String(hxPaused));
+ this.textContent=hxPaused?"▶ 다시 재생":"⏸ 일시정지";
+});
+$("hxOpenBtn").addEventListener("click",function(){ openDetail(STYLES[hxIdx], this); });
+$("hxCopyBtn").addEventListener("click",function(){ copyText(orderPrompt(STYLES[hxIdx],""), STYLES[hxIdx].ko+" 주문서를 복사했습니다."); });
+paintHero(0);
+if(hxPaused){ $("hxPause").setAttribute("aria-pressed","true"); $("hxPause").textContent="▶ 다시 재생"; }
+hxTimer=setInterval(function(){ if(!hxPaused && !state.detailId) paintHero(hxIdx+1); }, 3000);
+
+/* 카드 생성 (실시간 스타일 미니 프리뷰 포함) */
+function makeCard(st){
+ var t=tok(st);
+ var isPicked=state.cmpPick===st.id;
+ var el=document.createElement("article");
+ el.className="st-card"+(isPicked?" picked":"");
+ el.setAttribute("data-style-id", st.id);
+ var prevStyle="background:"+t.bg+";color:"+t.ink+";font-family:"+t.f+";";
+ var btnStyle="background:"+t.acc+";color:"+t.btnInk+";border-radius:"+t.r+";border:1px solid "+(t.line==="transparent"?"transparent":t.line)+";";
+ var pillStyle="border:1px solid "+(t.line==="transparent"?"rgba(0,0,0,.15)":t.line)+";border-radius:"+t.r+";color:"+t.sub+";background:"+t.card+";";
+ el.innerHTML=''
+  +'<div class="st-preview" role="button" tabindex="0" aria-label="'+esc(st.ko)+' 상세 보기" style="'+prevStyle+'">'
+    +'<div class="st-prev-k">'+esc(st.en)+'</div>'
+    +'<div class="st-prev-t" style="font-weight:'+t.hw+'">'+esc(st.ko)+'</div>'
+    +'<div class="st-prev-row"><span class="st-prev-btn" style="'+btnStyle+'">시작하기</span><span class="st-prev-pill" style="'+pillStyle+'">'+esc(st.cues[0])+'</span></div>'
+  +'</div>'
+  +'<div class="st-body">'
+    +'<div class="st-top"><span class="st-ko">'+esc(st.ko)+'</span><span class="st-cat">'+esc(st.cat)+'</span></div>'
+    +'<div class="st-en">'+esc(st.en)+'</div>'
+    +'<div class="st-why">'+esc(st.why)+'</div>'
+    +'<div class="st-cues">'+st.cues.map(function(c){return '<span>'+esc(c)+'</span>'}).join("")+'</div>'
+    +'<div class="st-acts">'
+      +'<button class="btn sm" type="button" data-act="open">👀 견본</button>'
+      +'<button class="btn sm'+(isPicked?' gold':'')+'" type="button" data-act="cmp">'+(isPicked?'✓ 담김':'⚖️ 비교')+'</button>'
+      +'<button class="btn sm pri" type="button" data-act="copy">📋 주문서</button>'
+    +'</div>'
+  +'</div>';
+ var prevEl=el.querySelector(".st-preview");
+ var openBtn=el.querySelector('[data-act="open"]');
+ prevEl.addEventListener("click",function(){ openDetail(st, prevEl); });
+ prevEl.addEventListener("keydown",function(e){ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); openDetail(st, prevEl); } });
+ openBtn.addEventListener("click",function(){ openDetail(st, openBtn); });
+ el.querySelector('[data-act="cmp"]').addEventListener("click",function(){
+  if(state.cmpPick===st.id){ saveCmp(null); toast("비교함에서 뺐습니다."); }
+  else { saveCmp(st.id); toast(st.ko+"을(를) 비교함에 담았습니다. 다른 스타일을 열면 나란히 비교합니다."); }
+  renderCards();
+ });
+ el.querySelector('[data-act="copy"]').addEventListener("click",function(){
+  copyText(orderPrompt(st,""), st.ko+" AI 주문서를 복사했습니다.");
+ });
+ return el;
+}
+
+function renderCards(){
+ var list=STYLES;
+ var title="전체 디자인 스타일";
+ if(state.cat){ list=list.filter(function(s){return s.cat===state.cat}); title=state.cat; }
+ if(state.probId){
+  var pr=PROBS.find(function(p){return p.id===state.probId});
+  if(pr){ list=list.filter(function(s){return pr.go.indexOf(s.id)>=0}); title=pr.em+" "+pr.t+" 추천"; }
+ }
+ if(state.query){
+  var q=state.query.toLowerCase();
+  list=list.filter(function(s){return (s.ko+" "+s.en+" "+s.cat+" "+s.cues.join(" ")+" "+s.why).toLowerCase().indexOf(q)>=0});
+  title='"'+state.query+'" 검색 결과';
+ }
+ $("listTitle").textContent=title;
+ $("listCount").textContent=list.length+"개";
+ $("qClear").style.display=(state.query||state.probId||state.cat)?"":"none";
+ var box=$("cards"); box.innerHTML="";
+ if(!list.length){
+  box.innerHTML='<div class="panel" style="grid-column:1/-1;text-align:center;padding:36px"><p style="margin:0;font-weight:700;color:var(--navy)">찾는 스타일이 없습니다. 다른 키워드로 검색해 보세요.</p></div>';
+  return;
+ }
+ list.forEach(function(st){ box.appendChild(makeCard(st)); });
+}
+
+/* TOP10 / 지도 / 흔한 실수 */
+function renderRank(){
+ var box=$("rkList"); box.innerHTML="";
+ TOP10.forEach(function(id,i){
+  var st=BYID[id]; if(!st) return;
+  var b=document.createElement("button"); b.type="button"; b.className="rank-item";
+  b.innerHTML='<span class="rank-num">'+(i+1)+'</span><div style="flex:1;min-width:0"><div style="font-weight:800;color:var(--navy)">'+esc(st.ko)+' <small style="color:#7b8598;font-weight:600">'+esc(st.en)+'</small></div><div style="font-size:12px;color:var(--muted);margin-top:2px">'+esc(st.why)+'</div></div><span class="st-cat">'+esc(st.cat)+'</span>';
+  b.addEventListener("click",function(){ openDetail(st, b); });
+  box.appendChild(b);
+ });
+}
+function renderMap(){
+ var box=$("mpGroups"); box.innerHTML="";
+ CATS.forEach(function(c){
+  var g=document.createElement("div"); g.className="map-group";
+  g.innerHTML='<h3>'+esc(c)+'</h3><div class="map-list"></div>';
+  var list=g.querySelector(".map-list");
+  STYLES.filter(function(s){return s.cat===c}).forEach(function(st){
+   var b=document.createElement("button"); b.type="button"; b.className="map-btn";
+   b.innerHTML='<span style="display:flex;align-items:center;gap:8px"><span class="sw" style="background:'+tok(st).acc+'"></span>'+esc(st.ko)+'</span><span style="color:#8c95a6">›</span>';
+   b.addEventListener("click",function(){ openDetail(st, b); });
+   list.appendChild(b);
+  });
+  box.appendChild(g);
+ });
+}
+function miniDoc(css){
+ var base="*{box-sizing:border-box}body{margin:0;min-height:100%;background:#fff;color:#16191c;font-family:'Pretendard',system-ui,sans-serif;padding:16px}.t{font-weight:800;font-size:17px}.p{color:#6b7280;font-size:13px;margin-top:6px}.b{margin-top:12px;height:40px;border-radius:8px;background:#14213d;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700}";
+ return '<!doctype html><meta charset="utf-8"><style>'+base+css+'</style><div class="box"><div class="t">회원 혜택 안내</div><div class="p">지금 가입하면 첫 달 무료로 모든 기능을 씁니다.</div><div class="b">가입하기</div></div>';
+}
+var BAD=[
+ {k:"정렬",bad:{t:"제각각 정렬",css:".box{display:grid;gap:0}.t{text-align:left}.p{text-align:right}.b{width:60%;margin-left:auto}"},good:{t:"한 줄로 깔끔 정렬",css:".box{display:grid;gap:4px}.t,.p{text-align:left}.b{width:100%}"}},
+ {k:"대비",bad:{t:"글자가 흐림",css:".t{color:#c7ccd1}.p{color:#d6dadf}.b{background:#e6eaf2;color:#9aa8c4}"},good:{t:"또렷한 대비",css:""}},
+ {k:"여백",bad:{t:"꽉 막힌 여백",css:"body{padding:4px}.p{margin-top:2px}.b{margin-top:4px;height:30px}"},good:{t:"숨 쉬는 여백",css:"body{padding:22px}.p{margin-top:10px}.b{margin-top:18px;height:46px}"}}
+];
+function renderBA(){
+ var box=$("baBox"); box.innerHTML="";
+ BAD.forEach(function(it){
+  var pair=document.createElement("div"); pair.className="ba-pair";
+  pair.innerHTML='<figure class="ba-fig"><iframe title="'+esc(it.k)+' 전" srcdoc="'+esc(miniDoc(it.bad.css))+'"></iframe><figcaption><span class="ba-badge bad">전</span>'+esc(it.bad.t)+'</figcaption></figure>'
+   +'<div class="ba-arrow" aria-hidden="true">→</div>'
+   +'<figure class="ba-fig"><iframe title="'+esc(it.k)+' 후" srcdoc="'+esc(miniDoc(it.good.css))+'"></iframe><figcaption><span class="ba-badge good">후</span>'+esc(it.k)+' — '+esc(it.good.t)+'</figcaption></figure>';
+  box.appendChild(pair);
+ });
+}
+
+/* 상세 2단 스튜디오 */
+function openDetail(st, fromEl, focusTargetId){
+ if(fromEl){ lastOpener=fromEl; lastOpenerStyleId=st.id; }
+ state.detailId=st.id;
+ var other=(state.cmpPick && state.cmpPick!==st.id) ? BYID[state.cmpPick] : null;
+ var wrap=$("detailWrap");
+ var cmpHtml=other
+  ? '<div class="cmp-grid"><div class="cmp-col"><div class="cmp-lab"><span>'+esc(st.ko)+'</span><span>현재</span></div><iframe title="'+esc(st.ko)+' 견본" srcdoc="'+esc(demoDoc(st))+'"></iframe></div><div class="cmp-col"><div class="cmp-lab"><span>'+esc(other.ko)+'</span><span>비교함</span></div><iframe title="'+esc(other.ko)+' 견본" srcdoc="'+esc(demoDoc(other))+'"></iframe></div></div>'
+  : '<div style="padding:36px 20px;text-align:center;color:var(--muted)"><p style="margin:0 0 12px">'+(state.cmpPick===st.id?'이 스타일이 비교함에 담겨 있습니다. 목록에서 다른 스타일을 열면 둘을 나란히 비교할 수 있습니다.':'비교함에 스타일을 먼저 담은 뒤 다른 스타일을 열면 두 견본을 나란히 비교할 수 있습니다.')+'</p><button class="btn pri" id="dCmpGoList" type="button">목록에서 다른 스타일 고르기</button></div>';
+
+ wrap.innerHTML=''
+  +'<div class="detail-head">'
+    +'<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">'
+      +'<button class="btn" id="dBack" type="button">← 목록으로</button>'
+      +'<div><div style="display:flex;align-items:center;gap:8px"><h2 style="margin:0;font-size:20px;color:var(--navy)">'+esc(st.ko)+'</h2><span class="st-cat">'+esc(st.cat)+'</span></div><div style="font-size:12.5px;color:var(--muted)">'+esc(st.en)+' · '+esc(st.desc)+'</div></div>'
+    +'</div>'
+    +'<div style="display:flex;gap:8px;flex-wrap:wrap">'
+      +'<button class="btn'+(state.cmpPick===st.id?' gold':'')+'" id="dCmpBtn" type="button">'+(state.cmpPick===st.id?'✓ 비교함에 담김 (빼기)':'⚖️ 비교함에 담기')+'</button>'
+      +'<button class="btn pri" id="dCopyTop" type="button">📋 AI 주문서 복사</button>'
+    +'</div>'
+  +'</div>'
+  +'<div class="detail-grid" style="margin-top:16px">'
+    +'<section class="panel">'
+      +'<div class="tab-bar">'
+        +'<div class="seg" role="tablist"><button type="button" id="tDemo" aria-pressed="true">👀 실시간 견본</button><button type="button" id="tCmp" aria-pressed="false">⚖️ 2종 나란히 비교'+(other?' (준비됨)':'')+'</button></div>'
+        +'<div class="seg" id="vpSeg"><button type="button" id="dPC" aria-pressed="true">💻 PC 넓게</button><button type="button" id="dMob" aria-pressed="false">📱 모바일</button></div>'
+      +'</div>'
+      +'<div id="paneDemo"><div class="frame-box" id="dFrame"><iframe id="dIframe" title="'+esc(st.ko)+' 실시간 견본"></iframe></div></div>'
+      +'<div id="paneCmp" hidden>'+cmpHtml+'</div>'
+    +'</section>'
+    +'<aside class="panel">'
+      +'<div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><h3 style="margin:0;font-size:16px;color:var(--navy)">📝 AI 디자인 주문서</h3><button class="btn sm pri" id="dCopyBtn" type="button">복사하기</button></div>'
+      +'<div><div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:6px">적용할 화면 종류 (선택 시 주문서에 자동 반영)</div><div class="ctx-chips" id="ctxChips"></div></div>'
+      +'<pre class="prompt-pre" id="dPre"></pre>'
+      +'<div class="do-grid">'
+        +'<div class="do-box ok"><h4>✓ 꼭 지킬 것</h4><ul>'+st.dos.map(function(x){return '<li>'+esc(x)+'</li>'}).join("")+'</ul></div>'
+        +'<div class="do-box no"><h4>✕ 피할 것</h4><ul>'+st.donts.map(function(x){return '<li>'+esc(x)+'</li>'}).join("")+'</ul></div>'
+      +'</div>'
+    +'</aside>'
+  +'</div>';
+
+ $("dIframe").srcdoc=demoDoc(st);
+ function refreshPrompt(){ $("dPre").textContent=orderPrompt(st, state.detailCtx); }
+ refreshPrompt();
+
+ var cBox=$("ctxChips");
+ CONTEXTS.forEach(function(c){
+  var b=document.createElement("button"); b.type="button"; b.className="ctx-chip";
+  b.textContent=c.label; b.setAttribute("aria-pressed",String(state.detailCtx===c.id));
+  b.addEventListener("click",function(){
+   state.detailCtx=c.id;
+   [].forEach.call(cBox.children,function(x,xi){ x.setAttribute("aria-pressed",String(CONTEXTS[xi].id===state.detailCtx)); });
+   refreshPrompt();
+  });
+  cBox.appendChild(b);
+ });
+
+ $("dBack").addEventListener("click",function(){
+  state.detailId=null;
+  syncView();
+  var target=null;
+  if(lastOpener && document.contains(lastOpener)){
+   target=lastOpener;
+  } else if(lastOpenerStyleId){
+   target=document.querySelector('#cards .st-card[data-style-id="'+lastOpenerStyleId+'"] .st-preview');
+  }
+  if(target){
+   if(target.scrollIntoView) target.scrollIntoView({block:"center"});
+   target.focus({preventScroll:true});
+  } else {
+   $("mainView").focus();
+  }
+ });
+ $("dCmpBtn").addEventListener("click",function(){
+  if(state.cmpPick===st.id){ saveCmp(null); toast("비교함에서 뺐습니다."); }
+  else { saveCmp(st.id); toast(st.ko+"을(를) 비교함에 담았습니다."); }
+  openDetail(st, null, "dCmpBtn");
+ });
+ var goList=$("dCmpGoList");
+ if(goList) goList.addEventListener("click",function(){ state.detailId=null; syncView(); $("mainView").focus(); });
+
+ var doCopy=function(){ copyText(orderPrompt(st, state.detailCtx), st.ko+" AI 주문서를 복사했습니다."); };
+ $("dCopyBtn").addEventListener("click",doCopy);
+ $("dCopyTop").addEventListener("click",doCopy);
+
+ $("dPC").addEventListener("click",function(){ $("dFrame").classList.remove("mob"); this.setAttribute("aria-pressed","true"); $("dMob").setAttribute("aria-pressed","false"); });
+ $("dMob").addEventListener("click",function(){ $("dFrame").classList.add("mob"); this.setAttribute("aria-pressed","true"); $("dPC").setAttribute("aria-pressed","false"); });
+
+ $("tDemo").addEventListener("click",function(){
+  this.setAttribute("aria-pressed","true"); $("tCmp").setAttribute("aria-pressed","false");
+  $("paneDemo").hidden=false; $("paneCmp").hidden=true; $("vpSeg").style.display="";
+ });
+ $("tCmp").addEventListener("click",function(){
+  this.setAttribute("aria-pressed","true"); $("tDemo").setAttribute("aria-pressed","false");
+  $("paneDemo").hidden=true; $("paneCmp").hidden=false; $("vpSeg").style.display="none";
+ });
+
+ syncView();
+ window.scrollTo(0,0);
+ var focusEl=focusTargetId ? $(focusTargetId) : $("dBack");
+ if(focusEl) focusEl.focus();
+}
+
+/* 비교함 띠 */
+function updatePickbar(){
+ var bar=$("pickbar");
+ if(!state.cmpPick){ bar.style.display="none"; return; }
+ var st=BYID[state.cmpPick];
+ $("pbName").textContent=st.ko+" ("+st.en+")";
+ bar.style.display="flex";
+}
+$("pbX").addEventListener("click",function(){
+ saveCmp(null); toast("비교함을 비웠습니다.");
+ if(state.detailId){
+  openDetail(BYID[state.detailId], null, "dCmpBtn");
+ } else {
+  renderCards();
+  $("mainView").focus();
+ }
+});
+$("pbGo").addEventListener("click",function(){
+ state.detailId=null; state.mode="all"; syncView();
+ toast("비교할 다른 스타일을 선택해 주세요.");
+});
+
+/* 화면 동기화 */
+function syncView(){
+ var inDetail=Boolean(state.detailId);
+ $("homeWrap").hidden=inDetail;
+ $("detailWrap").hidden=!inDetail;
+
+ [].forEach.call(document.querySelectorAll("#modeNav .sb-btn, #utilNav .sb-btn"),function(b){
+  var m=b.getAttribute("data-mode");
+  b.setAttribute("aria-current",String(!inDetail && !state.cat && state.mode===m));
+ });
+ [].forEach.call(document.querySelectorAll("#catNav .sb-btn"),function(b){
+  b.setAttribute("aria-current",String(!inDetail && state.cat===b.getAttribute("data-cat")));
+ });
+ [].forEach.call(document.querySelectorAll("#probs .prob-chip"),function(b){
+  b.setAttribute("aria-pressed",String(state.probId===b.getAttribute("data-prob")));
+ });
+
+ if(!inDetail){
+  $("searchBar").hidden=(state.mode!=="all");
+  $("listSection").hidden=(state.mode!=="all");
+  $("top10Section").hidden=(state.mode!=="top10");
+  $("mapSection").hidden=(state.mode!=="map");
+  $("mistakesSection").hidden=(state.mode!=="mistakes");
+  $("guideSection").hidden=(state.mode!=="guide");
+  $("heroCard").hidden=(state.mode==="guide");
+  if(state.mode==="all") renderCards();
+ }
+}
+
+renderRank(); renderMap(); renderBA(); updatePickbar(); syncView();
+})();
+</script>
+<script src="https://www.buylife.xyz/storage-widget.js" data-hide-attr="data-aimaster-storage-hide"></script>
+<script>
+/* 저장공간 위젯 펼침 감지(R10): 공용 위젯은 그대로 두고 버튼의 aria-expanded 만 읽는다.
+   좁은 화면(640px 이하)에서 위젯 패널이 펼쳐진 동안만 비교함 띠를 숨기고, 닫히면 되돌린다.
+   비교 선택은 건드리지 않는다. 띠 안에 초점이 있었으면 위젯 버튼으로 옮겨 초점을 잃지 않게 한다. */
+(function(){
+ var mq=window.matchMedia?window.matchMedia("(max-width:640px)"):null;
+ function chip(){return document.querySelector("[data-aimaster-storage] [aria-expanded]");}
+ function sync(){
+  var c=chip(),open=!!(c&&c.getAttribute("aria-expanded")==="true"&&mq&&mq.matches);
+  var was=document.body.classList.contains("aim-wg-open");
+  if(open===was) return;
+  if(open){
+   var bar=document.getElementById("pickbar"),ae=document.activeElement;
+   if(bar&&ae&&bar.contains(ae)&&c) c.focus();
+  }
+  document.body.classList.toggle("aim-wg-open",open);
+ }
+ if(typeof MutationObserver!=="undefined"){
+  new MutationObserver(sync).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:["aria-expanded"]});
+ }
+ if(mq){ if(mq.addEventListener) mq.addEventListener("change",sync); else if(mq.addListener) mq.addListener(sync); }
+ window.addEventListener("resize",sync);
+ /* 위젯 초점 보존(R11): 공용 위젯은 화면 크기가 바뀌면 버튼을 지우고 새로 그려(innerHTML 교체) 초점이 BODY로 빠진다.
+    초점을 갖고 있던 위젯 요소가 이 다시 그리기로 문서에서 떨어져 나간 경우에만 새 버튼으로 돌려준다.
+    사용자가 위젯 밖을 누르거나 다른 곳으로 초점을 옮기면 기록을 지워 초점을 가로채지 않는다. */
+ var lastWg=null;
+ function inWg(n){return !!(n&&n.closest&&n.closest("[data-aimaster-storage]"));}
+ document.addEventListener("focusin",function(e){lastWg=inWg(e.target)?e.target:null;},true);
+ document.addEventListener("pointerdown",function(e){if(!inWg(e.target)) lastWg=null;},true);
+ function keepFocus(){
+  if(!lastWg||lastWg.isConnected) return;
+  var ae=document.activeElement;
+  if(ae&&ae!==document.body&&ae!==document.documentElement) { lastWg=null; return; }
+  var c=chip(); lastWg=null;
+  if(c) c.focus();
+ }
+ if(typeof MutationObserver!=="undefined"){ new MutationObserver(keepFocus).observe(document.body,{subtree:true,childList:true}); }
+ sync();
+})();
+</script>
+</body>
+</html>
