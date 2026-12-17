@@ -5,7 +5,7 @@
 <script>window.__BL_UID = {{uid_json}};</script><meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🛠️%3C/text%3E%3C/svg%3E" />
-<title>바이브코딩 업무 도구 프롬프트 — 바로 쓰는 무료 업무 도구 105가지, 내 상황에 맞춰 AI가 다시 만들어 줌 | AIMaster AI Class</title>
+<title>🧰 바이브코딩 업무 도구 바이블 | AIMaster AI Class</title>
 <meta name="description" content="회의 타이머·견적서 계산기·명단 대조기처럼 매일 쓰는 업무 도구 105가지. 하나를 눌러 바로 쓰고, 프롬프트를 복사해 내 AI(클로드 코드·코덱스·구글 AI 스튜디오)에 붙여 넣으면 검토표 화면이 열려 고른 대로 내 상황에 맞춘 도구를 다시 만들어 줍니다. AIMaster 회원 무료. AIMaster AI Class." />
 <link rel="canonical" href="https://class-work-tools.buylife.xyz/" />
 <meta name="robots" content="noindex,nofollow" />
@@ -20,9 +20,116 @@
 .bl-top button{font:inherit;font-size:12.5px;font-weight:800;color:#5B6470;background:#F1F3F6;border:1px solid #DDE1E7;border-radius:8px;padding:3px 10px;cursor:pointer}
 @media (max-width:560px){.bl-top .bl-me{display:none}}
 </style>
+<style id="aim-shell-css">
+:root{
+  --aim-bg:#FAF8F4;--aim-surface:#FFFDF9;--aim-ink:#1C1917;--aim-muted:#78716C;
+  --aim-line:#E7E1D6;--aim-gold:#B45309;--aim-gold-mid:#D97706;--aim-gold-bg:#FEF3C7;--aim-gold-bd:#FDE68A;
+  --aim-box-bg:#F3EFE6;--aim-sb-w:268px;
+}
+html,body{background:var(--aim-bg)!important;color:var(--aim-ink)}
+body{padding-left:var(--aim-sb-w)}
+.bl-top,.tl-man-wrap{display:none!important}
+.tl-layout{display:block!important;grid-template-columns:1fr!important}
+.tl-main{width:100%!important;max-width:none!important}
+.aim-sb,.aim-mobbar{font:500 14px/1.5 "Pretendard","Pretendard Variable",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--aim-ink);word-break:keep-all;box-sizing:border-box}
+.aim-sb *,.aim-mobbar *{box-sizing:border-box}
+.aim-sb{position:fixed;top:0;left:0;bottom:0;width:var(--aim-sb-w);display:flex;flex-direction:column;background:var(--aim-surface);border-right:1px solid var(--aim-line);overflow-y:auto;z-index:60}
+.aim-sb-top{padding:16px 16px 12px;border-bottom:1px solid var(--aim-line);flex-shrink:0}
+.aim-brand-row{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.aim-brand-left{display:flex;align-items:center;gap:10px;min-width:0}
+.aim-brand-ico{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#D97706,#B45309);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0;box-shadow:0 2px 6px rgba(180,83,9,.28)}
+.aim-title-link{display:block;font-size:15.5px;font-weight:800;line-height:1.28;color:var(--aim-ink);text-decoration:none;letter-spacing:-.02em}
+.aim-title-link:hover{color:var(--aim-gold)}
+.aim-title-line{display:block}
+.aim-brand-right{display:flex;align-items:center;gap:5px;flex-shrink:0}
+.aim-ver{display:inline-block;font-size:11px;font-weight:800;color:#92400E;background:var(--aim-gold-bg);border:1px solid var(--aim-gold-bd);border-radius:6px;padding:2px 7px;white-space:nowrap}
+.aim-close{display:none;width:28px;height:28px;border-radius:8px;border:1px solid var(--aim-line);background:#fff;color:var(--aim-ink);font-size:14px;cursor:pointer}
+.aim-sub{margin:7px 0 0;font-size:12px;color:var(--aim-muted);line-height:1.45}
+.aim-sb-nav{margin:10px 10px 6px;padding:10px 8px;background:var(--aim-box-bg);border:1px solid var(--aim-line);border-radius:12px;flex-shrink:0}
+.aim-sb-cats,.aim-sb-help{padding:10px 12px 4px;border-top:1px solid var(--aim-line)}
+.aim-sb-cats{flex:0 1 auto}
+.aim-sb-help{flex-shrink:0}
+.aim-sb-sec{padding:2px 8px 6px;font-size:11px;font-weight:800;color:var(--aim-muted);letter-spacing:.03em}
+.aim-sb-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.aim-sb-link,.aim-sb-catbtn{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:34px;padding:6px 9px;border-radius:8px;border:1px solid transparent;background:none;color:#44403C;font:inherit;font-size:13px;font-weight:600;text-align:left;text-decoration:none;cursor:pointer}
+.aim-sb-nav .aim-sb-link{font-size:12.5px;min-height:31px;padding:5px 8px}
+.aim-sb-nav .aim-sb-link:hover{background:#FFFDF9;color:var(--aim-ink)}
+.aim-sb-link:hover,.aim-sb-catbtn:hover{background:#F3EFE6;color:var(--aim-ink)}
+.aim-sb-link.is-back{margin-bottom:4px;background:#FFFDF9;border:1px solid var(--aim-line);color:var(--aim-gold);font-weight:800}
+.aim-sb-link.is-back:hover{border-color:var(--aim-gold-mid);background:var(--aim-gold-bg)}
+.aim-sb-link.is-active,.aim-sb-catbtn.is-active{background:var(--aim-gold-bg);color:#92400E;border-color:var(--aim-gold-bd);font-weight:800}
+.aim-cat-cnt{font-style:normal;font-size:11px;font-weight:800;color:var(--aim-muted);background:#F3EFE6;border-radius:999px;padding:1px 7px}
+.aim-sb-catbtn.is-active .aim-cat-cnt{background:#fff;color:#92400E}
+.aim-fav-btn{position:absolute;top:10px;right:10px;z-index:4;border:1px solid var(--aim-line);background:#fff;color:#A8A29E;border-radius:8px;width:30px;height:30px;display:inline-flex;align-items:center;justify-content:center;font-size:15px;cursor:pointer;transition:all .15s}
+.aim-fav-btn:hover{border-color:#D97706;color:#D97706;background:#FFFBEB}
+.aim-fav-btn.on{border-color:#D97706;background:#FEF3C7;color:#B45309}
+.tl-tile{position:relative}
+.aim-sb-foot{margin-top:8px;padding:10px 12px 16px;border-top:1px solid var(--aim-line);flex-shrink:0}
+.aim-acct-card{background:#FAF7F2;border:1px solid var(--aim-line);border-radius:12px;padding:10px 12px}
+.aim-acct-lbl{display:block;font-size:11px;font-weight:700;color:var(--aim-muted);margin-bottom:2px}
+.aim-acc{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px;font-weight:800;color:var(--aim-ink);margin-bottom:8px}
+.aim-sb-foot form{margin:0}
+.aim-logout{width:100%;font:inherit;font-size:12px;font-weight:700;color:#44403C;background:#fff;border:1px solid var(--aim-line);border-radius:8px;padding:6px 10px;cursor:pointer}
+.aim-logout:hover{background:#F3EFE6;color:var(--aim-ink)}
+/* 우측 사용 매뉴얼 & Q&A 상세페이지 */
+.aim-manual-page{max-width:920px;margin:16px auto 64px;background:#FFFDF9;border:1px solid var(--aim-line);border-radius:18px;padding:28px 30px;box-shadow:0 4px 18px rgba(28,25,23,.05)}
+.aim-manual-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding-bottom:18px;border-bottom:1px solid var(--aim-line);margin-bottom:22px}
+.aim-manual-head h2{margin:0;font-size:22px;font-weight:900;color:var(--aim-ink)}
+.aim-manual-back{border:1px solid var(--aim-line);background:#FAF8F4;color:#1C1917;border-radius:10px;padding:8px 14px;font:800 13px/1.2 inherit;cursor:pointer}
+.aim-manual-back:hover{background:var(--aim-gold-bg);border-color:var(--aim-gold-bd);color:#92400E}
+.aim-manual-sec-t{font-size:16.5px;font-weight:900;color:var(--aim-ink);margin:0 0 14px;display:flex;align-items:center;gap:8px}
+.aim-manual-steps{list-style:none;margin:0 0 28px;padding:0;display:grid;gap:12px;counter-reset:ms}
+.aim-manual-steps>li{counter-increment:ms;background:#FAF8F4;border:1px solid var(--aim-line);border-radius:13px;padding:15px 18px}
+.aim-manual-steps>li>b{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:900;color:var(--aim-ink);margin-bottom:6px}
+.aim-manual-steps>li>b::before{content:counter(ms);width:24px;height:24px;border-radius:999px;background:linear-gradient(135deg,#D97706,#B45309);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;flex-shrink:0}
+.aim-manual-steps>li p{margin:0;font-size:14.2px;color:#44403C;line-height:1.65}
+.aim-manual-steps .tl-man-env{list-style:none;margin:10px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}
+.aim-manual-steps .tl-man-env li{background:#fff;border:1px solid var(--aim-line);border-radius:10px;padding:10px 12px;font-size:13px;color:#44403C}
+.aim-manual-steps .tl-man-env strong{display:block;color:var(--aim-gold);font-size:13.5px;margin-bottom:3px}
+.aim-qa-list{display:flex;flex-direction:column;gap:9px}
+.aim-qa-list details{background:#FAF8F4;border:1px solid var(--aim-line);border-radius:12px;overflow:hidden}
+.aim-qa-list summary{cursor:pointer;list-style:none;padding:13px 16px;font-size:14.5px;font-weight:800;color:var(--aim-ink)}
+.aim-qa-list summary::-webkit-details-marker{display:none}
+.aim-qa-list summary::before{content:'Q. ';color:var(--aim-gold);font-weight:900}
+.aim-qa-list details p{margin:0;padding:0 16px 14px;font-size:14px;color:#44403C;line-height:1.65}
+.aim-qa-list details p::before{content:'A. ';color:#0F7A4F;font-weight:900}
+.aim-mobbar,.aim-backdrop{display:none}
+@media (max-width:1024px){
+  body{padding-left:0;padding-top:56px}
+  .aim-mobbar{display:flex;align-items:center;gap:10px;position:fixed;top:0;left:0;right:0;height:56px;padding:0 12px;background:var(--aim-surface);border-bottom:1px solid var(--aim-line);z-index:55}
+  .aim-mobbtn{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;border-radius:9px;border:1px solid var(--aim-line);background:#fff;color:var(--aim-ink);font:inherit;font-weight:800;cursor:pointer}
+  .aim-mobtitle{flex:1;min-width:0;display:flex;align-items:center;gap:6px;overflow:hidden}
+  .aim-mobtitle strong{font-size:14.5px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .aim-mobback{font-size:12.5px;font-weight:800;color:var(--aim-gold);text-decoration:none;white-space:nowrap}
+  .aim-sb{width:min(88vw,var(--aim-sb-w));transform:translateX(-100%);transition:transform .2s ease;box-shadow:none}
+  .aim-drawer-open .aim-sb{transform:none;box-shadow:0 10px 40px rgba(28,25,23,.25)}
+  .aim-close{display:inline-flex;align-items:center;justify-content:center}
+  .aim-drawer-open .aim-backdrop{display:block;position:fixed;inset:0;background:rgba(28,25,23,.45);z-index:58}
+  .aim-manual-page{padding:20px 16px}
+}
+</style>
 </head>
 <body class="lb-page">
-<nav class="bl-top" aria-label="AIMaster 메뉴"><a href="https://www.buylife.xyz/class">← AI Class 보기</a><a href="https://www.buylife.xyz/programs">← 다른 프로그램 보기</a><span class="bl-ver">바이브코딩 업무 도구 프롬프트 {{version}}</span><span class="bl-sp"></span><span class="bl-me">{{email}}</span><form method="post" action="/logout"><button type="submit">로그아웃</button></form></nav>
+<header class="aim-mobbar" id="aim-mobbar"><button type="button" class="aim-mobbtn" id="aim-menu-toggle" aria-expanded="false" aria-controls="aim-sidebar"><span aria-hidden="true">☰</span> 메뉴</button><div class="aim-mobtitle"><strong>🧰 바이브코딩 업무 도구 바이블</strong><span class="aim-ver">{{version}}</span></div><a class="aim-mobback" href="https://www.buylife.xyz/class">AI Class</a></header>
+<div class="aim-backdrop" id="aim-backdrop" aria-hidden="true"></div>
+<aside class="aim-sb" id="aim-sidebar" aria-label="AI Class 메뉴 및 업무 장면">
+<div class="aim-sb-top"><div class="aim-brand-row"><div class="aim-brand-left"><span class="aim-brand-ico" aria-hidden="true">🧰</span><a href="/" class="aim-title-link"><span class="aim-title-line">바이브코딩</span><span class="aim-title-line">업무 도구 바이블</span></a></div><div class="aim-brand-right"><span class="aim-ver">{{version}}</span><button type="button" class="aim-close" id="aim-menu-close" aria-label="메뉴 닫기">✕</button></div></div><p class="aim-sub">바로 쓰는 업무 도구 105종 · AI 프롬프트</p></div>
+<nav class="aim-sb-nav" aria-label="다른 AI Class 프로그램"><div class="aim-sb-sec">다른 AI Class 프로그램</div><ul class="aim-sb-list"><li><a class="aim-sb-link is-back" href="https://www.buylife.xyz/class">← AI Class 전체 목록</a></li><li><a class="aim-sb-link" href="https://class-workflows.buylife.xyz">⚙️ 바이브코딩 업무자동화 바이블</a></li><li><a class="aim-sb-link" href="https://class-biz-prompts.buylife.xyz">🏪 바이브코딩 업종별 바이블</a></li><li><a class="aim-sb-link" href="https://class-feature-dict.buylife.xyz">🧩 바이브코딩 프로그램 바이블</a></li><li><a class="aim-sb-link" href="https://class-ui-dict.buylife.xyz">🎨 바이브코딩 디자인/UI 바이블</a></li></ul></nav>
+<nav class="aim-sb-cats" aria-label="업무 장면별 분류"><div class="aim-sb-sec">업무 장면 (8)</div><ul class="aim-sb-list">
+<li><button type="button" class="aim-sb-catbtn" data-aim-fav="1" aria-pressed="false"><span>⭐ 즐겨찾기</span><em class="aim-cat-cnt" id="aim-fav-cnt">0</em></button></li>
+<li><button type="button" class="aim-sb-catbtn is-active" data-aim-scene="" aria-pressed="true"><span>📚 전체</span><em class="aim-cat-cnt">105</em></button></li>
+<li><button type="button" class="aim-sb-catbtn" data-aim-scene="time" aria-pressed="false"><span>⏱️ 시간 관리</span></button></li>
+<li><button type="button" class="aim-sb-catbtn" data-aim-scene="meet" aria-pressed="false"><span>📅 회의·일정</span></button></li>
+<li><button type="button" class="aim-sb-catbtn" data-aim-scene="doc" aria-pressed="false"><span>📄 문서·보고</span></button></li>
+<li><button type="button" class="aim-sb-catbtn" data-aim-scene="calc" aria-pressed="false"><span>🧮 계산·견적</span></button></li>
+<li><button type="button" class="aim-sb-catbtn" data-aim-scene="excel" aria-pressed="false"><span>📊 엑셀·명단 정리</span></button></li>
+<li><button type="button" class="aim-sb-catbtn" data-aim-scene="progress" aria-pressed="false"><span>📌 진행 관리</span></button></li>
+<li><button type="button" class="aim-sb-catbtn" data-aim-scene="customer" aria-pressed="false"><span>💬 고객 응대</span></button></li>
+<li><button type="button" class="aim-sb-catbtn" data-aim-scene="people" aria-pressed="false"><span>👥 사람·팀</span></button></li>
+</ul></nav>
+<nav class="aim-sb-help" aria-label="사용 매뉴얼"><div class="aim-sb-sec">가이드</div><ul class="aim-sb-list"><li><button type="button" class="aim-sb-link" id="aim-open-manual" aria-pressed="false"><span>📖 사용 매뉴얼 · Q&amp;A</span></button></li></ul></nav>
+<div class="aim-sb-foot"><div class="aim-acct-card"><span class="aim-acct-lbl">로그인 계정</span><span class="aim-acc" title="{{email}}">{{email}}</span><form method="post" action="/logout"><button type="submit" class="aim-logout">↪ 로그아웃</button></form></div></div>
+</aside>
 <div class="lb-wrap">
   <header class="lb-hd">
     <p class="lb-kick">AIMaster · AI Class</p>
@@ -37,11 +144,13 @@
   </ol>
 
   <div class="tl-layout">
-  <aside class="tl-man-wrap" aria-label="사용 설명서">
-    <details class="tl-man" id="tlManual">
-      <summary><span class="tl-man-ic" aria-hidden="true">📖</span> 사용 설명서 <small>처음 쓰는 분은 이 순서대로</small></summary>
-      <ol class="tl-man-steps">
-        <li><b>도구 고르기</b><p>찾기 칸에 하려는 일을 적거나(예: 회의, 견적, 명단) 「업무 장면」 칩을 눌러 좁혀 보세요.</p></li>
+  <section class="aim-manual-page" id="aim-manual-page" hidden aria-label="사용 매뉴얼 및 Q&A">
+  <div class="aim-manual-head">
+    <h2>📖 사용 매뉴얼 &amp; Q&amp;A</h2>
+    <button type="button" class="aim-manual-back" id="aim-manual-back">← 도구 목록으로 돌아가기</button>
+  </div>
+  <h3 class="aim-manual-sec-t">🧭 처음 쓰는 분은 이 순서대로 (5단계)</h3>
+  <ol class="aim-manual-steps"><li><b>도구 고르기</b><p>찾기 칸에 하려는 일을 적거나(예: 회의, 견적, 명단) 「업무 장면」 칩을 눌러 좁혀 보세요.</p></li>
         <li><b>바로 써 보기</b><p>도구를 누르면 그 자리에서 쓰는 화면이 열려요. 처음엔 「(예시)」 내용이 들어 있으니 내 내용으로 바꿔 적으세요. 적은 내용은 <em>이 브라우저에만</em> 저장돼요.</p></li>
         <li><b>내 AI 고르고 프롬프트 복사</b><p>도구 아래 「어디서 만들까요?」에서 고른 뒤 「프롬프트 복사」를 누르세요.</p>
           <ul class="tl-man-env">
@@ -50,18 +159,14 @@
             <li><strong>앱 빌더</strong> 구글 AI 스튜디오 등 — 화면 안에서 앱으로</li>
           </ul></li>
         <li><b>검토표에서 고르기</b><p>내 AI에 붙여 넣으면 검토표 화면부터 열려요. 맨 위 「내 상황」을 누르고, 기능마다 [적용 함 / 적용 안 함]을 고르세요. 잘 모르겠으면 「기본 세팅으로 자동 입력」.</p></li>
-        <li><b>결정 붙여 넣으면 완성</b><p>「결정 복사하기」를 눌러 같은 AI 대화에 다시 붙여 넣으면 내 상황에 맞춘 도구가 만들어져요.</p></li>
-      </ol>
-      <div class="tl-man-faq">
-        <p class="tl-man-k">자주 묻는 것</p>
-        <details><summary>적은 내용은 어디에 저장되나요?</summary><p>지금 쓰는 브라우저 안에만 저장되고 인터넷으로 보내지 않아요. 브라우저 기록을 지우거나 다른 컴퓨터에서 열면 보이지 않으니, 중요한 내용은 도구의 복사·저장 버튼으로 따로 보관하세요.</p></details>
+        <li><b>결정 붙여 넣으면 완성</b><p>「결정 복사하기」를 눌러 같은 AI 대화에 다시 붙여 넣으면 내 상황에 맞춘 도구가 만들어져요.</p></li></ol>
+  <h3 class="aim-manual-sec-t">💬 Q&amp;A</h3>
+  <div class="aim-qa-list"><details><summary>적은 내용은 어디에 저장되나요?</summary><p>지금 쓰는 브라우저 안에만 저장되고 인터넷으로 보내지 않아요. 브라우저 기록을 지우거나 다른 컴퓨터에서 열면 보이지 않으니, 중요한 내용은 도구의 복사·저장 버튼으로 따로 보관하세요.</p></details>
         <details><summary>팀이 함께 쓰려면요?</summary><p>이 페이지의 도구는 혼자 쓰는 판이에요. 함께 쓰려면 3번 프롬프트로 다시 만들 때 검토표에서 함께 쓰는 방법(파일 주고받기·엑셀 내보내기 등, 도구마다 달라요)을 고르세요.</p></details>
         <details><summary>돈이 드나요?</summary><p>이 사이트는 AIMaster 회원이면 추가 비용 없이 쓸 수 있어요. 프롬프트를 붙여 넣는 AI는 각자 쓰는 서비스의 요금제를 따라요.</p></details>
         <details><summary>AI가 검토표 대신 글로만 물어봐요</summary><p>「검토표 화면부터 띄워 줘」라고 한 번 더 말해 주세요. 앱 빌더라면 프롬프트를 처음부터 다시 붙여 넣어도 돼요.</p></details>
-        <details><summary>원하는 도구가 없어요</summary><p>아래 「내 상황에 맞게 다시 만들기」 프롬프트로 비슷한 도구에서 시작해 내 AI에게 원하는 도구를 만들어 달라고 해 보세요.</p></details>
-      </div>
-    </details>
-  </aside>
+        <details><summary>원하는 도구가 없어요</summary><p>아래 「내 상황에 맞게 다시 만들기」 프롬프트로 비슷한 도구에서 시작해 내 AI에게 원하는 도구를 만들어 달라고 해 보세요.</p></details></div>
+</section>
 
   <div class="tl-main">
     <div class="tl-filter" role="search">
@@ -1289,5 +1394,6 @@
 </div>
 <script src="/t/runtime.341cbd4a.js" defer></script>
 <script src="https://www.buylife.xyz/storage-widget.js" defer></script>
+<script src="/aim-shell.js" defer></script>
 </body>
 </html>
