@@ -1,0 +1,167 @@
+<!doctype html>
+<!-- 업종별 디바이스 목업 바이블(/) — 2026-10-23 · 대표 [예약 편 첫 마디 결정 2판] K5 «상위로 하나 만들고 예약·장부·블로그 등등 내리기» · [예약 목업 결정] M10
+     · 머리말은 build.mjs 7.595 가 BUILD:BIZ_HEAD 에 채운다. 묶음을 열면 이 파일의 카드 하나를 «열림»으로 바꾸고 build.mjs BIZ_BUNDLES 에도 한 줄. -->
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🗂%3C/text%3E%3C/svg%3E" />
+<title>업종별 디바이스 목업 바이블 — 가게 스타일별 첫 화면 프롬프트 | AIMaster AI Class</title>
+<meta name="description" content="예약·운영 대장·문서·홍보 글·응대 봇까지, 가게 일을 받는 방식(스타일)별로 가상 샘플 화면과 AI 프롬프트를 정리한 무료 사전. 빈칸만 바꿔 AI에게 붙여 넣으면 첫 화면까지. BUYLIFE AIMaster(외부강사 BUYLIFE)." />
+<link rel="canonical" href="https://class-biz-prompts.buylife.xyz/" />
+<meta name="robots" content="noindex,nofollow" />
+<style>
+@font-face{ font-family:'Pretendard'; font-weight:45 920; font-style:normal; font-display:swap; src:url('/fonts/PretendardVariable.woff2') format('woff2'); }
+:root{--bg:#F2F4F8;--card:#fff;--ink:#14213D;--muted:#5A6479;--line:#D6DCE6;--accent:#1D7A4C;--accent-soft:#E3F4EA;--accent-ink:#0F5132;--hl:#FFE86B;--warn-soft:#FFF6D6;--soon:#EEF1F6}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Pretendard",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:16px;line-height:1.65;word-break:keep-all;
+  padding:0 max(16px,env(safe-area-inset-right,0px)) 96px max(16px,env(safe-area-inset-left,0px))}
+.wrap{max-width:1120px;margin:0 auto;display:flex;flex-direction:column;gap:26px;padding-top:18px}
+h1{margin:0;font-size:clamp(27px,4.2vw,38px);line-height:1.22;text-wrap:balance}
+h2{margin:0;font-size:clamp(20px,2.6vw,25px)}
+h3{margin:0;font-size:18px}
+.crumb{font-size:14px;color:var(--muted)}.crumb a{color:var(--accent-ink)}
+.lede{margin:8px 0 0;color:var(--muted);max-width:68ch;font-size:16.5px}
+mark{background:var(--hl);color:inherit;padding:0 3px;border-radius:2px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:0;padding:0;list-style:none;counter-reset:s}
+.steps li{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px 12px 52px;position:relative;font-size:15px;counter-increment:s}
+.steps li::before{content:counter(s);position:absolute;left:14px;top:12px;width:28px;height:28px;border-radius:50%;background:var(--accent-soft);color:var(--accent-ink);font-weight:800;display:flex;align-items:center;justify-content:center}
+.steps b{display:block}
+.btn{display:inline-flex;align-items:center;gap:6px;font-weight:800;font-size:15px;border-radius:10px;padding:10px 16px;text-decoration:none;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;font-family:inherit}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn:focus-visible,a:focus-visible{outline:3px solid #93B4F5;outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+.two>div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.two ul{margin:6px 0 0;padding-left:20px;font-size:15px}
+.note{font-size:14px;color:var(--muted);margin:0}.note a,.lede a,.two a,.box a{color:var(--accent-ink)}
+.chip{display:inline-block;font-size:12.5px;font-weight:700;border-radius:999px;padding:2px 10px;background:var(--soon);color:var(--muted)}
+.chip.on{background:var(--accent-soft);color:var(--accent-ink)}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.card{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;color:inherit;text-decoration:none;min-width:0}
+a.card:hover{border-color:var(--accent)}
+.card img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;background:var(--soon)}
+.card .ph{aspect-ratio:16/9;display:flex;align-items:center;justify-content:center;font-size:44px;background:var(--soon)}
+.card .b{padding:12px 14px;display:flex;flex-direction:column;gap:6px;flex:1}
+.card h3{font-size:18px}.card p{margin:0;color:var(--muted);font-size:14.5px}
+.card .go{margin-top:auto;font-weight:800;color:var(--accent-ink);font-size:14.5px}
+.card.soon{opacity:.86}
+.vs{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}
+.vs div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:15px}
+.vs b{color:var(--accent-ink)}
+</style>
+
+<style id="aim-shell-css">
+:root{
+  --aim-bg:#FAF8F4;--aim-surface:#FFFDF9;--aim-ink:#1C1917;--aim-muted:#78716C;
+  --aim-line:#E7E1D6;--aim-gold:#B45309;--aim-gold-mid:#D97706;--aim-gold-bg:#FEF3C7;--aim-gold-bd:#FDE68A;
+  --aim-box-bg:#F3EFE6;--aim-sb-w:268px;
+}
+html,body{background:var(--aim-bg)!important;color:var(--aim-ink)}
+body{padding-left:var(--aim-sb-w)}
+.aim-sb,.aim-mobbar{font:500 14px/1.5 "Pretendard","Pretendard Variable",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--aim-ink);word-break:keep-all;box-sizing:border-box}
+.aim-sb *,.aim-mobbar *{box-sizing:border-box}
+.aim-sb{position:fixed;top:0;left:0;bottom:0;width:var(--aim-sb-w);display:flex;flex-direction:column;background:var(--aim-surface);border-right:1px solid var(--aim-line);overflow-y:auto;z-index:60}
+.aim-sb-top{padding:16px 16px 12px;border-bottom:1px solid var(--aim-line);flex-shrink:0}
+.aim-brand-row{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.aim-brand-left{display:flex;align-items:center;gap:10px;min-width:0}
+.aim-brand-ico{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#D97706,#B45309);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0;box-shadow:0 2px 6px rgba(180,83,9,.28)}
+.aim-title-link{display:block;font-size:15.5px;font-weight:800;line-height:1.28;color:var(--aim-ink);text-decoration:none;letter-spacing:-.02em}
+.aim-title-link:hover{color:var(--aim-gold)}
+.aim-title-line{display:block}
+.aim-brand-right{display:flex;align-items:center;gap:5px;flex-shrink:0}
+.aim-ver{display:inline-block;font-size:11px;font-weight:800;color:#92400E;background:var(--aim-gold-bg);border:1px solid var(--aim-gold-bd);border-radius:6px;padding:2px 7px;white-space:nowrap}
+.aim-close{display:none;width:28px;height:28px;border-radius:8px;border:1px solid var(--aim-line);background:#fff;color:var(--aim-ink);font-size:14px;cursor:pointer}
+.aim-sub{margin:7px 0 0;font-size:12px;color:var(--aim-muted);line-height:1.45}
+.aim-sb-nav{margin:10px 10px 6px;padding:10px 8px;background:var(--aim-box-bg);border:1px solid var(--aim-line);border-radius:12px;flex-shrink:0}
+.aim-sb-cats{padding:10px 12px 4px;border-top:1px solid var(--aim-line);flex:0 1 auto}
+.aim-sb-sec{padding:2px 8px 6px;font-size:11px;font-weight:800;color:var(--aim-muted);letter-spacing:.03em}
+.aim-sb-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.aim-sb-link,.aim-sb-catbtn{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:34px;padding:6px 9px;border-radius:8px;border:1px solid transparent;background:none;color:#44403C;font:inherit;font-size:13px;font-weight:600;text-align:left;text-decoration:none;cursor:pointer}
+.aim-sb-nav .aim-sb-link{font-size:12.5px;min-height:31px;padding:5px 8px}
+.aim-sb-nav .aim-sb-link:hover{background:#FFFDF9;color:var(--aim-ink)}
+.aim-sb-link:hover,.aim-sb-catbtn:hover{background:#F3EFE6;color:var(--aim-ink)}
+.aim-sb-link.is-back{margin-bottom:4px;background:#FFFDF9;border:1px solid var(--aim-line);color:var(--aim-gold);font-weight:800}
+.aim-sb-link.is-back:hover{border-color:var(--aim-gold-mid);background:var(--aim-gold-bg)}
+.aim-sb-link.is-active,.aim-sb-catbtn.is-active{background:var(--aim-gold-bg);color:#92400E;border-color:var(--aim-gold-bd);font-weight:800}
+.aim-sb-foot{margin-top:8px;padding:10px 12px 16px;border-top:1px solid var(--aim-line);flex-shrink:0}
+.aim-acct-card{background:#FAF7F2;border:1px solid var(--aim-line);border-radius:12px;padding:10px 12px}
+.aim-acct-lbl{display:block;font-size:11px;font-weight:700;color:var(--aim-muted);margin-bottom:2px}
+.aim-acc{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px;font-weight:800;color:var(--aim-ink);margin-bottom:8px}
+.aim-sb-foot form{margin:0}
+.aim-logout{width:100%;font:inherit;font-size:12px;font-weight:700;color:#44403C;background:#fff;border:1px solid var(--aim-line);border-radius:8px;padding:6px 10px;cursor:pointer}
+.aim-logout:hover{background:#F3EFE6;color:var(--aim-ink)}
+.aim-mobbar,.aim-backdrop{display:none}
+@media (max-width:1024px){
+  body{padding-left:0;padding-top:56px}
+  .aim-mobbar{display:flex;align-items:center;gap:10px;position:fixed;top:0;left:0;right:0;height:56px;padding:0 12px;background:var(--aim-surface);border-bottom:1px solid var(--aim-line);z-index:55}
+  .aim-mobbtn{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;border-radius:9px;border:1px solid var(--aim-line);background:#fff;color:var(--aim-ink);font:inherit;font-weight:800;cursor:pointer}
+  .aim-mobtitle{flex:1;min-width:0;display:flex;align-items:center;gap:6px;overflow:hidden}
+  .aim-mobtitle strong{font-size:14.5px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .aim-mobback{font-size:12.5px;font-weight:800;color:var(--aim-gold);text-decoration:none;white-space:nowrap}
+  .aim-sb{width:min(88vw,var(--aim-sb-w));transform:translateX(-100%);transition:transform .2s ease;box-shadow:none}
+  .aim-drawer-open .aim-sb{transform:none;box-shadow:0 10px 40px rgba(28,25,23,.25)}
+  .aim-close{display:inline-flex;align-items:center;justify-content:center}
+  .aim-drawer-open .aim-backdrop{display:block;position:fixed;inset:0;background:rgba(28,25,23,.45);z-index:58}
+}
+</style>
+</head>
+<body>
+<header class="aim-mobbar" id="aim-mobbar"><button type="button" class="aim-mobbtn" id="aim-menu-toggle" aria-expanded="false" aria-controls="aim-sidebar"><span aria-hidden="true">☰</span> 메뉴</button><div class="aim-mobtitle"><strong>📱 업종별 디바이스 목업 바이블</strong><span class="aim-ver">{{version}}</span></div><a class="aim-mobback" href="https://www.buylife.xyz/class">AI Class</a></header>
+<div class="aim-backdrop" id="aim-backdrop" aria-hidden="true"></div>
+<aside class="aim-sb" id="aim-sidebar" aria-label="AI Class 메뉴 및 묶음">
+<div class="aim-sb-top"><div class="aim-brand-row"><div class="aim-brand-left"><span class="aim-brand-ico" aria-hidden="true">📱</span><a href="/" class="aim-title-link"><span class="aim-title-line">업종별</span><span class="aim-title-line">디바이스 목업 바이블</span></a></div><div class="aim-brand-right"><span class="aim-ver">{{version}}</span><button type="button" class="aim-close" id="aim-menu-close" aria-label="메뉴 닫기">✕</button></div></div><p class="aim-sub">가게 스타일별 디바이스 목업 · 빈칸만 바꾸는 AI 프롬프트</p></div>
+<nav class="aim-sb-nav" aria-label="다른 AI Class 프로그램"><div class="aim-sb-sec">다른 AI Class 프로그램</div><ul class="aim-sb-list">
+<li><a class="aim-sb-link is-back" href="https://www.buylife.xyz/class">← AI Class 전체 목록</a></li>
+<li><a class="aim-sb-link" href="https://class-workflows.buylife.xyz">⚙️ 바이브코딩 업무자동화 바이블</a></li>
+<li><a class="aim-sb-link" href="https://class-work-tools.buylife.xyz">🧰 바이브코딩 업무 도구 바이블</a></li>
+<li><a class="aim-sb-link" href="https://class-feature-dict.buylife.xyz">🧩 바이브코딩 프로그램 바이블</a></li>
+<li><a class="aim-sb-link" href="https://class-ui-dict.buylife.xyz">🎨 바이브코딩 디자인/UI 바이블</a></li>
+<li><a class="aim-sb-link" href="https://class-design-style.buylife.xyz">🖌️ 바이브코딩 디자인 스타일 바이블</a></li>
+<li><a class="aim-sb-link" href="https://class-video-effects.buylife.xyz">✂️ 바이브코딩 영상효과 바이블</a></li>
+</ul></nav>
+<nav class="aim-sb-cats" aria-label="묶음 메뉴"><div class="aim-sb-sec">묶음</div><ul class="aim-sb-list">
+<li><a class="aim-sb-link is-active" href="/">🏠 첫 화면 — 묶음 고르기</a></li>
+<li><a class="aim-sb-link" href="/booking">📅 예약·접수</a></li>
+<li><a class="aim-sb-link" href="/ledger">📒 운영 대장(사장님 수첩)</a></li>
+</ul></nav>
+<div class="aim-sb-foot"><div class="aim-acct-card"><span class="aim-acct-lbl">로그인 계정</span><span class="aim-acc" title="{{email}}">{{email}}</span><form method="post" action="/logout"><button type="submit" class="aim-logout">↪ 로그아웃</button></form></div></div>
+</aside>
+
+<div class="wrap">
+  <header>
+    <h1>업종별 디바이스 목업 바이블 — 가게마다 다른 «첫 화면», 받는 방식으로 고릅니다</h1>
+    <p class="lede">예약도, 장부도, 홍보 글도 가게마다 모양이 다릅니다. 그런데 업종 이름보다 먼저 봐야 할 것은 <mark>일을 받는 방식(스타일)</mark>입니다. 묶음마다 스타일 여섯 가지를 샘플 화면과 프롬프트로 정리했습니다. 내 가게 스타일을 골라 빈칸만 바꾸면, AI가 첫 화면까지 만들어 줍니다. AIMaster 회원이면 무료입니다.</p>
+  </header>
+
+  <section aria-labelledby="whyh">
+    <h2 id="whyh">왜 업종이 아니라 스타일인가</h2>
+    <div class="vs" style="margin-top:10px">
+      <div><b>국밥집 줄 서기 = 공방 회차 자리</b><br>업종은 달라도 «자리가 차면 기다린다». 같은 프롬프트로 됩니다.</div>
+      <div><b>유부초밥 예약 ≠ 보일러 출장 예약</b><br>둘 다 «예약»이지만 하나는 날짜·수량, 하나는 동네·시간대. 첫 칸부터 다릅니다.</div>
+      <div><b>규칙을 글로 먼저</b><br>마감·수량·겹침 같은 규칙을 글로 적은 가게만 AI가 화면을 만들어 줍니다.</div>
+    </div>
+  </section>
+
+  <section aria-labelledby="bh">
+    <h2 id="bh">묶음</h2>
+    <div class="grid" style="margin-top:12px">
+      <a class="card" href="/booking"><img src="/thumbs/biz.jpg" alt="예약·접수 — 예약 스타일 여섯 가지 가상 샘플 휴대폰 화면" loading="lazy" /><div class="b"><span class="chip on">열림 · 스타일 6</span><h3>📅 예약·접수</h3><p>손님이 적는 수첩. 자리·대기 · 날짜·수량 · 신청·집계 · 방문·시간대 · 대여·중복 금지 · 상담·진료.</p><span class="go">샘플 6 · 프롬프트 6 보기 →</span></div></a>
+      <a class="card" href="/ledger"><img src="/thumbs/biz-ledger.jpg" alt="운영 대장 — 명부·대장·계산·주기 가상 샘플 휴대폰 화면" loading="lazy" /><div class="b"><span class="chip on">열림 · 스타일 6</span><h3>📒 운영 대장(사장님 수첩)</h3><p>사장님과 직원이 같이 적는 수첩. 세 유형 · 명부 · 공개 2면 · 대장 · 승인 · 계산 · 주기 + 구글 로그인 문·사장·직원 등급 붙이기.</p><span class="go">샘플 6 · 프롬프트 7 (에이전트·앱 빌더) 보기 →</span></div></a>
+      <div class="card soon"><div class="ph" aria-hidden="true">📄</div><div class="b"><span class="chip">준비 중</span><h3>문서·PPT</h3><p>회의록 · 수업 PPT · 기관 보고서 — 양식이 먼저 서야 AI가 씁니다.</p></div></div>
+      <div class="card soon"><div class="ph" aria-hidden="true">✍️</div><div class="b"><span class="chip">준비 중</span><h3>홍보 글·블로그</h3><p>내 가게 글을 AI에게 맡기기 전에 정할 선.</p></div></div>
+      <div class="card soon"><div class="ph" aria-hidden="true">💬</div><div class="b"><span class="chip">준비 중</span><h3>손님 응대 봇</h3><p>고객이 묻기 전에 답하는 봇 — 매뉴얼부터.</p></div></div>
+      <div class="card soon"><div class="ph" aria-hidden="true">🛒</div><div class="b"><span class="chip">준비 중</span><h3>온라인 판매</h3><p>상품 올리기 전 AI에게 시킬 것 — 소싱 · 상세페이지 · 플랫폼 규칙.</p></div></div>
+      <div class="card soon"><div class="ph" aria-hidden="true">🎬</div><div class="b"><span class="chip">준비 중</span><h3>유튜브 시작</h3><p>AI에게 시킬 것과 시키면 안 되는 것.</p></div></div>
+      <div class="card soon"><div class="ph" aria-hidden="true">🗃</div><div class="b"><span class="chip">준비 중</span><h3>은퇴 전 내 기록</h3><p>돈 · 일정 · 배우기 — 내 기록을 AI로.</p></div></div>
+    </div>
+  </section>
+
+  <p class="note">샘플 화면은 모두 가상 샘플입니다. 프롬프트는 첫 화면(눌러 보는 화면)까지만 만들게 짜여 있고, 결제·로그인·문자 발송은 넣지 않습니다.</p>
+</div>
+<script src="https://www.buylife.xyz/storage-widget.js" defer></script>
+<script src="/aim-shell.js" defer></script>
+</body>
+</html>

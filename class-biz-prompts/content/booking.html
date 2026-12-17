@@ -1,0 +1,682 @@
+<!doctype html>
+<!-- 업종별 디바이스 목업 바이블 › 예약·접수(/booking) — 2026-10-23
+     · 머리말은 build.mjs 7.595 가 BUILD:BIZ_HEAD 자리표에 채운다.
+     · 프롬프트 글은 prompts/0N.txt 한 곳이 원본 — 빌드가 BUILD:BIZ_PROMPT:0N 자리에 끼운다(글을 여기 두 번 적지 않음).
+     · 눌러 보기 견본 demo/0N.html 은 영상 목업(hf-work/videos/사연연재_EP1_예약_2026-10-23/mock)의 사이트판. -->
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E📅%3C/text%3E%3C/svg%3E" />
+<title>예약·접수 — 여섯 스타일 샘플과 프롬프트 | 업종별 디바이스 목업 바이블 | AIMaster AI Class</title>
+<meta name="description" content="식당 웨이팅·유부초밥 예약 주문·사내 교육 신청·출장 수리·공간 대여·상담 예약까지. 예약을 받는 방식(스타일) 여섯 가지를 가상 샘플 화면으로 눌러 보고, 빈칸만 바꾸면 AI가 첫 화면을 만들어 주는 프롬프트를 복사·내려받기. 가입 없이 무료." />
+<link rel="canonical" href="https://class-biz-prompts.buylife.xyz/booking" />
+<meta name="robots" content="noindex,nofollow" />
+<style>
+@font-face{ font-family:'Pretendard'; font-weight:45 920; font-style:normal; font-display:swap; src:url('/fonts/PretendardVariable.woff2') format('woff2'); }
+:root{--bg:#F2F4F8;--card:#fff;--ink:#14213D;--muted:#5A6479;--line:#D6DCE6;--accent:#1D7A4C;--accent-soft:#E3F4EA;--accent-ink:#0F5132;--hl:#FFE86B;--warn-soft:#FFF6D6;--soon:#EEF1F6}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Pretendard",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:16px;line-height:1.65;word-break:keep-all;
+  padding:0 max(16px,env(safe-area-inset-right,0px)) 96px max(16px,env(safe-area-inset-left,0px))}
+.wrap{max-width:1120px;margin:0 auto;display:flex;flex-direction:column;gap:26px;padding-top:18px}
+h1{margin:0;font-size:clamp(27px,4.2vw,38px);line-height:1.22;text-wrap:balance}
+h2{margin:0;font-size:clamp(20px,2.6vw,25px)}
+h3{margin:0;font-size:18px}
+.crumb{font-size:14px;color:var(--muted)}.crumb a{color:var(--accent-ink)}
+.lede{margin:8px 0 0;color:var(--muted);max-width:68ch;font-size:16.5px}
+mark{background:var(--hl);color:inherit;padding:0 3px;border-radius:2px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:0;padding:0;list-style:none;counter-reset:s}
+.steps li{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px 12px 52px;position:relative;font-size:15px;counter-increment:s}
+.steps li::before{content:counter(s);position:absolute;left:14px;top:12px;width:28px;height:28px;border-radius:50%;background:var(--accent-soft);color:var(--accent-ink);font-weight:800;display:flex;align-items:center;justify-content:center}
+.steps b{display:block}
+.btn{display:inline-flex;align-items:center;gap:6px;font-weight:800;font-size:15px;border-radius:10px;padding:10px 16px;text-decoration:none;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;font-family:inherit}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn:focus-visible,a:focus-visible{outline:3px solid #93B4F5;outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+.two>div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.two ul{margin:6px 0 0;padding-left:20px;font-size:15px}
+.note{font-size:14px;color:var(--muted);margin:0}.note a,.lede a,.two a,.box a{color:var(--accent-ink)}
+.chip{display:inline-block;font-size:12.5px;font-weight:700;border-radius:999px;padding:2px 10px;background:var(--soon);color:var(--muted)}
+.chip.on{background:var(--accent-soft);color:var(--accent-ink)}
+
+.pick{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:8px}
+.pick a{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;color:inherit;text-decoration:none;font-size:15px}
+.pick a:hover{border-color:var(--accent)}.pick b{color:var(--accent-ink)}
+.style{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:18px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;scroll-margin-top:16px}
+@media (max-width:860px), (min-width:1025px) and (max-width:1128px){.style{grid-template-columns:1fr}}
+.shot{display:block;border:1px solid var(--line);border-radius:10px;overflow:hidden;position:relative}
+.shot{background:#e9ebef}.shot img{width:100%;display:block;max-height:560px;object-fit:contain}
+.shot span{position:absolute;right:10px;bottom:10px;background:#14213D;color:#fff;font-weight:800;font-size:13px;padding:6px 10px;border-radius:8px}
+.style h2{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.style h2 small{font-size:14px;font-weight:600;color:var(--muted)}
+.kv{margin:10px 0 0;display:grid;gap:8px}
+.kv div{background:var(--bg);border-radius:10px;padding:8px 12px;font-size:15px}
+.kv b{display:block;font-size:12.5px;color:var(--muted);font-weight:700}
+.kv .rule{background:var(--warn-soft)}
+details{margin-top:12px;border:1px solid var(--line);border-radius:10px;background:#fbfcfe}
+summary{cursor:pointer;padding:10px 12px;font-weight:700;font-size:14.5px}
+pre{margin:0;padding:12px 14px;white-space:pre-wrap;font-family:inherit;font-size:14px;line-height:1.6;border-top:1px solid var(--line);max-height:420px;overflow:auto}
+.okmsg{font-size:13px;color:var(--accent-ink);font-weight:700}
+.fill summary{color:var(--accent-ink)}.fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;padding:4px 12px 8px}
+.fgrid label{display:grid;gap:3px;font-size:13px;font-weight:700;color:var(--muted)}
+.fgrid input{font:inherit;font-size:15px;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink,#1b1f2a);min-width:0}
+.fill .note{padding:0 12px 10px}.ok5 ol{margin:0;padding:6px 14px 12px 32px;font-size:14.5px;line-height:1.7;border-top:1px solid var(--line)}
+.note.time{margin-top:10px;font-weight:700;color:var(--ink,#1b1f2a)}.note.tips{margin-top:10px}
+</style>
+<style id="aim-shell-css">
+:root{
+  --aim-bg:#FAF8F4;--aim-surface:#FFFDF9;--aim-ink:#1C1917;--aim-muted:#78716C;
+  --aim-line:#E7E1D6;--aim-gold:#B45309;--aim-gold-mid:#D97706;--aim-gold-bg:#FEF3C7;--aim-gold-bd:#FDE68A;
+  --aim-box-bg:#F3EFE6;--aim-sb-w:268px;
+}
+html,body{background:var(--aim-bg)!important;color:var(--aim-ink)}
+body{padding-left:var(--aim-sb-w)}
+.aim-sb,.aim-mobbar{font:500 14px/1.5 "Pretendard","Pretendard Variable",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--aim-ink);word-break:keep-all;box-sizing:border-box}
+.aim-sb *,.aim-mobbar *{box-sizing:border-box}
+.aim-sb{position:fixed;top:0;left:0;bottom:0;width:var(--aim-sb-w);display:flex;flex-direction:column;background:var(--aim-surface);border-right:1px solid var(--aim-line);overflow-y:auto;z-index:60}
+.aim-sb-top{padding:16px 16px 12px;border-bottom:1px solid var(--aim-line);flex-shrink:0}
+.aim-brand-row{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.aim-brand-left{display:flex;align-items:center;gap:10px;min-width:0}
+.aim-brand-ico{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#D97706,#B45309);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0;box-shadow:0 2px 6px rgba(180,83,9,.28)}
+.aim-title-link{display:block;font-size:15.5px;font-weight:800;line-height:1.28;color:var(--aim-ink);text-decoration:none;letter-spacing:-.02em}
+.aim-title-link:hover{color:var(--aim-gold)}
+.aim-title-line{display:block}
+.aim-brand-right{display:flex;align-items:center;gap:5px;flex-shrink:0}
+.aim-ver{display:inline-block;font-size:11px;font-weight:800;color:#92400E;background:var(--aim-gold-bg);border:1px solid var(--aim-gold-bd);border-radius:6px;padding:2px 7px;white-space:nowrap}
+.aim-close{display:none;width:28px;height:28px;border-radius:8px;border:1px solid var(--aim-line);background:#fff;color:var(--aim-ink);font-size:14px;cursor:pointer}
+.aim-sub{margin:7px 0 0;font-size:12px;color:var(--aim-muted);line-height:1.45}
+.aim-sb-nav{margin:10px 10px 6px;padding:10px 8px;background:var(--aim-box-bg);border:1px solid var(--aim-line);border-radius:12px;flex-shrink:0}
+.aim-sb-cats{padding:10px 12px 4px;border-top:1px solid var(--aim-line);flex:0 1 auto}
+.aim-sb-sec{padding:2px 8px 6px;font-size:11px;font-weight:800;color:var(--aim-muted);letter-spacing:.03em}
+.aim-sb-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.aim-sb-link,.aim-sb-catbtn{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:34px;padding:6px 9px;border-radius:8px;border:1px solid transparent;background:none;color:#44403C;font:inherit;font-size:13px;font-weight:600;text-align:left;text-decoration:none;cursor:pointer}
+.aim-sb-nav .aim-sb-link{font-size:12.5px;min-height:31px;padding:5px 8px}
+.aim-sb-nav .aim-sb-link:hover{background:#FFFDF9;color:var(--aim-ink)}
+.aim-sb-link:hover,.aim-sb-catbtn:hover{background:#F3EFE6;color:var(--aim-ink)}
+.aim-sb-link.is-back{margin-bottom:4px;background:#FFFDF9;border:1px solid var(--aim-line);color:var(--aim-gold);font-weight:800}
+.aim-sb-link.is-back:hover{border-color:var(--aim-gold-mid);background:var(--aim-gold-bg)}
+.aim-sb-link.is-active,.aim-sb-catbtn.is-active{background:var(--aim-gold-bg);color:#92400E;border-color:var(--aim-gold-bd);font-weight:800}
+.aim-sb-foot{margin-top:8px;padding:10px 12px 16px;border-top:1px solid var(--aim-line);flex-shrink:0}
+.aim-acct-card{background:#FAF7F2;border:1px solid var(--aim-line);border-radius:12px;padding:10px 12px}
+.aim-acct-lbl{display:block;font-size:11px;font-weight:700;color:var(--aim-muted);margin-bottom:2px}
+.aim-acc{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px;font-weight:800;color:var(--aim-ink);margin-bottom:8px}
+.aim-sb-foot form{margin:0}
+.aim-logout{width:100%;font:inherit;font-size:12px;font-weight:700;color:#44403C;background:#fff;border:1px solid var(--aim-line);border-radius:8px;padding:6px 10px;cursor:pointer}
+.aim-logout:hover{background:#F3EFE6;color:var(--aim-ink)}
+.aim-mobbar,.aim-backdrop{display:none}
+@media (max-width:1024px){
+  body{padding-left:0;padding-top:56px}
+  .aim-mobbar{display:flex;align-items:center;gap:10px;position:fixed;top:0;left:0;right:0;height:56px;padding:0 12px;background:var(--aim-surface);border-bottom:1px solid var(--aim-line);z-index:55}
+  .aim-mobbtn{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;border-radius:9px;border:1px solid var(--aim-line);background:#fff;color:var(--aim-ink);font:inherit;font-weight:800;cursor:pointer}
+  .aim-mobtitle{flex:1;min-width:0;display:flex;align-items:center;gap:6px;overflow:hidden}
+  .aim-mobtitle strong{font-size:14.5px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .aim-mobback{font-size:12.5px;font-weight:800;color:var(--aim-gold);text-decoration:none;white-space:nowrap}
+  .aim-sb{width:min(88vw,var(--aim-sb-w));transform:translateX(-100%);transition:transform .2s ease;box-shadow:none}
+  .aim-drawer-open .aim-sb{transform:none;box-shadow:0 10px 40px rgba(28,25,23,.25)}
+  .aim-close{display:inline-flex;align-items:center;justify-content:center}
+  .aim-drawer-open .aim-backdrop{display:block;position:fixed;inset:0;background:rgba(28,25,23,.45);z-index:58}
+}
+</style>
+</head>
+<body>
+<header class="aim-mobbar" id="aim-mobbar"><button type="button" class="aim-mobbtn" id="aim-menu-toggle" aria-expanded="false" aria-controls="aim-sidebar"><span aria-hidden="true">☰</span> 메뉴</button><div class="aim-mobtitle"><strong>📱 업종별 디바이스 목업 바이블</strong><span class="aim-ver">{{version}}</span></div><a class="aim-mobback" href="https://www.buylife.xyz/class">AI Class</a></header>
+<div class="aim-backdrop" id="aim-backdrop" aria-hidden="true"></div>
+<aside class="aim-sb" id="aim-sidebar" aria-label="AI Class 메뉴 및 묶음">
+<div class="aim-sb-top"><div class="aim-brand-row"><div class="aim-brand-left"><span class="aim-brand-ico" aria-hidden="true">📱</span><a href="/" class="aim-title-link"><span class="aim-title-line">업종별</span><span class="aim-title-line">디바이스 목업 바이블</span></a></div><div class="aim-brand-right"><span class="aim-ver">{{version}}</span><button type="button" class="aim-close" id="aim-menu-close" aria-label="메뉴 닫기">✕</button></div></div><p class="aim-sub">가게 스타일별 디바이스 목업 · 빈칸만 바꾸는 AI 프롬프트</p></div>
+<nav class="aim-sb-nav" aria-label="다른 AI Class 프로그램"><div class="aim-sb-sec">다른 AI Class 프로그램</div><ul class="aim-sb-list">
+<li><a class="aim-sb-link is-back" href="https://www.buylife.xyz/class">← AI Class 전체 목록</a></li>
+<li><a class="aim-sb-link" href="https://class-workflows.buylife.xyz">⚙️ 바이브코딩 업무자동화 바이블</a></li>
+<li><a class="aim-sb-link" href="https://class-work-tools.buylife.xyz">🧰 바이브코딩 업무 도구 바이블</a></li>
+<li><a class="aim-sb-link" href="https://class-feature-dict.buylife.xyz">🧩 바이브코딩 프로그램 바이블</a></li>
+<li><a class="aim-sb-link" href="https://class-ui-dict.buylife.xyz">🎨 바이브코딩 디자인/UI 바이블</a></li>
+<li><a class="aim-sb-link" href="https://class-design-style.buylife.xyz">🖌️ 바이브코딩 디자인 스타일 바이블</a></li>
+<li><a class="aim-sb-link" href="https://class-video-effects.buylife.xyz">✂️ 바이브코딩 영상효과 바이블</a></li>
+</ul></nav>
+<nav class="aim-sb-cats" aria-label="묶음 메뉴"><div class="aim-sb-sec">묶음</div><ul class="aim-sb-list">
+<li><a class="aim-sb-link" href="/">🏠 첫 화면 — 묶음 고르기</a></li>
+<li><a class="aim-sb-link is-active" href="/booking">📅 예약·접수</a></li>
+<li><a class="aim-sb-link" href="/ledger">📒 운영 대장(사장님 수첩)</a></li>
+</ul></nav>
+<div class="aim-sb-foot"><div class="aim-acct-card"><span class="aim-acct-lbl">로그인 계정</span><span class="aim-acc" title="{{email}}">{{email}}</span><form method="post" action="/logout"><button type="submit" class="aim-logout">↪ 로그아웃</button></form></div></div>
+</aside>
+<div class="wrap">
+  <header>
+    <p class="crumb"><a href="/">업종별 디바이스 목업 바이블</a> › 예약·접수</p>
+    <h1>예약창은 가게마다 다릅니다 — 여섯 스타일 중 내 것을 고르세요</h1>
+    <p class="lede">국밥집과 공방은 업종이 달라도 «자리가 차면 기다린다»는 같은 방식으로 예약을 받습니다. 그래서 이 사전은 업종이 아니라 <mark>받는 방식(스타일)</mark>으로 나눴습니다. 스타일마다 샘플 화면을 눌러 보고, 프롬프트를 복사해 빈칸만 바꿔 AI에게 붙여 넣으면 <b>첫 화면</b>까지 나옵니다. AIMaster 회원이면 무료입니다.</p>
+  </header>
+
+  <ol class="steps" aria-label="쓰는 순서">
+    <li><b>내 스타일 고르기</b>아래 질문 중 «우리 가게 얘기다» 하는 것 하나.</li>
+    <li><b>샘플 눌러 보기</b>완성되면 이런 화면이 나옵니다(가상 샘플).</li>
+    <li><b>값 넣고 복사</b>«✏️ 내 가게 값» 칸을 채우고 복사하면 [대괄호]가 바뀝니다.</li>
+    <li><b>AI에게 붙여 넣기</b>질문 몇 개에 답하면 2~3분 뒤 손님 화면 + 사장님 화면, 파일 하나.</li>
+  </ol>
+
+  <section aria-labelledby="pickh">
+    <h2 id="pickh">우리 가게는 어느 스타일?</h2>
+    <div class="pick" style="margin-top:10px">
+      <a href="#s01"><b>① 자리·대기(웨이팅)</b><br>손님이 줄을 서고, 차례가 오면 부른다</a>
+      <a href="#s01b"><b>①-2 자리·회차(공방·교실)</b><br>회차마다 정원이 있고, 남은 자리가 줄어든다</a>
+      <a href="#s02"><b>② 날짜·수량</b><br>받을 날을 고르고 몇 개 살지 미리 주문한다</a>
+      <a href="#s03"><b>③ 신청·집계</b><br>여러 부서·사람의 신청을 모아 합계를 낸다</a>
+      <a href="#s04"><b>④ 방문·시간대</b><br>내가 손님 집으로 간다 — 동네와 시간대가 중요</a>
+      <a href="#s05"><b>⑤ 대여·중복 금지</b><br>방·물건을 시간 단위로 빌려준다 — 겹치면 안 된다</a>
+      <a href="#s06"><b>⑥ 상담·진료</b><br>한 사람의 시간을 나눈다 — 처음/다시 길이가 다르다</a>
+    </div>
+  </section>
+
+  <section class="style" id="s01" aria-labelledby="h01">
+    <div><a class="shot" href="/booking/demo/01.html" target="_blank" rel="noopener"><img src="/booking/img/01.jpg" alt="① 자리·대기(웨이팅) — 줄 서기 가상 샘플 화면" loading="lazy" width="1200" height="720" /><span>눌러 보기 ↗</span></a></div>
+    <div>
+      <h2 id="h01">① 자리·대기(웨이팅) — 줄 서기 <small>식당 줄 서기 · 카페 웨이팅 · 팝업 매장</small></h2>
+      <div class="kv"><div><b>손님이 적는 칸</b>이름 · 인원 · 연락처 — 셋뿐</div><div><b>자동으로 되는 것</b>번호 자동 · «내 앞 몇 팀·몇 분» · 차례가 오면 호출</div><div class="rule"><b>마감 규칙</b>호출 뒤 몇 분 · 인원 상한 · 여는 시간 · 노쇼 처리 — <mark>글로 먼저</mark> 적어야 AI가 만듭니다</div></div>
+      <p class="note" style="margin-top:8px">공방·교실처럼 회차마다 정원이 있으면 바로 아래 «①-2 회차» 프롬프트를 쓰세요.</p>
+      <details class="fill"><summary>✏️ 내 가게 값 넣기 — 채우고 복사하면 프롬프트의 [대괄호]가 바뀝니다</summary><div class="fgrid"><label><span>가게 이름</span><input type="text" data-orig="수북한 국밥 본점" placeholder="수북한 국밥 본점" autocomplete="off" /></label><label><span>가게 전화</span><input type="text" data-orig="02-000-0000" placeholder="02-000-0000" autocomplete="off" /></label><label><span>쉬는 날</span><input type="text" data-orig="일요일·공휴일" placeholder="일요일·공휴일" autocomplete="off" /></label><label><span>줄 서기 여는 시간</span><input type="text" data-orig="11:00~14:00, 17:00~21:00" placeholder="11:00~14:00, 17:00~21:00" autocomplete="off" /></label><label><span>호출 뒤 기다리는 분</span><input type="text" data-orig="5" placeholder="5" autocomplete="off" /></label><label><span>한 팀당 예상 분</span><input type="text" data-orig="7" placeholder="7" autocomplete="off" /></label></div><p class="note">비워 둔 칸은 예시 값 그대로 들어갑니다.</p></details>
+      <div class="row" style="margin-top:12px"><button type="button" class="btn pri" data-copy="p-booking-01" id="btn-copy-biz-booking-01" data-nd-kind="biz:booking-01">📋 프롬프트 복사</button><a class="btn" href="/booking/prompts/01.txt" download="예약_①_자리·대기_웨이팅_줄_서기_프롬프트.txt">⬇ 내려받기</a><a class="btn" href="/booking/demo/01.html" target="_blank" rel="noopener">샘플 눌러 보기 ↗</a><span class="okmsg" hidden></span></div>
+      <p class="note time">⏱ AI가 먼저 질문을 몇 개 합니다 — 답하고 3~5분이면 파일 하나(2026-10-24 클로드 코드 실측 · AI가 스스로 눌러 보는 시간 포함)</p>
+      <details class="ok5"><summary>✅ 이렇게 되면 성공 — 눌러 볼 5가지</summary><ol><li>줄을 서면 번호와 «내 앞 몇 팀 · 몇 분»이 뜬다</li><li>«9명 이상»을 고르면 줄 서기 대신 «가게로 전화 주세요»가 뜬다</li><li>사장님 화면 [호출] → «호출 중»과 남은 시간 → 🧪 [+10분]을 누르면 자동 취소</li><li>같은 연락처로 두 번 서면 막힌다</li><li>손님 화면에서는 연락처 가운데가 가려져 있다</li></ol></details>
+      <details><summary>프롬프트 전문 보기</summary><pre id="p-booking-01">[예약 첫 화면 프롬프트 3판 — ① 자리형 · 줄 서기(식당 웨이팅)]
+너는 웹 페이지를 만들어 주는 도우미야. 나는 코딩을 몰라.
+아래 내용으로 «손님 화면»과 «사장님 화면» 두 장이 들어 있는 페이지를 HTML 파일 하나(index.html)로 만들어 줘.
+[대괄호] 안은 내 가게에 맞게 바꾼 값이야.
+
+■ 시작하기 전에
+- 만들기 전에, 프롬프트에 없는데 꼭 정해야 할 것을 3개까지만 먼저 물어봐. 내가 «알아서»라고 하면 흔한 방식으로 정해.
+
+■ 우리 가게
+- 가게 이름: [수북한 국밥 본점]
+- 가게 전화: [02-000-0000]
+- 쉬는 날: [일요일·공휴일]
+- 받는 방식: [식당 줄 서기 — 자리가 나면 차례대로 부름]
+
+■ 손님이 적는 칸 (이것만)
+- 이름 · 인원(1명 ~ [8]명, 그리고 «[9]명 이상») · 연락처
+- 고르기(선택): [유아 의자 필요]
+
+■ 자동으로 되는 것
+- 줄 선 순서대로 번호 매기기 (날짜가 바뀌면 1번부터 다시)
+- «내 앞에 몇 팀 · 예상 대기 몇 분» 보여 주기 — 내 앞 = 아직 호출 안 된 팀만, 한 팀당 [7]분으로 계산
+- 사장님 화면에서 [호출]을 누르면 그 줄에 «호출 중» 표시와 남은 시간, [입장]을 누르면 줄에서 빠짐 («왔다» = 사장님이 [입장]을 누른 것)
+- 상태: [대기 → 호출 중 → 입장 / 취소]
+- 문자가 갈 자리: [줄 섰을 때 1번, 호출했을 때 1번]
+
+■ 마감 규칙
+- 호출 뒤 [5]분 안에 안 오면 자동 취소
+- «[9]명 이상»을 고르면 줄 서기 단추 대신 «가게로 전화 주세요 [02-000-0000]» 안내
+- 줄 서기는 [11:00~14:00, 17:00~21:00]에만 열림
+- 같은 연락처는 한 번에 줄 하나만 (입장·취소된 뒤에는 다시 설 수 있음)
+- 손님 취소는 [호출 전까지] — 그 뒤에는 «가게로 전화 주세요»
+
+■ 만드는 방법
+- 파일 하나(index.html). 설치할 것 없이 더블클릭하면 열리게.
+- 저장은 우선 이 컴퓨터 브라우저 안에(localStorage) — 첫 화면을 눌러 보는 용도. 저장하고 불러오는 부분은 한곳에 모아 둬 — 나중에 손님 폰·사장님 폰 잇기(파이어베이스)로 바꾸기 쉽게.
+- 휴대폰 화면 기준, 글씨 크게, 단추는 손가락으로 누르기 쉽게.
+- 위쪽에 [손님 화면] [사장님 화면] 전환 단추. 사장님 화면은 비밀번호 [0000]을 넣어야 열리게(첫 화면용 가벼운 잠금). 비밀번호는 탭을 닫으면 다시 묻게.
+- 연락처가 휴대폰 번호면 숫자만 10~11자리로 받고, 아니면 다시 확인해 달라고 안내.
+- 연락처는 사장님 화면에서만 다 보이고, 손님 화면에서는 가운데 숫자를 가려 줘.
+- 연락처 칸 바로 아래 한 줄: «[줄 서기 안내 연락에만 씁니다 · 이용 뒤 30일 지나면 지웁니다]» · 사장님 화면에 [지난 기록 지우기](이용 뒤 30일 지난 것 · 확인 창 뒤).
+- «자기 예약»은 이 브라우저에서 넣은 것으로 봐(로그인 없음). 손님은 위 취소 기한 안에서 자기 예약을 [취소]할 수 있고, 사장님 화면에서도 목록에서 [취소]할 수 있게.
+- 사장님 화면 맨 아래 «🧪 눌러 보기용» 칸 — 단추는 사장님 화면에만 두고, 효과는 페이지 전체에 걸리게. 하나라도 켜져 있으면 두 화면 맨 위에 «🧪 시험 중» 띠:
+  · [시간 제한 잠깐 끄기] = 영업시간·며칠 전 마감만 풂. 수량·자리 한도와 자동 취소는 그대로.
+  · [시계 앞당기기 +10분] [+1시간] [+1일] [지금 시각으로 되돌리기] = 이 페이지 안의 시계만 앞으로.
+  · [예시 예약 채우기] = 다른 손님 예약 몇 건을 넣어 찬 칸·마감·남은 수량이 바로 보이게.
+  · [시험 기록 전부 지우기] = 이 브라우저에 저장된 예약 전부(확인 창 뒤).
+- 이 파일은 한 컴퓨터·한 브라우저 안에서만 저장된다는 것(손님 폰과 사장님 폰은 아직 안 이어짐)을 사장님 화면 위에 한 줄로 적어 줘.
+- 다 만들면 «내가 직접 눌러 볼 순서 5가지»와 «프롬프트에 없어서 네가 정한 것» 표를 적어 줘(바꿀 것만 고르게).
+
+■ 넣지 말 것
+- 결제, 회원가입, 로그인, 진짜 문자 발송은 넣지 마. 문자가 갈 자리에는 «여기서 문자가 갑니다» 표시만 — 위 «문자가 갈 자리»에 적힌 때만.
+- 내가 적지 않은 규칙을 지어내지 마.</pre></details>
+      <p class="note tips">💬 만든 뒤 이어서 할 말: «단추를 더 크게 해 줘» · «가게 색을 [○○]색으로 바꿔 줘» · «프롬프트에 없어서 네가 정한 것을 표로 다시 보여 줘»</p>
+    </div>
+  </section>
+  <section class="style" id="s01b" aria-labelledby="h01b">
+    <div><a class="shot" href="/booking/demo/01b.html" target="_blank" rel="noopener"><img src="/booking/img/01b.jpg" alt="①-2 자리·회차(공방·교실) 가상 샘플 화면" loading="lazy" width="1200" height="720" /><span>눌러 보기 ↗</span></a></div>
+    <div>
+      <h2 id="h01b">①-2 자리·회차(공방·교실) <small>공방 원데이 클래스 · 요리 교실 · 소규모 강좌 · 체험 수업</small></h2>
+      <div class="kv"><div><b>손님이 적는 칸</b>날짜·회차 → 인원 → 이름 · 연락처</div><div><b>자동으로 되는 것</b>회차마다 «남은 자리 N/6» · 0이면 대기 신청 · 자리 나면 대기 1번에게 알림 자리</div><div class="rule"><b>마감 규칙</b>신청 마감(수업 하루 전) · 취소 기한 · 회차 정원 — <mark>남은 자리를 손으로 답하지 않게</mark></div></div>
+      <p class="note" style="margin-top:8px">미성년자가 오는 수업이면 보호자 동의 문구는 확인된 문장을 직접 넣으세요(프롬프트가 자리만 비워 둡니다).</p>
+      <details class="fill"><summary>✏️ 내 가게 값 넣기 — 채우고 복사하면 프롬프트의 [대괄호]가 바뀝니다</summary><div class="fgrid"><label><span>공방 이름</span><input type="text" data-orig="오후 세 시 도자기 공방" placeholder="오후 세 시 도자기 공방" autocomplete="off" /></label><label><span>전화</span><input type="text" data-orig="02-000-0000" placeholder="02-000-0000" autocomplete="off" /></label><label><span>쉬는 날</span><input type="text" data-orig="일요일·월요일·공휴일" placeholder="일요일·월요일·공휴일" autocomplete="off" /></label><label><span>수업</span><input type="text" data-orig="물레 원데이 클래스 · 2시간 · 1명 45,000원" placeholder="물레 원데이 클래스 · 2시간 · 1명 45,000원" autocomplete="off" /></label><label><span>회차</span><input type="text" data-orig="화~토 14:00, 19:00" placeholder="화~토 14:00, 19:00" autocomplete="off" /></label><label><span>회차 정원</span><input type="text" data-orig="6" placeholder="6" autocomplete="off" /></label></div><p class="note">비워 둔 칸은 예시 값 그대로 들어갑니다.</p></details>
+      <div class="row" style="margin-top:12px"><button type="button" class="btn pri" data-copy="p-booking-01b" id="btn-copy-biz-booking-01b" data-nd-kind="biz:booking-01b">📋 프롬프트 복사</button><a class="btn" href="/booking/prompts/01b.txt" download="예약_①_2_자리·회차_공방·교실_프롬프트.txt">⬇ 내려받기</a><a class="btn" href="/booking/demo/01b.html" target="_blank" rel="noopener">샘플 눌러 보기 ↗</a><span class="okmsg" hidden></span></div>
+      <p class="note time">⏱ AI가 먼저 질문을 몇 개 합니다 — 답하고 3~5분이면 파일 하나(2026-10-24 클로드 코드 실측 · AI가 스스로 눌러 보는 시간 포함)</p>
+      <details class="ok5"><summary>✅ 이렇게 되면 성공 — 눌러 볼 5가지</summary><ol><li>회차마다 «남은 자리 N/6»이 크게 보인다</li><li>신청 인원만큼 줄고, 0이 되면 [대기 신청]으로 바뀐다</li><li>신청을 취소하면 대기 1번에게 «자리 났어요» 표시가 뜬다</li><li>수업 하루 전 18:00가 지나면 그 회차는 신청 마감</li><li>사장님 화면에 회차별 명단과 대기 명단이 따로 있다</li></ol></details>
+      <details><summary>프롬프트 전문 보기</summary><pre id="p-booking-01b">[예약 첫 화면 프롬프트 3판 — ①-2 자리형 · 회차(공방·교실)]
+너는 웹 페이지를 만들어 주는 도우미야. 나는 코딩을 몰라.
+아래 내용으로 «손님 화면»과 «사장님 화면» 두 장이 들어 있는 페이지를 HTML 파일 하나(index.html)로 만들어 줘.
+[대괄호] 안은 내 가게에 맞게 바꾼 값이야.
+
+■ 시작하기 전에
+- 만들기 전에, 프롬프트에 없는데 꼭 정해야 할 것을 3개까지만 먼저 물어봐. 내가 «알아서»라고 하면 흔한 방식으로 정해.
+
+■ 우리 공방
+- 이름: [오후 세 시 도자기 공방]
+- 전화: [02-000-0000]
+- 쉬는 날: [일요일·월요일·공휴일]
+- 수업: [물레 원데이 클래스 · 2시간 · 1명 45,000원]
+- 회차: [화~토 14:00, 19:00] · 회차마다 정원 [6]명
+- 받는 방식: [회차를 고르고 자리를 잡음 — 자리가 다 차면 대기]
+
+■ 손님이 고르는 칸 (이 순서로)
+- 날짜·회차 → 인원(1~[4]명) → 이름 · 연락처
+- 고르기(선택): [처음이에요]
+
+■ 자동으로 되는 것
+- 회차마다 «남은 자리 N/6»을 크게 보여 주기 — 인원만큼 줄어듦
+- 남은 자리가 0이면 신청 단추 대신 [대기 신청]
+- 자리가 나면 대기 1번에게 «자리 났어요» 알림(문자 자리) — 손님이 다시 신청
+- 사장님 화면: 날짜·회차별 명단 · 인원 합계 · 대기 명단
+- 상태: [신청 → 확정 → 수업 완료 / 취소]
+- 문자가 갈 자리: [신청했을 때 1번, 대기에서 자리가 났을 때 1번]
+
+■ 마감 규칙
+- 신청은 수업 [1]일 전 [18:00]까지 · [4]주 앞까지
+- 손님 취소는 수업 [2]일 전까지 — 그 뒤에는 «공방으로 전화 주세요»
+- 미성년자가 오는 수업이면 보호자 동의 문구는 AI가 지어내지 말고 «여기에 확인된 문구를 넣으세요» 자리만 비워 둘 것
+
+■ 만드는 방법
+- 파일 하나(index.html). 설치할 것 없이 더블클릭하면 열리게.
+- 저장은 우선 이 컴퓨터 브라우저 안에(localStorage) — 첫 화면을 눌러 보는 용도. 저장하고 불러오는 부분은 한곳에 모아 둬 — 나중에 손님 폰·사장님 폰 잇기(파이어베이스)로 바꾸기 쉽게.
+- 휴대폰 화면 기준, 글씨 크게, 단추는 손가락으로 누르기 쉽게.
+- 위쪽에 [손님 화면] [사장님 화면] 전환 단추. 사장님 화면은 비밀번호 [0000]을 넣어야 열리게(첫 화면용 가벼운 잠금). 비밀번호는 탭을 닫으면 다시 묻게.
+- 연락처가 휴대폰 번호면 숫자만 10~11자리로 받고, 아니면 다시 확인해 달라고 안내.
+- 연락처는 사장님 화면에서만 다 보이고, 손님 화면에서는 가운데 숫자를 가려 줘.
+- 연락처 칸 바로 아래 한 줄: «[수업 안내 연락에만 씁니다 · 수업 뒤 30일 지나면 지웁니다]» · 사장님 화면에 [지난 기록 지우기](이용 뒤 30일 지난 것 · 확인 창 뒤).
+- «자기 신청»은 이 브라우저에서 넣은 것으로 봐(로그인 없음). 손님은 위 취소 기한 안에서 자기 신청을 [취소]할 수 있고, 사장님 화면에서도 목록에서 [취소]할 수 있게.
+- 사장님 화면 맨 아래 «🧪 눌러 보기용» 칸 — 단추는 사장님 화면에만 두고, 효과는 페이지 전체에 걸리게. 하나라도 켜져 있으면 두 화면 맨 위에 «🧪 시험 중» 띠:
+  · [시간 제한 잠깐 끄기] = 영업시간·며칠 전 마감만 풂. 수량·자리 한도와 자동 취소는 그대로.
+  · [시계 앞당기기 +10분] [+1시간] [+1일] [지금 시각으로 되돌리기] = 이 페이지 안의 시계만 앞으로.
+  · [예시 신청 채우기] = 다른 손님 신청 몇 건을 넣어 찬 칸·마감·남은 수량이 바로 보이게.
+  · [시험 기록 전부 지우기] = 이 브라우저에 저장된 신청 전부(확인 창 뒤).
+- 이 파일은 한 컴퓨터·한 브라우저 안에서만 저장된다는 것(손님 폰과 사장님 폰은 아직 안 이어짐)을 사장님 화면 위에 한 줄로 적어 줘.
+- 다 만들면 «내가 직접 눌러 볼 순서 5가지»와 «프롬프트에 없어서 네가 정한 것» 표를 적어 줘(바꿀 것만 고르게).
+
+■ 넣지 말 것
+- 결제, 회원가입, 로그인, 진짜 문자 발송은 넣지 마. 문자가 갈 자리에는 «여기서 문자가 갑니다» 표시만 — 위 «문자가 갈 자리»에 적힌 때만.
+- 내가 적지 않은 규칙을 지어내지 마.</pre></details>
+      <p class="note tips">💬 만든 뒤 이어서 할 말: «단추를 더 크게 해 줘» · «가게 색을 [○○]색으로 바꿔 줘» · «프롬프트에 없어서 네가 정한 것을 표로 다시 보여 줘»</p>
+    </div>
+  </section>
+  <section class="style" id="s02" aria-labelledby="h02">
+    <div><a class="shot" href="/booking/demo/02.html" target="_blank" rel="noopener"><img src="/booking/img/02.jpg" alt="② 날짜·수량 가상 샘플 화면" loading="lazy" width="1200" height="720" /><span>눌러 보기 ↗</span></a></div>
+    <div>
+      <h2 id="h02">② 날짜·수량 <small>유부초밥·반찬 · 떡·케이크 · 꽃 · 도시락</small></h2>
+      <div class="kv"><div><b>손님이 적는 칸</b>받을 날 → 메뉴·수량 → 픽업/배달</div><div><b>자동으로 되는 것</b>합계 자동 · 날짜마다 «남은 수량» · 다 차면 «마감»</div><div class="rule"><b>마감 규칙</b>며칠 전까지 · 하루 최대 몇 개 · 배달 동네 · 미입금 취소 — <mark>이 네 줄이 프롬프트의 전부</mark></div></div>
+      <p class="note" style="margin-top:8px">카드 결제는 넣지 않고 계좌 안내만 — 첫 화면은 돈 0원으로.</p>
+      <details class="fill"><summary>✏️ 내 가게 값 넣기 — 채우고 복사하면 프롬프트의 [대괄호]가 바뀝니다</summary><div class="fgrid"><label><span>가게 이름</span><input type="text" data-orig="다정 유부초밥" placeholder="다정 유부초밥" autocomplete="off" /></label><label><span>가게 전화</span><input type="text" data-orig="02-000-0000" placeholder="02-000-0000" autocomplete="off" /></label><label><span>메뉴 1</span><input type="text" data-orig="모둠 유부초밥 10개입 · 13,000원" placeholder="모둠 유부초밥 10개입 · 13,000원" autocomplete="off" /></label><label><span>메뉴 2</span><input type="text" data-orig="새우 유부초밥 10개입 · 13,000원" placeholder="새우 유부초밥 10개입 · 13,000원" autocomplete="off" /></label><label><span>하루 최대</span><input type="text" data-orig="60상자" placeholder="60상자" autocomplete="off" /></label><label><span>배달 동네</span><input type="text" data-orig="노원구·도봉구" placeholder="노원구·도봉구" autocomplete="off" /></label><label><span>배달비</span><input type="text" data-orig="3,000원" placeholder="3,000원" autocomplete="off" /></label><label><span>입금 계좌</span><input type="text" data-orig="○○은행 000-000-000000 (예금주 ○○○)" placeholder="○○은행 000-000-000000 (예금주 ○○○)" autocomplete="off" /></label></div><p class="note">비워 둔 칸은 예시 값 그대로 들어갑니다.</p></details>
+      <div class="row" style="margin-top:12px"><button type="button" class="btn pri" data-copy="p-booking-02" id="btn-copy-biz-booking-02" data-nd-kind="biz:booking-02">📋 프롬프트 복사</button><a class="btn" href="/booking/prompts/02.txt" download="예약_②_날짜·수량_프롬프트.txt">⬇ 내려받기</a><a class="btn" href="/booking/demo/02.html" target="_blank" rel="noopener">샘플 눌러 보기 ↗</a><span class="okmsg" hidden></span></div>
+      <p class="note time">⏱ AI가 먼저 질문을 몇 개 합니다 — 답하고 3~5분이면 파일 하나(2026-10-24 클로드 코드 실측 · AI가 스스로 눌러 보는 시간 포함)</p>
+      <details class="ok5"><summary>✅ 이렇게 되면 성공 — 눌러 볼 5가지</summary><ol><li>지난 날짜와 2일 안쪽 날짜는 회색으로 막혀 있다</li><li>수량 × 값(+배달비)으로 합계가 바로 계산된다</li><li>🧪 [예시 주문 채우기] 뒤 하루 60상자가 차면 그 날짜에 «마감»</li><li>배달을 고르면 주소 칸이 나오고, 다른 구는 고를 수 없다</li><li>🧪 [+1일]을 누르면 입금 안 된 주문이 자동 취소된다</li></ol></details>
+      <details><summary>프롬프트 전문 보기</summary><pre id="p-booking-02">[예약 첫 화면 프롬프트 3판 — ② 날짜형 · 날짜·수량(식품 예약 주문)]
+너는 웹 페이지를 만들어 주는 도우미야. 나는 코딩을 몰라.
+아래 내용으로 «손님 화면»과 «사장님 화면» 두 장이 들어 있는 페이지를 HTML 파일 하나(index.html)로 만들어 줘.
+[대괄호] 안은 내 가게에 맞게 바꾼 값이야.
+
+■ 시작하기 전에
+- 만들기 전에, 프롬프트에 없는데 꼭 정해야 할 것을 3개까지만 먼저 물어봐. 내가 «알아서»라고 하면 흔한 방식으로 정해.
+
+■ 우리 가게
+- 가게 이름: [다정 유부초밥]
+- 가게 전화: [02-000-0000]
+- 주문 받는 시간: [09:00~20:00] · 쉬는 날: [일요일]
+- 받는 방식: [받을 날짜를 고르고 몇 개 살지 미리 주문]
+
+■ 손님이 고르는 칸 (이 순서로)
+- 받을 날짜 → 메뉴·수량 → 받는 방법([매장 픽업] / [배달])
+- 배달을 고르면 [구 고르기 + 상세 주소] 칸이 나오게
+- 이름 · 연락처
+
+■ 메뉴 (이름 · 값)
+- [모둠 유부초밥 10개입 · 13,000원]
+- [새우 유부초밥 10개입 · 13,000원]
+
+■ 자동으로 되는 것
+- 고른 수량 × 값 (+ 배달비 [3,000원])으로 합계
+- 날짜마다 «남은 수량» 보여 주기 — [입금 전 주문도 남은 수량에서 뺌]
+- 사장님 화면: 날짜별 주문 목록 · 메뉴별 합계 · [입금 확인] 단추
+- 상태: [입금 대기 → 입금 확인 → 받음 / 취소]
+- 문자가 갈 자리: [주문했을 때 1번, 입금 확인했을 때 1번]
+
+■ 마감 규칙
+- 받을 날 [2]일 전 [20:00]까지만 주문 가능 · 주문은 [오늘부터 4주 앞까지] — 지난 날짜는 회색으로 막기
+- 하루 최대 [60상자](10개입 한 상자 = 1) — 다 차면 그 날짜에 «마감» 표시
+- 배달은 [노원구·도봉구]만
+- 주문 뒤 [24]시간 안에 입금 확인이 안 되면 자동 취소
+- 손님 취소는 받을 날 [2]일 전까지 — 입금 뒤 취소는 «가게로 전화 주세요»
+- 결제는 계좌 안내만: [○○은행 000-000-000000 (예금주 ○○○)]
+
+■ 만드는 방법
+- 파일 하나(index.html). 설치할 것 없이 더블클릭하면 열리게.
+- 저장은 우선 이 컴퓨터 브라우저 안에(localStorage) — 첫 화면을 눌러 보는 용도. 저장하고 불러오는 부분은 한곳에 모아 둬 — 나중에 손님 폰·사장님 폰 잇기(파이어베이스)로 바꾸기 쉽게.
+- 휴대폰 화면 기준, 글씨 크게, 단추는 손가락으로 누르기 쉽게.
+- 위쪽에 [손님 화면] [사장님 화면] 전환 단추. 사장님 화면은 비밀번호 [0000]을 넣어야 열리게(첫 화면용 가벼운 잠금). 비밀번호는 탭을 닫으면 다시 묻게.
+- 연락처가 휴대폰 번호면 숫자만 10~11자리로 받고, 아니면 다시 확인해 달라고 안내.
+- 연락처는 사장님 화면에서만 다 보이고, 손님 화면에서는 가운데 숫자를 가려 줘.
+- 연락처 칸 바로 아래 한 줄: «[주문 안내 연락에만 씁니다 · 받은 뒤 30일 지나면 지웁니다]» · 사장님 화면에 [지난 기록 지우기](이용 뒤 30일 지난 것 · 확인 창 뒤).
+- «자기 주문»은 이 브라우저에서 넣은 것으로 봐(로그인 없음). 손님은 위 취소 기한 안에서 자기 주문을 [취소]할 수 있고, 사장님 화면에서도 목록에서 [취소]할 수 있게.
+- 사장님 화면 맨 아래 «🧪 눌러 보기용» 칸 — 단추는 사장님 화면에만 두고, 효과는 페이지 전체에 걸리게. 하나라도 켜져 있으면 두 화면 맨 위에 «🧪 시험 중» 띠:
+  · [시간 제한 잠깐 끄기] = 영업시간·며칠 전 마감만 풂. 수량·자리 한도와 자동 취소는 그대로.
+  · [시계 앞당기기 +10분] [+1시간] [+1일] [지금 시각으로 되돌리기] = 이 페이지 안의 시계만 앞으로.
+  · [예시 주문 채우기] = 다른 손님 주문 몇 건을 넣어 찬 칸·마감·남은 수량이 바로 보이게.
+  · [시험 기록 전부 지우기] = 이 브라우저에 저장된 주문 전부(확인 창 뒤).
+- 이 파일은 한 컴퓨터·한 브라우저 안에서만 저장된다는 것(손님 폰과 사장님 폰은 아직 안 이어짐)을 사장님 화면 위에 한 줄로 적어 줘.
+- 다 만들면 «내가 직접 눌러 볼 순서 5가지»와 «프롬프트에 없어서 네가 정한 것» 표를 적어 줘(바꿀 것만 고르게).
+
+■ 넣지 말 것
+- 결제, 회원가입, 로그인, 진짜 문자 발송은 넣지 마. 문자가 갈 자리에는 «여기서 문자가 갑니다» 표시만 — 위 «문자가 갈 자리»에 적힌 때만.
+- 내가 적지 않은 규칙을 지어내지 마.</pre></details>
+      <p class="note tips">💬 만든 뒤 이어서 할 말: «단추를 더 크게 해 줘» · «가게 색을 [○○]색으로 바꿔 줘» · «프롬프트에 없어서 네가 정한 것을 표로 다시 보여 줘»</p>
+    </div>
+  </section>
+  <section class="style" id="s03" aria-labelledby="h03">
+    <div><a class="shot" href="/booking/demo/03.html" target="_blank" rel="noopener"><img src="/booking/img/03.jpg" alt="③ 신청·집계 가상 샘플 화면" loading="lazy" width="1200" height="720" /><span>눌러 보기 ↗</span></a></div>
+    <div>
+      <h2 id="h03">③ 신청·집계 <small>사내 교육 신청 · 협회 행사 · 학교 체험 신청 · 단체 주문</small></h2>
+      <div class="kv"><div><b>손님이 적는 칸</b>부서 · 인원 · 과정 · 담당자</div><div><b>자동으로 되는 것</b>신청이 들어오면 줄 추가 · 부서·과정별 합계 · 엑셀로 내려받기</div><div class="rule"><b>마감 규칙</b>마감 시각 · 총예산 · 같은 부서 한 번 — <mark>합계 표는 안쪽에서만</mark></div></div>
+      <p class="note" style="margin-top:8px">샘플은 왼쪽이 신청 화면(누구나), 오른쪽이 합계 표(담당자만)입니다.</p>
+      <details class="fill"><summary>✏️ 내 가게 값 넣기 — 채우고 복사하면 프롬프트의 [대괄호]가 바뀝니다</summary><div class="fgrid"><label><span>조직 이름</span><input type="text" data-orig="○○ 주식회사 인사팀" placeholder="○○ 주식회사 인사팀" autocomplete="off" /></label><label><span>부서 목록</span><input type="text" data-orig="영업 1팀, 영업 2팀, 총무팀, 생산관리, 연구소" placeholder="영업 1팀, 영업 2팀, 총무팀, 생산관리, 연구소" autocomplete="off" /></label><label><span>과정 목록</span><input type="text" data-orig="AI 업무 자동화 2시간, 엑셀 3시간, 보고서 2시간" placeholder="AI 업무 자동화 2시간, 엑셀 3시간, 보고서 2시간" autocomplete="off" /></label><label><span>1명 1시간 단가</span><input type="text" data-orig="1명 1시간 8만 원" placeholder="1명 1시간 8만 원" autocomplete="off" /></label><label><span>마감</span><input type="text" data-orig="11월 7일 18:00" placeholder="11월 7일 18:00" autocomplete="off" /></label><label><span>총예산</span><input type="text" data-orig="600만 원" placeholder="600만 원" autocomplete="off" /></label></div><p class="note">비워 둔 칸은 예시 값 그대로 들어갑니다.</p></details>
+      <div class="row" style="margin-top:12px"><button type="button" class="btn pri" data-copy="p-booking-03" id="btn-copy-biz-booking-03" data-nd-kind="biz:booking-03">📋 프롬프트 복사</button><a class="btn" href="/booking/prompts/03.txt" download="예약_③_신청·집계_프롬프트.txt">⬇ 내려받기</a><a class="btn" href="/booking/demo/03.html" target="_blank" rel="noopener">샘플 눌러 보기 ↗</a><span class="okmsg" hidden></span></div>
+      <p class="note time">⏱ AI가 먼저 질문을 몇 개 합니다 — 답하고 3~5분이면 파일 하나(2026-10-24 클로드 코드 실측 · AI가 스스로 눌러 보는 시간 포함)</p>
+      <details class="ok5"><summary>✅ 이렇게 되면 성공 — 눌러 볼 5가지</summary><ol><li>신청하면 표에 줄이 하나 늘고 부서·과정별 합계가 다시 계산된다</li><li>예산이 인원 × 시간 × 단가로 맞게 나온다</li><li>총예산을 넘는 신청부터 «예산 초과 — 담당자 확인 뒤 확정» 표시</li><li>같은 부서가 두 번 신청하면 막히고, 고치기는 된다</li><li>마감이 지나면 신청 화면이 닫히고, 담당자 화면에서 CSV를 내려받는다</li></ol></details>
+      <details><summary>프롬프트 전문 보기</summary><pre id="p-booking-03">[예약 첫 화면 프롬프트 3판 — ③ 신청형 · 신청·집계(사내 교육 신청)]
+너는 웹 페이지를 만들어 주는 도우미야. 나는 코딩을 몰라.
+아래 내용으로 «신청 화면»과 «담당자 화면» 두 장이 들어 있는 페이지를 HTML 파일 하나(index.html)로 만들어 줘.
+[대괄호] 안은 내 가게에 맞게 바꾼 값이야.
+
+■ 시작하기 전에
+- 만들기 전에, 프롬프트에 없는데 꼭 정해야 할 것을 3개까지만 먼저 물어봐. 내가 «알아서»라고 하면 흔한 방식으로 정해.
+
+■ 우리 조직
+- 이름: [○○ 주식회사 인사팀]
+- 담당자 연락: [내선 0000]
+- 받는 방식: [부서별로 교육 신청을 받아 인원·예산을 합산]
+
+■ 신청하는 사람이 적는 칸
+- 부서(고르기: [영업 1팀, 영업 2팀, 총무팀, 생산관리, 연구소])
+- 과정(여러 개 고르기: [AI 업무 자동화 2시간, 엑셀 3시간, 보고서 2시간]) — [과정마다 인원을 따로 적음]
+- 담당자 이름 · 내선(숫자 4자리) · 희망 일정([날짜 하나 고르기])
+
+■ 자동으로 되는 것
+- 들어오면 표에 줄 하나 추가, 부서·과정별 합계 다시 계산
+- 예산 = 인원 × 과정 시간 × [1명 1시간 8만 원]
+- 담당자 화면: 합계 표 · [확정] [검토] 표시 · 표를 엑셀(CSV)로 내려받기
+- 상태: [검토 → 확정 / 취소] — 확정 뒤 신청자가 고치면 다시 «검토»
+- 문자가 갈 자리: [신청했을 때 1번, 확정됐을 때 1번]
+
+■ 마감 규칙
+- 마감: [11월 7일 18:00] — 지나면 신청 화면 닫기 · 마감 뒤 고치기·취소는 «담당자에게 연락 주세요»
+- 먼저 온 순서로 합쳐서 총예산 [600만 원]을 넘기는 신청부터 «예산 초과 — 담당자 확인 뒤 확정» 표시(막지는 않음)
+- 같은 부서는 한 번만 신청(고치기는 가능)
+- 합계 표는 담당자 화면 안쪽에서만 보이게
+- 신청자 취소는 [마감 전까지]
+
+■ 만드는 방법
+- 파일 하나(index.html). 설치할 것 없이 더블클릭하면 열리게.
+- 저장은 우선 이 컴퓨터 브라우저 안에(localStorage) — 첫 화면을 눌러 보는 용도. 저장하고 불러오는 부분은 한곳에 모아 둬 — 나중에 손님 폰·사장님 폰 잇기(파이어베이스)로 바꾸기 쉽게.
+- 휴대폰 화면 기준, 글씨 크게, 단추는 손가락으로 누르기 쉽게.
+- 위쪽에 [신청 화면] [담당자 화면] 전환 단추. 담당자 화면은 비밀번호 [0000]을 넣어야 열리게(첫 화면용 가벼운 잠금). 비밀번호는 탭을 닫으면 다시 묻게.
+- 내선은 숫자 4자리로 받고, 아니면 다시 확인해 달라고 안내.
+- 내선은 담당자 화면에서만 다 보이고, 신청 화면에서는 가운데 숫자를 가려 줘.
+- 내선 칸 바로 아래 한 줄: «[교육 일정 안내에만 씁니다 · 교육 끝나고 30일 지나면 지웁니다]» · 담당자 화면에 [지난 기록 지우기](이용 뒤 30일 지난 것 · 확인 창 뒤).
+- «자기 신청»은 이 브라우저에서 넣은 것으로 봐(로그인 없음). 신청자는 위 취소 기한 안에서 자기 신청을 [취소]할 수 있고, 담당자 화면에서도 목록에서 [취소]할 수 있게.
+- 담당자 화면 맨 아래 «🧪 눌러 보기용» 칸 — 단추는 담당자 화면에만 두고, 효과는 페이지 전체에 걸리게. 하나라도 켜져 있으면 두 화면 맨 위에 «🧪 시험 중» 띠:
+  · [시간 제한 잠깐 끄기] = 영업시간·며칠 전 마감만 풂. 수량·자리 한도와 자동 취소는 그대로.
+  · [시계 앞당기기 +10분] [+1시간] [+1일] [지금 시각으로 되돌리기] = 이 페이지 안의 시계만 앞으로.
+  · [예시 신청 채우기] = 다른 손님 신청 몇 건을 넣어 찬 칸·마감·남은 수량이 바로 보이게.
+  · [시험 기록 전부 지우기] = 이 브라우저에 저장된 신청 전부(확인 창 뒤).
+- 이 파일은 한 컴퓨터·한 브라우저 안에서만 저장된다는 것(손님 폰과 사장님 폰은 아직 안 이어짐)을 담당자 화면 위에 한 줄로 적어 줘.
+- 다 만들면 «내가 직접 눌러 볼 순서 5가지»와 «프롬프트에 없어서 네가 정한 것» 표를 적어 줘(바꿀 것만 고르게).
+
+■ 넣지 말 것
+- 결제, 회원가입, 로그인, 진짜 문자 발송은 넣지 마. 문자가 갈 자리에는 «여기서 문자가 갑니다» 표시만 — 위 «문자가 갈 자리»에 적힌 때만.
+- 내가 적지 않은 규칙을 지어내지 마.</pre></details>
+      <p class="note tips">💬 만든 뒤 이어서 할 말: «단추를 더 크게 해 줘» · «가게 색을 [○○]색으로 바꿔 줘» · «프롬프트에 없어서 네가 정한 것을 표로 다시 보여 줘»</p>
+    </div>
+  </section>
+  <section class="style" id="s04" aria-labelledby="h04">
+    <div><a class="shot" href="/booking/demo/04.html" target="_blank" rel="noopener"><img src="/booking/img/04.jpg" alt="④ 방문·시간대 가상 샘플 화면" loading="lazy" width="1200" height="720" /><span>눌러 보기 ↗</span></a></div>
+    <div>
+      <h2 id="h04">④ 방문·시간대 <small>보일러·에어컨 수리 · 설치 · 청소 · 출장 레슨</small></h2>
+      <div class="kv"><div><b>손님이 적는 칸</b>주소 → 시간대 → 증상·사진</div><div><b>자동으로 되는 것</b>시간대 한 칸에 1건 · 동네 따라 당일/다음 날</div><div class="rule"><b>마감 규칙</b>출장 동네 · 시간대 폭 · 한 칸 몇 건 · 출장비 — <mark>겹침 방지가 핵심</mark></div></div>
+      <p class="note" style="margin-top:8px">사진 칸이 있으면 전화로 다시 묻는 일이 줄어듭니다.</p>
+      <details class="fill"><summary>✏️ 내 가게 값 넣기 — 채우고 복사하면 프롬프트의 [대괄호]가 바뀝니다</summary><div class="fgrid"><label><span>가게 이름</span><input type="text" data-orig="정직한 보일러" placeholder="정직한 보일러" autocomplete="off" /></label><label><span>가게 전화</span><input type="text" data-orig="02-000-0000" placeholder="02-000-0000" autocomplete="off" /></label><label><span>방문 요일·시간</span><input type="text" data-orig="월~토 09:00~19:00" placeholder="월~토 09:00~19:00" autocomplete="off" /></label><label><span>당일 동네</span><input type="text" data-orig="노원구·도봉구·강북구" placeholder="노원구·도봉구·강북구" autocomplete="off" /></label><label><span>다음 날 동네</span><input type="text" data-orig="의정부시" placeholder="의정부시" autocomplete="off" /></label><label><span>출장비</span><input type="text" data-orig="1만 원" placeholder="1만 원" autocomplete="off" /></label></div><p class="note">비워 둔 칸은 예시 값 그대로 들어갑니다.</p></details>
+      <div class="row" style="margin-top:12px"><button type="button" class="btn pri" data-copy="p-booking-04" id="btn-copy-biz-booking-04" data-nd-kind="biz:booking-04">📋 프롬프트 복사</button><a class="btn" href="/booking/prompts/04.txt" download="예약_④_방문·시간대_프롬프트.txt">⬇ 내려받기</a><a class="btn" href="/booking/demo/04.html" target="_blank" rel="noopener">샘플 눌러 보기 ↗</a><span class="okmsg" hidden></span></div>
+      <p class="note time">⏱ AI가 먼저 질문을 몇 개 합니다 — 답하고 3~5분이면 파일 하나(2026-10-24 클로드 코드 실측 · AI가 스스로 눌러 보는 시간 포함)</p>
+      <details class="ok5"><summary>✅ 이렇게 되면 성공 — 눌러 볼 5가지</summary><ol><li>동네를 고르면 «당일 / 다음 날»이 표시된다</li><li>찬 시간대는 «마감»으로 눌리지 않는다</li><li>목록에 없는 동네는 «전화 주세요»로 안내된다</li><li>방문 3시간 안쪽에는 취소 대신 전화 안내가 뜬다</li><li>사장님 화면에 날짜별 방문 순서 · 주소 · 사진이 보인다</li></ol></details>
+      <details><summary>프롬프트 전문 보기</summary><pre id="p-booking-04">[예약 첫 화면 프롬프트 3판 — ④ 방문형 · 방문·시간대(출장 수리)]
+너는 웹 페이지를 만들어 주는 도우미야. 나는 코딩을 몰라.
+아래 내용으로 «손님 화면»과 «사장님 화면» 두 장이 들어 있는 페이지를 HTML 파일 하나(index.html)로 만들어 줘.
+[대괄호] 안은 내 가게에 맞게 바꾼 값이야.
+
+■ 시작하기 전에
+- 만들기 전에, 프롬프트에 없는데 꼭 정해야 할 것을 3개까지만 먼저 물어봐. 내가 «알아서»라고 하면 흔한 방식으로 정해.
+
+■ 우리 가게
+- 가게 이름: [정직한 보일러]
+- 가게 전화: [02-000-0000]
+- 방문 받는 요일·시간: [월~토 09:00~19:00] · 쉬는 날: [일요일·공휴일]
+- 받는 방식: [손님 집으로 가는 출장 수리 — 시간대를 골라 예약]
+
+■ 손님이 적는 칸 (이 순서로)
+- 주소(동네 고르기 + 나머지 주소) → 방문 시간대 → 증상 · 사진(선택 · 최대 [3]장)
+- 이름 · 연락처
+
+■ 자동으로 되는 것
+- 시간대 한 칸에 [1]건만 — 찬 칸은 «마감»으로 막기
+- 동네에 따라 «당일 / 다음 날» 자동 표시
+- 사장님 화면: 날짜별 방문 순서 · 주소 · 증상 · 사진 보기
+- 상태: [접수 → 방문 확정 → 방문 완료 / 취소]
+- 문자가 갈 자리: [접수했을 때 1번, 방문 확정했을 때 1번]
+
+■ 마감 규칙
+- 출장 가능 동네(구·시 단위): 당일 [노원구·도봉구·강북구] / 다음 날 [의정부시] / 그 밖은 «전화 주세요»
+- «당일 동네» = 오늘부터 [7]일 앞까지 · «다음 날 동네» = 내일부터 [7]일 앞까지
+- 시간대: [09–11, 11–13, 13–15, 15–17, 17–19] (2시간 단위) · 방문 [2]시간 전까지 접수
+- 출장비 [1만 원] 안내 (수리비는 현장에서)
+- 손님 취소는 방문 [3]시간 전까지 — 그 뒤에는 «전화 주세요»
+
+■ 만드는 방법
+- 파일 하나(index.html). 설치할 것 없이 더블클릭하면 열리게.
+- 저장은 우선 이 컴퓨터 브라우저 안에(localStorage) — 첫 화면을 눌러 보는 용도. 저장하고 불러오는 부분은 한곳에 모아 둬 — 나중에 손님 폰·사장님 폰 잇기(파이어베이스)로 바꾸기 쉽게.
+- 휴대폰 화면 기준, 글씨 크게, 단추는 손가락으로 누르기 쉽게.
+- 위쪽에 [손님 화면] [사장님 화면] 전환 단추. 사장님 화면은 비밀번호 [0000]을 넣어야 열리게(첫 화면용 가벼운 잠금). 비밀번호는 탭을 닫으면 다시 묻게.
+- 연락처가 휴대폰 번호면 숫자만 10~11자리로 받고, 아니면 다시 확인해 달라고 안내.
+- 연락처는 사장님 화면에서만 다 보이고, 손님 화면에서는 가운데 숫자를 가려 줘.
+- 연락처 칸 바로 아래 한 줄: «[방문 안내 연락에만 씁니다 · 작업 뒤 30일 지나면 지웁니다]» · 사장님 화면에 [지난 기록 지우기](이용 뒤 30일 지난 것 · 확인 창 뒤).
+- «자기 예약»은 이 브라우저에서 넣은 것으로 봐(로그인 없음). 손님은 위 취소 기한 안에서 자기 예약을 [취소]할 수 있고, 사장님 화면에서도 목록에서 [취소]할 수 있게.
+- 사장님 화면 맨 아래 «🧪 눌러 보기용» 칸 — 단추는 사장님 화면에만 두고, 효과는 페이지 전체에 걸리게. 하나라도 켜져 있으면 두 화면 맨 위에 «🧪 시험 중» 띠:
+  · [시간 제한 잠깐 끄기] = 영업시간·며칠 전 마감만 풂. 수량·자리 한도와 자동 취소는 그대로.
+  · [시계 앞당기기 +10분] [+1시간] [+1일] [지금 시각으로 되돌리기] = 이 페이지 안의 시계만 앞으로.
+  · [예시 예약 채우기] = 다른 손님 예약 몇 건을 넣어 찬 칸·마감·남은 수량이 바로 보이게.
+  · [시험 기록 전부 지우기] = 이 브라우저에 저장된 예약 전부(확인 창 뒤).
+- 이 파일은 한 컴퓨터·한 브라우저 안에서만 저장된다는 것(손님 폰과 사장님 폰은 아직 안 이어짐)을 사장님 화면 위에 한 줄로 적어 줘.
+- 다 만들면 «내가 직접 눌러 볼 순서 5가지»와 «프롬프트에 없어서 네가 정한 것» 표를 적어 줘(바꿀 것만 고르게).
+
+■ 넣지 말 것
+- 결제, 회원가입, 로그인, 진짜 문자 발송은 넣지 마. 문자가 갈 자리에는 «여기서 문자가 갑니다» 표시만 — 위 «문자가 갈 자리»에 적힌 때만.
+- 내가 적지 않은 규칙을 지어내지 마.</pre></details>
+      <p class="note tips">💬 만든 뒤 이어서 할 말: «단추를 더 크게 해 줘» · «가게 색을 [○○]색으로 바꿔 줘» · «프롬프트에 없어서 네가 정한 것을 표로 다시 보여 줘»</p>
+    </div>
+  </section>
+  <section class="style" id="s05" aria-labelledby="h05">
+    <div><a class="shot" href="/booking/demo/05.html" target="_blank" rel="noopener"><img src="/booking/img/05.jpg" alt="⑤ 대여·중복 금지 가상 샘플 화면" loading="lazy" width="1200" height="720" /><span>눌러 보기 ↗</span></a></div>
+    <div>
+      <h2 id="h05">⑤ 대여·중복 금지 <small>공유 주방 · 스튜디오·연습실 · 장비 대여 · 회의실</small></h2>
+      <div class="kv"><div><b>손님이 적는 칸</b>방(물건) → 날짜 → 시작~끝 시간</div><div><b>자동으로 되는 것</b>찬 칸은 못 누름 · 청소 시간 자동으로 막기 · 요금 자동</div><div class="rule"><b>마감 규칙</b>한 칸 길이 · 최소/최대 시간 · 청소 간격 · 환불 — <mark>«겹치면 안 된다»가 규칙의 전부</mark></div></div>
+      <p class="note" style="margin-top:8px">보증금·환불은 안내 문구만 넣고, 돈은 받지 않는 첫 화면입니다.</p>
+      <details class="fill"><summary>✏️ 내 가게 값 넣기 — 채우고 복사하면 프롬프트의 [대괄호]가 바뀝니다</summary><div class="fgrid"><label><span>공간 이름</span><input type="text" data-orig="동네 공유 주방" placeholder="동네 공유 주방" autocomplete="off" /></label><label><span>문의 전화</span><input type="text" data-orig="02-000-0000" placeholder="02-000-0000" autocomplete="off" /></label><label><span>여는 시간</span><input type="text" data-orig="09:00~22:00" placeholder="09:00~22:00" autocomplete="off" /></label><label><span>쉬는 날</span><input type="text" data-orig="매주 월요일" placeholder="매주 월요일" autocomplete="off" /></label><label><span>방(물건)</span><input type="text" data-orig="A 주방, B 주방, 스튜디오" placeholder="A 주방, B 주방, 스튜디오" autocomplete="off" /></label><label><span>1시간 요금</span><input type="text" data-orig="2만 5천 원" placeholder="2만 5천 원" autocomplete="off" /></label></div><p class="note">비워 둔 칸은 예시 값 그대로 들어갑니다.</p></details>
+      <div class="row" style="margin-top:12px"><button type="button" class="btn pri" data-copy="p-booking-05" id="btn-copy-biz-booking-05" data-nd-kind="biz:booking-05">📋 프롬프트 복사</button><a class="btn" href="/booking/prompts/05.txt" download="예약_⑤_대여·중복_금지_프롬프트.txt">⬇ 내려받기</a><a class="btn" href="/booking/demo/05.html" target="_blank" rel="noopener">샘플 눌러 보기 ↗</a><span class="okmsg" hidden></span></div>
+      <p class="note time">⏱ AI가 먼저 질문을 몇 개 합니다 — 답하고 3~5분이면 파일 하나(2026-10-24 클로드 코드 실측 · AI가 스스로 눌러 보는 시간 포함)</p>
+      <details class="ok5"><summary>✅ 이렇게 되면 성공 — 눌러 볼 5가지</summary><ol><li>🧪 [예시 예약 채우기] 뒤 다른 손님 칸이 빨강으로 보인다</li><li>찬 칸은 눌리지 않는다(겹치는 예약 0)</li><li>2시간 미만 · 6시간 초과는 막힌다</li><li>예약이 끝난 뒤 1시간이 청소 칸(회색)으로 자동으로 막힌다</li><li>요금이 시간 × 단가로 자동 계산된다</li></ol></details>
+      <details><summary>프롬프트 전문 보기</summary><pre id="p-booking-05">[예약 첫 화면 프롬프트 3판 — ⑤ 대여형 · 대여·중복 금지(공유 주방)]
+너는 웹 페이지를 만들어 주는 도우미야. 나는 코딩을 몰라.
+아래 내용으로 «손님 화면»과 «사장님 화면» 두 장이 들어 있는 페이지를 HTML 파일 하나(index.html)로 만들어 줘.
+[대괄호] 안은 내 가게에 맞게 바꾼 값이야.
+
+■ 시작하기 전에
+- 만들기 전에, 프롬프트에 없는데 꼭 정해야 할 것을 3개까지만 먼저 물어봐. 내가 «알아서»라고 하면 흔한 방식으로 정해.
+
+■ 우리 공간
+- 이름: [동네 공유 주방]
+- 여는 시간: [09:00~22:00] · 쉬는 날: [매주 월요일]
+- 문의 전화: [02-000-0000]
+- 받는 방식: [방(물건)을 시간 단위로 빌려줌 — 같은 시간에 둘은 못 씀]
+
+■ 손님이 고르는 칸 (이 순서로)
+- 방 고르기([A 주방, B 주방, 스튜디오]) → 날짜 → 시작~끝 시간
+- 이름 · 연락처 · 쓰는 목적(한 줄)
+
+■ 자동으로 되는 것
+- 방 × 시간 격자로 보여 주기: 예약됨(빨강) · 내 예약(파랑) · 막힌 칸(회색)
+- 이미 찬 칸은 눌러지지 않게 — 겹치는 예약을 원천 차단
+- 요금 = 시간 × [2만 5천 원] 자동 계산
+- 사장님 화면: 날짜별 격자 · [청소 칸 막기] 단추
+- 상태: [예약 → 사용 완료 / 취소]
+- 문자가 갈 자리: [예약했을 때 1번, 취소됐을 때 1번]
+
+■ 마감 규칙
+- 한 칸 [1]시간, 최소 [2]시간 · 최대 [6]시간 · 예약은 [30]일 앞까지
+- 예약이 끝난 뒤 청소 [1]시간은 자동으로 막기 — 마지막 예약은 청소까지 [22:00] 안에 끝나게
+- 손님 취소는 시작 [1]일 전까지 화면에서 — 그 뒤에는 «전화 주세요»
+- 취소 환불: [3일 전 100% · 1일 전 50% · 당일 0%] (안내 문구만)
+- 보증금 안내는 이 문장 그대로: [보증금 5만 원은 사용 뒤 점검하고 돌려드립니다]
+
+■ 만드는 방법
+- 파일 하나(index.html). 설치할 것 없이 더블클릭하면 열리게.
+- 저장은 우선 이 컴퓨터 브라우저 안에(localStorage) — 첫 화면을 눌러 보는 용도. 저장하고 불러오는 부분은 한곳에 모아 둬 — 나중에 손님 폰·사장님 폰 잇기(파이어베이스)로 바꾸기 쉽게.
+- 휴대폰 화면 기준, 글씨 크게, 단추는 손가락으로 누르기 쉽게.
+- 위쪽에 [손님 화면] [사장님 화면] 전환 단추. 사장님 화면은 비밀번호 [0000]을 넣어야 열리게(첫 화면용 가벼운 잠금). 비밀번호는 탭을 닫으면 다시 묻게.
+- 연락처가 휴대폰 번호면 숫자만 10~11자리로 받고, 아니면 다시 확인해 달라고 안내.
+- 연락처는 사장님 화면에서만 다 보이고, 손님 화면에서는 가운데 숫자를 가려 줘.
+- 연락처 칸 바로 아래 한 줄: «[예약 안내 연락에만 씁니다 · 이용 뒤 30일 지나면 지웁니다]» · 사장님 화면에 [지난 기록 지우기](이용 뒤 30일 지난 것 · 확인 창 뒤).
+- «자기 예약»은 이 브라우저에서 넣은 것으로 봐(로그인 없음). 손님은 위 취소 기한 안에서 자기 예약을 [취소]할 수 있고, 사장님 화면에서도 목록에서 [취소]할 수 있게.
+- 사장님 화면 맨 아래 «🧪 눌러 보기용» 칸 — 단추는 사장님 화면에만 두고, 효과는 페이지 전체에 걸리게. 하나라도 켜져 있으면 두 화면 맨 위에 «🧪 시험 중» 띠:
+  · [시간 제한 잠깐 끄기] = 영업시간·며칠 전 마감만 풂. 수량·자리 한도와 자동 취소는 그대로.
+  · [시계 앞당기기 +10분] [+1시간] [+1일] [지금 시각으로 되돌리기] = 이 페이지 안의 시계만 앞으로.
+  · [예시 예약 채우기] = 다른 손님 예약 몇 건을 넣어 찬 칸·마감·남은 수량이 바로 보이게.
+  · [시험 기록 전부 지우기] = 이 브라우저에 저장된 예약 전부(확인 창 뒤).
+- 이 파일은 한 컴퓨터·한 브라우저 안에서만 저장된다는 것(손님 폰과 사장님 폰은 아직 안 이어짐)을 사장님 화면 위에 한 줄로 적어 줘.
+- 다 만들면 «내가 직접 눌러 볼 순서 5가지»와 «프롬프트에 없어서 네가 정한 것» 표를 적어 줘(바꿀 것만 고르게).
+
+■ 넣지 말 것
+- 결제, 회원가입, 로그인, 진짜 문자 발송은 넣지 마. 문자가 갈 자리에는 «여기서 문자가 갑니다» 표시만 — 위 «문자가 갈 자리»에 적힌 때만.
+- 내가 적지 않은 규칙을 지어내지 마.</pre></details>
+      <p class="note tips">💬 만든 뒤 이어서 할 말: «단추를 더 크게 해 줘» · «가게 색을 [○○]색으로 바꿔 줘» · «프롬프트에 없어서 네가 정한 것을 표로 다시 보여 줘»</p>
+    </div>
+  </section>
+  <section class="style" id="s06" aria-labelledby="h06">
+    <div><a class="shot" href="/booking/demo/06.html" target="_blank" rel="noopener"><img src="/booking/img/06.jpg" alt="⑥ 상담·진료 가상 샘플 화면" loading="lazy" width="1200" height="720" /><span>눌러 보기 ↗</span></a></div>
+    <div>
+      <h2 id="h06">⑥ 상담·진료 <small>상담실 · 세무·법률 상담 · 코칭 · 병원·한의원</small></h2>
+      <div class="kv"><div><b>손님이 적는 칸</b>처음/다시 → 시간 → 사전 질문 3개</div><div><b>자동으로 되는 것</b>처음·다시 길이에 맞게 칸 나누기 · 하루 전 알림 자리</div><div class="rule"><b>마감 규칙</b>예약 마감 시각 · 하루 최대 건수 · 사전 질문은 <mark>안쪽에서만</mark></div></div>
+      <p class="note" style="margin-top:8px">샘플 화면은 한의원, 프롬프트 예시는 상담실입니다. 병원·한의원은 진료 예약 안내·개인정보 동의 문구를 AI가 지어내지 않게 하고, 확인된 문구를 직접 넣으세요.</p>
+      <details class="fill"><summary>✏️ 내 가게 값 넣기 — 채우고 복사하면 프롬프트의 [대괄호]가 바뀝니다</summary><div class="fgrid"><label><span>상담실 이름</span><input type="text" data-orig="바른 마음 상담실" placeholder="바른 마음 상담실" autocomplete="off" /></label><label><span>전화</span><input type="text" data-orig="02-000-0000" placeholder="02-000-0000" autocomplete="off" /></label><label><span>상담 시간</span><input type="text" data-orig="10:00~18:00" placeholder="10:00~18:00" autocomplete="off" /></label><label><span>쉬는 날</span><input type="text" data-orig="일요일·공휴일" placeholder="일요일·공휴일" autocomplete="off" /></label></div><p class="note">비워 둔 칸은 예시 값 그대로 들어갑니다.</p></details>
+      <div class="row" style="margin-top:12px"><button type="button" class="btn pri" data-copy="p-booking-06" id="btn-copy-biz-booking-06" data-nd-kind="biz:booking-06">📋 프롬프트 복사</button><a class="btn" href="/booking/prompts/06.txt" download="예약_⑥_상담·진료_프롬프트.txt">⬇ 내려받기</a><a class="btn" href="/booking/demo/06.html" target="_blank" rel="noopener">샘플 눌러 보기 ↗</a><span class="okmsg" hidden></span></div>
+      <p class="note time">⏱ AI가 먼저 질문을 몇 개 합니다 — 답하고 3~5분이면 파일 하나(2026-10-24 클로드 코드 실측 · AI가 스스로 눌러 보는 시간 포함)</p>
+      <details class="ok5"><summary>✅ 이렇게 되면 성공 — 눌러 볼 5가지</summary><ol><li>처음 50분 · 다시 30분으로 칸 길이가 다르다</li><li>겹치는 칸과 18:00을 넘는 칸은 막힌다</li><li>하루 6건이 차면 그날은 마감</li><li>사전 질문 답은 상담실 화면에서만 보인다</li><li>동의 문구 자리가 비어 있다(AI가 지어내지 않음)</li></ol></details>
+      <details><summary>프롬프트 전문 보기</summary><pre id="p-booking-06">[예약 첫 화면 프롬프트 3판 — ⑥ 상담형 · 상담·진료(상담실)]
+너는 웹 페이지를 만들어 주는 도우미야. 나는 코딩을 몰라.
+아래 내용으로 «예약 화면»과 «상담실 화면» 두 장이 들어 있는 페이지를 HTML 파일 하나(index.html)로 만들어 줘.
+[대괄호] 안은 내 가게에 맞게 바꾼 값이야.
+
+■ 시작하기 전에
+- 만들기 전에, 프롬프트에 없는데 꼭 정해야 할 것을 3개까지만 먼저 물어봐. 내가 «알아서»라고 하면 흔한 방식으로 정해.
+
+■ 우리 상담실
+- 이름: [바른 마음 상담실]
+- 상담 시간: [10:00~18:00] · 쉬는 날: [일요일·공휴일] · 전화: [02-000-0000]
+- 예약은 [14]일 앞까지
+- 받는 방식: [상담사 1명의 시간을 나눠 예약 — 처음 오는 분과 다시 오는 분의 길이가 다름]
+
+■ 손님이 고르는 칸 (이 순서로)
+- 처음 / 다시 → 날짜 → 시간
+- 사전 질문 [3]개(안 적어도 됨): [어떤 일로 오시나요 · 언제부터인가요 · 미리 알려 줄 것]
+- 이름 · 연락처
+- 사전 질문 위에 동의 자리: «여기에 확인된 동의 문구를 넣으세요» — AI가 지어내지 말고 자리만 비워 둘 것
+
+■ 자동으로 되는 것
+- 처음 [50]분 · 다시 [30]분 — 시작 시각은 [30]분 간격, 길이에 맞게 칸을 나누고 겹치는 칸은 막기
+- 상담 사이 [10]분은 비워 두기 · 끝나는 시각이 [18:00]을 넘지 않게
+- 예약 하루 전 «알림이 갈 자리» 표시
+- 상담실 화면: 날짜별 예약 · 사전 질문 답 보기
+- 상태: [예약 → 확정 → 상담 완료 / 취소]
+- 문자가 갈 자리: [예약했을 때 1번, 상담 하루 전 1번]
+
+■ 마감 규칙
+- 예약은 [하루 전 18:00]까지, 당일 변경·취소는 «전화 주세요»
+- 하루 최대 [6]건 · 같은 연락처는 한 번에 [1]건
+- 사전 질문 답은 상담실 화면에서만 보이게
+- 병원·한의원이라면: 진료 예약 안내 문구도 AI가 지어내지 말고 «여기에 확인된 문구를 넣으세요» 자리만 비워 둘 것
+
+■ 만드는 방법
+- 파일 하나(index.html). 설치할 것 없이 더블클릭하면 열리게.
+- 저장은 우선 이 컴퓨터 브라우저 안에(localStorage) — 첫 화면을 눌러 보는 용도. 저장하고 불러오는 부분은 한곳에 모아 둬 — 나중에 손님 폰·사장님 폰 잇기(파이어베이스)로 바꾸기 쉽게.
+- 휴대폰 화면 기준, 글씨 크게, 단추는 손가락으로 누르기 쉽게.
+- 위쪽에 [예약 화면] [상담실 화면] 전환 단추. 상담실 화면은 비밀번호 [0000]을 넣어야 열리게(첫 화면용 가벼운 잠금). 비밀번호는 탭을 닫으면 다시 묻게.
+- 연락처가 휴대폰 번호면 숫자만 10~11자리로 받고, 아니면 다시 확인해 달라고 안내.
+- 연락처는 상담실 화면에서만 다 보이고, 예약 화면에서는 가운데 숫자를 가려 줘.
+- 연락처 칸 바로 아래 한 줄: «[상담 안내 연락에만 씁니다 · 상담 끝나고 30일 지나면 지웁니다]» · 상담실 화면에 [지난 기록 지우기](이용 뒤 30일 지난 것 · 확인 창 뒤).
+- «자기 예약»은 이 브라우저에서 넣은 것으로 봐(로그인 없음). 손님은 위 취소 기한 안에서 자기 예약을 [취소]할 수 있고, 상담실 화면에서도 목록에서 [취소]할 수 있게.
+- 상담실 화면 맨 아래 «🧪 눌러 보기용» 칸 — 단추는 상담실 화면에만 두고, 효과는 페이지 전체에 걸리게. 하나라도 켜져 있으면 두 화면 맨 위에 «🧪 시험 중» 띠:
+  · [시간 제한 잠깐 끄기] = 영업시간·며칠 전 마감만 풂. 수량·자리 한도와 자동 취소는 그대로.
+  · [시계 앞당기기 +10분] [+1시간] [+1일] [지금 시각으로 되돌리기] = 이 페이지 안의 시계만 앞으로.
+  · [예시 예약 채우기] = 다른 손님 예약 몇 건을 넣어 찬 칸·마감·남은 수량이 바로 보이게.
+  · [시험 기록 전부 지우기] = 이 브라우저에 저장된 예약 전부(확인 창 뒤).
+- 이 파일은 한 컴퓨터·한 브라우저 안에서만 저장된다는 것(손님 폰과 사장님 폰은 아직 안 이어짐)을 상담실 화면 위에 한 줄로 적어 줘.
+- 다 만들면 «내가 직접 눌러 볼 순서 5가지»와 «프롬프트에 없어서 네가 정한 것» 표를 적어 줘(바꿀 것만 고르게).
+
+■ 넣지 말 것
+- 결제, 회원가입, 로그인, 진짜 문자 발송은 넣지 마. 문자가 갈 자리에는 «여기서 문자가 갑니다» 표시만 — 위 «문자가 갈 자리»에 적힌 때만.
+- 내가 적지 않은 규칙을 지어내지 마.</pre></details>
+      <p class="note tips">💬 만든 뒤 이어서 할 말: «단추를 더 크게 해 줘» · «가게 색을 [○○]색으로 바꿔 줘» · «프롬프트에 없어서 네가 정한 것을 표로 다시 보여 줘»</p>
+    </div>
+  </section>
+
+  <section class="box" aria-labelledby="farh">
+    <h2 id="farh">에이전트로 어디까지 되나 — 첫 화면 다음</h2>
+    <p class="note" style="margin-top:6px;font-size:15px">이 프롬프트는 <b>첫 화면</b>(한 컴퓨터 안에서 눌러 보는 화면)까지입니다. 클로드 코드·코덱스 같은 AI 에이전트에 이어서 시키면 아래까지 갑니다. 하나씩, 앞 단계가 된 뒤에 시키세요.</p>
+    <ol class="steps" style="margin-top:12px">
+      <li><b>첫 화면</b>지금 이 프롬프트. 돈 0원, 설치 0.</li>
+      <li><b>손님 폰과 사장님 폰 잇기</b>«파이어베이스 데이터베이스에 저장하게 바꿔 줘» — 손님이 줄 서면 사장님 폰에 바로 뜹니다. 무료 구간 안에서 됩니다.</li>
+      <li><b>사진·파일 보관</b>«사진은 파이어베이스 스토리지에 올리게» — 수리 증상 사진처럼 파일이 있는 스타일.</li>
+      <li><b>주소 내기</b>«파이어베이스 호스팅으로 배포해 줘» — 손님에게 보낼 주소(https://…)가 생깁니다. 가게 QR은 그다음.</li>
+    </ol>
+    <p class="note" style="margin-top:10px">파이어베이스(구글)는 저장·파일·주소가 한곳에 있어 비개발자가 에이전트에게 맡기기 가장 쉽습니다. 계정 만들기·결제 수단 등록은 에이전트가 못 하니 그 두 번만 직접 하시면 됩니다. 챗GPT만 쓰면 코드를 보여 주는 데서 끝나고, 2~4단계는 에이전트 몫입니다.</p>
+  </section>
+
+  <p class="note">프롬프트로 나온 첫 화면은 <b>그 컴퓨터·그 브라우저 안에만</b> 저장됩니다. 손님 휴대폰과 사장님 휴대폰을 잇는 것(진짜로 받기)은 다음 단계입니다. 사장님 화면 맨 아래 «🧪 눌러 보기용» 칸으로 시간을 빨리 돌려 규칙이 맞는지 먼저 확인해 보세요.</p>
+
+  <section class="box">
+    <h2>여섯 중 어디에도 안 맞으면</h2>
+    <p class="note" style="margin-top:6px;font-size:15px">우리 가게만의 방식이면 프롬프트를 처음부터 만드는 게 빠릅니다. 내 AI에게 우리 가게가 일을 받는 방식을 글로 설명하고, 위 프롬프트 하나를 본보기로 붙여 새로 만들어 달라고 하세요.</p>
+    <div class="row" style="margin-top:12px"><a class="btn" href="/booking/prompts/all.txt" download="예약_첫화면_프롬프트_7장.txt" data-nd-kind="biz:booking-all">⬇ 프롬프트 7장 한 번에 내려받기</a></div>
+  </section>
+
+  <section class="box">
+    <h2>다음 묶음</h2>
+    <p class="note" style="margin-top:6px;font-size:15px">예약은 <b>손님이 적는 수첩</b>입니다. 다음 묶음 <a href="/ledger"><b>📒 사장님이 적는 수첩 — 운영 대장</b></a>(명부·공개 2면·대장·승인·계산·주기 여섯 스타일 + 구글 로그인·사장·직원 등급)이 열렸습니다. <a href="/">사전 전체 보기 →</a></p>
+  </section>
+
+  <p class="note">샘플 화면은 모두 <b>가상 샘플</b>입니다. 화면 아래 서비스 이름은 낯익은 모양을 흉내 낸 것으로, 실제 가게·서비스와 관계없습니다. 이름·연락처는 가렸습니다.</p>
+</div>
+<script>
+(function(){
+  document.addEventListener('click', function(e){
+    var b = e.target.closest('[data-copy]'); if(!b) return;
+    var pre = document.getElementById(b.getAttribute('data-copy')); if(!pre) return;
+    var txt = pre.textContent, msg = b.parentNode.querySelector('.okmsg'), filled = 0;
+    var card = b.closest('.style');
+    if (card) card.querySelectorAll('input[data-orig]').forEach(function(i){ var v = i.value.replace(/[\[\]]/g,'').trim(); if (v){ var o = '[' + i.getAttribute('data-orig') + ']'; if (txt.indexOf(o) > -1){ txt = txt.split(o).join('[' + v + ']'); filled++; } } });
+    function done(ok){ if(msg){ msg.hidden=false; msg.textContent = ok ? (filled ? '복사됐습니다 — 내 가게 값 ' + filled + '개가 들어갔습니다' : '복사됐습니다 — [대괄호]만 바꿔 붙여 넣으세요') : '복사가 막혔어요 — 아래 «프롬프트 전문»을 펼쳐 길게 눌러 복사하세요'; } if(!ok){ var d=pre.closest('details'); if(d) d.open=true; } }
+    function old(){ try{ var ta=document.createElement('textarea'); ta.value=txt; ta.setAttribute('readonly',''); ta.style.position='fixed'; ta.style.opacity='0'; document.body.appendChild(ta); ta.select(); var ok=document.execCommand('copy'); ta.remove(); return ok; }catch(_){ return false; } }
+    if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(txt).then(function(){done(true)}, function(){done(old())}); }
+    else { done(old()); }
+  });
+})();
+</script>
+<script src="https://www.buylife.xyz/storage-widget.js" defer></script>
+<script src="/aim-shell.js" defer></script>
+</body>
+</html>
