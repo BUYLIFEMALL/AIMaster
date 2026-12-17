@@ -27,7 +27,7 @@ function catalogLines(): string {
 function buildPrompt(text: string, answers: string[]): string {
   const extra = answers.length ? `\n추가로 답한 내용:\n${answers.map((a) => "- " + a).join("\n")}` : "";
   return [
-    "너는 '업무 자동화 패턴 사전'의 추천 도우미다. 아래 사례 목록 중에서만 고른다. 새 사례를 지어내지 않는다.",
+    "너는 '바이브코딩 업무 자동화 프롬프트'의 추천 도우미다. 아래 사례 목록 중에서만 고른다. 새 사례를 지어내지 않는다.",
     "회원이 적은 업무 설명을 읽고, 가장 잘 맞는 사례를 최대 4개 고르고, 실행 순서(흐름)를 제안한다.",
     "반드시 아래 JSON 한 개만 출력한다(설명 문장 금지):",
     '{"status":"ok|none","matches":[{"id":"W-###","why":"내 얘기와 맞는 부분 한 문장","human":"사람이 확인할 부분 한 문장","usesAI":true|false}],"flow":[{"id":"W-### 또는 빈 문자열","title":"단계 이름","when":"언제/무엇"}],"questions":["추천을 정확히 하려 더 묻고 싶은 질문 최대 3개"],"gaps":["사전에 없어 더 설계가 필요한 범위 최대 3개"]}',

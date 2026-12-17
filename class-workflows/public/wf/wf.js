@@ -1,4 +1,4 @@
-// 업무 자동화 패턴 사전 — 페이지 동작(목록·상세 공용).
+// 바이브코딩 업무 자동화 프롬프트 — 페이지 동작(목록·상세 공용).
 //   · 검색·거르기·프롬프트·체험 = 브라우저 안에서만. 서버로 가는 것은 두 가지뿐: ① 본인이 확인하고 누른 AI 분석 요청 ② 본인이 확인하고 누른 문의.
 //   · 같은 탭 기억(sessionStorage): 거르기 조건·스크롤·AI 결과·담은 사례. 탭을 닫으면 사라진다. 주소·통계에는 원문을 싣지 않는다.
 import { search, broadOf, sensitive, compose, activeOf, conflicts, combine, monthlyMinutes } from './search.js';

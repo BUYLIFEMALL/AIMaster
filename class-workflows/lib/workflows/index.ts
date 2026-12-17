@@ -1,12 +1,12 @@
-// 업무 자동화 패턴 사전 — 운영·저작권 BUYLIFE.
-// AIMaster AI Class 업무 자동화 패턴 사전. 화면 본문은 검수된 정적 조각(fragments/*.html)으로,
+// 바이브코딩 업무 자동화 프롬프트 — 운영·저작권 BUYLIFE.
+// AIMaster AI Class 바이브코딩 업무 자동화 프롬프트. 화면 본문은 검수된 정적 조각(fragments/*.html)으로,
 // 동작 자바스크립트·데이터는 public/wf/ 로 그대로 이식했다. 서버 기능 2개(AI 추천·문의)만 AIMaster 방식으로 재구현한다.
 import fs from "fs";
 import path from "path";
 import catalog from "../../public/wf/catalog.json";
 
 export const WORKFLOWS_META = {
-  title: "업무 자동화 패턴 사전",
+  title: "바이브코딩 업무 자동화 프롬프트",
   brand: "AI Class",
   description: "반복 업무를 적으면 맞는 사례와 자동화 순서를 추천해 주는 사전입니다. 업무 100가지를 분야·문제·자동화 원리로 정리하고, 사례마다 흐름·AI 프롬프트·동작 체험을 제공합니다.",
 } as const;

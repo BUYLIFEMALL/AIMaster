@@ -1,4 +1,4 @@
-/* 업무 자동화 패턴 사전(/workflows/) — 색·글꼴 값은 portal.css 와 같게, 틀은 따로(wf- 페이지 · wk- 그림 부품) */
+/* 바이브코딩 업무 자동화 프롬프트(/workflows/) — 색·글꼴 값은 portal.css 와 같게, 틀은 따로(wf- 페이지 · wk- 그림 부품) */
 :root{--bg:#F7F5F0;--fg:#1A1A1A;--accent:#2563EB;--muted:#5B6470;--line:#E2DED5;--card:#fff;--good:#16A34A;--bad:#DC2626;
   --wf:#0E7C66;--wf-bg:#E9F7F3;--wait:#9A5B00;--wait-bg:#FFF6E5;--stop:#B45309;--stop-bg:#FFEDD5;--bad-bg:#FDECEA;--ai:#6D28D9;--ai-bg:#F3EEFF;--hum:#1D4ED8;--hum-bg:#EAF1FF;--dim:#6B7280;--dim-bg:#EFEDE7;
   --r:14px;--shadow:0 1px 2px rgba(0,0,0,.04),0 8px 24px rgba(0,0,0,.06);

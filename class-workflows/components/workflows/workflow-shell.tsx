@@ -20,10 +20,10 @@ declare global {
 
 const OTHER_CLASS_PROGRAMS = [
   { label: "AI Class 전체 목록", href: CLASS_URL, isBack: true },
-  { label: "프로그램 기능사전", href: "https://class-feature-dict.buylife.xyz" },
-  { label: "바이브코딩 디자인/UI사전", href: "https://class-ui-dict.buylife.xyz" },
-  { label: "영상 편집 사전", href: "https://class-video-order.buylife.xyz" },
-  { label: "디자인 스타일 사전", href: "https://class-design-style.buylife.xyz" },
+  { label: "바이브코딩 프로그램 프롬프트", href: "https://class-feature-dict.buylife.xyz" },
+  { label: "바이브코딩 디자인/UI 프롬프트", href: "https://class-ui-dict.buylife.xyz" },
+  { label: "바이브코딩 영상편집 프롬프트", href: "https://class-video-order.buylife.xyz" },
+  { label: "바이브코딩 디자인 스타일 프롬프트", href: "https://class-design-style.buylife.xyz" },
 ];
 
 const WORKFLOW_CATEGORIES = [
@@ -368,7 +368,7 @@ export default function WorkflowShell({ fragment, page, ai, inqmode, userEmail }
           <span aria-hidden="true">☰</span> 메뉴
         </button>
         <div className="aim-mobtitle">
-          <strong>업무 자동화 패턴 사전</strong>
+          <strong>바이브코딩 업무 자동화 프롬프트</strong>
           <span className="aim-ver">{APP_VERSION}</span>
         </div>
         <a className="aim-mobback" href={CLASS_URL}>
@@ -409,7 +409,7 @@ export default function WorkflowShell({ fragment, page, ai, inqmode, userEmail }
             </div>
           </div>
           <a href="/" className="aim-title-link">
-            업무 자동화 패턴 사전
+            바이브코딩 업무 자동화 프롬프트
           </a>
           <p className="aim-sub">반복 업무 100가지 사례 · 가상 체험 · AI 프롬프트</p>
         </div>
