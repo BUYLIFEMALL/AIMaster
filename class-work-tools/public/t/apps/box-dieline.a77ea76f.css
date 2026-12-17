@@ -1,0 +1,31 @@
+/* 포장 상자 전개도 치수 */
+[data-app="box-dieline"]{ display:flex; flex-direction:column; gap:10px; word-break:keep-all; overflow-wrap:anywhere; }
+[data-app="box-dieline"] .bd-wrap{ display:grid; grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr); gap:12px; align-items:start; }
+[data-app="box-dieline"] .bd-form{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px 10px; padding:10px; border:1px solid #E6E7EB; border-radius:12px; background:#F8F9FB; }
+[data-app="box-dieline"] .bd-f{ display:flex; flex-direction:column; gap:3px; min-width:0; }
+[data-app="box-dieline"] .bd-f i{ font-style:normal; font-weight:600; color:#6B717B; }
+[data-app="box-dieline"] .bd-f .ndt-in{ width:100%; min-width:0; background:#fff; }
+[data-app="box-dieline"] .bd-full{ grid-column:1 / -1; }
+[data-app="box-dieline"] .bd-hint{ margin:0; }
+[data-app="box-dieline"] .bd-bad{ border-color:#B42318 !important; background:#FFF6F5 !important; }
+[data-app="box-dieline"] .bd-out{ display:flex; flex-direction:column; gap:8px; min-width:0; }
+[data-app="box-dieline"] .bd-res{ display:flex; flex-direction:column; gap:3px; font-size:13.5px; color:#33373D; }
+[data-app="box-dieline"] .bd-res p{ margin:0; }
+[data-app="box-dieline"] .bd-res b{ font-weight:900; color:#1A1A1A; }
+[data-app="box-dieline"] .bd-res small{ color:#6B717B; }
+[data-app="box-dieline"] .bd-big{ font-size:15px; }
+[data-app="box-dieline"] .bd-big b{ font-size:24px; font-variant-numeric:tabular-nums; }
+[data-app="box-dieline"] .bd-calc{ font-size:12.5px; color:#6B717B !important; }
+[data-app="box-dieline"] .bd-warn{ padding:6px 10px; border-radius:9px; background:#FFF8E6; color:#7A5300; font-size:13px; font-weight:800; }
+[data-app="box-dieline"] .bd-pic{ padding:6px; border:1px solid #E6E7EB; border-radius:12px; background:#fff; }
+[data-app="box-dieline"] .bd-svg{ display:block; width:100%; height:auto; max-height:520px; }
+[data-app="box-dieline"] .bd-t{ width:100%; border-collapse:collapse; font-size:13.5px; }
+[data-app="box-dieline"] .bd-t caption{ text-align:left; font-size:12.5px; font-weight:800; color:#4B5059; padding-bottom:4px; }
+[data-app="box-dieline"] .bd-t th, [data-app="box-dieline"] .bd-t td{ padding:6px 8px; border:1px solid #E6E7EB; text-align:left; }
+[data-app="box-dieline"] .bd-t td{ text-align:right; font-variant-numeric:tabular-nums; }
+[data-app="box-dieline"] .bd-t thead th{ background:#F5F6F8; font-size:12.5px; }
+[data-app="box-dieline"] .bd-t thead th + th{ text-align:right; }
+[data-app="box-dieline"] .bd-tot th, [data-app="box-dieline"] .bd-tot td{ font-weight:900; background:#F8F9FB; }
+@media (max-width:760px){
+  [data-app="box-dieline"] .bd-wrap{ grid-template-columns:minmax(0,1fr); }
+}

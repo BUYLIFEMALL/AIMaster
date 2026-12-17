@@ -1,0 +1,48 @@
+/* 소비기한 날짜 계산기 */
+[data-app="expiry-calc"]{ display:flex; flex-direction:column; gap:10px; word-break:keep-all; overflow-wrap:anywhere; }
+[data-app="expiry-calc"] .ec-one{ display:flex; flex-wrap:wrap; gap:8px 10px; align-items:end; }
+[data-app="expiry-calc"] .ec-f{ display:flex; flex-direction:column; gap:3px; min-width:0; }
+[data-app="expiry-calc"] .ec-mode{ flex:1 1 200px; }
+[data-app="expiry-calc"] .ec-mode .ndt-in{ width:100%; min-width:0; }
+[data-app="expiry-calc"] .ec-pw{ display:flex; gap:4px; }
+[data-app="expiry-calc"] .ec-n{ width:70px; text-align:right; }
+[data-app="expiry-calc"] .ec-big{ display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 12px; padding:12px 14px; border-radius:14px; background:#EEF3FF; border:1px solid #C9D6F5; }
+[data-app="expiry-calc"] .ec-big.ec-soon{ background:#FFF6D9; border-color:#F0D57A; }
+[data-app="expiry-calc"] .ec-big.ec-past{ background:#FFECE9; border-color:#F2B8B0; }
+[data-app="expiry-calc"] .ec-lb{ font-size:12.5px; font-weight:800; color:#4B5059; }
+[data-app="expiry-calc"] .ec-date{ font-size:24px; font-weight:900; letter-spacing:-.01em; color:#1A1A1A; font-variant-numeric:tabular-nums; }
+[data-app="expiry-calc"] .ec-left{ font-size:16px; font-weight:900; color:#314B86; }
+[data-app="expiry-calc"] .ec-soon .ec-left{ color:#8A5A00; } [data-app="expiry-calc"] .ec-past .ec-left{ color:#B42318; }
+[data-app="expiry-calc"] .ec-how{ margin:6px 0 0; font-size:12.5px; color:#4B5059; }
+[data-app="expiry-calc"] .ec-x{ margin:0; color:#B42318; font-weight:700; font-size:13px; }
+[data-app="expiry-calc"] .ec-addw{ display:flex; gap:6px; }
+[data-app="expiry-calc"] .ec-addw .ndt-in{ flex:1 1 auto; min-width:0; }
+[data-app="expiry-calc"] .ec-bar{ display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px 12px; margin-top:4px; }
+[data-app="expiry-calc"] .ec-bar h4{ margin:0; font-size:14px; font-weight:900; }
+[data-app="expiry-calc"] .ec-bar label{ display:flex; align-items:center; gap:5px; font-size:13px; }
+[data-app="expiry-calc"] .ec-warn{ width:56px; text-align:center; }
+[data-app="expiry-calc"] .ec-stat{ margin:0; font-size:13.5px; }
+[data-app="expiry-calc"] .ec-stat b{ font-size:15px; font-weight:900; }
+[data-app="expiry-calc"] .ec-stat small{ color:#6B717B; }
+[data-app="expiry-calc"] .ec-sy b{ color:#8A5A00; } [data-app="expiry-calc"] .ec-sr b{ color:#B42318; }
+[data-app="expiry-calc"] .ec-tw{ max-width:100%; overflow-x:auto; }
+[data-app="expiry-calc"] table{ width:100%; border-collapse:collapse; font-size:13px; }
+[data-app="expiry-calc"] th, [data-app="expiry-calc"] td{ padding:6px 7px; border-bottom:1px solid #F0F1F3; text-align:left; white-space:nowrap; }
+[data-app="expiry-calc"] thead th{ background:#F5F6F8; font-size:12px; font-weight:800; color:#4B5059; }
+[data-app="expiry-calc"] td small{ display:block; font-size:11px; color:#6B717B; }
+[data-app="expiry-calc"] .ec-r{ text-align:right; font-variant-numeric:tabular-nums; }
+[data-app="expiry-calc"] .ec-b{ font-weight:800; white-space:normal; min-width:90px; }
+[data-app="expiry-calc"] tr.ec-soon td{ background:#FFF8E1; } [data-app="expiry-calc"] tr.ec-soon .ec-l{ color:#8A5A00; font-weight:900; }
+[data-app="expiry-calc"] tr.ec-past td{ background:#FFF0EE; } [data-app="expiry-calc"] tr.ec-past .ec-l{ color:#B42318; font-weight:900; }
+[data-app="expiry-calc"] .ec-none{ padding:16px; text-align:center; color:#6B717B; white-space:normal; }
+[data-app="expiry-calc"] .ec-paste summary{ cursor:pointer; font-size:13.5px; font-weight:800; min-height:32px; display:flex; align-items:center; }
+[data-app="expiry-calc"] .ec-paste p{ margin:4px 0; font-size:12.5px; }
+[data-app="expiry-calc"] .ec-pta{ width:100%; min-width:0; box-sizing:border-box; font-family:inherit; }
+[data-app="expiry-calc"] .ec-pr{ display:flex; flex-wrap:wrap; gap:6px 10px; align-items:center; margin-top:6px; font-size:13px; }
+[data-app="expiry-calc"] .ec-pr label{ display:flex; align-items:center; gap:5px; }
+[data-app="expiry-calc"] .ec-pmsg:empty{ display:none; }
+[data-app="expiry-calc"] .ec-law{ margin:0; font-size:12.5px; line-height:1.5; }
+[data-app="expiry-calc"] .ec-note{ margin:0; }
+[data-app="expiry-calc"] .ec-fbw:empty{ display:none; }
+@media print{ [data-app="expiry-calc"] tr.ec-soon td, [data-app="expiry-calc"] tr.ec-past td{ -webkit-print-color-adjust:exact; print-color-adjust:exact; } }
+[data-app="expiry-calc"] .ec-pr label{ white-space:nowrap; }

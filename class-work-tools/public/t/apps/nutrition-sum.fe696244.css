@@ -1,0 +1,27 @@
+/* 영양성분 합산기 */
+[data-app="nutrition-sum"]{ display:flex; flex-direction:column; gap:10px; word-break:keep-all; overflow-wrap:anywhere; }
+[data-app="nutrition-sum"] .ns-warn{ margin:0; padding:8px 10px; border-radius:10px; background:#FFF8E1; border:1px solid #F3DC92; font-size:13px; line-height:1.5; color:#5C4300; }
+[data-app="nutrition-sum"] .ns-top{ display:flex; flex-wrap:wrap; gap:8px 10px; align-items:end; }
+[data-app="nutrition-sum"] .ns-f{ display:flex; flex-direction:column; gap:3px; min-width:0; }
+[data-app="nutrition-sum"] .ns-ti{ flex:1 1 180px; }
+[data-app="nutrition-sum"] .ns-num{ width:110px; text-align:right; }
+[data-app="nutrition-sum"] .ns-ta{ width:100%; min-width:0; box-sizing:border-box; font-family:inherit; font-size:13px; line-height:1.5; tab-size:10; white-space:pre; overflow-x:auto; resize:vertical; }
+[data-app="nutrition-sum"] .ns-msg{ margin:0; font-size:13px; line-height:1.5; color:#33373D; }
+[data-app="nutrition-sum"] .ns-msg:empty{ display:none; }
+[data-app="nutrition-sum"] .ns-x{ color:#B42318; font-weight:700; }
+[data-app="nutrition-sum"] .ns-tw{ max-width:100%; overflow-x:auto; }
+[data-app="nutrition-sum"] table{ width:100%; border-collapse:collapse; font-size:13.5px; }
+[data-app="nutrition-sum"] th, [data-app="nutrition-sum"] td{ padding:7px 8px; border-bottom:1px solid #F0F1F3; text-align:left; vertical-align:top; }
+[data-app="nutrition-sum"] thead th{ background:#F5F6F8; font-size:12px; font-weight:800; color:#4B5059; white-space:nowrap; }
+[data-app="nutrition-sum"] .ns-r{ text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+[data-app="nutrition-sum"] .ns-b{ font-size:15px; font-weight:900; }
+[data-app="nutrition-sum"] .ns-mr td{ background:#FFFBF0; }
+[data-app="nutrition-sum"] td .ns-x{ font-size:12px; }
+[data-app="nutrition-sum"] small{ color:#6B717B; }
+[data-app="nutrition-sum"] .ns-none{ padding:14px; text-align:center; color:#6B717B; }
+[data-app="nutrition-sum"] .ns-note{ margin:0; }
+[data-app="nutrition-sum"] .ns-fbw:empty{ display:none; }
+@media (max-width:420px){
+  [data-app="nutrition-sum"] .ns-top .ns-f{ flex:1 1 40%; }
+  [data-app="nutrition-sum"] .ns-num{ width:100%; }
+}

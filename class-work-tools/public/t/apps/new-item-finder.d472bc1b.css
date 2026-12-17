@@ -1,0 +1,35 @@
+/* 새로 생긴 상품 찾기 */
+[data-app="new-item-finder"]{ display:flex; flex-direction:column; gap:10px; word-break:keep-all; overflow-wrap:anywhere; }
+[data-app="new-item-finder"] .ni-in{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+[data-app="new-item-finder"] .ni-side{ display:flex; flex-direction:column; gap:6px; min-width:0; padding:10px; border:1px solid #E6E7EB; border-radius:12px; background:#F8F9FB; }
+[data-app="new-item-finder"] .ni-sh{ display:flex; align-items:center; justify-content:space-between; gap:8px; }
+[data-app="new-item-finder"] .ni-st{ font-size:14.5px; font-weight:900; }
+[data-app="new-item-finder"] .ni-help, [data-app="new-item-finder"] .ni-cnt{ margin:0; }
+[data-app="new-item-finder"] .ni-cnt:empty{ display:none; }
+[data-app="new-item-finder"] .ni-text{ min-height:110px; background:#fff; font-size:13px; line-height:1.55; white-space:pre; overflow:auto; overflow-wrap:normal; tab-size:16; -moz-tab-size:16; }
+[data-app="new-item-finder"] .ni-opts{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; }
+[data-app="new-item-finder"] .ni-opts label{ display:flex; flex-direction:column; gap:3px; min-width:0; }
+[data-app="new-item-finder"] .ni-opts .ndt-in{ width:100%; min-width:0; background:#fff; }
+[data-app="new-item-finder"] .ni-out{ display:flex; flex-direction:column; gap:8px; min-width:0; }
+[data-app="new-item-finder"] .ni-lead{ margin:0; font-size:15px; line-height:1.5; }
+[data-app="new-item-finder"] .ni-lead b{ font-weight:900; }
+[data-app="new-item-finder"] .ni-warn{ margin:0; padding:6px 9px; border-radius:8px; background:#FFF8E6; color:#7A5300; font-size:12.5px; }
+[data-app="new-item-finder"] .ni-view{ display:flex; flex-wrap:wrap; gap:6px; }
+[data-app="new-item-finder"] .ni-tw{ position:relative; max-width:100%; max-height:460px; overflow:auto; border:1px solid #E6E7EB; border-radius:10px; }
+[data-app="new-item-finder"] table{ width:100%; border-collapse:collapse; font-size:13px; }
+[data-app="new-item-finder"] th, [data-app="new-item-finder"] td{ padding:6px 8px; border-bottom:1px solid #F0F1F3; text-align:left; vertical-align:middle; }
+[data-app="new-item-finder"] thead th{ position:sticky; top:0; background:#F5F6F8; font-size:12px; font-weight:800; color:#4B5059; white-space:nowrap; }
+[data-app="new-item-finder"] .ni-r{ text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+[data-app="new-item-finder"] .ni-n{ min-width:140px; font-weight:700; }
+[data-app="new-item-finder"] .ni-none{ padding:14px; color:#6B717B; text-align:center; }
+[data-app="new-item-finder"] .ni-tag{ display:inline-block; padding:2px 8px; border-radius:999px; font-size:12px; font-weight:800; white-space:nowrap; background:#EEF0F3; color:#4B5059; }
+[data-app="new-item-finder"] .ni-new .ni-tag{ background:#E3F3EA; color:#0D7A43; }
+[data-app="new-item-finder"] .ni-gone .ni-tag{ background:#F1F1F3; color:#6B717B; }
+[data-app="new-item-finder"] .ni-gone .ni-n{ text-decoration:line-through; color:#6B717B; }
+[data-app="new-item-finder"] .ni-up .ni-tag{ background:#FDECEA; color:#B42318; }
+[data-app="new-item-finder"] .ni-down .ni-tag{ background:#E8EEFB; color:#2F5BB7; }
+[data-app="new-item-finder"] .ni-more, [data-app="new-item-finder"] .ni-note{ margin:0; }
+[data-app="new-item-finder"] .ni-fbw:empty{ display:none; }
+@media (max-width:640px){ [data-app="new-item-finder"] .ni-in{ grid-template-columns:minmax(0,1fr); } }
+@media (max-width:520px){ [data-app="new-item-finder"] .ni-text{ font-size:16px; } }
+@media print{ [data-app="new-item-finder"] .ni-tw{ position:relative; max-height:none; overflow:visible; } }

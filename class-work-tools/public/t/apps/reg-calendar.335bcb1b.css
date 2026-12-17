@@ -1,0 +1,68 @@
+/* 시행일 대응 달력 */
+[data-app="reg-calendar"]{ display:flex; flex-direction:column; gap:8px; }
+[data-app="reg-calendar"] .rc-top{ display:flex; align-items:center; gap:6px; }
+[data-app="reg-calendar"] .rc-month{ flex:1 1 auto; text-align:center; font-size:16px; }
+[data-app="reg-calendar"] .rc-wk, [data-app="reg-calendar"] .rc-grid{ display:grid; grid-template-columns:repeat(7, minmax(0,1fr)); gap:3px; }
+[data-app="reg-calendar"] .rc-wk span{ text-align:center; font-size:12px; font-weight:800; color:#6B717B; }
+[data-app="reg-calendar"] .rc-wk .sun{ color:#B42318; } [data-app="reg-calendar"] .rc-wk .sat{ color:#1D4ED8; }
+[data-app="reg-calendar"] .rc-d{ display:flex; flex-direction:column; align-items:center; gap:2px; min-width:0; min-height:48px; padding:3px 1px; border:1px solid #EEF0F3; border-radius:8px; background:#fff; color:#1A1A1A; cursor:pointer; }
+[data-app="reg-calendar"] .rc-d:hover{ border-color:#B9BEC7; }
+[data-app="reg-calendar"] .rc-d.other{ background:#FAFAFB; color:#A3A8B0; }
+[data-app="reg-calendar"] .rc-d.today .rc-n{ background:#1A1A1A; color:#fff; border-radius:999px; padding:0 6px; }
+[data-app="reg-calendar"] .rc-d.pick{ border:2px solid #2563EB; background:#F3F7FF; }
+[data-app="reg-calendar"] .rc-n{ font-size:12.5px; font-weight:700; line-height:1.5; }
+[data-app="reg-calendar"] .rc-ts{ display:flex; flex-wrap:wrap; justify-content:center; gap:1px; }
+[data-app="reg-calendar"] .rc-t{ display:inline-block; min-width:16px; padding:0 2px; border-radius:4px; font-size:10.5px; font-weight:800; line-height:1.45; text-align:center; color:#fff; }
+[data-app="reg-calendar"] .rc-t.pub{ background:#6B7280; }
+[data-app="reg-calendar"] .rc-t.eff{ background:#D92D20; }
+[data-app="reg-calendar"] .rc-t.grace{ background:#B76E00; }
+[data-app="reg-calendar"] .rc-t.gone{ background:#C9CDD3; }
+[data-app="reg-calendar"] .rc-more{ font-size:10px; font-weight:800; color:#555B64; }
+[data-app="reg-calendar"] .rc-legend{ margin:0; font-size:12px; color:#6B717B; }
+[data-app="reg-calendar"] .rc-legend .rc-t{ margin-left:4px; }
+[data-app="reg-calendar"] .rc-dbox{ padding:8px 10px; border:1.5px solid #C9D6F2; border-radius:12px; background:#F7FAFF; }
+[data-app="reg-calendar"] .rc-dh{ margin:0 0 4px; font-size:13.5px; font-weight:800; }
+[data-app="reg-calendar"] .rc-dbox ul{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:3px; font-size:13px; overflow-wrap:anywhere; }
+[data-app="reg-calendar"] .rc-dbox .ndt-muted{ margin:0; }
+[data-app="reg-calendar"] .rc-lh{ margin-top:4px; }
+[data-app="reg-calendar"] .rc-list{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:6px; }
+[data-app="reg-calendar"] .rc-list[hidden]{ display:none; }
+[data-app="reg-calendar"] .rc-it{ min-width:0; padding:8px 10px; border:1px solid #E3E5E9; border-radius:12px; background:#fff; }
+[data-app="reg-calendar"] .rc-it.gone{ background:#F6F7F9; color:#8A8F98; }
+[data-app="reg-calendar"] .rc-it.rc-editing{ padding:0; border:0; background:transparent; }
+[data-app="reg-calendar"] .rc-ih{ display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; }
+[data-app="reg-calendar"] .rc-name{ flex:1 1 150px; min-width:0; font-size:14px; overflow-wrap:anywhere; }
+[data-app="reg-calendar"] .rc-badge{ padding:1px 8px; border-radius:999px; font-size:12px; font-weight:800; white-space:nowrap; background:#EEF0F3; color:#3B4049; }
+[data-app="reg-calendar"] .rc-badge.soon, [data-app="reg-calendar"] .rc-badge.now{ background:#FDECEC; color:#B42318; }
+[data-app="reg-calendar"] .rc-badge.ok{ background:#E6F0FF; color:#1D4ED8; }
+[data-app="reg-calendar"] .rc-badge.done, [data-app="reg-calendar"] .rc-badge.gone{ background:#E4E6EA; color:#6B717B; }
+[data-app="reg-calendar"] .rc-ds{ display:flex; flex-wrap:wrap; gap:4px; margin-top:5px; }
+[data-app="reg-calendar"] .rc-chip{ min-height:32px; padding:0 9px; border:1px solid #D9DCE1; border-left-width:4px; border-radius:8px; background:#fff; color:#2B2F36; font-size:12.5px; font-weight:700; cursor:pointer; white-space:nowrap; }
+[data-app="reg-calendar"] .rc-chip.pub{ border-left-color:#6B7280; } [data-app="reg-calendar"] .rc-chip.eff{ border-left-color:#D92D20; } [data-app="reg-calendar"] .rc-chip.grace{ border-left-color:#B76E00; }
+[data-app="reg-calendar"] .rc-chip.gone{ border-left-color:#C9CDD3; color:#8A8F98; background:#F6F7F9; }
+@media (max-width:400px){ [data-app="reg-calendar"] .rc-chip{ white-space:normal; text-align:left; line-height:1.3; padding:3px 8px; } }
+[data-app="reg-calendar"] .rc-chk{ margin:5px 0 0; font-size:12.5px; font-weight:700; color:#9F1C1C; }
+[data-app="reg-calendar"] .rc-memo{ margin:5px 0 0; font-size:12.5px; color:#4B5059; overflow-wrap:anywhere; }
+[data-app="reg-calendar"] .rc-it.gone .rc-memo{ color:#8A8F98; }
+[data-app="reg-calendar"] .rc-acts{ display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-top:6px; }
+[data-app="reg-calendar"] .rc-ck{ display:inline-flex; align-items:center; gap:5px; min-height:32px; margin-right:auto; font-size:13px; font-weight:700; cursor:pointer; }
+[data-app="reg-calendar"] .rc-ck input{ width:18px; height:18px; margin:0; }
+[data-app="reg-calendar"] .rc-none{ padding:12px; border:1.5px dashed #D3D6DC; border-radius:12px; text-align:center; font-size:13px; color:#555B64; }
+[data-app="reg-calendar"] .rc-pastb{ align-self:flex-start; }
+[data-app="reg-calendar"] .rc-pastb[hidden]{ display:none; }
+[data-app="reg-calendar"] .rc-slot:empty{ display:none; }
+[data-app="reg-calendar"] .rc-form{ display:flex; flex-direction:column; gap:7px; padding:10px; border:1.5px solid #C9D6F2; border-radius:12px; background:#F7FAFF; }
+[data-app="reg-calendar"] .rc-l{ display:flex; flex-direction:column; gap:3px; min-width:0; font-size:12.5px; font-weight:800; color:#4B5059; }
+[data-app="reg-calendar"] .rc-l small{ font-weight:600; color:#6B717B; }
+[data-app="reg-calendar"] .rc-l .ndt-in{ font-weight:400; min-width:0; }
+[data-app="reg-calendar"] .rc-3{ display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:6px; }
+[data-app="reg-calendar"] .rc-2{ display:grid; grid-template-columns:minmax(0,1fr) minmax(0,2fr); gap:6px; }
+@media (max-width:480px){ [data-app="reg-calendar"] .rc-3, [data-app="reg-calendar"] .rc-2{ grid-template-columns:minmax(0,1fr); } }
+[data-app="reg-calendar"] .rc-ferr{ margin:0; font-size:12.5px; font-weight:700; color:#B42318; }
+[data-app="reg-calendar"] .rc-ferr:empty{ display:none; }
+[data-app="reg-calendar"] .rc-warn{ margin:0; padding:6px 10px; border-radius:8px; background:#FDECEC; color:#9F1C1C; font-size:12.5px; font-weight:700; }
+[data-app="reg-calendar"] .rc-tail{ display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; padding-top:8px; border-top:1px solid #EEF0F3; }
+[data-app="reg-calendar"] .rc-tail .ndt-muted{ flex:1 1 200px; min-width:0; }
+[data-app="reg-calendar"] .rc-ptb{ width:100%; border-collapse:collapse; font-size:10.5pt; }
+[data-app="reg-calendar"] .rc-ptb th, [data-app="reg-calendar"] .rc-ptb td{ padding:4px 6px; border:1px solid #BFC4CC; text-align:left; vertical-align:top; }
+[data-app="reg-calendar"] .rc-ptb tr.gone td{ color:#8A8F98; }

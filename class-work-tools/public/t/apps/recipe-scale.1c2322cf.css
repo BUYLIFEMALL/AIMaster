@@ -1,0 +1,42 @@
+/* 배합비 계산기 */
+[data-app="recipe-scale"]{ display:flex; flex-direction:column; gap:10px; word-break:keep-all; overflow-wrap:anywhere; }
+[data-app="recipe-scale"] .rs-top, [data-app="recipe-scale"] .rs-mk{ display:flex; flex-wrap:wrap; gap:8px 10px; align-items:end; }
+[data-app="recipe-scale"] .rs-f{ display:flex; flex-direction:column; gap:3px; min-width:0; }
+[data-app="recipe-scale"] .rs-ti{ flex:1 1 180px; }
+[data-app="recipe-scale"] .rs-f .ndt-in{ min-width:0; }
+[data-app="recipe-scale"] .rs-rows{ display:flex; flex-direction:column; gap:5px; }
+[data-app="recipe-scale"] .rs-row{ display:grid; grid-template-columns:22px minmax(0,1fr) 92px 26px auto; gap:6px; align-items:center; }
+[data-app="recipe-scale"] .rs-no{ font-size:12px; font-weight:800; color:#8A8F98; text-align:right; }
+[data-app="recipe-scale"] .rs-row .ndt-in{ width:100%; min-width:0; }
+[data-app="recipe-scale"] .rs-v{ text-align:right; font-variant-numeric:tabular-nums; }
+[data-app="recipe-scale"] .rs-u{ font-size:12.5px; color:#6B717B; }
+[data-app="recipe-scale"] .rs-badin{ border-color:#B42318 !important; background:#FFF5F4; }
+[data-app="recipe-scale"] .rs-paste{ position:relative; }
+[data-app="recipe-scale"] .rs-paste summary{ list-style:none; cursor:pointer; }
+[data-app="recipe-scale"] .rs-paste summary::-webkit-details-marker{ display:none; }
+[data-app="recipe-scale"] .rs-pbox{ display:flex; flex-direction:column; gap:6px; margin-top:6px; padding:10px; border:1px solid #E6E7EB; border-radius:10px; background:#F8F9FB; }
+[data-app="recipe-scale"] .rs-pbox p{ margin:0; font-size:12.5px; }
+[data-app="recipe-scale"] .rs-pta{ width:100%; min-width:0; box-sizing:border-box; font-family:inherit; }
+[data-app="recipe-scale"] .rs-pmsg:empty{ display:none; }
+[data-app="recipe-scale"] .rs-sum{ margin:0; padding:8px 10px; border-radius:10px; background:#F5F6F8; font-size:13.5px; line-height:1.5; }
+[data-app="recipe-scale"] .rs-good{ color:#0D6B3B; font-weight:900; }
+[data-app="recipe-scale"] .rs-warn{ color:#B42318; font-weight:800; }
+[data-app="recipe-scale"] .rs-tw{ display:flex; gap:4px; }
+[data-app="recipe-scale"] .rs-tw .ndt-in:first-child{ width:110px; text-align:right; }
+[data-app="recipe-scale"] .rs-ck{ display:flex; align-items:center; gap:6px; min-height:40px; font-size:13.5px; font-weight:700; }
+[data-app="recipe-scale"] .rs-ck input{ width:18px; height:18px; }
+[data-app="recipe-scale"] .rs-tw2{ max-width:100%; overflow-x:auto; }
+[data-app="recipe-scale"] table{ width:100%; border-collapse:collapse; font-size:13.5px; }
+[data-app="recipe-scale"] th, [data-app="recipe-scale"] td{ padding:6px 8px; border-bottom:1px solid #F0F1F3; text-align:left; }
+[data-app="recipe-scale"] thead th{ background:#F5F6F8; font-size:12px; font-weight:800; color:#4B5059; }
+[data-app="recipe-scale"] tfoot th{ border-top:2px solid #D6D8DD; font-weight:900; }
+[data-app="recipe-scale"] .rs-r{ text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+[data-app="recipe-scale"] .rs-b{ font-weight:900; }
+[data-app="recipe-scale"] small{ color:#6B717B; font-weight:600; }
+[data-app="recipe-scale"] .rs-none{ padding:12px; text-align:center; color:#6B717B; font-size:13px; }
+[data-app="recipe-scale"] .rs-note{ margin:0; }
+[data-app="recipe-scale"] .rs-fbw:empty{ display:none; }
+@media (max-width:420px){
+  [data-app="recipe-scale"] .rs-row{ grid-template-columns:18px minmax(0,1fr) 72px auto; }
+  [data-app="recipe-scale"] .rs-u{ display:none; }
+}

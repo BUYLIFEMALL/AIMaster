@@ -1,0 +1,44 @@
+/* 거래처 방문 준비 카드 */
+[data-app="visit-prep"]{ display:flex; flex-direction:column; gap:10px; word-break:keep-all; overflow-wrap:anywhere; }
+[data-app="visit-prep"] .vp-bar{ display:flex; flex-wrap:wrap; align-items:flex-end; gap:6px; }
+[data-app="visit-prep"] .vp-pick{ display:flex; flex-direction:column; gap:3px; flex:1 1 200px; min-width:0; }
+[data-app="visit-prep"] .vp-sel{ width:100%; min-width:0; font-weight:700; }
+[data-app="visit-prep"] .vp-form{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px 10px; padding:10px; border:1px solid #E6E7EB; border-radius:12px; background:#F8F9FB; }
+[data-app="visit-prep"] .vp-f{ display:flex; flex-direction:column; gap:3px; min-width:0; }
+[data-app="visit-prep"] .vp-w{ grid-column:1 / -1; }
+[data-app="visit-prep"] .vp-f .ndt-in{ width:100%; min-width:0; background:#fff; }
+[data-app="visit-prep"] .vp-f textarea{ resize:vertical; line-height:1.5; }
+[data-app="visit-prep"] .vp-f small{ font-weight:500; color:#6B717B; }
+[data-app="visit-prep"] .vp-card{ min-width:0; padding:14px; border:2px solid #1A1A1A; border-radius:14px; background:#fff; }
+[data-app="visit-prep"] .vp-h{ padding-bottom:8px; margin-bottom:8px; border-bottom:1px solid #E6E7EB; }
+[data-app="visit-prep"] .vp-h h3{ margin:0; font-size:20px; font-weight:900; letter-spacing:-.02em; }
+[data-app="visit-prep"] .vp-when{ margin:3px 0 0; font-size:13.5px; font-weight:700; color:#314B86; }
+[data-app="visit-prep"] .vp-when.vp-late{ color:#B42318; }
+[data-app="visit-prep"] .vp-prog{ display:inline-block; margin:6px 0 0; padding:1px 9px; border-radius:999px; background:#1A1A1A; color:#fff; font-size:12px; font-weight:800; }
+[data-app="visit-prep"] .vp-card section{ margin-top:10px; }
+[data-app="visit-prep"] .vp-card h4{ margin:0 0 4px; font-size:13px; font-weight:900; color:#6B717B; letter-spacing:.02em; }
+[data-app="visit-prep"] .vp-past, [data-app="visit-prep"] .vp-bring{ margin:0; font-size:14.5px; line-height:1.6; }
+[data-app="visit-prep"] .vp-dim{ margin:0; font-size:13px; color:#B0B4BB; }
+[data-app="visit-prep"] .vp-list{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:4px; }
+[data-app="visit-prep"] .vp-item{ display:flex; align-items:flex-start; gap:8px; width:100%; min-height:40px; padding:8px 10px; border:1px solid #E6E7EB; border-radius:10px; background:#fff; font:inherit; font-size:14.5px; line-height:1.45; text-align:left; color:#1A1A1A; cursor:pointer; }
+[data-app="visit-prep"] .vp-item:hover{ border-color:#B9BEC7; }
+[data-app="visit-prep"] .vp-box{ flex:none; display:inline-flex; align-items:center; justify-content:center; width:22px; height:22px; border:2px solid #8A8F98; border-radius:6px; font-size:14px; font-weight:900; color:#fff; }
+[data-app="visit-prep"] .vp-item.vp-on{ background:#F1F8F4; border-color:#B9DEC8; color:#4B5059; }
+[data-app="visit-prep"] .vp-item.vp-on .vp-box{ background:#0D7A43; border-color:#0D7A43; }
+[data-app="visit-prep"] .vp-item.vp-on span:last-child{ text-decoration:line-through; text-decoration-color:#8A8F98; }
+[data-app="visit-prep"] .vp-note{ margin:0; }
+[data-app="visit-prep"] .vp-fbw:empty{ display:none; }
+/* 크게 보기 — 입력 칸은 숨기고 카드만 크게 */
+[data-app="visit-prep"].ndt-big{ background:#fff; }
+[data-app="visit-prep"].ndt-big .vp-bar, [data-app="visit-prep"].ndt-big .vp-form, [data-app="visit-prep"].ndt-big .vp-note, [data-app="visit-prep"].ndt-big .ndt-row > :not(.vp-big){ display:none; }
+[data-app="visit-prep"].ndt-big .vp-card{ max-width:760px; width:100%; margin:0 auto; border-width:0; padding:8px 0; }
+[data-app="visit-prep"].ndt-big .vp-h h3{ font-size:30px; }
+[data-app="visit-prep"].ndt-big .vp-when{ font-size:17px; }
+[data-app="visit-prep"].ndt-big .vp-card h4{ font-size:15px; }
+[data-app="visit-prep"].ndt-big .vp-past, [data-app="visit-prep"].ndt-big .vp-bring, [data-app="visit-prep"].ndt-big .vp-item{ font-size:19px; }
+[data-app="visit-prep"].ndt-big .vp-item{ min-height:52px; }
+[data-app="visit-prep"].ndt-big .ndt-row{ max-width:760px; width:100%; margin:0 auto; }
+@media print{
+  [data-app="visit-prep"] .vp-card{ border:0; padding:0; }
+  [data-app="visit-prep"] .vp-item{ border:0; padding:3px 0; min-height:0; }
+}

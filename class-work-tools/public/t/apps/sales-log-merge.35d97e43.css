@@ -1,0 +1,48 @@
+/* 영업 일지 취합기 */
+[data-app="sales-log-merge"]{ display:flex; flex-direction:column; gap:10px; word-break:keep-all; overflow-wrap:anywhere; }
+[data-app="sales-log-merge"] .sl-in{ display:flex; flex-direction:column; gap:8px; min-width:0; padding:10px; border:1px solid #E6E7EB; border-radius:12px; background:#F8F9FB; }
+[data-app="sales-log-merge"] .sl-ph{ display:flex; align-items:flex-start; justify-content:space-between; gap:8px; }
+[data-app="sales-log-merge"] .sl-help{ margin:0; min-width:0; font-size:13px; line-height:1.55; color:#4B5059; }
+[data-app="sales-log-merge"] .sl-help b{ color:#1A1A1A; }
+[data-app="sales-log-merge"] .sl-clear{ flex:none; min-width:68px; }
+[data-app="sales-log-merge"] .sl-text{ min-height:150px; background:#fff; font-size:13.5px; line-height:1.55; }
+[data-app="sales-log-merge"] .sl-out{ display:flex; flex-direction:column; gap:10px; min-width:0; }
+[data-app="sales-log-merge"] .sl-stat{ margin:0; font-size:13.5px; color:#33373D; }
+[data-app="sales-log-merge"] .sl-stat b{ font-size:15.5px; font-weight:900; color:#1A1A1A; }
+[data-app="sales-log-merge"] .sl-cols{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+[data-app="sales-log-merge"] .sl-box{ min-width:0; padding:10px; border:1px solid #E6E7EB; border-radius:12px; background:#fff; }
+[data-app="sales-log-merge"] .sl-box h4{ margin:0 0 6px; font-size:14px; font-weight:900; }
+[data-app="sales-log-merge"] .sl-bh{ display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px; margin-bottom:6px; }
+[data-app="sales-log-merge"] .sl-bh h4{ margin:0; }
+[data-app="sales-log-merge"] .sl-bh label{ display:flex; align-items:center; gap:6px; }
+[data-app="sales-log-merge"] .sl-whosel{ min-width:120px; }
+[data-app="sales-log-merge"] .sl-tw{ max-width:100%; overflow:auto; }
+[data-app="sales-log-merge"] .sl-short{ max-height:240px; }
+[data-app="sales-log-merge"] .sl-main{ max-height:480px; }
+[data-app="sales-log-merge"] table{ width:100%; border-collapse:collapse; font-size:13px; }
+[data-app="sales-log-merge"] th, [data-app="sales-log-merge"] td{ padding:6px 7px; border-bottom:1px solid #F0F1F3; text-align:left; vertical-align:top; line-height:1.45; }
+[data-app="sales-log-merge"] thead th{ position:sticky; top:0; background:#F5F6F8; font-size:12px; font-weight:800; color:#4B5059; white-space:nowrap; }
+[data-app="sales-log-merge"] .sl-t td{ min-width:70px; }
+[data-app="sales-log-merge"] .sl-t td:nth-child(4), [data-app="sales-log-merge"] .sl-t td:nth-child(5){ min-width:150px; }
+[data-app="sales-log-merge"] .sl-r{ text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+[data-app="sales-log-merge"] .sl-b{ font-weight:700; }
+[data-app="sales-log-merge"] .sl-nw{ white-space:nowrap; }
+[data-app="sales-log-merge"] .sl-dim{ color:#B0B4BB; }
+[data-app="sales-log-merge"] .sl-next{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:4px; max-height:260px; overflow:auto; }
+[data-app="sales-log-merge"] .sl-next li{ padding:6px 9px; border-radius:9px; background:#F3F6FE; font-size:13.5px; line-height:1.5; }
+[data-app="sales-log-merge"] .sl-next li small{ display:inline-block; font-size:11.5px; color:#6B717B; }
+[data-app="sales-log-merge"] .sl-next li.sl-none{ background:#F5F6F8; color:#6B717B; }
+[data-app="sales-log-merge"] .sl-bad{ padding:8px 10px; border:1px dashed #E0B44C; border-radius:10px; background:#FFFBF0; font-size:13px; }
+[data-app="sales-log-merge"] .sl-bad summary{ cursor:pointer; font-weight:800; color:#7A5300; min-height:28px; }
+[data-app="sales-log-merge"] .sl-bad ul{ margin:6px 0; padding-left:18px; }
+[data-app="sales-log-merge"] .sl-bad p{ margin:0; font-size:12px; }
+[data-app="sales-log-merge"] .sl-note{ margin:0; }
+[data-app="sales-log-merge"] .sl-fbw:empty{ display:none; }
+@media (max-width:700px){
+  [data-app="sales-log-merge"] .sl-cols{ grid-template-columns:minmax(0,1fr); }
+}
+@media print{
+  [data-app="sales-log-merge"] .sl-tw, [data-app="sales-log-merge"] .sl-next{ max-height:none; overflow:visible; }
+  [data-app="sales-log-merge"] .sl-box{ break-inside:avoid; }
+}
+[data-app="sales-log-merge"] .sl-bh .ndt-k{ flex:none; white-space:nowrap; }

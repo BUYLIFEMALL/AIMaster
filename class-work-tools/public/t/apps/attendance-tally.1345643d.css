@@ -1,0 +1,73 @@
+/* 출석·참여 인원 집계 */
+[data-app="attendance-tally"]{ display:flex; flex-direction:column; gap:10px; }
+[data-app="attendance-tally"] .at-help{ margin:0; font-size:13.5px; line-height:1.55; color:#4B5059; }
+[data-app="attendance-tally"] .at-top{ display:flex; flex-wrap:wrap; align-items:flex-end; gap:8px 12px; }
+[data-app="attendance-tally"] .at-tw{ display:flex; flex-direction:column; gap:4px; flex:1 1 240px; min-width:0; }
+[data-app="attendance-tally"] .at-title{ font-weight:700; }
+[data-app="attendance-tally"] .at-mode{ display:flex; flex-wrap:wrap; gap:6px; min-width:0; }
+[data-app="attendance-tally"] .at-m{ white-space:normal; line-height:1.25; text-align:center; }
+[data-app="attendance-tally"] .at-m[aria-pressed="true"]{ background:#1A1A1A; border-color:#1A1A1A; color:#fff; }
+[data-app="attendance-tally"] .at-in{ min-width:0; }
+[data-app="attendance-tally"] .at-sheet{ width:100%; min-height:190px; font-size:13.5px; line-height:1.55; white-space:pre; overflow:auto; overflow-wrap:normal; tab-size:16; -moz-tab-size:16; background:#fff; }
+[data-app="attendance-tally"] .at-sinfo{ margin:4px 0 0; }
+[data-app="attendance-tally"] .at-lists{ list-style:none; margin:0 0 8px; padding:0; display:grid; grid-template-columns:repeat(auto-fill,minmax(min(200px,100%),1fr)); gap:8px; }
+[data-app="attendance-tally"] .at-li{ display:flex; flex-direction:column; gap:6px; min-width:0; padding:8px; border:1px solid #E6E7EB; border-radius:12px; background:#F8F9FB; }
+[data-app="attendance-tally"] .at-lh{ display:flex; align-items:center; gap:6px; min-width:0; }
+[data-app="attendance-tally"] .at-ln{ flex:1 1 auto; width:auto; min-width:0; background:#fff; font-weight:700; }
+[data-app="attendance-tally"] .at-lc{ flex:none; font-weight:700; font-variant-numeric:tabular-nums; }
+[data-app="attendance-tally"] .at-del{ flex:none; min-width:60px; }
+[data-app="attendance-tally"] .at-lt{ min-height:96px; background:#fff; font-size:13.5px; }
+[data-app="attendance-tally"] .at-regd{ border:1px solid #E6E7EB; border-radius:12px; padding:0 10px; background:#fff; }
+[data-app="attendance-tally"] .at-regd > summary{ min-height:40px; display:flex; align-items:center; cursor:pointer; font-size:13.5px; font-weight:700; color:#33373D; }
+[data-app="attendance-tally"] .at-regd[open]{ padding-bottom:10px; }
+[data-app="attendance-tally"] .at-regh{ margin:6px 0 0; }
+[data-app="attendance-tally"] .at-opts{ display:flex; flex-wrap:wrap; align-items:center; gap:2px 16px; }
+[data-app="attendance-tally"] .at-chk{ display:inline-flex; align-items:center; gap:6px; min-height:40px; cursor:pointer; font-size:13px; font-weight:700; color:#33373D; min-width:0; }
+[data-app="attendance-tally"] .at-chk input{ flex:none; width:18px; height:18px; margin:0; accent-color:#1A1A1A; cursor:pointer; }
+[data-app="attendance-tally"] .at-passw{ display:inline-flex; align-items:center; gap:6px; font-size:13px; font-weight:700; color:#33373D; }
+[data-app="attendance-tally"] .at-pass{ width:64px; text-align:right; font-weight:800; }
+[data-app="attendance-tally"] .at-status{ margin:0; min-height:1.5em; font-size:13px; color:#4B5059; overflow-wrap:anywhere; }
+[data-app="attendance-tally"] .at-tiles{ display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; }
+[data-app="attendance-tally"] .at-tile{ display:flex; flex-direction:column; gap:1px; min-width:0; padding:8px 12px; border:1.5px solid #E3E5EA; border-left-width:5px; border-radius:12px; background:#fff; }
+[data-app="attendance-tally"] .at-tile small{ font-size:11.5px; font-weight:600; line-height:1.35; color:#6B717B; overflow-wrap:anywhere; }
+[data-app="attendance-tally"] .at-n{ font-size:26px; font-weight:900; line-height:1.15; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+[data-app="attendance-tally"] .at-tl{ font-size:13.5px; font-weight:800; }
+[data-app="attendance-tally"] .at-t1{ border-left-color:#2F5BD3; } [data-app="attendance-tally"] .at-t1 .at-n{ color:#2F5BD3; }
+[data-app="attendance-tally"] .at-t2{ border-left-color:#B4500A; } [data-app="attendance-tally"] .at-t2 .at-n{ color:#B4500A; }
+[data-app="attendance-tally"] .at-t3{ border-left-color:#0D7A43; } [data-app="attendance-tally"] .at-t3 .at-n{ color:#0D7A43; }
+[data-app="attendance-tally"] .at-t4{ border-left-color:#6941C6; } [data-app="attendance-tally"] .at-t4 .at-n{ color:#6941C6; }
+[data-app="attendance-tally"] .at-grid{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+[data-app="attendance-tally"] .at-box{ min-width:0; padding:10px 12px; border:1px solid #E6E7EB; border-radius:12px; background:#fff; }
+[data-app="attendance-tally"] .at-h{ margin:0 0 8px; font-size:14px; font-weight:800; overflow-wrap:anywhere; }
+[data-app="attendance-tally"] .at-bars{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:7px; max-height:360px; overflow:auto; }
+[data-app="attendance-tally"] .at-bars li{ display:grid; grid-template-columns:minmax(0,72px) minmax(0,1fr) auto; align-items:center; gap:8px; min-width:0; font-size:13px; }
+[data-app="attendance-tally"] .at-bl{ font-weight:700; overflow-wrap:anywhere; }
+[data-app="attendance-tally"] .at-bt{ position:relative; height:14px; border-radius:7px; background:#EEF0F3; overflow:hidden; }
+[data-app="attendance-tally"] .at-bf{ position:absolute; left:0; top:0; bottom:0; border-radius:7px; background:#8FA8E8; }
+[data-app="attendance-tally"] .at-best .at-bf{ background:#2F5BD3; }
+[data-app="attendance-tally"] .at-bv{ font-weight:700; font-variant-numeric:tabular-nums; white-space:nowrap; }
+[data-app="attendance-tally"] .at-people{ list-style:none; margin:0; padding:0; max-height:360px; overflow:auto; }
+[data-app="attendance-tally"] .at-people li{ display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 8px; min-width:0; padding:7px 2px; border-top:1px solid #F0F1F3; font-size:14px; line-height:1.45; overflow-wrap:anywhere; }
+[data-app="attendance-tally"] .at-people li:first-child{ border-top:0; }
+[data-app="attendance-tally"] .at-pn{ font-weight:800; }
+[data-app="attendance-tally"] .at-pp{ font-size:12.5px; color:#6B717B; }
+[data-app="attendance-tally"] .at-pc{ margin-left:auto; font-size:13px; font-weight:700; font-variant-numeric:tabular-nums; }
+[data-app="attendance-tally"] .at-ok{ padding:0 6px; border-radius:6px; background:#EDE7FB; color:#5B34B0; font-size:12px; font-weight:800; }
+[data-app="attendance-tally"] .at-alt{ padding:0 6px; border-radius:6px; background:#FFF3D1; color:#7A5200; font-size:12px; font-weight:700; }
+[data-app="attendance-tally"] .at-none{ color:#6B717B; font-size:13.5px; border-top:0 !important; }
+[data-app="attendance-tally"] .at-names{ display:flex; flex-wrap:wrap; gap:6px; margin:0; font-size:13.5px; max-height:180px; overflow:auto; }
+[data-app="attendance-tally"] .at-notreg{ margin-top:10px; }
+[data-app="attendance-tally"] .at-nrh{ flex-basis:100%; font-size:13px; }
+[data-app="attendance-tally"] .at-nm{ padding:2px 8px; border-radius:999px; background:#F1F3F6; overflow-wrap:anywhere; }
+[data-app="attendance-tally"] .at-more{ margin:8px 0 0; }
+[data-app="attendance-tally"] .at-note{ margin:0; }
+[data-app="attendance-tally"] .at-note.at-warn{ padding:8px 10px; border-radius:10px; background:#FEF3F2; color:#912018; font-size:13px; font-weight:700; }
+[data-app="attendance-tally"] .at-fbw:empty{ display:none; }
+@media (max-width:760px){
+  [data-app="attendance-tally"] .at-tiles{ grid-template-columns:repeat(2,minmax(0,1fr)); }
+  [data-app="attendance-tally"] .at-grid{ grid-template-columns:minmax(0,1fr); }
+}
+@media (max-width:420px){
+  [data-app="attendance-tally"] .at-n{ font-size:22px; }
+  [data-app="attendance-tally"] .at-bars li{ grid-template-columns:minmax(0,56px) minmax(0,1fr) auto; gap:6px; }
+}

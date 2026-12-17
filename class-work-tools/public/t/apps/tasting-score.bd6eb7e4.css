@@ -1,0 +1,35 @@
+/* 시식 평가 집계표 */
+[data-app="tasting-score"]{ display:flex; flex-direction:column; gap:10px; word-break:keep-all; overflow-wrap:anywhere; }
+[data-app="tasting-score"] .ts-top{ display:flex; flex-wrap:wrap; gap:8px 10px; align-items:end; }
+[data-app="tasting-score"] .ts-f{ display:flex; flex-direction:column; gap:3px; min-width:0; }
+[data-app="tasting-score"] .ts-ti{ flex:1 1 200px; }
+[data-app="tasting-score"] .ts-ta{ width:100%; min-width:0; box-sizing:border-box; font-family:inherit; font-size:13px; line-height:1.5; tab-size:12; white-space:pre; overflow-x:auto; resize:vertical; }
+[data-app="tasting-score"] .ts-msg{ margin:0; font-size:13px; line-height:1.55; color:#33373D; }
+[data-app="tasting-score"] .ts-msg:empty{ display:none; }
+[data-app="tasting-score"] .ts-x{ color:#B42318; font-weight:700; }
+[data-app="tasting-score"] .ts-tw{ max-width:100%; overflow-x:auto; }
+[data-app="tasting-score"] table{ width:100%; border-collapse:collapse; font-size:13.5px; }
+[data-app="tasting-score"] th, [data-app="tasting-score"] td{ padding:7px 8px; border-bottom:1px solid #F0F1F3; text-align:left; vertical-align:top; }
+[data-app="tasting-score"] thead th{ background:#F5F6F8; font-size:12.5px; font-weight:800; color:#33373D; white-space:nowrap; }
+[data-app="tasting-score"] th small, [data-app="tasting-score"] td small{ display:block; font-size:11px; font-weight:600; color:#6B717B; }
+[data-app="tasting-score"] .ts-r{ text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+[data-app="tasting-score"] .ts-b{ font-weight:800; }
+[data-app="tasting-score"] td.ts-hi{ background:#EEF3FF; font-weight:900; color:#1F3A7A; }
+[data-app="tasting-score"] .ts-star{ margin-right:3px; font-size:10px; color:#314B86; }
+[data-app="tasting-score"] .ts-bars{ display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:10px; }
+[data-app="tasting-score"] .ts-bars:empty{ display:none; }
+[data-app="tasting-score"] .ts-bg{ margin:0; padding:9px 10px; border:1px solid #E6E7EB; border-radius:12px; background:#fff; min-width:0; }
+[data-app="tasting-score"] figcaption{ margin-bottom:6px; font-size:13px; font-weight:900; }
+[data-app="tasting-score"] .ts-br{ display:grid; grid-template-columns:minmax(0,92px) minmax(0,1fr) 38px; gap:6px; align-items:center; font-size:12px; margin-top:4px; }
+[data-app="tasting-score"] .ts-bn{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#33373D; }
+[data-app="tasting-score"] .ts-bt{ height:14px; border-radius:7px; background:#F0F1F3; overflow:hidden; }
+[data-app="tasting-score"] .ts-bt i{ display:block; height:100%; border-radius:7px; background:#9DB0D9; }
+[data-app="tasting-score"] .ts-bt i.ts-bi{ background:#314B86; }
+[data-app="tasting-score"] .ts-br b{ text-align:right; font-variant-numeric:tabular-nums; }
+[data-app="tasting-score"] .ts-law{ margin:0; font-size:12.5px; line-height:1.5; }
+[data-app="tasting-score"] .ts-note{ margin:0; }
+[data-app="tasting-score"] .ts-fbw:empty{ display:none; }
+@media print{
+  [data-app="tasting-score"] .ts-bt, [data-app="tasting-score"] .ts-bt i, [data-app="tasting-score"] td.ts-hi{ -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  [data-app="tasting-score"] .ts-bg{ break-inside:avoid; }
+}

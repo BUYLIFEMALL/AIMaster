@@ -1,0 +1,45 @@
+/* 월말 마감 예상 계산기 */
+[data-app="month-forecast"]{ display:flex; flex-direction:column; gap:10px; word-break:keep-all; overflow-wrap:anywhere; }
+[data-app="month-forecast"] .mf-in{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px 10px; padding:10px; border:1px solid #E6E7EB; border-radius:12px; background:#F8F9FB; }
+[data-app="month-forecast"] .mf-f{ display:flex; flex-direction:column; gap:3px; min-width:0; margin:0; }
+[data-app="month-forecast"] .mf-wide{ grid-column:1 / -1; }
+[data-app="month-forecast"] .mf-f .ndt-in{ width:100%; min-width:0; background:#fff; }
+[data-app="month-forecast"] .mf-num{ font-weight:800; font-variant-numeric:tabular-nums; }
+[data-app="month-forecast"] .mf-err{ border-color:#C0392B !important; box-shadow:0 0 0 2px #FDE2DE; }
+[data-app="month-forecast"] .mf-hol{ border:0; padding:0; flex-direction:row; flex-wrap:wrap; align-items:center; gap:4px 14px; }
+[data-app="month-forecast"] .mf-hol legend{ padding:0; margin-bottom:3px; }
+[data-app="month-forecast"] .mf-hol label{ display:inline-flex; align-items:center; gap:6px; font-size:13.5px; }
+[data-app="month-forecast"] .mf-f .mf-small{ width:58px; text-align:center; }
+[data-app="month-forecast"] .mf-out{ display:flex; flex-direction:column; gap:8px; min-width:0; }
+[data-app="month-forecast"] .mf-ttl{ margin:0; font-size:15px; font-weight:800; }
+[data-app="month-forecast"] .mf-main{ display:flex; flex-direction:column; gap:4px; }
+[data-app="month-forecast"] .mf-rate{ display:flex; align-items:baseline; gap:8px; margin:0; }
+[data-app="month-forecast"] .mf-rate b{ font-size:34px; font-weight:900; letter-spacing:-.02em; font-variant-numeric:tabular-nums; }
+[data-app="month-forecast"] .mf-rate small{ font-size:13px; font-weight:700; color:#6B717B; }
+[data-app="month-forecast"] .mf-bar{ position:relative; height:14px; border-radius:7px; background:#EEF0F3; overflow:visible; }
+[data-app="month-forecast"] .mf-fill{ display:block; height:100%; border-radius:7px; background:#2F5BD3; }
+[data-app="month-forecast"] .mf-fill.mf-behind{ background:#E0823D; }
+[data-app="month-forecast"] .mf-mark{ position:absolute; top:-4px; width:3px; height:22px; margin-left:-1px; border-radius:2px; background:#1A1A1A; }
+[data-app="month-forecast"] .mf-barcap{ margin:0; font-size:12.5px; color:#4B5059; }
+[data-app="month-forecast"] .mf-red{ color:#B42318; }
+[data-app="month-forecast"] .mf-verdict{ margin:0; padding:9px 11px; border-radius:10px; font-size:14px; font-weight:800; line-height:1.45; }
+[data-app="month-forecast"] .mf-good{ background:#E7F6EC; color:#0D6B3B; }
+[data-app="month-forecast"] .mf-bad{ background:#FEF3F2; color:#912018; }
+[data-app="month-forecast"] .mf-mid{ background:#F3F4F6; color:#33373D; }
+[data-app="month-forecast"] .mf-grid{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; margin:0; }
+[data-app="month-forecast"] .mf-grid > div{ min-width:0; padding:8px 10px; border:1px solid #E6E7EB; border-radius:10px; background:#fff; }
+[data-app="month-forecast"] .mf-grid > div.mf-key{ border-color:#2F5BD3; background:#F3F6FE; }
+[data-app="month-forecast"] .mf-grid dt{ font-size:12px; font-weight:700; color:#6B717B; }
+[data-app="month-forecast"] .mf-grid dd{ margin:2px 0 0; font-size:16px; font-weight:900; font-variant-numeric:tabular-nums; }
+[data-app="month-forecast"] .mf-times{ grid-column:1 / -1; margin:0; font-size:13px; color:#33373D; }
+[data-app="month-forecast"] .mf-days{ margin:0; font-size:12.5px; }
+[data-app="month-forecast"] .mf-note{ margin:0; }
+[data-app="month-forecast"] .mf-fbw:empty{ display:none; }
+@media (max-width:380px){
+  [data-app="month-forecast"] .mf-rate b{ font-size:28px; }
+  [data-app="month-forecast"] .mf-grid dd{ font-size:15px; }
+}
+@media print{
+  [data-app="month-forecast"] .mf-grid > div{ break-inside:avoid; }
+  [data-app="month-forecast"] .mf-grid dd, [data-app="month-forecast"] .mf-rate b{ font-variant-numeric:normal; }
+}

@@ -1,0 +1,38 @@
+/* 신·구 조문 대비표 */
+[data-app="law-compare"]{ display:flex; flex-direction:column; gap:8px; }
+[data-app="law-compare"] .lc-l{ display:flex; flex-direction:column; gap:3px; min-width:0; font-size:12.5px; font-weight:800; color:#4B5059; }
+[data-app="law-compare"] .lc-l small{ font-weight:600; color:#6B717B; font-size:12px; }
+[data-app="law-compare"] .lc-l .ndt-in{ font-weight:400; }
+[data-app="law-compare"] .lc-two{ display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:8px; }
+@media (max-width:640px){ [data-app="law-compare"] .lc-two{ grid-template-columns:minmax(0,1fr); } }
+[data-app="law-compare"] textarea.lc-old, [data-app="law-compare"] textarea.lc-new{ min-height:150px; font-size:13.5px; line-height:1.55; }
+[data-app="law-compare"] .lc-opts{ display:flex; flex-wrap:wrap; gap:4px 14px; }
+[data-app="law-compare"] .lc-ck{ display:inline-flex; align-items:center; gap:6px; min-height:32px; font-size:13px; font-weight:700; color:#3B4049; cursor:pointer; }
+[data-app="law-compare"] .lc-ck input{ width:18px; height:18px; margin:0; }
+[data-app="law-compare"] .lc-sum{ margin:0; font-size:13px; color:#3B4049; line-height:1.7; }
+[data-app="law-compare"] .lc-k{ display:inline-block; padding:0 7px; border-radius:6px; font-size:12px; font-weight:800; white-space:nowrap; }
+[data-app="law-compare"] .lc-k.chg, [data-app="law-compare"] .lc-b.chg, [data-app="law-compare"] .lc-b.space{ background:#FFF4D6; color:#7A5300; }
+[data-app="law-compare"] .lc-k.add, [data-app="law-compare"] .lc-b.add{ background:#E6F0FF; color:#1D4ED8; }
+[data-app="law-compare"] .lc-k.del, [data-app="law-compare"] .lc-b.del{ background:#FDECEC; color:#9F1C1C; }
+[data-app="law-compare"] .lc-k.same, [data-app="law-compare"] .lc-b.same{ background:#EEF0F3; color:#555B64; }
+[data-app="law-compare"] .lc-chk{ font-weight:700; color:#9F1C1C; font-size:12.5px; }
+[data-app="law-compare"] .lc-out{ min-width:0; }
+[data-app="law-compare"] .lc-tb{ width:100%; table-layout:fixed; border-collapse:collapse; font-size:13.5px; line-height:1.6; }
+[data-app="law-compare"] .lc-cap{ caption-side:top; padding:2px 0 6px; text-align:left; font-weight:800; font-size:14px; color:#1A1A1A; overflow-wrap:anywhere; }
+[data-app="law-compare"] .lc-tb thead th{ padding:6px 8px; border:1px solid #CDD1D8; background:#F2F4F7; font-size:13px; font-weight:800; }
+[data-app="law-compare"] .lc-tb td{ padding:7px 8px; border:1px solid #CDD1D8; vertical-align:top; white-space:pre-wrap; word-break:keep-all; overflow-wrap:anywhere; color:#2B2F36; }
+[data-app="law-compare"] .lc-h th{ padding:5px 8px; border:1px solid #CDD1D8; border-bottom:0; background:#FAFBFC; text-align:left; font-size:12.5px; font-weight:800; color:#3B4049; }
+[data-app="law-compare"] .lc-b{ display:inline-block; margin-left:4px; padding:0 6px; border-radius:6px; font-size:11.5px; font-weight:800; }
+[data-app="law-compare"] .lc-r.same td{ color:#6B717B; }
+[data-app="law-compare"] u.lc-d{ text-decoration:underline 2px; text-underline-offset:3px; color:#B42318; background:#FDECEC; }
+[data-app="law-compare"] u.lc-a{ text-decoration:underline 2px; text-underline-offset:3px; color:#1D4ED8; background:#E8F0FF; font-weight:700; }
+[data-app="law-compare"] .lc-ph{ color:#6B717B; font-weight:700; }
+[data-app="law-compare"] .lc-none{ margin:0; padding:12px; border:1.5px dashed #D3D6DC; border-radius:12px; text-align:center; font-size:13px; color:#555B64; }
+[data-app="law-compare"] .lc-warn{ margin:0; padding:6px 10px; border-radius:8px; background:#FDECEC; color:#9F1C1C; font-size:12.5px; font-weight:700; }
+[data-app="law-compare"] .lc-tail{ display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; padding-top:8px; border-top:1px solid #EEF0F3; }
+[data-app="law-compare"] .lc-tail .ndt-muted{ flex:1 1 200px; min-width:0; }
+@media print{
+  [data-app="law-compare"] .lc-tb{ font-size:11pt; }
+  [data-app="law-compare"] u.lc-d, [data-app="law-compare"] u.lc-a{ background:transparent; color:#000; }
+  [data-app="law-compare"] .lc-tb thead th, [data-app="law-compare"] .lc-h th{ background:#fff; }
+}

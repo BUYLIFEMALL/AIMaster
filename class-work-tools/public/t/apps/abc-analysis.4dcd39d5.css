@@ -1,0 +1,48 @@
+/* 거래처·품목 ABC 분석표 */
+[data-app="abc-analysis"]{ display:flex; flex-direction:column; gap:10px; word-break:keep-all; overflow-wrap:anywhere; }
+[data-app="abc-analysis"] .ab-in{ display:flex; flex-direction:column; gap:8px; min-width:0; padding:10px; border:1px solid #E6E7EB; border-radius:12px; background:#F8F9FB; }
+[data-app="abc-analysis"] .ab-ph{ display:flex; align-items:flex-start; justify-content:space-between; gap:8px; }
+[data-app="abc-analysis"] .ab-help{ margin:0; min-width:0; font-size:13px; line-height:1.55; color:#4B5059; }
+[data-app="abc-analysis"] .ab-clear{ flex:none; min-width:68px; }
+[data-app="abc-analysis"] .ab-text{ min-height:110px; background:#fff; font-size:13px; line-height:1.55; white-space:pre; overflow:auto; overflow-wrap:normal; tab-size:18; -moz-tab-size:18; }
+[data-app="abc-analysis"] .ab-opts{ display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; }
+[data-app="abc-analysis"] .ab-opts label{ display:flex; flex-direction:column; gap:3px; min-width:0; }
+[data-app="abc-analysis"] .ab-opts .ndt-in{ width:100%; min-width:0; background:#fff; }
+[data-app="abc-analysis"] .ab-pc{ display:flex; align-items:center; gap:4px; font-size:13px; white-space:nowrap; }
+[data-app="abc-analysis"] .ab-pc .ndt-in{ width:64px; text-align:right; }
+[data-app="abc-analysis"] .ab-rule{ margin:0; font-size:12px; }
+[data-app="abc-analysis"] .ab-out{ display:flex; flex-direction:column; gap:8px; min-width:0; }
+[data-app="abc-analysis"] .ab-lead{ margin:0; font-size:14px; line-height:1.5; }
+[data-app="abc-analysis"] .ab-lead b{ font-size:16px; font-weight:900; }
+[data-app="abc-analysis"] .ab-lead span{ font-size:13px; color:#4B5059; }
+[data-app="abc-analysis"] .ab-warn{ margin:0; padding:6px 9px; border-radius:8px; background:#FFF8E6; color:#7A5300; font-size:12.5px; }
+[data-app="abc-analysis"] .ab-view{ display:flex; flex-wrap:wrap; gap:6px; }
+[data-app="abc-analysis"] .ab-tw{ max-width:100%; max-height:460px; overflow:auto; border:1px solid #E6E7EB; border-radius:10px; }
+[data-app="abc-analysis"] table{ width:100%; border-collapse:collapse; font-size:13px; }
+[data-app="abc-analysis"] th, [data-app="abc-analysis"] td{ padding:6px 8px; border-bottom:1px solid #F0F1F3; text-align:left; vertical-align:middle; }
+[data-app="abc-analysis"] thead th{ position:sticky; top:0; background:#F5F6F8; font-size:12px; font-weight:800; color:#4B5059; white-space:nowrap; }
+[data-app="abc-analysis"] .ab-r{ text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+[data-app="abc-analysis"] .ab-n{ min-width:120px; font-weight:700; }
+[data-app="abc-analysis"] .ab-n small{ font-size:11px; font-weight:600; color:#8A8F98; }
+[data-app="abc-analysis"] .ab-cb{ display:flex; align-items:center; gap:6px; min-width:120px; font-size:12px; font-variant-numeric:tabular-nums; white-space:nowrap; }
+[data-app="abc-analysis"] .ab-bar{ flex:1 1 auto; height:8px; border-radius:4px; background:#EEF0F3; overflow:hidden; }
+[data-app="abc-analysis"] .ab-bar i{ display:block; height:100%; background:#8FA8E6; }
+[data-app="abc-analysis"] .ab-g{ display:inline-flex; align-items:center; justify-content:center; min-width:24px; height:22px; border-radius:6px; font-size:12px; font-weight:900; color:#fff; }
+[data-app="abc-analysis"] .ab-gA{ background:#0D7A43; }
+[data-app="abc-analysis"] .ab-gB{ background:#C9A227; }
+[data-app="abc-analysis"] .ab-gC{ background:#8A8F98; }
+[data-app="abc-analysis"] .ab-gs{ max-width:100%; overflow-x:auto; }
+[data-app="abc-analysis"] .ab-gt{ border:1px solid #E6E7EB; }
+[data-app="abc-analysis"] .ab-more{ margin:0; }
+[data-app="abc-analysis"] .ab-note{ margin:0; }
+[data-app="abc-analysis"] .ab-fbw:empty{ display:none; }
+@media (max-width:640px){
+  [data-app="abc-analysis"] .ab-opts{ grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media (max-width:520px){
+  [data-app="abc-analysis"] .ab-text{ font-size:16px; }
+}
+@media print{
+  [data-app="abc-analysis"] .ab-tw{ max-height:none; overflow:visible; }
+  [data-app="abc-analysis"] .ab-r, [data-app="abc-analysis"] .ab-cb{ font-variant-numeric:normal; }
+}

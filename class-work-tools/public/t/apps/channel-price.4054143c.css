@@ -1,0 +1,50 @@
+/* 유통 단계별 가격 계산기 */
+[data-app="channel-price"]{ display:flex; flex-direction:column; gap:10px; word-break:keep-all; overflow-wrap:anywhere; }
+[data-app="channel-price"] .cp-dir{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; }
+[data-app="channel-price"] .cp-dir .ndt-btn{ white-space:normal; line-height:1.25; min-height:40px; }
+[data-app="channel-price"] .cp-top{ display:flex; flex-direction:column; gap:8px; padding:10px; border:1px solid #E6E7EB; border-radius:12px; background:#F8F9FB; }
+[data-app="channel-price"] .cp-f{ display:flex; flex-direction:column; gap:3px; min-width:0; }
+[data-app="channel-price"] .cp-u{ display:flex; align-items:center; gap:4px; min-width:0; }
+[data-app="channel-price"] .cp-u .ndt-in{ flex:1 1 auto; min-width:0; text-align:right; background:#fff; }
+[data-app="channel-price"] .cp-u em{ flex:none; font-style:normal; font-size:13px; color:#4B5059; }
+[data-app="channel-price"] .cp-base{ font-size:17px; font-weight:800; }
+[data-app="channel-price"] .cp-chk{ flex-direction:row; align-items:flex-start; gap:8px; font-size:13.5px; cursor:pointer; min-height:40px; padding-top:6px; }
+[data-app="channel-price"] .cp-chk input{ width:20px; height:20px; margin:0; flex:none; }
+[data-app="channel-price"] .cp-chk small{ display:block; font-size:12px; color:#6B717B; }
+[data-app="channel-price"] .cp-rf .ndt-in{ background:#fff; }
+[data-app="channel-price"] .cp-sh{ margin:0 0 6px; }
+[data-app="channel-price"] .cp-list{ margin:0 0 6px; padding:0; list-style:none; display:flex; flex-direction:column; gap:6px; }
+[data-app="channel-price"] .cp-st{ display:grid; grid-template-columns:24px minmax(0,1.5fr) 76px minmax(0,1fr) auto; gap:6px; align-items:center; }
+[data-app="channel-price"] .cp-no{ display:inline-flex; align-items:center; justify-content:center; width:24px; height:24px; border-radius:50%; background:#1A1A1A; color:#fff; font-size:12px; font-weight:800; }
+[data-app="channel-price"] .cp-sn, [data-app="channel-price"] .cp-stt{ min-width:0; }
+[data-app="channel-price"] .cp-st.cp-bad .cp-sr{ border-color:#B42318; background:#FDECEA; }
+[data-app="channel-price"] .cp-hint{ font-size:12px; }
+[data-app="channel-price"] .cp-out{ display:flex; flex-direction:column; gap:8px; min-width:0; }
+[data-app="channel-price"] .cp-empty{ margin:0; color:#6B717B; }
+[data-app="channel-price"] .cp-lead{ margin:0; font-size:14px; line-height:1.55; }
+[data-app="channel-price"] .cp-lead b{ font-size:20px; font-weight:900; }
+[data-app="channel-price"] .cp-lead small{ font-size:12px; color:#6B717B; }
+[data-app="channel-price"] .cp-lead span{ font-size:12.5px; color:#4B5059; }
+[data-app="channel-price"] .cp-stack{ display:flex; height:16px; border-radius:6px; overflow:hidden; background:#F0F1F3; }
+[data-app="channel-price"] .cp-stack i, [data-app="channel-price"] .cp-leg i{ display:block; }
+[data-app="channel-price"] .cp-leg{ margin:0; padding:0; list-style:none; display:flex; flex-wrap:wrap; gap:4px 12px; font-size:12px; color:#4B5059; }
+[data-app="channel-price"] .cp-leg li{ display:flex; align-items:center; gap:4px; }
+[data-app="channel-price"] .cp-leg i{ width:10px; height:10px; border-radius:2px; }
+[data-app="channel-price"] i.cp-fa{ background:#1F3F86; } [data-app="channel-price"] i.cp-s0{ background:#5B7FD6; } [data-app="channel-price"] i.cp-s1{ background:#8FA8E6; }
+[data-app="channel-price"] i.cp-s2{ background:#B9C7EA; } [data-app="channel-price"] i.cp-s3{ background:#D6DEF3; } [data-app="channel-price"] i.cp-v{ background:#C9A227; }
+[data-app="channel-price"] .cp-tw{ position:relative; max-width:100%; overflow-x:auto; border:1px solid #E6E7EB; border-radius:10px; }
+[data-app="channel-price"] table{ width:100%; border-collapse:collapse; font-size:12.5px; }
+[data-app="channel-price"] th, [data-app="channel-price"] td{ padding:5px 6px; border-bottom:1px solid #F0F1F3; text-align:left; vertical-align:top; }
+[data-app="channel-price"] thead th{ background:#F5F6F8; font-size:11.5px; font-weight:800; color:#4B5059; white-space:nowrap; }
+[data-app="channel-price"] td small{ display:block; font-size:11px; color:#6B717B; }
+[data-app="channel-price"] .cp-r{ text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+[data-app="channel-price"] .cp-vr td{ background:#FBF6E6; }
+[data-app="channel-price"] .cp-why{ margin:0; }
+[data-app="channel-price"] .cp-note{ margin:0; }
+[data-app="channel-price"] .cp-fbw:empty{ display:none; }
+@media (max-width:420px){
+  [data-app="channel-price"] .cp-st{ grid-template-columns:24px minmax(0,1fr) auto; }
+  [data-app="channel-price"] .cp-ru{ grid-column:2; } [data-app="channel-price"] .cp-stt{ grid-column:2 / 4; }
+  [data-app="channel-price"] .cp-sn, [data-app="channel-price"] .cp-sr, [data-app="channel-price"] .cp-stt{ font-size:16px; }
+}
+@media print{ [data-app="channel-price"] .cp-stack i, [data-app="channel-price"] .cp-leg i{ -webkit-print-color-adjust:exact; print-color-adjust:exact; } }

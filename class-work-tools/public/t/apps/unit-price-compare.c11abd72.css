@@ -1,0 +1,47 @@
+/* 단위 가격 비교표 */
+[data-app="unit-price-compare"]{ display:flex; flex-direction:column; gap:10px; word-break:keep-all; overflow-wrap:anywhere; }
+[data-app="unit-price-compare"] .up-in{ display:flex; flex-direction:column; gap:8px; min-width:0; padding:10px; border:1px solid #E6E7EB; border-radius:12px; background:#F8F9FB; }
+[data-app="unit-price-compare"] .up-ph{ display:flex; align-items:flex-start; justify-content:space-between; gap:8px; }
+[data-app="unit-price-compare"] .up-help{ margin:0; min-width:0; font-size:13px; line-height:1.55; color:#4B5059; }
+[data-app="unit-price-compare"] .up-clear{ flex:none; min-width:68px; }
+[data-app="unit-price-compare"] .up-text{ min-height:110px; background:#fff; font-size:13px; line-height:1.55; white-space:pre; overflow:auto; overflow-wrap:normal; tab-size:18; -moz-tab-size:18; }
+[data-app="unit-price-compare"] .up-opts{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+[data-app="unit-price-compare"] .up-opts label{ display:flex; flex-direction:column; gap:3px; min-width:0; }
+[data-app="unit-price-compare"] .up-opts .ndt-in{ width:100%; min-width:0; background:#fff; }
+[data-app="unit-price-compare"] .up-out{ display:flex; flex-direction:column; gap:10px; min-width:0; }
+[data-app="unit-price-compare"] .up-warn{ margin:0; padding:6px 9px; border-radius:8px; background:#FFF8E6; color:#7A5300; font-size:12.5px; }
+[data-app="unit-price-compare"] .up-empty{ margin:0; padding:16px 0; color:#6B717B; text-align:center; }
+[data-app="unit-price-compare"] .up-groups{ display:flex; flex-direction:column; gap:14px; min-width:0; }
+[data-app="unit-price-compare"] .up-g{ display:flex; flex-direction:column; gap:8px; min-width:0; }
+[data-app="unit-price-compare"] .up-gt{ margin:0; font-size:15px; font-weight:900; }
+[data-app="unit-price-compare"] .up-lead{ margin:0; font-size:13.5px; line-height:1.6; }
+[data-app="unit-price-compare"] .up-bands{ display:flex; flex-direction:column; gap:4px; padding:8px 10px; border:1px solid #E6E7EB; border-radius:10px; }
+[data-app="unit-price-compare"] .up-band{ display:grid; grid-template-columns:minmax(0,150px) minmax(0,1fr) auto; align-items:center; gap:8px; font-size:12.5px; }
+[data-app="unit-price-compare"] .up-bl{ font-variant-numeric:tabular-nums; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+[data-app="unit-price-compare"] .up-bb{ height:14px; border-radius:4px; background:#F0F1F3; overflow:hidden; }
+[data-app="unit-price-compare"] .up-bb i{ display:block; height:100%; background:#8FA8E6; }
+[data-app="unit-price-compare"] .up-mineb .up-bb i{ background:#E0782B; }
+[data-app="unit-price-compare"] .up-bc{ font-weight:700; white-space:nowrap; }
+[data-app="unit-price-compare"] .up-tw{ position:relative; max-width:100%; max-height:460px; overflow:auto; border:1px solid #E6E7EB; border-radius:10px; }
+[data-app="unit-price-compare"] table{ width:100%; border-collapse:collapse; font-size:13px; }
+[data-app="unit-price-compare"] th, [data-app="unit-price-compare"] td{ padding:6px 8px; border-bottom:1px solid #F0F1F3; text-align:left; vertical-align:middle; }
+[data-app="unit-price-compare"] thead th{ position:sticky; top:0; background:#F5F6F8; font-size:12px; font-weight:800; color:#4B5059; white-space:nowrap; }
+[data-app="unit-price-compare"] .up-r{ text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+[data-app="unit-price-compare"] .up-key{ font-weight:900; }
+[data-app="unit-price-compare"] .up-n{ min-width:120px; font-weight:700; }
+[data-app="unit-price-compare"] tr.up-mine td{ background:#FFF3E8; }
+[data-app="unit-price-compare"] .up-bar{ display:block; min-width:70px; height:8px; border-radius:4px; background:#EEF0F3; overflow:hidden; }
+[data-app="unit-price-compare"] .up-bar i{ display:block; height:100%; background:#8FA8E6; }
+[data-app="unit-price-compare"] tr.up-mine .up-bar i{ background:#E0782B; }
+[data-app="unit-price-compare"] .up-note{ margin:0; }
+[data-app="unit-price-compare"] .up-fbw:empty{ display:none; }
+@media (max-width:640px){
+  [data-app="unit-price-compare"] .up-opts{ grid-template-columns:repeat(2,minmax(0,1fr)); }
+  [data-app="unit-price-compare"] .up-band{ grid-template-columns:minmax(0,1fr) auto; }
+  [data-app="unit-price-compare"] .up-bb{ grid-column:1 / -1; grid-row:2; }
+}
+@media (max-width:520px){ [data-app="unit-price-compare"] .up-text{ font-size:16px; } }
+@media print{
+  [data-app="unit-price-compare"] .up-tw{ position:relative; max-height:none; overflow:visible; }
+  [data-app="unit-price-compare"] .up-bands, [data-app="unit-price-compare"] .up-bar{ -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+}

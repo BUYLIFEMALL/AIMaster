@@ -1,0 +1,49 @@
+/* 메일 문구 조립기 */
+[data-app="email-composer"]{ display:flex; flex-direction:column; gap:11px; }
+[data-app="email-composer"] .ec-ex{ margin:0; padding:7px 10px; border:1px dashed #E0A23B; border-radius:10px; background:#FFF8EC; color:#7A4B00; font-size:12.5px; font-weight:700; line-height:1.5; }
+[data-app="email-composer"] .ec-f{ display:flex; flex-direction:column; gap:5px; margin:0; min-width:0; }
+[data-app="email-composer"] .ec-sits, [data-app="email-composer"] .ec-lvs{ display:flex; flex-wrap:wrap; gap:6px; }
+[data-app="email-composer"] .ec-sit, [data-app="email-composer"] .ec-lv{ min-height:36px; padding:0 12px; border:1px solid #D9DCE1; border-radius:999px; background:#fff; color:#3A3F47; font-size:13.5px; font-weight:700; cursor:pointer; }
+[data-app="email-composer"] .ec-sit:hover, [data-app="email-composer"] .ec-lv:hover{ border-color:#B9BEC7; }
+[data-app="email-composer"] .ec-sit[aria-checked="true"], [data-app="email-composer"] .ec-lv[aria-checked="true"]{ background:#1A1A1A; border-color:#1A1A1A; color:#fff; }
+[data-app="email-composer"] .ec-lvs{ flex-wrap:nowrap; }
+[data-app="email-composer"] .ec-lv{ flex:1 1 0; min-width:0; padding:0 6px; border-radius:10px; }
+[data-app="email-composer"] .ec-lvd{ margin:0; }
+[data-app="email-composer"] .ec-two{ display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); gap:6px; }
+[data-app="email-composer"] .ec-lines{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:5px; }
+[data-app="email-composer"] .ec-lines li{ display:grid; grid-template-columns:18px minmax(0,1fr); gap:6px; align-items:center; }
+[data-app="email-composer"] .ec-n{ text-align:right; font-size:12.5px; font-weight:800; color:#8A8F98; }
+[data-app="email-composer"] .ec-duef{ flex-direction:row; flex-wrap:wrap; align-items:flex-end; gap:6px; }
+[data-app="email-composer"] .ec-duel{ display:flex; flex-direction:column; gap:5px; flex:1 1 170px; min-width:0; }
+[data-app="email-composer"] .ec-due{ min-width:0; }
+[data-app="email-composer"] .ec-dueclr{ min-height:40px; }
+[data-app="email-composer"] .ec-duei{ flex:1 0 100%; margin:0; min-height:1.4em; }
+[data-app="email-composer"] .ec-duei.ec-bad{ color:#B42318; font-weight:700; }
+[data-app="email-composer"] .ec-sign{ border:1px solid #ECEEF2; border-radius:12px; padding:0 10px; background:#FAFAFB; }
+[data-app="email-composer"] .ec-sign summary{ cursor:pointer; min-height:40px; display:flex; align-items:center; gap:6px; font-size:13.5px; font-weight:800; color:#3A3F47; list-style:none; }
+[data-app="email-composer"] .ec-sign summary::-webkit-details-marker{ display:none; }
+[data-app="email-composer"] .ec-sign summary::before{ content:'▸'; flex:none; font-size:12px; color:#8A8F98; transition:transform .15s; }
+[data-app="email-composer"] .ec-sign[open] summary::before{ transform:rotate(90deg); }
+[data-app="email-composer"] .ec-sgs{ margin-left:auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:12px; font-weight:600; color:#8A8F98; }
+[data-app="email-composer"] .ec-sgf{ display:flex; flex-direction:column; gap:5px; }
+[data-app="email-composer"] .ec-sign .ndt-muted{ margin:6px 0 10px; }
+[data-app="email-composer"] .ec-out{ display:flex; flex-direction:column; gap:6px; padding:10px; border:1px solid #DCE5F5; border-radius:12px; background:#F6F9FF; }
+[data-app="email-composer"] .ec-oh{ display:flex; align-items:center; justify-content:space-between; gap:8px; }
+[data-app="email-composer"] .ec-sub{ margin:0; padding:8px 10px; border:1px solid #E1E6EF; border-radius:9px; background:#fff; font-weight:800; font-size:14px; line-height:1.45; overflow-wrap:anywhere; }
+[data-app="email-composer"] .ec-body{ margin:0; max-height:520px; overflow:auto; padding:10px 12px; border:1px solid #E1E6EF; border-radius:9px; background:#fff; white-space:pre-wrap; overflow-wrap:anywhere; font:inherit; font-size:13.5px; line-height:1.65; color:#1A1A1A; }
+[data-app="email-composer"] .ec-hint{ margin:0; color:#7A4B00; }
+[data-app="email-composer"] .ec-ca{ width:100%; white-space:normal; line-height:1.25; text-align:center; }
+[data-app="email-composer"] .ec-fbw textarea.ndt-fb{ width:100%; min-height:120px; font:inherit; font-size:13px; }
+[data-app="email-composer"] .ec-st{ margin:0; min-height:1.5em; font-size:12.5px; line-height:1.55; color:#4B5059; }
+[data-app="email-composer"] .ec-st .ec-undo{ margin-left:4px; vertical-align:middle; }
+[data-app="email-composer"] .ec-foot{ justify-content:space-between; }
+[data-app="email-composer"] .ec-note{ margin:0; }
+@media (max-width:560px){
+  [data-app="email-composer"] .ec-sit{ min-height:40px; }
+  [data-app="email-composer"] .ec-lv{ min-height:44px; font-size:13px; white-space:normal; line-height:1.2; }
+}
+@media print{
+  [data-app="email-composer"] .ec-f, [data-app="email-composer"] .ec-sign, [data-app="email-composer"] .ec-ex, [data-app="email-composer"] .ec-hint, [data-app="email-composer"] .ec-st, [data-app="email-composer"] .ec-note{ display:none !important; }
+  [data-app="email-composer"] .ec-out{ border:0; background:#fff; padding:0; }
+  [data-app="email-composer"] .ec-body{ max-height:none; overflow:visible; border:0; }
+}

@@ -1,0 +1,40 @@
+/* 매장 조사 카드 */
+[data-app="store-survey"]{ display:flex; flex-direction:column; gap:10px; word-break:keep-all; overflow-wrap:anywhere; }
+[data-app="store-survey"] .ss-form{ display:flex; flex-direction:column; gap:8px; padding:10px; border:1px solid #E6E7EB; border-radius:12px; background:#F8F9FB; }
+[data-app="store-survey"] .ss-ft{ margin:0; font-size:14.5px; font-weight:900; }
+[data-app="store-survey"] .ss-grid{ display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; }
+[data-app="store-survey"] .ss-grid > label, [data-app="store-survey"] .ss-ph{ display:flex; flex-direction:column; gap:3px; min-width:0; }
+[data-app="store-survey"] .ss-wide{ grid-column:span 2; }
+[data-app="store-survey"] .ss-grid .ndt-in{ width:100%; min-width:0; background:#fff; }
+[data-app="store-survey"] .ss-prow{ display:flex; align-items:center; gap:6px; min-height:40px; }
+[data-app="store-survey"] .ss-pick{ position:relative; overflow:hidden; cursor:pointer; }
+[data-app="store-survey"] .ss-file{ position:absolute; inset:0; opacity:0; cursor:pointer; width:100%; }
+[data-app="store-survey"] .ss-thumb img{ display:block; width:40px; height:40px; object-fit:cover; border-radius:6px; }
+[data-app="store-survey"] .ss-msg{ font-size:12.5px; color:#4B5059; }
+[data-app="store-survey"] .ss-bar{ display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+[data-app="store-survey"] .ss-view{ display:flex; gap:6px; }
+[data-app="store-survey"] .ss-q{ flex:1 1 180px; min-width:0; width:auto; }
+[data-app="store-survey"] .ss-list{ display:flex; flex-direction:column; gap:10px; min-width:0; }
+[data-app="store-survey"] .ss-empty{ margin:0; padding:14px 0; color:#6B717B; text-align:center; }
+[data-app="store-survey"] .ss-sum{ margin:0; font-size:13px; font-weight:800; color:#4B5059; }
+[data-app="store-survey"] .ss-g h4{ margin:0 0 6px; font-size:14.5px; font-weight:900; }
+[data-app="store-survey"] .ss-g h4 small{ font-size:12.5px; font-weight:700; color:#4B5059; }
+[data-app="store-survey"] .ss-g ul{ margin:0; padding:0; list-style:none; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; }
+[data-app="store-survey"] .ss-card{ display:flex; gap:8px; align-items:flex-start; min-width:0; padding:8px; border:1px solid #E6E7EB; border-radius:10px; background:#fff; }
+[data-app="store-survey"] .ss-img{ flex:none; width:64px; height:64px; object-fit:cover; border-radius:8px; }
+[data-app="store-survey"] .ss-cb{ flex:1 1 auto; display:flex; flex-direction:column; gap:2px; min-width:0; font-size:13px; line-height:1.45; }
+[data-app="store-survey"] .ss-cb b{ font-weight:800; }
+[data-app="store-survey"] .ss-price{ font-size:15px; font-weight:900; font-variant-numeric:tabular-nums; }
+[data-app="store-survey"] .ss-meta{ color:#4B5059; font-size:12.5px; }
+[data-app="store-survey"] .ss-meta em{ font-style:normal; font-weight:800; color:#B42318; }
+[data-app="store-survey"] .ss-memo{ color:#4B5059; font-size:12.5px; }
+[data-app="store-survey"] .ss-act{ flex:none; display:flex; flex-direction:column; gap:4px; }
+[data-app="store-survey"] .ss-imp summary{ cursor:pointer; font-size:13px; font-weight:700; min-height:32px; display:flex; align-items:center; }
+[data-app="store-survey"] .ss-imptext{ white-space:pre; overflow:auto; min-height:70px; }
+[data-app="store-survey"] .ss-impmsg{ font-size:12.5px; color:#4B5059; }
+[data-app="store-survey"] .ss-note{ margin:0; }
+[data-app="store-survey"] .ss-note.ss-bad{ color:#B42318; font-weight:700; }
+[data-app="store-survey"] .ss-fbw:empty{ display:none; }
+@media (max-width:760px){ [data-app="store-survey"] .ss-grid{ grid-template-columns:repeat(2,minmax(0,1fr)); } [data-app="store-survey"] .ss-g ul{ grid-template-columns:minmax(0,1fr); } }
+@media (max-width:420px){ [data-app="store-survey"] .ss-grid{ grid-template-columns:minmax(0,1fr); } [data-app="store-survey"] .ss-wide{ grid-column:auto; } }
+@media print{ [data-app="store-survey"] .ss-card{ break-inside:avoid; } }

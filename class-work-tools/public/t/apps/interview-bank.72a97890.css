@@ -1,0 +1,54 @@
+/* 면접 질문 은행 */
+[data-app="interview-bank"]{ display:flex; flex-direction:column; gap:10px; word-break:keep-all; overflow-wrap:anywhere; }
+[data-app="interview-bank"] .ib-warn{ margin:0; padding:8px 10px; border-radius:10px; background:#FFF7E0; color:#5C4300; font-size:12.5px; line-height:1.5; }
+[data-app="interview-bank"] .ib-bank{ display:flex; flex-direction:column; gap:8px; padding:10px; border:1px solid #E6E7EB; border-radius:12px; background:#F8F9FB; }
+[data-app="interview-bank"] .ib-find{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
+[data-app="interview-bank"] .ib-find .ndt-in{ width:100%; min-width:0; background:#fff; }
+[data-app="interview-bank"] .ib-cnt{ margin:0; font-size:12.5px; }
+[data-app="interview-bank"] .ib-ql{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:6px; max-height:380px; overflow:auto; }
+[data-app="interview-bank"] .ib-ql li{ display:flex; align-items:flex-start; gap:8px; padding:8px; border:1px solid #E6E7EB; border-radius:10px; background:#fff; font-size:13.5px; line-height:1.5; }
+[data-app="interview-bank"] .ib-ql li.on{ border-color:#1A1A1A; }
+[data-app="interview-bank"] .ib-ql li.ndt-muted{ border:0; background:none; }
+[data-app="interview-bank"] .ib-pick{ flex:none; min-width:64px; }
+[data-app="interview-bank"] .ib-qt{ flex:1 1 auto; min-width:0; }
+[data-app="interview-bank"] .ib-qt small, [data-app="interview-bank"] .ib-pq small{ display:block; margin-top:2px; font-size:12.5px; color:#4B5059; }
+[data-app="interview-bank"] .ib-tags{ display:flex; flex-wrap:wrap; gap:4px; margin-bottom:3px; }
+[data-app="interview-bank"] .ib-tags i{ padding:1px 6px; border-radius:5px; background:#EEF0F3; font-size:11px; font-style:normal; font-weight:800; color:#4B5059; }
+[data-app="interview-bank"] .ib-qb{ flex:none; display:flex; flex-direction:column; gap:4px; }
+[data-app="interview-bank"] .ib-qb .ndt-btn{ min-width:40px; }
+[data-app="interview-bank"] details{ padding:6px 8px; border:1px dashed #DADCE1; border-radius:10px; background:#fff; }
+[data-app="interview-bank"] summary{ min-height:32px; line-height:32px; font-size:13.5px; font-weight:800; cursor:pointer; }
+[data-app="interview-bank"] .ib-af{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; margin:6px 0; }
+[data-app="interview-bank"] .ib-af label{ display:flex; flex-direction:column; gap:3px; min-width:0; }
+[data-app="interview-bank"] .ib-af .ib-w{ grid-column:1 / -1; }
+[data-app="interview-bank"] .ib-af .ndt-in{ width:100%; min-width:0; }
+[data-app="interview-bank"] .ib-amsg{ font-size:13px; font-weight:700; color:#0D5C33; }
+[data-app="interview-bank"] .ib-sheet{ display:flex; flex-direction:column; gap:8px; }
+[data-app="interview-bank"] .ib-h{ margin:0; font-size:15px; font-weight:900; }
+[data-app="interview-bank"] .ib-meta{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
+[data-app="interview-bank"] .ib-meta label{ display:flex; flex-direction:column; gap:3px; min-width:0; }
+[data-app="interview-bank"] .ib-meta .ndt-in{ width:100%; min-width:0; }
+[data-app="interview-bank"] .ib-pl{ margin:0; padding-left:22px; display:flex; flex-direction:column; gap:8px; }
+[data-app="interview-bank"] .ib-pl li{ padding-left:2px; font-size:14px; line-height:1.5; }
+[data-app="interview-bank"] .ib-pl li > *{ vertical-align:top; }
+[data-app="interview-bank"] .ib-pl li[data-id]{ display:list-item; }
+[data-app="interview-bank"] .ib-pq{ display:inline-block; width:calc(100% - 128px); min-width:0; }
+[data-app="interview-bank"] .ib-pt{ display:block; font-size:11.5px; color:#8A8F98; }
+[data-app="interview-bank"] .ib-memo{ display:none; }
+[data-app="interview-bank"] .ib-pb{ display:inline-flex; gap:2px; float:right; }
+[data-app="interview-bank"] .ib-pb .ndt-btn{ min-width:38px; }
+[data-app="interview-bank"] .ib-empty{ list-style:none; margin-left:-22px; }
+[data-app="interview-bank"] .ib-note{ margin:0; }
+[data-app="interview-bank"] .ib-fbw:empty{ display:none; }
+@media (max-width:520px){
+  [data-app="interview-bank"] .ib-find, [data-app="interview-bank"] .ib-meta{ grid-template-columns:minmax(0,1fr) minmax(0,1fr); }
+  [data-app="interview-bank"] .ib-find .ib-fs{ grid-column:1 / -1; }
+  [data-app="interview-bank"] .ib-meta label:first-child{ grid-column:1 / -1; }
+  [data-app="interview-bank"] .ib-pq{ width:100%; }
+  [data-app="interview-bank"] .ib-pb{ float:none; display:flex; margin-top:4px; }
+}
+@media print{
+  [data-app="interview-bank"] .ib-pq{ width:100%; }
+  [data-app="interview-bank"] .ib-memo{ display:block; height:70px; margin-top:6px; border:1px solid #C9CDD4; border-radius:6px; }
+  [data-app="interview-bank"] .ib-pl li{ break-inside:avoid; }
+}

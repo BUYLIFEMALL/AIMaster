@@ -1,0 +1,45 @@
+/* 예비 원가 계산서 */
+[data-app="recipe-cost"]{ display:flex; flex-direction:column; gap:10px; word-break:keep-all; overflow-wrap:anywhere; }
+[data-app="recipe-cost"] .rc-top{ display:flex; flex-wrap:wrap; gap:8px 10px; align-items:end; }
+[data-app="recipe-cost"] .rc-f{ display:flex; flex-direction:column; gap:3px; min-width:0; }
+[data-app="recipe-cost"] .rc-ti{ flex:1 1 200px; }
+[data-app="recipe-cost"] .rc-num{ width:120px; text-align:right; }
+[data-app="recipe-cost"] .rc-two{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+[data-app="recipe-cost"] .rc-box{ display:flex; flex-direction:column; gap:6px; min-width:0; padding:10px; border:1px solid #E6E7EB; border-radius:12px; background:#F8F9FB; }
+[data-app="recipe-cost"] .rc-bh{ display:flex; align-items:center; justify-content:space-between; gap:8px; }
+[data-app="recipe-cost"] .rc-bh h4{ margin:0; font-size:14px; font-weight:900; }
+[data-app="recipe-cost"] .rc-ta{ width:100%; min-width:0; box-sizing:border-box; font-family:inherit; font-size:13.5px; line-height:1.5; tab-size:12; background:#fff; resize:vertical; }
+[data-app="recipe-cost"] .rc-cnt{ margin:0; font-size:12px; color:#4B5059; }
+[data-app="recipe-cost"] .rc-how{ margin:0; font-size:12.5px; }
+[data-app="recipe-cost"] .rc-miss:empty{ display:none; }
+[data-app="recipe-cost"] .rc-miss{ padding:8px 10px; border-radius:10px; background:#FFF5F4; border:1px solid #F5C9C4; font-size:13px; color:#7A1A12; }
+[data-app="recipe-cost"] .rc-miss p{ margin:0; }
+[data-app="recipe-cost"] .rc-miss p + p{ margin-top:4px; }
+[data-app="recipe-cost"] .rc-tw{ max-width:100%; overflow-x:auto; }
+[data-app="recipe-cost"] table{ width:100%; border-collapse:collapse; font-size:13.5px; }
+[data-app="recipe-cost"] th, [data-app="recipe-cost"] td{ padding:6px 8px; border-bottom:1px solid #F0F1F3; text-align:left; }
+[data-app="recipe-cost"] thead th{ background:#F5F6F8; font-size:12px; font-weight:800; color:#4B5059; white-space:nowrap; }
+[data-app="recipe-cost"] .rc-r{ text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+[data-app="recipe-cost"] .rc-mr td{ background:#FFF5F4; }
+[data-app="recipe-cost"] .rc-x{ color:#B42318; font-weight:800; }
+[data-app="recipe-cost"] .rc-none{ padding:14px; text-align:center; color:#6B717B; }
+[data-app="recipe-cost"] .rc-sum:empty{ display:none; }
+[data-app="recipe-cost"] .rc-sum dl{ display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:8px; margin:0; }
+[data-app="recipe-cost"] .rc-sum dl > div{ padding:9px 11px; border:1px solid #E6E7EB; border-radius:10px; background:#fff; }
+[data-app="recipe-cost"] .rc-sum dt{ font-size:12px; color:#4B5059; font-weight:700; }
+[data-app="recipe-cost"] .rc-sum dd{ margin:2px 0 0; font-size:17px; font-weight:900; font-variant-numeric:tabular-nums; }
+[data-app="recipe-cost"] .rc-sum .rc-big{ border-color:#1A1A1A; background:#F5F6F8; }
+[data-app="recipe-cost"] .rc-sum .rc-big dd{ font-size:20px; }
+[data-app="recipe-cost"] .rc-s{ margin:6px 0 0; font-size:12.5px; color:#4B5059; }
+[data-app="recipe-cost"] .rc-note{ margin:0; }
+[data-app="recipe-cost"] .rc-fbw:empty{ display:none; }
+@media (max-width:640px){
+  [data-app="recipe-cost"] .rc-two{ grid-template-columns:minmax(0,1fr); }
+  [data-app="recipe-cost"] .rc-ta{ min-height:150px; }
+}
+@media (max-width:420px){
+  [data-app="recipe-cost"] .rc-num{ width:100%; }
+  [data-app="recipe-cost"] .rc-top .rc-f{ flex:1 1 40%; }
+}
+[data-app="recipe-cost"] .rc-bh h4{ white-space:nowrap; }
+[data-app="recipe-cost"] .rc-bh select{ width:auto; flex:none; }

@@ -1,0 +1,81 @@
+/* 민원·이슈 접수 대장 */
+[data-app="issue-log"]{ display:flex; flex-direction:column; gap:10px; word-break:keep-all; overflow-wrap:anywhere; }
+[data-app="issue-log"] .il-sum{ display:flex; flex-wrap:wrap; gap:4px 14px; margin:0; padding:8px 12px; border-radius:12px; background:#F1F4F9; font-size:13px; color:#4B5059; }
+[data-app="issue-log"] .il-sum span{ display:inline-flex; align-items:center; gap:4px; white-space:nowrap; }
+[data-app="issue-log"] .il-sum span::before{ content:''; width:9px; height:9px; border-radius:50%; background:#2563EB; }
+[data-app="issue-log"] .il-sum span.o::before{ background:#D92D20; }
+[data-app="issue-log"] .il-sum span.t::before{ background:#F2C230; }
+[data-app="issue-log"] .il-sum span.m::before{ background:#9AA1AC; }
+[data-app="issue-log"] .il-sum b{ font-size:15px; color:#1A1A1A; font-variant-numeric:tabular-nums; }
+[data-app="issue-log"] .il-warn{ margin:0; padding:6px 10px; border-radius:8px; background:#FDECEC; color:#9F1C1C; font-size:12.5px; font-weight:700; }
+[data-app="issue-log"] .il-cats{ display:flex; flex-wrap:wrap; align-items:center; gap:4px 6px; margin:0; font-size:12.5px; }
+[data-app="issue-log"] .il-ck{ font-weight:800; color:#4B5059; margin-right:2px; }
+[data-app="issue-log"] .il-cc{ padding:2px 8px; border-radius:999px; background:#F3F4F6; color:#3A3F47; white-space:nowrap; }
+[data-app="issue-log"] .il-cc b{ font-variant-numeric:tabular-nums; }
+/* 접수 칸 */
+[data-app="issue-log"] .il-addw{ border:1px dashed #D9DCE1; border-radius:12px; background:#FAFAFB; }
+[data-app="issue-log"] .il-addw > summary{ display:flex; align-items:center; min-height:42px; padding:0 12px; cursor:pointer; font-size:14.5px; font-weight:800; color:#1E4FB8; }
+[data-app="issue-log"] .il-add{ display:flex; flex-direction:column; gap:8px; margin:0; padding:0 10px 10px; }
+[data-app="issue-log"] .il-grid{ display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:6px 8px; }
+[data-app="issue-log"] .il-w2{ grid-column:1 / -1; }
+[data-app="issue-log"] .il-f{ display:flex; flex-direction:column; gap:3px; min-width:0; }
+[data-app="issue-log"] .il-f .ndt-k small{ font-weight:600; color:#8A8F98; }
+[data-app="issue-log"] .ndt-in{ min-width:0; min-height:42px; }
+[data-app="issue-log"] textarea.ndt-in{ min-height:64px; }
+[data-app="issue-log"] .il-go{ min-height:44px; font-size:15px; }
+[data-app="issue-log"] .il-msg{ margin:0; font-size:12.5px; color:#0D7A43; font-weight:700; }
+[data-app="issue-log"] .il-msg.warn{ color:#B42318; }
+[data-app="issue-log"] .il-msg:empty{ display:none; }
+[data-app="issue-log"] .il-filter{ display:flex; flex-wrap:wrap; gap:6px 10px; padding-top:4px; border-top:1px solid #ECEDF0; }
+[data-app="issue-log"] .il-filter label{ display:flex; flex-direction:column; gap:3px; flex:1 1 150px; min-width:0; }
+[data-app="issue-log"] .il-count{ margin:0; }
+/* 건 목록 */
+[data-app="issue-log"] .il-list{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:8px; }
+[data-app="issue-log"] .il-item{ display:flex; flex-direction:column; gap:5px; min-width:0; padding:10px 12px; border:1px solid #E3E5E9; border-left:5px solid #93B4F5; border-radius:12px; background:#fff; }
+[data-app="issue-log"] .il-item.today{ background:#FFF8DC; border-color:#F1D46A; border-left-color:#F2C230; }
+[data-app="issue-log"] .il-item.over{ background:#FFF1F0; border-color:#F4B4AE; border-left-color:#D92D20; }
+[data-app="issue-log"] .il-item.answered{ border-left-color:#16A34A; }
+[data-app="issue-log"] .il-item.closed{ background:#F7F7F8; border-color:#ECEDF0; border-left-color:#9AA1AC; }
+[data-app="issue-log"] .il-top{ display:flex; flex-wrap:wrap; align-items:center; gap:4px 6px; font-size:12px; }
+[data-app="issue-log"] .il-ch{ padding:1px 8px; border-radius:6px; background:#1A1A1A; color:#fff; font-weight:800; white-space:nowrap; }
+[data-app="issue-log"] .il-cat{ padding:1px 8px; border-radius:6px; background:#EAF1FE; color:#1E4FB8; font-weight:800; white-space:nowrap; }
+[data-app="issue-log"] .il-dd{ color:#5B6470; font-variant-numeric:tabular-nums; }
+[data-app="issue-log"] .il-ex{ padding:0 6px; border-radius:6px; background:#ECEDF0; color:#6B717B; font-size:11px; font-weight:800; }
+[data-app="issue-log"] .il-c{ margin:0; font-size:15px; font-weight:700; line-height:1.45; color:#1A1A1A; }
+[data-app="issue-log"] .il-item.closed .il-c{ color:#6B717B; }
+[data-app="issue-log"] .il-meta{ display:flex; flex-wrap:wrap; gap:2px 12px; margin:0; font-size:13px; color:#4B5059; font-variant-numeric:tabular-nums; }
+[data-app="issue-log"] .il-meta b{ color:#1A1A1A; }
+[data-app="issue-log"] .il-item.today .il-due{ color:#6B4E00; font-weight:800; }
+[data-app="issue-log"] .il-item.over .il-due{ color:#B42318; font-weight:800; }
+[data-app="issue-log"] .il-ph{ letter-spacing:.02em; color:#5B6470; }
+[data-app="issue-log"] .il-steps{ display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:4px; }
+[data-app="issue-log"] .il-st{ min-width:0; min-height:38px; padding:0 2px; border:1px solid #D9DCE1; border-radius:8px; background:#fff; color:#4B5059; font:inherit; font-size:13px; font-weight:700; cursor:pointer; white-space:nowrap; }
+[data-app="issue-log"] .il-st.past{ background:#EAF1FE; border-color:#C9D6F2; color:#314B86; }
+[data-app="issue-log"] .il-st.cur{ background:#1A1A1A; border-color:#1A1A1A; color:#fff; font-weight:800; }
+[data-app="issue-log"] .il-item.answered .il-st.cur{ background:#16A34A; border-color:#16A34A; }
+[data-app="issue-log"] .il-item.closed .il-st.cur{ background:#6B717B; border-color:#6B717B; }
+[data-app="issue-log"] .il-acts{ display:flex; flex-wrap:wrap; gap:6px; }
+[data-app="issue-log"] .il-acts .ndt-btn{ min-height:36px; }
+/* 펼친 칸 — 처리 기록·답변 첫 문장 */
+[data-app="issue-log"] .il-panel{ display:flex; flex-direction:column; gap:6px; padding:8px; border-radius:10px; background:rgba(0,0,0,.035); }
+[data-app="issue-log"] .il-logs, [data-app="issue-log"] .il-reps{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:4px; }
+[data-app="issue-log"] .il-logs li, [data-app="issue-log"] .il-reps li{ display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:4px 8px; padding:4px 6px; border-radius:8px; background:#fff; font-size:13px; }
+[data-app="issue-log"] .il-logs li.il-lnone{ display:block; background:transparent; }
+[data-app="issue-log"] .il-ld{ font-weight:800; color:#4B5059; font-variant-numeric:tabular-nums; white-space:nowrap; }
+[data-app="issue-log"] .il-rk{ padding:1px 7px; border-radius:6px; background:#FFF1E6; color:#9A3412; font-weight:800; white-space:nowrap; }
+[data-app="issue-log"] .il-ladd{ display:grid; grid-template-columns:minmax(0,1fr) auto; gap:6px; }
+[data-app="issue-log"] .il-ladd .ndt-btn{ min-height:42px; }
+[data-app="issue-log"] .il-empty{ padding:14px 12px; border:1px dashed #D9DCE1; border-radius:12px; color:#6B717B; font-size:13.5px; text-align:center; }
+[data-app="issue-log"] .il-item.editing{ background:#F3F6FC; border-color:#9DB6EA; border-left-color:#2563EB; }
+[data-app="issue-log"] .il-foot{ gap:6px; }
+[data-app="issue-log"] .il-note{ margin:0; }
+[data-app="issue-log"] .ndt-fb{ grid-column:1 / -1; width:100%; min-height:70px; font-size:13px; }
+[data-app="issue-log"] .ndt-btn.ndt-arm{ width:auto !important; max-width:min(100%, 14em); }
+@media (max-width:420px){
+  [data-app="issue-log"] .il-grid{ grid-template-columns:minmax(0,1fr); }
+  [data-app="issue-log"] .il-st{ font-size:12.5px; }
+  [data-app="issue-log"] .il-reps li{ grid-template-columns:minmax(0,1fr) auto; }
+  [data-app="issue-log"] .il-reps .il-rk{ grid-column:1 / -1; justify-self:start; }
+  [data-app="issue-log"] .il-logs li{ grid-template-columns:minmax(0,1fr) auto; }
+  [data-app="issue-log"] .il-logs .il-ld{ grid-column:1 / -1; }
+}

@@ -1,0 +1,85 @@
+/* 물품 들고 남 대장 */
+[data-app="stock-ledger"]{ display:flex; flex-direction:column; gap:10px; word-break:keep-all; overflow-wrap:anywhere; }
+[data-app="stock-ledger"] .sl-h{ margin:0; font-size:14.5px; font-weight:800; color:#1A1A1A; }
+[data-app="stock-ledger"] .sl-sum{ display:flex; flex-wrap:wrap; gap:4px 14px; margin:0; padding:8px 12px; border-radius:12px; background:#F1F4F9; font-size:13px; color:#4B5059; }
+[data-app="stock-ledger"] .sl-sum span{ display:inline-flex; align-items:center; gap:4px; white-space:nowrap; }
+[data-app="stock-ledger"] .sl-sum span::before{ content:''; width:9px; height:9px; border-radius:50%; background:#2563EB; }
+[data-app="stock-ledger"] .sl-sum span.z::before{ background:#D92D20; }
+[data-app="stock-ledger"] .sl-sum span.l::before{ background:#F2C230; }
+[data-app="stock-ledger"] .sl-sum span.r::before{ background:#9AA1AC; }
+[data-app="stock-ledger"] .sl-sum b{ font-size:15px; color:#1A1A1A; font-variant-numeric:tabular-nums; }
+[data-app="stock-ledger"] .sl-warn{ margin:0; padding:6px 10px; border-radius:8px; background:#FDECEC; color:#9F1C1C; font-size:12.5px; font-weight:700; }
+[data-app="stock-ledger"] .sl-sec{ display:flex; flex-direction:column; gap:6px; }
+/* 물품 목록 */
+[data-app="stock-ledger"] .sl-items, [data-app="stock-ledger"] .sl-recs{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:6px; }
+[data-app="stock-ledger"] .sl-item{ display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 10px; align-items:center; padding:8px 10px; border:1px solid #E3E5E9; border-left:5px solid #16A34A; border-radius:12px; background:#fff; }
+[data-app="stock-ledger"] .sl-item.low{ background:#FFF8DC; border-color:#F1D46A; border-left-color:#F2C230; }
+[data-app="stock-ledger"] .sl-item.zero{ background:#FFF1F0; border-color:#F4B4AE; border-left-color:#D92D20; }
+[data-app="stock-ledger"] .sl-iname{ display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 8px; min-width:0; font-size:14.5px; }
+[data-app="stock-ledger"] .sl-iname .ndt-muted{ font-size:12px; }
+[data-app="stock-ledger"] .sl-ileft{ display:flex; flex-direction:column; align-items:flex-end; gap:2px; }
+[data-app="stock-ledger"] .sl-num{ font-size:18px; font-weight:800; color:#1A1A1A; font-variant-numeric:tabular-nums; white-space:nowrap; }
+[data-app="stock-ledger"] .sl-item.zero .sl-num{ color:#B42318; }
+[data-app="stock-ledger"] .sl-badge{ padding:1px 8px; border-radius:6px; font-size:12px; font-weight:800; white-space:nowrap; background:#F2C230; color:#3D2C00; }
+[data-app="stock-ledger"] .sl-item.zero .sl-badge{ background:#D92D20; color:#fff; }
+[data-app="stock-ledger"] .sl-okb{ font-size:12px; font-weight:700; color:#17693A; white-space:nowrap; }
+[data-app="stock-ledger"] .sl-iact{ grid-column:1 / -1; display:flex; flex-wrap:wrap; gap:6px; }
+[data-app="stock-ledger"] .sl-ex{ display:inline-block; padding:0 6px; border-radius:6px; background:#ECEDF0; color:#6B717B; font-size:11px; font-weight:800; }
+[data-app="stock-ledger"] .sl-item.editing{ display:flex; flex-direction:column; align-items:stretch; background:#F3F6FC; border-color:#9DB6EA; border-left-color:#2563EB; }
+[data-app="stock-ledger"] .sl-ef, [data-app="stock-ledger"] .sl-iform{ display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:6px 8px; margin:0; }
+[data-app="stock-ledger"] .sl-fn{ grid-column:1 / -1; }
+[data-app="stock-ledger"] .sl-iform .sl-iadd{ grid-column:1 / -1; }
+[data-app="stock-ledger"] .sl-f{ display:flex; flex-direction:column; gap:3px; min-width:0; }
+[data-app="stock-ledger"] .sl-f[hidden]{ display:none; }
+[data-app="stock-ledger"] .sl-f .ndt-k small{ font-weight:600; color:#8A8F98; }
+[data-app="stock-ledger"] .ndt-in{ min-width:0; min-height:42px; }
+/* 펼치는 칸 */
+[data-app="stock-ledger"] .sl-more{ border:1px dashed #D9DCE1; border-radius:12px; background:#FAFAFB; }
+[data-app="stock-ledger"] .sl-more > summary{ display:flex; align-items:center; min-height:42px; padding:0 12px; cursor:pointer; font-size:14px; font-weight:800; color:#1E4FB8; }
+[data-app="stock-ledger"] .sl-more[open] > summary{ border-bottom:1px solid #ECEDF0; }
+[data-app="stock-ledger"] .sl-more > form, [data-app="stock-ledger"] .sl-more > p, [data-app="stock-ledger"] .sl-more > textarea, [data-app="stock-ledger"] .sl-more > button{ margin:8px 10px; }
+[data-app="stock-ledger"] .sl-more > textarea{ width:calc(100% - 20px); display:block; font-size:13px; }
+/* 기록하기 */
+[data-app="stock-ledger"] .sl-form{ display:flex; flex-direction:column; gap:8px; margin:0; padding:10px; border-radius:12px; background:#F6F8FB; border:1px solid #E3E5E9; }
+[data-app="stock-ledger"] .sl-form.in{ background:#F1F8F3; }
+[data-app="stock-ledger"] .sl-seg{ display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:6px; }
+[data-app="stock-ledger"] .sl-tb{ min-height:42px; padding:0 8px; border:1px solid #D9DCE1; border-radius:999px; background:#fff; color:#3A3F47; font:inherit; font-size:14px; font-weight:800; cursor:pointer; white-space:nowrap; }
+[data-app="stock-ledger"] .sl-tb[data-t="out"][aria-pressed="true"]{ background:#1A1A1A; border-color:#1A1A1A; color:#fff; }
+[data-app="stock-ledger"] .sl-tb[data-t="in"][aria-pressed="true"]{ background:#17693A; border-color:#17693A; color:#fff; }
+[data-app="stock-ledger"] .sl-grid{ display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:6px 8px; }
+[data-app="stock-ledger"] .sl-wide{ grid-column:1 / -1; }
+[data-app="stock-ledger"] .sl-go{ min-height:44px; font-size:15px; }
+[data-app="stock-ledger"] .sl-go.sl-again{ background:#B42318; border-color:#B42318; }
+[data-app="stock-ledger"] .sl-alert{ padding:8px 10px; border-radius:10px; background:#FFF1F0; border:1px solid #F4B4AE; color:#7A1A12; font-size:13.5px; }
+[data-app="stock-ledger"] .sl-alert ul{ margin:4px 0; padding-left:18px; font-weight:800; }
+[data-app="stock-ledger"] .sl-alert p{ margin:0; font-size:12.5px; }
+[data-app="stock-ledger"] .sl-msg{ margin:0; font-size:12.5px; color:#0D7A43; font-weight:700; }
+[data-app="stock-ledger"] .sl-msg.warn{ color:#B42318; }
+[data-app="stock-ledger"] .sl-msg:empty{ display:none; }
+/* 기록 목록 */
+[data-app="stock-ledger"] .sl-lhead{ display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:6px 10px; padding-top:6px; border-top:1px solid #ECEDF0; }
+[data-app="stock-ledger"] .sl-fitw{ display:flex; flex-direction:column; gap:3px; min-width:0; flex:0 1 220px; }
+[data-app="stock-ledger"] .sl-count{ margin:0; }
+[data-app="stock-ledger"] .sl-rec{ display:grid; grid-template-columns:minmax(0,1fr) auto; gap:2px 8px; align-items:center; padding:7px 10px; border:1px solid #ECEDF0; border-left:4px solid #9AA1AC; border-radius:10px; background:#fff; }
+[data-app="stock-ledger"] .sl-rec.in{ border-left-color:#16A34A; }
+[data-app="stock-ledger"] .sl-rec.out{ border-left-color:#2563EB; }
+[data-app="stock-ledger"] .sl-rtop{ display:flex; flex-wrap:wrap; align-items:center; gap:2px 8px; font-size:12.5px; color:#5B6470; font-variant-numeric:tabular-nums; }
+[data-app="stock-ledger"] .sl-rt{ padding:0 7px; border-radius:6px; font-weight:800; background:#EAF1FE; color:#1E4FB8; }
+[data-app="stock-ledger"] .sl-rec.in .sl-rt{ background:#EDF7EE; color:#17693A; }
+[data-app="stock-ledger"] .sl-rmain{ grid-column:1; margin:0; font-size:14px; color:#1A1A1A; font-variant-numeric:tabular-nums; }
+[data-app="stock-ledger"] .sl-rw{ color:#4B5059; }
+[data-app="stock-ledger"] .sl-rm{ grid-column:1; margin:0; font-size:12.5px; color:#6B717B; }
+[data-app="stock-ledger"] .sl-rdel{ grid-column:2; grid-row:1 / span 3; align-self:center; }
+[data-app="stock-ledger"] .sl-empty{ padding:12px; border:1px dashed #D9DCE1; border-radius:12px; color:#6B717B; font-size:13.5px; text-align:center; }
+[data-app="stock-ledger"] .sl-moreli{ display:flex; justify-content:center; }
+/* 설정·아래 단추 */
+[data-app="stock-ledger"] .sl-set{ display:flex; flex-wrap:wrap; align-items:flex-end; gap:4px 10px; }
+[data-app="stock-ledger"] .sl-set label{ display:flex; flex-direction:column; gap:3px; flex:0 1 180px; min-width:0; }
+[data-app="stock-ledger"] .sl-set p{ margin:0; flex:1 1 180px; }
+[data-app="stock-ledger"] .sl-foot{ gap:6px; }
+[data-app="stock-ledger"] .sl-note{ margin:0; }
+[data-app="stock-ledger"] .ndt-btn.ndt-arm{ width:auto !important; max-width:min(100%, 14em); }
+@media (max-width:420px){
+  [data-app="stock-ledger"] .sl-grid{ grid-template-columns:minmax(0,1fr); }
+  [data-app="stock-ledger"] .sl-fitw{ flex:1 1 100%; }
+}

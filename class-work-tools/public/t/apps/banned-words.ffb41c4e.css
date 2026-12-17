@@ -1,0 +1,44 @@
+/* 금지 표현 점검기 */
+[data-app="banned-words"]{ display:flex; flex-direction:column; gap:8px; }
+[data-app="banned-words"] .bw-l{ display:flex; flex-direction:column; gap:3px; min-width:0; font-size:12.5px; font-weight:800; color:#4B5059; }
+[data-app="banned-words"] .bw-l small, [data-app="banned-words"] .bw-ck small, [data-app="banned-words"] .ndt-k small{ font-weight:600; color:#6B717B; font-size:12px; }
+[data-app="banned-words"] .bw-l .ndt-in{ font-weight:400; }
+[data-app="banned-words"] .bw-ck{ display:flex; align-items:center; flex-wrap:wrap; gap:6px; min-height:32px; font-size:13px; font-weight:700; color:#3B4049; cursor:pointer; }
+[data-app="banned-words"] .bw-ck input{ width:18px; height:18px; margin:0; }
+[data-app="banned-words"] .bw-sum{ margin:0; font-size:13px; color:#3B4049; line-height:1.6; }
+[data-app="banned-words"] .bw-ok{ font-weight:800; color:#0D7A43; }
+[data-app="banned-words"] .bw-k{ display:inline-block; padding:0 7px; border-radius:6px; font-size:12px; font-weight:800; white-space:nowrap; }
+[data-app="banned-words"] .bw-k.ban{ background:#FDECEC; color:#9F1C1C; }
+[data-app="banned-words"] .bw-k.warn{ background:#FFF4D6; color:#7A5300; }
+[data-app="banned-words"] .bw-view{ padding:9px 11px; border:1px solid #E3E5E9; border-radius:10px; background:#FBFBFC; font-size:14px; line-height:1.75; white-space:pre-wrap; word-break:keep-all; overflow-wrap:anywhere; }
+[data-app="banned-words"] .bw-view[hidden]{ display:none; }
+[data-app="banned-words"] mark{ padding:1px 2px; border-radius:3px; color:inherit; }
+[data-app="banned-words"] mark.ban{ background:#FBD0D0; box-shadow:inset 0 -2px 0 #D92D20; }
+[data-app="banned-words"] mark.warn{ background:#FFE58A; }
+[data-app="banned-words"] .bw-hits{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:5px; }
+[data-app="banned-words"] .bw-hit{ display:grid; grid-template-columns:minmax(0,1fr) auto; gap:2px 8px; align-items:center; padding:6px 9px; border:1px solid #E3E5E9; border-left:4px solid #F2C94C; border-radius:10px; background:#fff; }
+[data-app="banned-words"] .bw-hit.ban{ border-left-color:#D92D20; }
+[data-app="banned-words"] .bw-hl{ min-width:0; font-size:13.5px; overflow-wrap:anywhere; }
+[data-app="banned-words"] .bw-hd{ grid-column:1; min-width:0; font-size:12.5px; color:#3B4049; overflow-wrap:anywhere; }
+[data-app="banned-words"] .bw-hit .bw-one{ grid-column:2; grid-row:1 / span 2; }
+[data-app="banned-words"] .bw-no{ font-weight:700; color:#9F1C1C; }
+[data-app="banned-words"] .bw-res{ display:flex; flex-direction:column; gap:6px; padding:9px; border:1.5px solid #C9D6F2; border-radius:12px; background:#F7FAFF; }
+[data-app="banned-words"] .bw-res[hidden]{ display:none; }
+[data-app="banned-words"] .bw-dict{ border:1px solid #E3E5E9; border-radius:12px; padding:0 10px; }
+[data-app="banned-words"] .bw-dict[open]{ padding-bottom:10px; }
+[data-app="banned-words"] .bw-dict summary{ min-height:40px; display:flex; align-items:center; flex-wrap:wrap; gap:4px; font-size:13.5px; font-weight:800; cursor:pointer; }
+[data-app="banned-words"] .bw-dict > *:not(summary){ margin-top:6px; }
+[data-app="banned-words"] .bw-dict .ndt-muted{ margin:0; }
+[data-app="banned-words"] .bw-rows{ display:flex; flex-direction:column; gap:6px; }
+[data-app="banned-words"] .bw-row{ display:grid; grid-template-columns:minmax(0,1.1fr) 72px minmax(0,1.2fr) minmax(0,1.2fr) 36px; gap:4px; align-items:center; }
+[data-app="banned-words"] .bw-row .ndt-in{ min-height:36px; padding:4px 7px; font-size:13px; }
+[data-app="banned-words"] .bw-row .bw-del{ padding:0; width:36px; }
+@media (max-width:640px){
+  [data-app="banned-words"] .bw-row{ grid-template-columns:minmax(0,1fr) 72px 36px; padding-bottom:6px; border-bottom:1px solid #EEF0F3; }
+  [data-app="banned-words"] .bw-row .bw-a, [data-app="banned-words"] .bw-row .bw-n{ grid-column:1 / -1; }
+  [data-app="banned-words"] .bw-row .bw-del{ grid-row:1; grid-column:3; }
+  [data-app="banned-words"] .bw-row .ndt-in{ font-size:16px; }
+}
+[data-app="banned-words"] .bw-warn{ margin:0; padding:6px 10px; border-radius:8px; background:#FDECEC; color:#9F1C1C; font-size:12.5px; font-weight:700; }
+[data-app="banned-words"] .bw-tail{ display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; padding-top:8px; border-top:1px solid #EEF0F3; }
+[data-app="banned-words"] .bw-tail .ndt-muted{ flex:1 1 200px; min-width:0; }

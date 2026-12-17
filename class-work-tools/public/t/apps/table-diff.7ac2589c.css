@@ -1,0 +1,45 @@
+/* 두 표 달라진 칸 찾기 */
+[data-app="table-diff"]{ display:flex; flex-direction:column; gap:10px; word-break:keep-all; overflow-wrap:anywhere; }
+[data-app="table-diff"] .td-two{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+[data-app="table-diff"] .td-f{ display:flex; flex-direction:column; gap:3px; min-width:0; }
+[data-app="table-diff"] .td-ta{ width:100%; min-width:0; box-sizing:border-box; font-family:inherit; font-size:13px; line-height:1.5; tab-size:12; white-space:pre; overflow-x:auto; resize:vertical; }
+[data-app="table-diff"] .td-cnt{ font-size:12px; color:#6B717B; min-height:1em; }
+[data-app="table-diff"] .td-opt{ display:flex; flex-wrap:wrap; gap:6px 16px; align-items:center; }
+[data-app="table-diff"] .td-ck{ display:flex; align-items:center; gap:6px; min-height:40px; font-size:13px; font-weight:700; }
+[data-app="table-diff"] .td-ck input{ width:18px; height:18px; flex:none; }
+[data-app="table-diff"] .td-sel{ display:flex; align-items:center; gap:6px; min-width:0; }
+[data-app="table-diff"] .td-sel .ndt-in{ min-width:0; max-width:100%; }
+[data-app="table-diff"] .td-sel .ndt-k{ white-space:nowrap; }
+[data-app="table-diff"] .td-sum{ margin:0; padding:8px 10px; border-radius:10px; background:#F5F6F8; font-size:13.5px; line-height:1.6; }
+[data-app="table-diff"] .td-sum b{ font-size:16px; font-weight:900; }
+[data-app="table-diff"] .td-cy{ color:#8A5A00; } [data-app="table-diff"] .td-cg{ color:#0D6B3B; } [data-app="table-diff"] .td-cr{ color:#B42318; }
+[data-app="table-diff"] .td-ok{ color:#0D6B3B; font-weight:900; }
+[data-app="table-diff"] .td-x{ color:#B42318; font-weight:700; font-size:12.5px; }
+[data-app="table-diff"] .td-tw{ max-width:100%; overflow-x:auto; border:1px solid #E6E7EB; border-radius:10px; }
+[data-app="table-diff"] table{ width:100%; border-collapse:collapse; font-size:13px; }
+[data-app="table-diff"] th, [data-app="table-diff"] td{ padding:6px 8px; border-bottom:1px solid #F0F1F3; text-align:left; vertical-align:top; white-space:nowrap; }
+[data-app="table-diff"] thead th{ background:#F5F6F8; font-size:12px; font-weight:800; color:#4B5059; }
+[data-app="table-diff"] th.td-nc{ background:#E7F6EC; color:#0D6B3B; }
+[data-app="table-diff"] .td-mk{ width:1%; font-size:11px; font-weight:800; color:#6B717B; }
+[data-app="table-diff"] td.td-c{ background:#FFF1B8; font-weight:800; }
+[data-app="table-diff"] td.td-c small{ display:block; font-size:11px; font-weight:600; color:#7A5300; text-decoration:line-through; }
+[data-app="table-diff"] tr.td-new td{ background:#E7F6EC; }
+[data-app="table-diff"] tr.td-new .td-mk{ color:#0D6B3B; }
+[data-app="table-diff"] tr.td-gone td{ background:#FFF0EE; color:#7A1A12; text-decoration:line-through; }
+[data-app="table-diff"] tr.td-gone .td-mk{ text-decoration:none; color:#B42318; }
+[data-app="table-diff"] tr.td-chg .td-mk{ color:#8A5A00; }
+[data-app="table-diff"] .td-more{ text-align:center; color:#6B717B; white-space:normal; }
+[data-app="table-diff"] .td-ld summary{ cursor:pointer; font-size:14px; font-weight:900; min-height:32px; display:flex; align-items:center; }
+[data-app="table-diff"] .td-list{ margin:4px 0 0; padding-left:24px; display:flex; flex-direction:column; gap:3px; font-size:13px; line-height:1.5; max-height:320px; overflow:auto; }
+[data-app="table-diff"] .td-list del{ color:#B42318; }
+[data-app="table-diff"] .td-list ins{ color:#0D6B3B; text-decoration:none; font-weight:800; }
+[data-app="table-diff"] .td-l-new b{ color:#0D6B3B; } [data-app="table-diff"] .td-l-gone b{ color:#B42318; }
+[data-app="table-diff"] .td-none{ color:#6B717B; list-style:none; margin-left:-24px; }
+[data-app="table-diff"] .td-note{ margin:0; }
+[data-app="table-diff"] .td-fbw:empty{ display:none; }
+@media (max-width:640px){ [data-app="table-diff"] .td-two{ grid-template-columns:minmax(0,1fr); } }
+@media print{
+  [data-app="table-diff"] .td-tw{ overflow:visible; border:0; }
+  [data-app="table-diff"] .td-list{ max-height:none; overflow:visible; }
+  [data-app="table-diff"] td.td-c, [data-app="table-diff"] tr.td-new td, [data-app="table-diff"] tr.td-gone td{ -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+}

@@ -1,0 +1,49 @@
+/* 자금 일보 작성기 */
+[data-app="cash-daily"]{ display:flex; flex-direction:column; gap:10px; word-break:keep-all; overflow-wrap:anywhere; }
+[data-app="cash-daily"] .cd-sheet{ display:flex; flex-direction:column; gap:8px; min-width:0; }
+[data-app="cash-daily"] .cd-head{ display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:8px; }
+[data-app="cash-daily"] .cd-title{ margin:0; font-size:16px; font-weight:900; }
+[data-app="cash-daily"] .cd-meta{ display:flex; flex-wrap:wrap; gap:8px; }
+[data-app="cash-daily"] .cd-meta label{ display:flex; flex-direction:column; gap:3px; min-width:0; }
+[data-app="cash-daily"] .cd-meta .ndt-in{ width:auto; min-width:0; max-width:170px; }
+[data-app="cash-daily"] .cd-stat{ margin:0; font-size:13.5px; }
+[data-app="cash-daily"] .cd-stat b{ font-size:16px; font-weight:900; }
+[data-app="cash-daily"] .cd-warn{ color:#B42318; font-weight:800; }
+[data-app="cash-daily"] .cd-h{ margin:6px 0 0; font-size:13.5px; font-weight:900; }
+[data-app="cash-daily"] .cd-tw{ max-width:100%; overflow-x:auto; border:1px solid #E6E7EB; border-radius:10px; }
+[data-app="cash-daily"] table{ width:100%; border-collapse:collapse; font-size:13px; }
+[data-app="cash-daily"] th, [data-app="cash-daily"] td{ padding:5px 7px; border-bottom:1px solid #F0F1F3; text-align:left; vertical-align:middle; }
+[data-app="cash-daily"] thead th{ background:#F5F6F8; font-size:12px; font-weight:800; color:#4B5059; white-space:nowrap; }
+[data-app="cash-daily"] tfoot th, [data-app="cash-daily"] tfoot td{ background:#F8F9FB; font-weight:800; border-top:2px solid #DADCE1; }
+[data-app="cash-daily"] .cd-r{ text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+[data-app="cash-daily"] .cd-an{ min-width:120px; width:100%; font-weight:700; }
+[data-app="cash-daily"] .cd-num{ width:124px; min-width:0; text-align:right; font-variant-numeric:tabular-nums; }
+[data-app="cash-daily"] .cd-in{ color:#0D5C33; }
+[data-app="cash-daily"] .cd-out{ color:#912018; }
+[data-app="cash-daily"] .cd-ok-c{ min-width:120px; font-size:12px; }
+[data-app="cash-daily"] .cd-tag{ display:inline-block; padding:2px 7px; border-radius:6px; font-size:12px; font-weight:800; }
+[data-app="cash-daily"] .cd-ok{ background:#E3F4EA; color:#0D5C33; }
+[data-app="cash-daily"] .cd-bad{ background:#FEE4E2; color:#912018; }
+[data-app="cash-daily"] .cd-k{ font-weight:800; }
+[data-app="cash-daily"] .cd-txf{ display:grid; grid-template-columns:minmax(0,1.2fr) auto minmax(0,1fr) minmax(0,1.6fr) auto; gap:6px; align-items:center; padding:8px; border-radius:10px; background:#F8F9FB; }
+[data-app="cash-daily"] .cd-txf .ndt-in{ width:100%; min-width:0; background:#fff; }
+[data-app="cash-daily"] .cd-kt{ display:flex; gap:4px; }
+[data-app="cash-daily"] .cd-msg, [data-app="cash-daily"] .cd-pmsg{ margin:0; font-size:13px; font-weight:700; color:#0D5C33; }
+[data-app="cash-daily"] .cd-msg:empty{ display:none; }
+[data-app="cash-daily"] .cd-sign{ display:flex; justify-content:flex-end; gap:0; }
+[data-app="cash-daily"] .cd-sign div{ display:flex; flex-direction:column; width:84px; border:1px solid #C9CDD4; margin-left:-1px; text-align:center; }
+[data-app="cash-daily"] .cd-sign span{ padding:3px; font-size:11.5px; font-weight:800; background:#F5F6F8; border-bottom:1px solid #C9CDD4; }
+[data-app="cash-daily"] .cd-sign b{ display:block; min-height:42px; padding:4px; font-size:12px; line-height:34px; }
+[data-app="cash-daily"] details{ padding:8px 10px; border:1px dashed #DADCE1; border-radius:10px; }
+[data-app="cash-daily"] summary{ min-height:32px; line-height:32px; font-size:13.5px; font-weight:800; cursor:pointer; }
+[data-app="cash-daily"] details p{ margin:6px 0; font-size:12.5px; }
+[data-app="cash-daily"] .cd-ta{ width:100%; min-height:80px; font-size:13px; white-space:pre; overflow:auto; }
+[data-app="cash-daily"] .cd-note{ margin:0; }
+[data-app="cash-daily"] .cd-fbw:empty{ display:none; }
+@media (max-width:700px){
+  [data-app="cash-daily"] .cd-txf{ grid-template-columns:minmax(0,1fr) auto; }
+  [data-app="cash-daily"] .cd-txf .cd-tm{ grid-column:1 / -1; }
+  [data-app="cash-daily"] .cd-txf .cd-tadd{ grid-column:1 / -1; }
+  [data-app="cash-daily"] .cd-ta{ font-size:16px; }
+}
+@media print{ [data-app="cash-daily"] .cd-tw{ overflow:visible; } }

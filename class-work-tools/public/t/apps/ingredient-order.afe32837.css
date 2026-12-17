@@ -1,0 +1,36 @@
+/* 원재료명 순서 정리기 */
+[data-app="ingredient-order"]{ display:flex; flex-direction:column; gap:10px; word-break:keep-all; overflow-wrap:anywhere; }
+[data-app="ingredient-order"] .io-top{ display:flex; flex-wrap:wrap; gap:8px 10px; align-items:end; }
+[data-app="ingredient-order"] .io-f{ display:flex; flex-direction:column; gap:3px; min-width:0; }
+[data-app="ingredient-order"] .io-ti{ flex:1 1 180px; }
+[data-app="ingredient-order"] .io-head, [data-app="ingredient-order"] .io-row{ display:grid; grid-template-columns:20px minmax(0,1.1fr) 74px minmax(0,1.4fr) auto; gap:5px; align-items:center; }
+[data-app="ingredient-order"] .io-head{ font-size:11.5px; font-weight:800; color:#6B717B; }
+[data-app="ingredient-order"] .io-head span:last-child{ width:32px; }
+[data-app="ingredient-order"] .io-rows{ display:flex; flex-direction:column; gap:5px; }
+[data-app="ingredient-order"] .io-row .ndt-in{ width:100%; min-width:0; }
+[data-app="ingredient-order"] .io-no{ font-size:12px; font-weight:800; color:#8A8F98; text-align:right; }
+[data-app="ingredient-order"] .io-v{ text-align:right; font-variant-numeric:tabular-nums; }
+[data-app="ingredient-order"] .io-bad{ border-color:#B42318 !important; background:#FFF5F4; }
+[data-app="ingredient-order"] .io-out{ display:flex; flex-direction:column; gap:8px; padding:10px 12px; border:1px solid #E6E7EB; border-radius:12px; background:#fff; }
+[data-app="ingredient-order"] .io-oh{ display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px; }
+[data-app="ingredient-order"] .io-oh h4{ margin:0; font-size:14px; font-weight:900; flex:1 1 auto; }
+[data-app="ingredient-order"] .io-ck{ display:flex; align-items:center; gap:6px; min-height:32px; font-size:13px; font-weight:700; }
+[data-app="ingredient-order"] .io-ck input{ width:18px; height:18px; }
+[data-app="ingredient-order"] .io-sep{ min-width:0; }
+[data-app="ingredient-order"] .io-ol{ margin:0; padding-left:22px; display:flex; flex-direction:column; gap:3px; font-size:13.5px; }
+[data-app="ingredient-order"] .io-ol:empty{ display:none; }
+[data-app="ingredient-order"] .io-sub{ color:#4B5059; }
+[data-app="ingredient-order"] .io-amt{ font-size:12px; color:#6B717B; font-variant-numeric:tabular-nums; }
+[data-app="ingredient-order"] .io-tie{ display:inline-block; padding:0 6px; border-radius:6px; background:#FFF0C2; color:#7A5300; font-size:11.5px; font-weight:800; }
+[data-app="ingredient-order"] .io-text{ margin:0; padding:10px 12px; border-radius:10px; background:#F5F6F8; font-size:14.5px; line-height:1.6; font-weight:700; color:#1A1A1A; }
+[data-app="ingredient-order"] .io-chk{ margin:0; font-size:12.5px; font-weight:700; color:#9A4A0F; }
+[data-app="ingredient-order"] .io-chk:empty{ display:none; }
+[data-app="ingredient-order"] .io-law{ margin:0; font-size:12.5px; line-height:1.5; }
+[data-app="ingredient-order"] .io-none{ padding:12px; text-align:center; color:#6B717B; font-size:13px; }
+[data-app="ingredient-order"] .io-note{ margin:0; }
+[data-app="ingredient-order"] .io-fbw:empty{ display:none; }
+@media (max-width:440px){
+  [data-app="ingredient-order"] .io-head{ display:none; }
+  [data-app="ingredient-order"] .io-row{ grid-template-columns:18px minmax(0,1fr) 72px auto; padding-bottom:6px; border-bottom:1px dashed #E6E7EB; }
+  [data-app="ingredient-order"] .io-row .io-s{ grid-column:2 / span 2; grid-row:2; }
+}
