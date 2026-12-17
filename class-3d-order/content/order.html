@@ -6,29 +6,62 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🧊%3C/text%3E%3C/svg%3E" />
-<title>내 상품 3D 프롬프트 — 크기를 적으면 AI에게 줄 3D 제작 프롬프트가 완성</title>
+<title>내 상품 3D 프롬프트 — 바이브코딩 3D 바이블</title>
 <meta name="description" content="상품 이름·겉모양·크기를 적고 숫자마다 «자로 잼 / 대략»을 고르면, AI 에이전트에게 붙여 넣을 웹 3D 제작 프롬프트가 바로 만들어집니다. 예시 16가지. AIMaster 회원 무료." />
 <link rel="canonical" href="https://class-3d-order.buylife.xyz/order" />
 <meta name="robots" content="noindex,nofollow" />
 <style>
 @font-face{ font-family:'Pretendard'; font-weight:45 920; font-style:normal; font-display:swap; src:url('/fonts/PretendardVariable.woff2') format('woff2'); }
-/* 레이아웃: 단계 카드 5장(왼쪽 번호 띠) + 오른쪽(넓은 화면)·아래(폰) «완성 프롬프트» 상자 — 3D 이름표의 주황 점·남색 말투를 그대로 */
+/* Option 2 — Warm Paper & Champagne Gold */
 :root{
-  --bg:#F2F4F8; --card:#FFFFFF; --ink:#15213B; --muted:#5A6479; --line:#D6DCE6; --soft:#EEF1F6;
-  --accent:#E8930F; --accent-soft:#FFF3DF; --accent-ink:#7A4A00;
-  --ok:#1D7A4C; --ok-soft:#E3F4EA; --warn:#A9500A; --warn-soft:#FDEEDD; --est:#5B6B8C; --est-soft:#E8ECF4;
+  --bg:#FAF8F4; --side:#FFFDF9; --card:#FFFFFF; --ink:#1C1917; --muted:#78716C; --line:#E7E1D6; --line-soft:#EFECE4; --soft:#F3EFE6;
+  --accent:#D97706; --accent-soft:#FEF3C7; --accent-border:#FDE68A; --accent-ink:#92400E;
+  --other-bg:#F3EFE6; --account-bg:#FAF7F2; --side-w:264px;
+  --ok:#15803D; --ok-soft:#DCFCE7; --warn:#B45309; --warn-soft:#FEF3C7; --est:#57534E; --est-soft:#F3EFE6;
   --f-body:"Pretendard",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif; --f-num:"Pretendard",ui-monospace,Menlo,monospace;
 }
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#0E1421; --card:#151D2D; --ink:#E7EBF3; --muted:#A0ABC2; --line:#2A3448; --soft:#1B2232;
-  --accent:#F4A83A; --accent-soft:#3A2A10; --accent-ink:#FFD59A; --ok:#5FCF95; --ok-soft:#12301F; --warn:#F2A463; --warn-soft:#3A2412; --est:#A7B6D6; --est-soft:#1F2840; color-scheme:dark}}
-:root[data-theme="dark"]{
-  --bg:#0E1421; --card:#151D2D; --ink:#E7EBF3; --muted:#A0ABC2; --line:#2A3448; --soft:#1B2232;
-  --accent:#F4A83A; --accent-soft:#3A2A10; --accent-ink:#FFD59A; --ok:#5FCF95; --ok-soft:#12301F; --warn:#F2A463; --warn-soft:#3A2412; --est:#A7B6D6; --est-soft:#1F2840; color-scheme:dark}
 *{box-sizing:border-box}
-body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15.5px;line-height:1.6;word-break:keep-all;
-  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:24px 60px}
-.wrap{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:20px;align-items:start}
+body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15.5px;line-height:1.6;word-break:keep-all}
+.am-shell{display:flex;min-height:100vh}
+.am-side{position:fixed;top:0;left:0;bottom:0;width:var(--side-w);background:var(--side);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:16px 14px 20px;overflow-y:auto;z-index:40}
+.am-brand{display:flex;align-items:flex-start;gap:10px;padding:2px 2px 14px;border-bottom:1px solid var(--line-soft)}
+.am-brand-ic{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#D97706,#B45309);color:#fff;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;box-shadow:0 2px 6px rgba(180,83,9,.22)}
+.am-brand-txt{min-width:0;flex:1}
+.am-brand-row{display:flex;align-items:flex-start;justify-content:space-between;gap:6px}
+.am-brand-title{margin:0;font-size:14.5px;font-weight:800;line-height:1.25;color:var(--ink);letter-spacing:-.02em}
+.am-brand-ver{font-size:11px;font-weight:700;color:var(--accent-ink);background:var(--accent-soft);border:1px solid var(--accent-border);border-radius:999px;padding:1px 7px;white-space:nowrap;flex-shrink:0;line-height:1.5}
+.am-other{margin-top:12px;background:var(--other-bg);border:1px solid var(--line);border-radius:12px;padding:10px}
+.am-other-hd{font-size:11px;font-weight:800;color:var(--muted);padding:0 4px 6px}
+.am-other-all{display:flex;align-items:center;gap:6px;padding:7px 9px;border-radius:8px;background:#FFFDF9;border:1px solid var(--line);color:var(--ink);font-size:12.5px;font-weight:700;text-decoration:none;margin-bottom:6px}
+.am-other-all:hover{border-color:#D97706;background:var(--accent-soft);color:var(--accent-ink)}
+.am-other-list{display:flex;flex-direction:column;gap:2px;max-height:186px;overflow-y:auto;padding-right:2px}
+.am-other-list a{display:flex;align-items:center;gap:6px;padding:5px 8px;border-radius:7px;font-size:12.5px;font-weight:600;color:#44403C;text-decoration:none}
+.am-other-list a:hover{background:#FFFDF9;color:var(--accent-ink)}
+.am-other-list a.cur{background:var(--accent-soft);color:var(--accent-ink);font-weight:800}
+.am-nav{display:flex;flex-direction:column;gap:3px;flex:0 1 auto;margin-top:12px}
+.am-sec{font-size:11px;font-weight:800;color:var(--muted);padding:10px 8px 4px;margin-top:4px;border-top:1px solid var(--line-soft)}
+.am-sec:first-child{border-top:0;margin-top:0;padding-top:2px}
+.am-item{display:flex;align-items:center;gap:8px;width:100%;padding:8px 10px;border-radius:9px;border:1px solid transparent;background:transparent;color:#44403C;font:inherit;font-size:13.5px;font-weight:600;text-align:left;text-decoration:none;cursor:pointer}
+.am-item:hover{background:#F5F1E8;color:var(--ink)}
+.am-item.on{background:var(--accent-soft);border-color:var(--accent-border);color:var(--accent-ink);font-weight:800}
+.am-acct{margin-top:14px;background:var(--account-bg);border:1px solid var(--line);border-radius:12px;padding:11px 12px;display:flex;flex-direction:column;gap:6px}
+.am-acct-k{font-size:11px;font-weight:700;color:var(--muted)}
+.am-acct-v{font-size:12.5px;font-weight:700;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.am-acct form{margin:0}
+.am-acct button{width:100%;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:#FFFFFF;color:#57534E;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}
+.am-mbar{display:none;position:sticky;top:0;z-index:35;background:rgba(255,253,249,.95);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:10px 14px;align-items:center;justify-content:space-between;gap:10px}
+.am-mbtn{display:inline-flex;align-items:center;gap:6px;padding:7px 11px;border-radius:9px;border:1px solid var(--line);background:#fff;color:var(--ink);font:inherit;font-size:13.5px;font-weight:700;cursor:pointer}
+.am-mtitle{font-size:14.5px;font-weight:800;color:var(--ink)}
+.am-backdrop{display:none;position:fixed;inset:0;background:rgba(28,25,23,.4);z-index:38}
+.am-backdrop.open{display:block}
+.am-main{margin-left:var(--side-w);flex:1;min-width:0;padding:24px 28px 80px}
+@media (max-width:960px){
+  .am-mbar{display:flex}
+  .am-side{transform:translateX(-100%);transition:transform .2s ease;box-shadow:0 12px 32px rgba(28,25,23,.18)}
+  .am-side.open{transform:translateX(0)}
+  .am-main{margin-left:0;padding:18px 14px 80px}
+}
+.wrap{max-width:1160px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) 390px;gap:20px;align-items:start}
 header{grid-column:1/-1;display:flex;flex-direction:column;gap:6px}
 h1{font-size:clamp(26px,4vw,36px);margin:0;line-height:1.2;text-wrap:balance}
 h2{font-size:19px;margin:0}
@@ -81,20 +114,58 @@ aside{position:sticky;top:calc(env(safe-area-inset-top,0px) + 12px);display:flex
 .ex h2{font-size:16px}.ex .grp{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.ex .gl{font-size:12.5px;font-weight:700;color:var(--muted);min-width:64px}
 </style>
 
-<style>
-.bl-top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;max-width:1100px;margin:0 auto;padding:12px 16px 0;font:600 13px/1.5 "Pretendard","Pretendard Variable",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:#5B6470;position:relative;z-index:2;word-break:keep-all}
-.bl-top a{color:#2B5FB8;text-decoration:none;font-weight:800}.bl-top a:hover{text-decoration:underline}
-.bl-top a:focus-visible,.bl-top button:focus-visible{outline:3px solid #93B4F5;outline-offset:2px;border-radius:4px}
-.bl-top .bl-ver{font-size:11.5px;color:#8A93A0;font-weight:700}.bl-top .bl-sp{flex:1}
-.bl-top .bl-me{font-size:12.5px;color:#5B6470}.bl-top form{display:inline;margin:0}
-.bl-top button{font:inherit;font-size:12.5px;font-weight:800;color:#5B6470;background:#F1F3F6;border:1px solid #DDE1E7;border-radius:8px;padding:3px 10px;cursor:pointer}
-@media (max-width:560px){.bl-top .bl-me{display:none}}
-</style>
 </head>
 <body>
-<nav class="bl-top" aria-label="AIMaster 메뉴"><a href="https://www.buylife.xyz/class">← AI Class 보기</a><a href="https://www.buylife.xyz/programs">← 다른 프로그램 보기</a><span class="bl-ver">바이브코딩 3D 프롬프트 {{version}}</span><span class="bl-sp"></span><span class="bl-me">{{email}}</span><form method="post" action="/logout"><button type="submit">로그아웃</button></form></nav>
+<header class="am-mbar">
+  <button type="button" class="am-mbtn" id="amMenuBtn" aria-label="메뉴 열기">☰ 메뉴</button>
+  <span class="am-mtitle">🧊 바이브코딩 3D 바이블</span>
+  <span class="am-brand-ver">{{version}}</span>
+</header>
+<div class="am-backdrop" id="amBackdrop"></div>
+<div class="am-shell">
+  <aside class="am-side" id="amSide" aria-label="바이브코딩 3D 바이블 메뉴">
+    <div class="am-brand">
+      <div class="am-brand-ic" aria-hidden="true">🧊</div>
+      <div class="am-brand-txt">
+        <div class="am-brand-row">
+          <p class="am-brand-title">바이브코딩<br>3D 바이블</p>
+          <span class="am-brand-ver">{{version}}</span>
+        </div>
+      </div>
+    </div>
+    <div class="am-other">
+      <div class="am-other-hd">다른 AI Class 프로그램</div>
+      <a class="am-other-all" href="https://www.buylife.xyz/class">← AI Class 전체 목록</a>
+      <div class="am-other-list">
+        <a href="https://class-vibe-terms.buylife.xyz/">📚 바이브코딩 용어 바이블</a>
+        <a href="https://class-claude-code.buylife.xyz/">🤖 Claude Code 바이블</a>
+        <a href="https://class-codex.buylife.xyz/">💻 Codex 바이블</a>
+        <a href="https://class-feature-dict.buylife.xyz/">🧩 바이브코딩 프로그램 바이블</a>
+        <a href="https://class-ui-dict.buylife.xyz/">🎨 바이브코딩 디자인/UI 바이블</a>
+        <a href="https://class-design-style.buylife.xyz/">🖌️ 바이브코딩 디자인 스타일 바이블</a>
+        <a href="https://class-code-anim.buylife.xyz/">✨ 바이브코딩 애니메이션 바이블</a>
+        <a href="https://class-video-order.buylife.xyz/">🎬 바이브코딩 영상편집 바이블</a>
+        <a href="https://class-video-effects.buylife.xyz/">🎞️ 바이브코딩 영상효과 바이블</a>
+        <a href="https://class-motion-order.buylife.xyz/">🌀 바이브코딩 모션그래픽 바이블</a>
+        <a class="cur" href="https://class-3d-order.buylife.xyz/">🧊 바이브코딩 3D 바이블</a>
+        <a href="https://class-workflows.buylife.xyz/">⚡ 바이브코딩 업무자동화 바이블</a>
+        <a href="https://class-work-tools.buylife.xyz/">🛠️ 바이브코딩 업무 도구 바이블</a>
+        <a href="https://class-biz-prompts.buylife.xyz/">📱 업종별 디바이스 목업 바이블</a>
+      </div>
+    </div>
+    <nav class="am-nav" aria-label="3D 바이블 메뉴">
+      <div class="am-sec">메뉴</div>
+      <a class="am-item" href="/"><span>🧊</span><span>전체 견본 13개</span></a>
+      <a class="am-item on" href="/order"><span>🧾</span><span>내 상품 3D 프롬프트</span></a>
+    </nav>
+    <div class="am-acct">
+      <span class="am-acct-k">로그인 계정</span>
+      <span class="am-acct-v" title="{{email}}">{{email}}</span>
+      <form method="post" action="/logout"><button type="submit">↪ 로그아웃</button></form>
+    </div>
+  </aside>
+  <div class="am-main">
 <div class="wrap">
-<nav class="top" aria-label="바이브코딩 3D 프롬프트"><a href="/">← 3D 견본 13개 보기</a><a href="https://www.buylife.xyz/class">AI Class 홈</a></nav>
 <header>
   <h1>내 상품 3D 프롬프트</h1>
   <p class="lede">빈칸을 채우면 오른쪽에 AI 에이전트에게 붙여 넣을 프롬프트가 바로 만들어집니다. 모르는 칸은 비워 두세요. 숫자마다 «자로 잼»과 «대략» 중 하나를 고르면, AI가 자로 잰 값은 그대로 지키고 대략인 값만 비율을 맞춥니다.</p>
@@ -340,8 +411,12 @@ aside{position:sticky;top:calc(env(safe-area-inset-top,0px) + 12px);display:flex
   }
   try { var d = KEY ? JSON.parse(localStorage.getItem(KEY) || 'null') : null; if (d && d.shape) S = d; } catch (e) {}
   syncUI(); build();
+  var sb=document.getElementById('amSide'), bd=document.getElementById('amBackdrop'), mb=document.getElementById('amMenuBtn');
+  if(mb) mb.addEventListener('click',function(){ var o=sb.classList.toggle('open'); bd.classList.toggle('open',o); });
+  if(bd) bd.addEventListener('click',function(){ sb.classList.remove('open'); bd.classList.remove('open'); });
 })();
 </script>
+</div></div>
 <script src="https://www.buylife.xyz/storage-widget.js" defer></script>
 </body>
 </html>
