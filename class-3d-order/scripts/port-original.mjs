@@ -1,9 +1,9 @@
-// © BUYLIFE (buylife.xyz). BUYLIFE(주인님) 소유 원본 공개 사전 「3D 주문 사전」을 AI Class 화면(3D 요청 사전)으로 옮기는 변환 스크립트.
+// © BUYLIFE (buylife.xyz). BUYLIFE(주인님) 소유 원본 공개 사전 「3D 주문 사전」을 AI Class 화면(바이브코딩 3D 프롬프트)으로 옮기는 변환 스크립트.
 // 사용: node scripts/port-original.mjs <원본 수집 폴더(index.html·<견본>/index.html·kit/·vendor/·thumb/)>
 // 결과: content/<화면>.html 15개(로그인 뒤 내보낼 화면), public/kit·vendor·thumb
 // 원본 스크립트는 실행하지 않고 글자로만 바꾼다. 바꿀 곳을 정해진 횟수만큼 못 찾으면 멈춘다(원본이 바뀌었는지 확인).
 // 지시(2026-12-17 주인님 채팅): 「자세히 원본 분석후 AI Class 안에 복구해」. 같은 날 AI Class 용어 지시
-// 「주문서 → 프롬프트」「주문 → 요청」을 처음부터 적용한다(다른 프로그램 이름 「모션그래픽 주문 사전」은 실제 이름이라 그대로 둔다).
+// 「주문서 → 프롬프트」「주문 → 요청」을 처음부터 적용한다(다른 프로그램 이름 「바이브코딩 모션그래픽 프롬프트」은 실제 이름이라 그대로 둔다).
 import { readFileSync, writeFileSync, mkdirSync, existsSync, copyFileSync, readdirSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -55,14 +55,14 @@ const TOP_CSS = `<style>
 .bl-top button{font:inherit;font-size:12.5px;font-weight:800;color:#5B6470;background:#F1F3F6;border:1px solid #DDE1E7;border-radius:8px;padding:3px 10px;cursor:pointer}
 @media (max-width:560px){.bl-top .bl-me{display:none}}
 </style>`;
-const TOP_NAV = `<nav class="bl-top" aria-label="AIMaster 메뉴"><a href="${CLASS_HOME}">← AI Class 보기</a><a href="https://www.buylife.xyz/programs">← 다른 프로그램 보기</a><span class="bl-ver">3D 요청 사전 {{version}}</span><span class="bl-sp"></span><span class="bl-me">{{email}}</span><form method="post" action="/logout"><button type="submit">로그아웃</button></form></nav>`;
+const TOP_NAV = `<nav class="bl-top" aria-label="AIMaster 메뉴"><a href="${CLASS_HOME}">← AI Class 보기</a><a href="https://www.buylife.xyz/programs">← 다른 프로그램 보기</a><span class="bl-ver">바이브코딩 3D 프롬프트 {{version}}</span><span class="bl-sp"></span><span class="bl-me">{{email}}</span><form method="post" action="/logout"><button type="submit">로그아웃</button></form></nav>`;
 
-// 용어(2026-12-17 주인님): 3D 주문 사전 → 3D 요청 사전, 주문서 → 프롬프트(또는 요청 사전), 주문 → 요청. 실제 다른 프로그램 이름은 보존.
-const KEEP = ["모션그래픽 주문 사전"];
+// 용어(2026-12-17 주인님): 3D 주문 사전 → 바이브코딩 3D 프롬프트, 주문서 → 프롬프트(또는 요청 사전), 주문 → 요청. 실제 다른 프로그램 이름은 보존.
+const KEEP = ["바이브코딩 모션그래픽 프롬프트"];
 function terms(s) {
   KEEP.forEach((k, i) => (s = s.split(k).join(`\u0000${i}\u0000`)));
   s = s
-    .split("3D 주문 사전").join("3D 요청 사전")
+    .split("3D 주문 사전").join("바이브코딩 3D 프롬프트")
     .split("3D 주문서").join("3D 프롬프트")
     .split("주문서").join("프롬프트")
     .replace(/주문/g, "요청");
@@ -82,7 +82,7 @@ for (const name of PAGES) {
   h = sw(h, "의견함·방문 기록", /<!--NDFB:START-->[\s\S]*?<!--NDFB:END-->\n?/g, "");
   h = sw(h, "사연 보내기", /<!--NDSTORY:START-->[\s\S]*?<!--NDSTORY:END-->\n?/g, "");
   // 2. 첫 주석(원본 빌드 도구 설명)
-  if (name === "index" || name === "order") h = sw(h, "첫 주석", /^(<!doctype html>\n)<!--[\s\S]*?-->\n/i, (m, a) => `${a}<!-- © BUYLIFE (buylife.xyz). AIMaster AI Class 「3D 요청 사전」 ${path} 화면. 원본 변환: scripts/port-original.mjs -->\n`);
+  if (name === "index" || name === "order") h = sw(h, "첫 주석", /^(<!doctype html>\n)<!--[\s\S]*?-->\n/i, (m, a) => `${a}<!-- © BUYLIFE (buylife.xyz). AIMaster AI Class 「바이브코딩 3D 프롬프트」 ${path} 화면. 원본 변환: scripts/port-original.mjs -->\n`);
   // 3. 검색·공유 정보(로그인 뒤 화면이므로 색인하지 않음)
   h = sw(h, "검색 허용", /<meta name="robots" content="index,follow"\s*\/?>/g, '<meta name="robots" content="noindex,nofollow" />');
   h = sw(h, "대표 주소", /<link rel="canonical"[^>]*>/g, `<link rel="canonical" href="${SELF}${path}" />`);

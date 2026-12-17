@@ -3,7 +3,7 @@ import Script from "next/script";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "3D 요청 사전",
+  title: "바이브코딩 3D 프롬프트",
   description: "손가락으로 돌려 보는 웹 3D 견본 13개와, 내 상품을 적어 넣으면 AI에게 줄 3D 프롬프트를 만들어 주는 사전입니다.",
   authors: [{ name: "BUYLIFE" }],
 };

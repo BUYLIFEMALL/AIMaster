@@ -1,4 +1,4 @@
-// © BUYLIFE (buylife.xyz). 로그인·이용 권한을 확인한 회원에게만 3D 요청 사전 화면을 내보낸다.
+// © BUYLIFE (buylife.xyz). 로그인·이용 권한을 확인한 회원에게만 바이브코딩 3D 프롬프트 화면을 내보낸다.
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { requireProgramAccess } from "@/lib/access";
