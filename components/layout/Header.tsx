@@ -11,10 +11,11 @@ import { ADMIN_NAV_ITEMS } from "@/components/layout/adminNavItems";
 
 const NAV_LINKS = [
   { href: "/programs", label: "프로그램" },
-  { href: "/pass", label: "이용권" },
+  { href: "/class", label: "AI Class" },
   { href: "/references", label: "레퍼런스" },
-  { href: "/revenue-share", label: "수익 공유" },
-  { href: "/custom", label: "제작의뢰" },
+  { href: "/pass", label: "이용권" },
+  { href: "/revenue-share", label: "수익공유" },
+  { href: "/custom", label: "제작상담" },
   { href: "/guides", label: "API키생성|플랫폼연동" },
   { href: "/support/notice", label: "공지사항" },
   { href: "/support", label: "고객지원" },
@@ -92,7 +93,7 @@ export default function Header() {
               <Link
                 key={link.href}
                 href={link.href}
-                className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+                className={`px-3 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors ${
                   link.href === activeHref
                     ? "text-gold bg-gold/10"
                     : "text-subtext hover:text-white hover:bg-white/5"

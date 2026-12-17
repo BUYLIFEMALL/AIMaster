@@ -24,6 +24,7 @@ import {
   ListChecks,
   BookOpen,
   FolderTree,
+  GraduationCap,
   HardDrive,
 } from "lucide-react";
 
@@ -31,6 +32,7 @@ export const ADMIN_NAV_ITEMS = [
   { href: "/admin", icon: LayoutDashboard, label: "대시보드" },
   { href: "/admin/programs", icon: Package, label: "프로그램 관리" },
   { href: "/admin/programs/new", icon: PackagePlus, label: "프로그램 추가" },
+  { href: "/admin/class", icon: GraduationCap, label: "AI Class 관리" },
   { href: "/admin/references", icon: FolderTree, label: "레퍼런스 관리" },
   { href: "/admin/prompts", icon: Sparkles, label: "프로그램별 프롬프트 관리" },
   { href: "/admin/members", icon: Users, label: "회원 관리 (사용권한/기간)" },

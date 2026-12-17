@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import ProgramCard from "@/components/programs/ProgramCard";
 import CategoryNav from "@/components/programs/CategoryNav";
@@ -99,6 +99,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 export default async function CategoryPage({ params, searchParams }: PageProps) {
   // 2026-10-21: slug에 &가 있는 카테고리(scraping&plan)는 주소에서 %26으로 넘어와 404가 났다 → 디코딩해서 찾는다
   const slug = safeDecode((await params).slug);
+  // 2026-12-16 주인님 지시: Class 카테고리는 별도 /class 페이지에서 운영·관리한다
+  if (slug === "class") redirect("/class");
   const sp = await searchParams;
 
   const supabase = await createClient();

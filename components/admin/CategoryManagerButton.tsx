@@ -5,8 +5,9 @@ import { useRouter } from "next/navigation";
 import { Settings } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import Modal from "@/components/ui/Modal";
-import { DEDICATED_CATALOG_CATEGORY_SLUGS } from "@/lib/programs/visibleCategories";
 import type { Category } from "@/types/database.types";
+
+const DEDICATED_CATEGORY_SLUGS = new Set(["class", "reference"]);
 
 interface CategoryManagerButtonProps {
   categories: Category[];
@@ -47,7 +48,7 @@ export default function CategoryManagerButton({ categories: initialCategories }:
   };
 
   const visibleCategories = categories.filter(
-    (c) => !c.parent_id && !DEDICATED_CATALOG_CATEGORY_SLUGS.has((c.slug || "").trim().toLowerCase()),
+    (c) => !c.parent_id && !DEDICATED_CATEGORY_SLUGS.has((c.slug || "").trim().toLowerCase()),
   );
 
   const handleAddCategory = async () => {
