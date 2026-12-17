@@ -108,7 +108,7 @@ html = sw(html, "위젯", /<\/body>/g, `<script src="https://www.buylife.xyz/sto
 // ───────── 미리보기 모듈 ─────────
 const swj = makeSwap("미리보기");
 let pv = read("previews.js");
-// 회원별 저장 이름(같은 브라우저에서 계정을 바꾸면 이전 계정 설정·주문서가 보이지 않게). 회원 id가 없으면 저장·불러오기 안 함.
+// 회원별 저장 이름(같은 브라우저에서 계정을 바꾸면 이전 계정 설정·프롬프트가 보이지 않게). 회원 id가 없으면 저장·불러오기 안 함.
 // 원본 이름 'nd_motion_v1'의 기존 저장값은 읽지도 지우지도 않는다(소유자를 알 수 없음).
 pv = swj(pv, "저장 이름", g("const LS_KEY = 'nd_motion_v1';"), "const LS_KEY = (typeof window.__BL_UID === 'string' && /^[0-9a-f-]{36}$/.test(window.__BL_UID)) ? 'nd_motion_u:' + window.__BL_UID : null;   // 회원별 저장");
 pv = swj(pv, "불러오기", g("const o = JSON.parse(localStorage.getItem(LS_KEY) || 'null');"), "const o = LS_KEY ? JSON.parse(localStorage.getItem(LS_KEY) || 'null') : null;");

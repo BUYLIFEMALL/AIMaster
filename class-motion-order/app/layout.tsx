@@ -4,7 +4,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "바이브코딩 모션그래픽 프롬프트",
-  description: "내 영상에 넣을 자막·틀·효과를 시간마다 골라 AI에게 줄 편집 주문서를 만듭니다.",
+  description: "움직이는 그래픽 152가지를 미리 보고 골라 AI 영상 도구에 줄 프롬프트를 만듭니다.",
   authors: [{ name: "BUYLIFE" }],
 };
 

@@ -9,7 +9,7 @@ export const TAIL = '[[ 화면 비율: {ratio}.]][[ 색·분위기: {color}.]]';
 
 export const parseFields = (it) => (it.fields || []).map(([k, label, ex]) => ({ k: String(k).replace(/\?$/, ''), opt: /\?$/.test(String(k)), label, ex }));
 
-// fields: [{k,opt,ex}] · vals: 사용자가 적은 칸 값 · g: 공통 설정 {ratio,color,file} · opts.noFile: 주문서(영상은 맨 위에 한 번만)
+// fields: [{k,opt,ex}] · vals: 사용자가 적은 칸 값 · g: 공통 설정 {ratio,color,file} · opts.noFile: 프롬프트(영상은 맨 위에 한 번만)
 export function makeResolve(fields, vals, g, opts = {}) {
   const fm = Object.fromEntries(fields.map((f) => [f.k, f]));
   return (k) => {

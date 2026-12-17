@@ -1116,7 +1116,7 @@ F49: { name: '오류 메시지 통역 카드', len: 5, overlay: true,
     <div class="a" style="right:80px;top:76px;font-size:24px;font-weight:800;color:var(--ink2);display:flex;align-items:center;gap:10px;${a(['fadeIn', 1.2, 0.3])}"><i style="width:44px;height:4px;border-radius:2px;background:var(--acc)"></i>실 = 서로 관련 있음</div>`;
   }
 
-  // ── 칸 값 정리(주문서에서 글 한 줄로 와도 됨 — 사양 broadcast_frames2.json fields 예시 형식) ──
+  // ── 칸 값 정리(프롬프트에서 글 한 줄로 와도 됨 — 사양 broadcast_frames2.json fields 예시 형식) ──
   const NORM = {
     // 'circle 620,410 ‘① 여기서 막힘’ @0.3s / arrow 900,500→1180,640 ‘② 이렇게 고침’ @0.9s / underline 70,196,560 ‘…’'
     F51: (d) => ({ ...d, air: LIST(d.air), marks: Array.isArray(d.marks) ? d.marks : LIST(d.marks).map((x) => {

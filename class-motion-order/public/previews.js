@@ -1178,7 +1178,7 @@ const listEl = $('list'), mainEl = document.querySelector('.main');
 // 찾기 줄 높이 → --fh (분류·카드로 이동할 때 제목이 찾기 줄 밑에 숨지 않게)
 function paintFh() { if (listEl) document.documentElement.style.setProperty('--fh', Math.round(listEl.getBoundingClientRect().height) + 'px'); }
 paintFh(); if (window.ResizeObserver && listEl) new ResizeObserver(paintFh).observe(listEl);
-// 펼침 창 자리: 찾기 줄 바로 아래 ~ 아래쪽 주문서 띠·의견 버튼 위. 화면이 낮으면(가로 휴대폰) 찾기 줄 위로 덮어서라도 쓸 자리를 확보
+// 펼침 창 자리: 찾기 줄 바로 아래 ~ 아래쪽 프롬프트 띠·의견 버튼 위. 화면이 낮으면(가로 휴대폰) 찾기 줄 위로 덮어서라도 쓸 자리를 확보
 function placePop() {
   const vh = window.innerHeight, root = document.documentElement.style;
   const need = Math.min(setupEl.scrollHeight, 360);
@@ -1224,7 +1224,7 @@ document.addEventListener('focusin', (e) => { if (popOpen() && !setupEl.contains
 if (setupEl) setupEl.addEventListener('click', (e) => { const a = e.target.closest && e.target.closest('a[href^="#"]'); if (a && popOpen()) closePop(false); });   // «카드 보기 ↓» 같은 바로가기는 창을 닫고 이동
 window.addEventListener('resize', () => { if (!popOpen()) return; if (wideMQ.matches) closePop(false); else placePop(); });
 
-// ---------- 🧾 주문서: 여러 카드를 한 덩어리 문장으로 ----------
+// ---------- 🧾 프롬프트: 여러 카드를 한 덩어리 문장으로 ----------
 const tray = $('tray'), trayN = $('trayN'), trayList = $('trayList'), trayText = $('trayText'), trayPanel = $('trayPanel'), trayToggle = $('trayToggle'), trayHint = $('trayHint');
 const MAX_ORDER = 20;
 function globalOnly(k) { if (k === 'ratio' && S.g.ratio === 'auto') return { has: false }; if (k in S.g) { const v = String(S.g[k] || '').trim(); return v ? { has: true, val: v, kind: 'v' } : { has: false }; } return { has: false }; }
@@ -1252,7 +1252,7 @@ function renderTray() {
   }).join('');
   trayText.innerHTML = toHtml(orderParts()); paintTrayAria();
 }
-// 넓은 화면(왼쪽 레일)에선 주문서가 늘 펼쳐져 있음 → 접기 버튼은 제목 역할만, 화면 읽기 프로그램에도 «펼침»으로
+// 넓은 화면(왼쪽 레일)에선 프롬프트가 늘 펼쳐져 있음 → 접기 버튼은 제목 역할만, 화면 읽기 프로그램에도 «펼침»으로
 function paintTrayAria() {
   if (!trayToggle) return;
   const wide = wideMQ.matches, n = S.order.length;
@@ -1271,15 +1271,15 @@ if (trayList) trayList.addEventListener('click', (e) => {
   renderTray(); save();
 });
 const clearBtn = $('trayClear');
-if (clearBtn) clearBtn.addEventListener('click', () => { S.order = []; renderTray(); save(); say('주문서를 비웠어요'); });
+if (clearBtn) clearBtn.addEventListener('click', () => { S.order = []; renderTray(); save(); say('프롬프트를 비웠어요'); });
 document.addEventListener('click', (e) => {
   const b = e.target.closest && e.target.closest('button.add-btn'); if (!b) return;
   const card = b.closest('.mcard'); if (!card) return;
-  if (S.order.length >= MAX_ORDER) { say(`주문서에는 ${MAX_ORDER}개까지 담을 수 있어요`); return; }
+  if (S.order.length >= MAX_ORDER) { say(`프롬프트에는 ${MAX_ORDER}개까지 담을 수 있어요`); return; }
   S.order.push({ code: card.id, vals: { ...(S.f[card.id] || {}) } });   // 담는 순간의 칸 값을 함께 저장 → 같은 카드를 다른 내용으로 여러 번 담을 수 있음
   renderTray(); save();
-  b.textContent = '담김 ✓'; b.classList.add('done'); setTimeout(() => { b.textContent = '➕ 주문서에 담기'; b.classList.remove('done'); }, 1300);
-  say(`주문서에 담았어요 — 지금 ${S.order.length}개`);
+  b.textContent = '담김 ✓'; b.classList.add('done'); setTimeout(() => { b.textContent = '➕ 프롬프트에 담기'; b.classList.remove('done'); }, 1300);
+  say(`프롬프트에 담았어요 — 지금 ${S.order.length}개`);
 });
 
 // ---------- 찾기·분류 ----------
