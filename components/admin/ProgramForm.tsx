@@ -10,6 +10,9 @@ import type { Program, Category, MemberGrade } from "@/types/database.types";
 import DetailSectionsEditor, { toEditable } from "@/components/admin/DetailSectionsEditor";
 import { groupCategoriesBySection, type CategorySectionKey } from "@/components/admin/categorySections";
 import { toDetailSectionsValue } from "@/lib/programs/detailSections";
+import { updateDedicatedProgramCategory } from "@/app/admin/programs/[id]/edit/actions";
+
+const DEDICATED_SLUGS = new Set(["class", "reference"]);
 
 interface PricingPlanInput {
   id?: string;
@@ -23,6 +26,9 @@ interface PricingPlanInput {
 
 interface ProgramFormProps {
   program?: Program & { pricing_plans?: PricingPlanInput[] };
+  dedicatedScope?: "program" | "class" | "reference";
+  dedicatedCategories?: { id: string; name: string }[];
+  initialDedicatedCategoryId?: string;
 }
 
 // 실제 뱃지 색상(components/ui/Badge.tsx)과 동일하게 맞춰서, 편집 화면에서도
@@ -117,10 +123,16 @@ function FieldRow({ label, required, children }: { label: string; required?: boo
   );
 }
 
-export default function ProgramForm({ program }: ProgramFormProps) {
+export default function ProgramForm({
+  program,
+  dedicatedScope = "program",
+  dedicatedCategories = [],
+  initialDedicatedCategoryId = "",
+}: ProgramFormProps) {
   const router = useRouter();
   const supabase = createClient();
   const isEdit = !!program;
+  const [dedicatedCategoryId, setDedicatedCategoryId] = useState(initialDedicatedCategoryId);
 
   const [categories, setCategories] = useState<Category[]>([]);
   const [grades, setGrades] = useState<MemberGrade[]>([]);
@@ -354,7 +366,18 @@ export default function ProgramForm({ program }: ProgramFormProps) {
         if (ae) throw ae;
       }
 
-      router.push("/admin/programs");
+      if (dedicatedScope === "class" || dedicatedScope === "reference") {
+        const res = await updateDedicatedProgramCategory(dedicatedScope, slug, dedicatedCategoryId || null);
+        if (!res.ok) throw new Error(res.message || "카테고리 저장 중 오류가 발생했습니다.");
+      }
+
+      const nextPath =
+        dedicatedScope === "class"
+          ? "/admin/class"
+          : dedicatedScope === "reference"
+            ? "/admin/references"
+            : "/admin/programs";
+      router.push(nextPath);
       router.refresh();
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "저장 중 오류가 발생했습니다.");
@@ -380,24 +403,56 @@ export default function ProgramForm({ program }: ProgramFormProps) {
                 className="input-dark w-full" placeholder="예: sns-automation-master" required />
               <p className="text-xs text-subtext mt-1">/programs/<span className="text-gold">{slug || "slug"}</span></p>
             </FieldRow>
-            <FieldRow label="카테고리">
-              <div className="flex items-center gap-2">
-                <select value={categoryId} onChange={(e) => setCategoryId(e.target.value)} className="input-dark w-full">
-                  <option value="">카테고리 선택</option>
-                  {categories.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.parent_id ? `└ ${c.name}` : c.name}
-                    </option>
-                  ))}
-                </select>
-                <button
-                  type="button"
-                  onClick={() => setShowCategoryManager(!showCategoryManager)}
-                  className="shrink-0 flex items-center gap-1 rounded-lg border border-white/10 px-3 py-2.5 text-xs text-subtext hover:text-white hover:bg-white/5 transition-colors"
-                >
-                  <Settings size={14} /> 카테고리 관리
-                </button>
-              </div>
+            <FieldRow
+              label={
+                dedicatedScope === "class"
+                  ? "AI Class 카테고리"
+                  : dedicatedScope === "reference"
+                    ? "레퍼런스 카테고리"
+                    : "카테고리"
+              }
+            >
+              {dedicatedScope === "class" || dedicatedScope === "reference" ? (
+                <div className="space-y-1.5">
+                  <select
+                    value={dedicatedCategoryId}
+                    onChange={(e) => setDedicatedCategoryId(e.target.value)}
+                    className="input-dark w-full"
+                  >
+                    <option value="">미분류</option>
+                    {dedicatedCategories.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                  <p className="text-[11px] text-subtext">
+                    {dedicatedScope === "class"
+                      ? "AI Class 전용 카테고리만 표시됩니다. 카테고리 추가·순서 변경은 AI Class 관리에서 할 수 있습니다."
+                      : "레퍼런스 전용 카테고리만 표시됩니다. 카테고리 추가·순서 변경은 레퍼런스 관리에서 할 수 있습니다."}
+                  </p>
+                </div>
+              ) : (
+                <>
+                  <div className="flex items-center gap-2">
+                    <select value={categoryId} onChange={(e) => setCategoryId(e.target.value)} className="input-dark w-full">
+                      <option value="">카테고리 선택</option>
+                      {categories
+                        .filter((c) => !c.parent_id && !DEDICATED_SLUGS.has((c.slug || "").trim().toLowerCase()))
+                        .map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.name}
+                          </option>
+                        ))}
+                    </select>
+                    <button
+                      type="button"
+                      onClick={() => setShowCategoryManager(!showCategoryManager)}
+                      className="shrink-0 flex items-center gap-1 rounded-lg border border-white/10 px-3 py-2.5 text-xs text-subtext hover:text-white hover:bg-white/5 transition-colors"
+                    >
+                      <Settings size={14} /> 카테고리 관리
+                    </button>
+                  </div>
 
               {showCategoryManager && (
                 <div className="mt-3 rounded-xl border border-white/10 bg-white/5 p-4 space-y-4">
@@ -514,6 +569,8 @@ export default function ProgramForm({ program }: ProgramFormProps) {
 
                   {categoryError && <p className="text-xs text-red-400">{categoryError}</p>}
                 </div>
+              )}
+                </>
               )}
             </FieldRow>
             <FieldRow label="접근가능 등급">

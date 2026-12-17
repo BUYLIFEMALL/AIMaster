@@ -4,6 +4,8 @@ import Link from "next/link";
 import GoldGradientText from "@/components/ui/GoldGradientText";
 import ProgramForm from "@/components/admin/ProgramForm";
 import { createClient } from "@/lib/supabase/server";
+import { readClassSettings } from "@/lib/class/settings";
+import { readReferenceSettings } from "@/lib/references/settings";
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -15,33 +17,73 @@ export default async function EditProgramPage({ params }: PageProps) {
 
   const { data: program } = await supabase
     .from("programs")
-    .select("*, pricing_plans(*), category:categories(slug)")
+    .select("*, pricing_plans(*)")
     .eq("id", id)
     .single();
 
   if (!program) notFound();
 
-  const rawCategory = (program as { category?: { slug?: string } | Array<{ slug?: string }> | null }).category;
-  const categorySlug = Array.isArray(rawCategory) ? rawCategory[0]?.slug : rawCategory?.slug;
-  const isClassProgram = categorySlug === "class";
-  const returnPath = isClassProgram ? "/admin/class" : "/admin/programs";
+  let dedicatedScope: "program" | "class" | "reference" = "program";
+  let dedicatedCategories: { id: string; name: string }[] = [];
+  let initialDedicatedCategoryId = "";
+
+  if (program.category_id) {
+    const { data: cat } = await supabase
+      .from("categories")
+      .select("slug")
+      .eq("id", program.category_id)
+      .maybeSingle();
+
+    const slug = (cat?.slug || "").trim().toLowerCase();
+    if (slug === "class") {
+      dedicatedScope = "class";
+      const { layout } = await readClassSettings();
+      dedicatedCategories = layout.categories.map((c) => ({ id: c.id, name: c.name }));
+      initialDedicatedCategoryId =
+        layout.cards.find((c) => c.slug === program.slug)?.categoryId ?? "";
+    } else if (slug === "reference") {
+      dedicatedScope = "reference";
+      const { layout } = await readReferenceSettings();
+      dedicatedCategories = layout.categories.map((c) => ({ id: c.id, name: c.name }));
+      initialDedicatedCategoryId =
+        layout.cards.find((c) => c.slug === program.slug)?.categoryId ?? "";
+    }
+  }
+
+  const backHref =
+    dedicatedScope === "class"
+      ? "/admin/class"
+      : dedicatedScope === "reference"
+        ? "/admin/references"
+        : "/admin/programs";
+  const backLabel =
+    dedicatedScope === "class"
+      ? "AI Class 목록"
+      : dedicatedScope === "reference"
+        ? "레퍼런스 목록"
+        : "프로그램 목록";
 
   return (
     <div>
       <div className="mb-8">
         <Link
-          href={returnPath}
+          href={backHref}
           className="inline-flex items-center gap-2 text-subtext hover:text-white text-sm mb-4 transition-colors"
         >
           <ArrowLeft size={14} />
-          {isClassProgram ? "AI Class 목록" : "프로그램 목록"}
+          {backLabel}
         </Link>
         <h1 className="text-2xl font-bold text-white">
           프로그램 <GoldGradientText>수정</GoldGradientText>
         </h1>
         <p className="text-subtext mt-1">{program.name}</p>
       </div>
-      <ProgramForm program={program} returnPath={returnPath} />
+      <ProgramForm
+        program={program}
+        dedicatedScope={dedicatedScope}
+        dedicatedCategories={dedicatedCategories}
+        initialDedicatedCategoryId={initialDedicatedCategoryId}
+      />
     </div>
   );
 }

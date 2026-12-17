@@ -74,8 +74,23 @@ export default function ProgramsAdminBoard({ programs: initialPrograms, categori
 
   const gradeMeta = useMemo(() => new Map(grades.map((g) => [g.id, g])), [grades]);
 
+  const dedicatedCategoryIds = useMemo(
+    () =>
+      new Set(
+        categories
+          .filter((c) => ["class", "reference"].includes((c.slug || "").trim().toLowerCase()))
+          .map((c) => c.id),
+      ),
+    [categories],
+  );
+
+  const generalPrograms = useMemo(
+    () => programs.filter((p) => !p.category_id || !dedicatedCategoryIds.has(p.category_id)),
+    [programs, dedicatedCategoryIds],
+  );
+
   const filteredPrograms = useMemo(() => {
-    return programs.filter((p) => {
+    return generalPrograms.filter((p) => {
       if (categoryFilter !== "all") {
         const key = p.category_id ?? UNCATEGORIZED_KEY;
         if (key !== categoryFilter) return false;
@@ -92,10 +107,13 @@ export default function ProgramsAdminBoard({ programs: initialPrograms, categori
       }
       return true;
     });
-  }, [programs, categoryFilter, statusFilter, gradeFilter, badgeFilter]);
+  }, [generalPrograms, categoryFilter, statusFilter, gradeFilter, badgeFilter]);
 
   const sortedCategoriesForGrouping = useMemo(
-    () => [...categories].sort((a, b) => a.sort_order - b.sort_order),
+    () =>
+      [...categories]
+        .filter((c) => !c.parent_id && !["class", "reference"].includes((c.slug || "").trim().toLowerCase()))
+        .sort((a, b) => a.sort_order - b.sort_order),
     [categories],
   );
 
@@ -336,7 +354,7 @@ export default function ProgramsAdminBoard({ programs: initialPrograms, categori
           className="input-dark sm:w-56"
         >
           <option value="all">전체 카테고리</option>
-          {categories.map((c) => (
+          {sortedCategoriesForGrouping.map((c) => (
             <option key={c.id} value={c.id}>
               {c.name}
             </option>
@@ -382,7 +400,7 @@ export default function ProgramsAdminBoard({ programs: initialPrograms, categori
         </select>
         <div className="flex items-center gap-3 sm:ml-auto">
           <p className="text-xs text-subtext whitespace-nowrap">
-            {filteredPrograms.length}개 표시 중 (전체 {programs.length}개)
+            {filteredPrograms.length}개 표시 중 (전체 {generalPrograms.length}개)
           </p>
           <CategoryManagerButton categories={categories} />
         </div>
