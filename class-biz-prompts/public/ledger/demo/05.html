@@ -1,0 +1,36 @@
+﻿<!doctype html><html lang="ko"><head><!--NDHOST:START--><!--NDHOST:END--><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>⑤ 계산 — 규칙대로 나누기</title><link rel="stylesheet" href="common.css"><style>
+.screen{background:#f2f3f5}
+.dz{background:#1f4e9c;color:#fff;padding:12px 16px;display:flex;justify-content:space-between;align-items:center}.dz h1{margin:0;font-size:18px}.dz p{margin:3px 0 0;font-size:12px;opacity:.85}.dz .m{background:#fff;color:#1f4e9c;border-radius:6px;padding:4px 10px;font-weight:900;font-size:13px}
+.tot{display:flex;gap:8px;padding:12px 12px 0}.tot div{flex:1;background:#fff;border:1px solid #d5dae3;border-radius:6px;padding:8px 6px;text-align:center}.tot span{display:block;font-size:11px;color:#667}.tot b{display:block;font-size:16px;color:#1f4e9c;margin-top:2px}.tot i{display:block;font-style:normal;font-size:10px;color:#889;margin-top:2px}
+.rulebox{margin:10px 12px 0;background:#e8eef8;border:1px solid #c6d2e8;border-radius:6px;padding:8px 10px;font-size:12px;color:#223;display:flex;justify-content:space-between;align-items:center}.rulebox b{color:#1f4e9c}.rulebox span{font-size:10px;color:#667;background:#fff;border-radius:4px;padding:2px 6px;white-space:nowrap}
+table{border-collapse:collapse;width:calc(100% - 24px);margin:10px 12px 0;background:#fff;font-size:13px}
+th{background:#dde5f2;color:#1f4e9c;font-weight:700;padding:7px 6px;border:1px solid #c6d2e8;font-size:12px}
+td{padding:6px 6px;border:1px solid #dfe3ea;text-align:right}td:first-child{text-align:left;font-weight:700}td:nth-child(2){text-align:center}
+tr.more td{text-align:center;color:#889;font-size:12px;background:#f7f8fa}
+tr.sum td{background:#e8eef8;font-weight:800;color:#1f4e9c}
+.fx{display:flex;gap:8px;padding:10px 12px}.fx .btn{flex:1}.fx .btn.ok{background:#1f4e9c;color:#fff}.fx .btn.gh{border:1px solid #c6d2e8;color:#1f4e9c;background:#fff}
+.foot{margin-top:auto;padding:0 16px 10px;font-size:11px;color:#889;text-align:center}
+.bill{margin:2px 12px 0;background:#fff;border:1px solid #c6d2e8;border-radius:6px;padding:10px 12px;font-size:12px;color:#334}.bill b{display:flex;justify-content:space-between;color:#1f4e9c;font-size:13px;margin-bottom:6px}.bill b span{font-weight:500;font-size:11px;color:#889}.bill .ln{display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px dashed #e3e7ee}.bill .ln.t{border-bottom:0;font-weight:800;color:#111;font-size:13px;padding-top:6px}
+</style></head><body><a class="back" href="/ledger">← 운영 대장 묶음으로</a><div class="stage"><div class="badge">가상 샘플 · 실제 가게·서비스 아님</div>
+<div class="phone" style="margin-left:160px"><div class="notch"></div><div class="screen">
+<div class="dz"><div><h1>○○빌라 주민회 · 10월</h1><p>관리비 나누기 · 30세대 · 직원 화면(박○○)</p></div><span class="m">확정 전</span></div>
+<div class="tot"><div><span>수도 총액</span><b>540,000</b><i>÷ 72명 = 7,500원/명</i></div><div><span>공동전기 총액</span><b>180,000</b><i>÷ 30세대 = 6,000원/세대</i></div><div><span>인원 합계</span><b>72명</b><i>30세대</i></div></div>
+<div class="rulebox"><div><b>규칙</b> — 수도는 인원으로 · 공동전기는 똑같이</div><span>읽기만 · 사장이 바꿈</span></div>
+<table><tr><th>호수</th><th>인원</th><th>수도</th><th>전기</th><th>합계</th></tr>
+<tr><td>101호</td><td>2</td><td>15,000</td><td>6,000</td><td>21,000</td></tr>
+<tr><td>102호</td><td>3</td><td>22,500</td><td>6,000</td><td>28,500</td></tr>
+<tr><td>201호</td><td>1</td><td>7,500</td><td>6,000</td><td>13,500</td></tr>
+<tr><td>202호</td><td>4</td><td>30,000</td><td>6,000</td><td>36,000</td></tr>
+<tr><td>301호</td><td>2</td><td>15,000</td><td>6,000</td><td>21,000</td></tr>
+<tr><td>302호</td><td>3</td><td>22,500</td><td>6,000</td><td>28,500</td></tr>
+<tr><td>401호</td><td>2</td><td>15,000</td><td>6,000</td><td>21,000</td></tr>
+<tr><td>402호</td><td>5</td><td>37,500</td><td>6,000</td><td>43,500</td></tr>
+<tr class="more"><td colspan="5">▼ 22세대 더 (50명 · 375,000 · 132,000 · 507,000) — 줄을 누르면 그 집 고지서 한 장</td></tr>
+<tr class="sum"><td>30세대</td><td>72</td><td>540,000</td><td>180,000</td><td>720,000</td></tr>
+</table>
+<div class="fx"><div class="btn gh">다시 계산</div><div class="btn ok">확정</div></div>
+<div class="bill"><b>101호 고지서 · 2026년 10월 <span>줄을 눌러서 열림</span></b><div class="ln"><span>수도 — 2명 × 7,500원</span><span>15,000원</span></div><div class="ln"><span>공동전기 — 30세대 똑같이</span><span>6,000원</span></div><div class="ln t"><span>내실 금액 · 11/10까지</span><span>21,000원</span></div></div>
+<div class="foot">확정하면 10월 숫자가 잠기고 «확정됨»이 붙어요 · 더죤 관리비</div>
+</div></div>
+<div class="sidebox" style="right:60px"><h2>⑤ 계산 — 규칙대로 나누기<small>관리비 나누기 · 납기 계산 · 단가 계산</small></h2><ul><li>직원이 넣는 건 <mark>이번 달 숫자</mark>(총액 · 검침값 · 수량)뿐</li><li>총액과 인원을 넣으면 세대마다 금액이 <mark>바로 계산</mark></li><li>나누는 방식(인원 / 똑같이 / 계량기)은 사장만 바꿈 · 직원은 읽기만</li><li>«확정»을 누르면 그 달 숫자가 잠기고 «확정됨» 표시</li></ul><div class="rule"><b>규칙</b> — «수도는 인원으로, 공동전기는 똑같이»처럼 나누는 방식을 <mark>글로 먼저</mark> 적어야 AI가 만든다 · 규칙 없는 계산은 못 만든다</div></div>
+</div></body></html>

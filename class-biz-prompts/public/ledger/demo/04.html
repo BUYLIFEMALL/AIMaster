@@ -1,0 +1,52 @@
+﻿<!doctype html><html lang="ko"><head><!--NDHOST:START--><!--NDHOST:END--><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>④ 승인 — 적으면 사장이 확인</title><link rel="stylesheet" href="common.css"><style>
+.two{display:flex;gap:24px;margin-left:168px;align-items:flex-start}
+.two .desk{width:486px;height:840px;margin:0}
+.gw{background:#14213D;color:#fff;padding:14px 16px}.gw h1{margin:0;font-size:19px}.gw p{margin:4px 0 0;font-size:12px;opacity:.85}
+.chips{display:flex;gap:8px;padding:12px 16px 0}.chip{flex:1;text-align:center;border:1px solid #ccd;border-radius:10px;padding:9px 0;font-size:14px;color:#556}.chip.on{background:#14213D;color:#fff;border-color:#14213D;font-weight:700}
+.pad{padding:0 16px}
+.sub{font-size:13px;font-weight:700;color:#14213D;padding:12px 16px 4px;border-top:1px solid #eee;margin-top:8px;display:flex;justify-content:space-between}.sub span{font-weight:500;color:#889;font-size:12px}
+.my{padding:0 16px}.my .row{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding:9px 0;border-bottom:1px solid #f1f1f1;font-size:13px}.my .row b{display:block;font-size:14px}.my .row i{font-style:normal;color:#889;font-size:12px}.my .row em{font-style:normal;display:block;font-size:12px;color:#b3261e;margin-top:3px}
+.st{flex:none;font-size:11px;border-radius:10px;padding:3px 8px;font-weight:700;white-space:nowrap}.st.w{background:#fff1cc;color:#8a6100}.st.ok{background:#e3f1e6;color:#1e6b34}.st.no{background:#fde2e0;color:#b3261e}
+.lock{font-size:11px;color:#777}
+/* PC */
+.desk .hd{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:2px solid #14213D}.desk .hd h2{margin:0;font-size:17px;color:#14213D}.desk .hd .wait{background:#b3261e;color:#fff;border-radius:20px;padding:5px 12px;font-weight:900;font-size:15px}
+.desk .tab{display:flex;gap:14px;padding:8px 18px;font-size:13px;color:#889;border-bottom:1px solid #eee}.desk .tab b{color:#14213D;border-bottom:2px solid #14213D;padding-bottom:4px}
+.tbl{padding:4px 12px;font-size:13px}.tbl .r{display:grid;grid-template-columns:44px 1fr 86px;gap:8px;align-items:center;padding:9px 6px;border-bottom:1px solid #f0f0f0}.tbl .r.h{color:#889;font-size:11px;border-bottom:1px solid #ddd}
+.tbl .r.done{background:#f6f7f9;color:#667}.tbl .r.done .t b{color:#667}
+.tbl .t b{display:block;font-size:14px;color:#111}.tbl .t small{color:#889;font-size:11px}.tbl .t em{font-style:normal;display:block;color:#b3261e;font-size:12px;margin-top:2px}
+.act{display:flex;gap:4px;flex-direction:column}.act .b{font-size:12px;font-weight:700;border-radius:6px;padding:5px 0;text-align:center}.b.ok{background:#14213D;color:#fff}.b.no{border:1px solid #b3261e;color:#b3261e}.b.undo{border:1px solid #99a;color:#556;font-size:11px}
+.reject{margin:10px 12px 0;border:2px solid #b3261e;border-radius:10px;padding:10px 12px;background:#fff8f7}.reject b{display:block;font-size:13px;color:#b3261e;margin-bottom:6px}.reject .fld{border:1px solid #ddd;background:#fff;border-radius:8px;padding:9px 12px;font-size:13px;color:#333}.reject .fld .ph{color:#aab}.reject p{margin:6px 0 0;font-size:11px;color:#889}
+.foot{margin-top:auto;padding:8px 16px;font-size:11px;color:#999;text-align:center}
+</style></head><body><a class="back" href="/ledger">← 운영 대장 묶음으로</a><div class="stage"><div class="badge">가상 샘플 · 실제 가게·서비스 아님</div>
+<div class="two">
+<div class="phone"><div class="notch"></div><div class="screen">
+<div class="gw"><h1>○○ 상사 결재함</h1><p>직원 화면 · 김○○ · 적으면 사장이 확인합니다</p></div>
+<div class="chips"><div class="chip on">지출</div><div class="chip">휴가</div><div class="chip">구매</div></div>
+<div class="pad"><div class="label">내용</div><div class="field"><b>거래처 점심 식대 (이○○ 외 2명)</b></div><div class="label">금액</div><div class="field"><b>48,000원</b></div><div class="label">메모</div><div class="field"><b>영수증 사진 붙였어요</b></div><div class="btn" style="background:#14213D;color:#fff;display:block">요청 올리기</div></div>
+<div class="sub">내 요청 <span>내가 넣은 것만 보여요</span></div>
+<div class="my">
+<div class="row"><div><b>지출 · 거래처 점심 식대</b><i>48,000원 · 오늘 10:12</i></div><span class="st w">대기</span></div>
+<div class="row"><div><b>지출 · 택시비(야근)</b><i>23,000원 · 10/23</i><em>이유: 영수증 없음 — 붙여서 다시</em></div><span class="st no">반려</span></div>
+<div class="row"><div><b>지출 · 교통비(출장)</b><i>31,000원 · 10/20 · <span class="lock">🔒 고치기 막힘</span></i></div><span class="st ok">승인</span></div>
+<div class="row"><div><b>휴가 · 10/17(금) 연차</b><i>10/13 · <span class="lock">🔒 고치기 막힘</span></i></div><span class="st ok">승인</span></div>
+</div>
+<div class="foot">상태는 대기 → 승인 / 반려 셋뿐 · 하이웍쓰 결재</div>
+</div></div>
+<div class="desk"><div class="chrome"><i></i><i></i><i></i><span class="url">gw.hiworkss.com/… · ○○ 상사 결재함 · 사장</span></div>
+<div class="hd"><h2>결재함 — 사장 화면</h2><span class="wait">대기 2건</span></div>
+<div class="tab"><b>전체</b><span>지출</span><span>휴가</span><span>구매</span></div>
+<div class="tbl">
+<div class="r h"><span>상태</span><span>요청 · 누가 · 언제</span><span>사장만</span></div>
+<div class="r"><span class="st w">대기</span><div class="t"><b>지출 · 거래처 점심 식대 · 48,000원</b><small>김○○ · 오늘 10:12 · 영수증 사진 붙였어요</small></div><div class="act"><span class="b ok">승인</span><span class="b no">반려</span></div></div>
+<div class="r"><span class="st w">대기</span><div class="t"><b>휴가 · 10/30(목) 연차</b><small>이○○ · 10/25 · 집안 일</small></div><div class="act"><span class="b ok">승인</span><span class="b no">반려</span></div></div>
+<div class="r done"><span class="st ok">승인</span><div class="t"><b>🔒 구매 · A4 용지 5박스 · 95,000원</b><small>박○○ · 10/24 · 승인 10/24 사장</small></div><div class="act"><span class="b undo">승인 되돌리기</span></div></div>
+<div class="r"><span class="st no">반려</span><div class="t"><b>지출 · 택시비(야근) · 23,000원</b><small>김○○ · 10/23</small><em>이유: 영수증 없음 — 붙여서 다시</em></div><div class="act"><span class="b undo">다시 대기로</span></div></div>
+<div class="r done"><span class="st ok">승인</span><div class="t"><b>🔒 지출 · 교통비(출장) · 31,000원</b><small>김○○ · 10/20 · 승인 10/21 사장</small></div><div class="act"><span class="b undo">승인 되돌리기</span></div></div>
+<div class="r done"><span class="st ok">승인</span><div class="t"><b>🔒 휴가 · 10/17(금) 연차</b><small>김○○ · 10/13 · 승인 10/13 사장</small></div><div class="act"><span class="b undo">승인 되돌리기</span></div></div>
+</div>
+<div class="reject"><b>반려 — 이유 한 줄(꼭 적어야 넘어가요)</b><div class="fld"><span class="ph">예: 영수증 없음 — 붙여서 다시</span></div><p>이유를 비우면 [반려]가 눌리지 않습니다 · 직원 화면에 이 한 줄이 그대로 보여요</p></div>
+<div class="foot">🔒 = 승인된 줄 · 직원은 못 고침 · 사장만 되돌리기 · 하이웍쓰 결재</div>
+</div>
+</div>
+<div class="sidebox" style="right:40px;width:440px"><h2>④ 승인 — 적으면 사장이 확인<small>지출 결의 · 휴가 신청 · 구매 요청</small></h2><ul><li>직원이 적는 칸: <mark>요청 종류 · 내용 · 금액(또는 날짜) · 메모</mark></li><li>상태는 <mark>대기 → 승인 / 반려</mark> 셋뿐 · 사장에게 «대기 N건» 숫자</li><li>반려엔 이유 한 줄이 꼭 붙음 · 직원 화면에 그대로 보임</li><li>승인된 줄은 🔒 직원이 못 고침 · 사장만 «승인 되돌리기»</li></ul><div class="rule"><b>규칙</b> — 요청 종류 목록 · 승인하는 사람 · 반려 이유 필수 · 승인 뒤 되돌리기 가능 여부를 <mark>글로 먼저</mark> 적어야 AI가 만든다</div></div>
+</div></body></html>

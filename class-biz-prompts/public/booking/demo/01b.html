@@ -1,0 +1,547 @@
+﻿<!DOCTYPE html>
+<html lang="ko">
+<head><!--NDHOST:START--><!--NDHOST:END-->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>오후 세 시 도자기 공방 · 수업 신청</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+         font-size: 18px; line-height: 1.5; background: #f6f1ea; color: #2b2622; }
+  .wrap { max-width: 480px; margin: 0 auto; padding: 0 14px 120px; }
+  .testbar { background: #ffe14d; color: #3a2e00; font-weight: 700; text-align: center; padding: 8px 10px; font-size: 16px; }
+  .topnav { position: sticky; top: 0; z-index: 10; background: #f6f1ea; display: flex; gap: 8px; padding: 10px 0; }
+  .topnav button { flex: 1; min-height: 52px; font-size: 18px; font-weight: 700; border-radius: 12px;
+                   border: 2px solid #b5652f; background: #fff; color: #b5652f; cursor: pointer; }
+  .topnav button.on { background: #b5652f; color: #fff; }
+  .clock { font-size: 14px; color: #7a6f66; text-align: right; margin: -4px 0 6px; }
+  h1 { font-size: 24px; margin: 8px 0 4px; }
+  h2 { font-size: 20px; margin: 22px 0 10px; }
+  .card { background: #fff; border-radius: 14px; padding: 14px; margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+  .muted { color: #7a6f66; font-size: 15px; }
+  .small { font-size: 14px; }
+  .date-title { font-weight: 700; font-size: 18px; margin-bottom: 8px; }
+  .slots { display: flex; gap: 8px; }
+  .slot { flex: 1; min-height: 92px; border: 2px solid #d9cfc4; border-radius: 12px; background: #fff;
+          padding: 8px; text-align: center; cursor: pointer; font-size: 17px; color: inherit; }
+  .slot .t { font-weight: 700; font-size: 19px; }
+  .slot .r { font-size: 26px; font-weight: 800; color: #b5652f; line-height: 1.2; }
+  .slot .r small { font-size: 15px; font-weight: 600; color: #7a6f66; }
+  .slot.full .r { color: #a33; }
+  .slot.closed { background: #eee; color: #999; cursor: not-allowed; }
+  .slot.closed .r { color: #999; font-size: 17px; }
+  .slot.sel { border-color: #b5652f; background: #fff3e8; box-shadow: 0 0 0 3px #f0c9a6; }
+  .people { display: flex; gap: 8px; }
+  .people button { flex: 1; min-height: 56px; font-size: 20px; font-weight: 700; border-radius: 12px;
+                   border: 2px solid #d9cfc4; background: #fff; cursor: pointer; color: inherit; }
+  .people button.on { border-color: #b5652f; background: #b5652f; color: #fff; }
+  .people button:disabled { background: #eee; color: #bbb; cursor: not-allowed; }
+  label.f { display: block; font-weight: 700; margin: 12px 0 4px; }
+  input[type=text], input[type=tel], input[type=password] { width: 100%; font-size: 20px; padding: 12px; border-radius: 10px; border: 2px solid #d9cfc4; }
+  .check { display: flex; align-items: center; gap: 10px; min-height: 52px; font-size: 18px; margin-top: 10px; cursor: pointer; }
+  .check input { width: 26px; height: 26px; }
+  .note { font-size: 15px; color: #6b5d50; margin-top: 4px; }
+  .err { color: #c0392b; font-size: 15px; margin-top: 4px; font-weight: 600; }
+  .placeholder { border: 2px dashed #aaa; background: #f0f0f0; color: #666; border-radius: 10px; padding: 12px; font-size: 15px; margin-top: 14px; }
+  .btn { display: block; width: 100%; min-height: 58px; font-size: 20px; font-weight: 800; border-radius: 14px; border: 0;
+         background: #b5652f; color: #fff; cursor: pointer; margin-top: 16px; }
+  .btn.wait { background: #6c5ce7; }
+  .btn:disabled { background: #ccc; cursor: not-allowed; }
+  .sbtn { min-height: 46px; padding: 0 14px; font-size: 16px; font-weight: 700; border-radius: 10px; border: 2px solid #b5652f;
+          background: #fff; color: #b5652f; cursor: pointer; margin: 4px 4px 0 0; }
+  .sbtn.danger { border-color: #c0392b; color: #c0392b; }
+  .sbtn.fill { background: #b5652f; color: #fff; }
+  .sbtn.on { background: #2e7d32; border-color: #2e7d32; color: #fff; }
+  .sms { background: #e8f4ff; border: 2px solid #4a90d9; border-radius: 12px; padding: 10px 12px; margin-top: 10px; font-size: 15px; }
+  .sms b { color: #1d5fa8; }
+  .badge { display: inline-block; padding: 2px 10px; border-radius: 99px; font-size: 14px; font-weight: 700; }
+  .b-신청 { background: #fff3cd; color: #8a6d00; }
+  .b-확정 { background: #d4edda; color: #1e6b33; }
+  .b-완료 { background: #dde3ea; color: #3b4a5a; }
+  .b-취소 { background: #f8d7da; color: #8b1e2b; }
+  .b-대기 { background: #e6e1ff; color: #4a3db0; }
+  .b-알림 { background: #ffe0f0; color: #a0216b; }
+  .row { border-top: 1px solid #eee; padding: 10px 0; }
+  .row.dim { opacity: .5; }
+  .slot-head { font-weight: 800; font-size: 18px; }
+  .sum { font-size: 22px; font-weight: 800; color: #b5652f; }
+  .banner { background: #fff8e1; border: 1px solid #f0d58c; border-radius: 10px; padding: 10px; font-size: 15px; margin: 8px 0; }
+  .lab { border: 3px dashed #c9a400; background: #fffbe6; }
+  .toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); max-width: 440px; width: calc(100% - 28px);
+           background: #2b2622; color: #fff; padding: 14px 16px; border-radius: 12px; font-size: 16px; z-index: 50; display: none; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 12px;background:#14213D;color:#fff;font:700 13px/1.4 -apple-system,'Apple SD Gothic Neo',sans-serif"><a href="/booking#s01b" style="color:#fff;text-decoration:none">← 예약 묶음으로</a><span style="background:#b3261e;border-radius:6px;padding:3px 8px">가상 샘플 · 실제 가게·서비스 아님</span></div>
+<div style="padding:8px 12px;background:#fff7d6;color:#3b2f00;font:600 13px/1.5 -apple-system,'Apple SD Gothic Neo',sans-serif">프롬프트 ①-2(3판)를 클로드 코드에 그대로 붙여 넣어 나온 파일입니다. 사장님 화면(비밀번호 0000) 맨 아래 🧪 «예시 신청 채우기»를 누르면 찬 회차가 보입니다.</div>
+
+<div id="testbar" class="testbar hidden"></div>
+<div class="wrap">
+  <div class="topnav">
+    <button id="navC" onclick="go('customer')">손님 화면</button>
+    <button id="navO" onclick="go('owner')">사장님 화면</button>
+  </div>
+  <div class="clock" id="clock"></div>
+  <div id="screen"></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* =========================================================
+   1) 우리 공방 설정 — 값 바꿀 때는 여기만 고치면 됩니다
+   ========================================================= */
+const SHOP = {
+  name: '오후 세 시 도자기 공방',
+  tel: '02-000-0000',
+  className: '물레 원데이 클래스',
+  duration: '2시간',
+  price: 45000,
+  openDays: [2, 3, 4, 5, 6],      // 0=일 1=월 2=화 ... 6=토  → 화~토
+  times: ['14:00', '19:00'],
+  capacity: 6,                    // 회차마다 정원
+  maxPeople: 4,                   // 한 번에 신청할 수 있는 인원
+  applyDaysBefore: 1,             // 신청 마감: 수업 1일 전
+  applyCloseTime: '18:00',        //            그날 18:00
+  weeksAhead: 4,                  // 4주 앞까지
+  cancelDaysBefore: 2,            // 손님 취소: 수업 2일 전까지
+  keepDays: 30,                   // 수업 뒤 30일 지나면 지움
+  ownerPassword: '0000',
+  privacyLine: '수업 안내 연락에만 씁니다 · 수업 뒤 30일 지나면 지웁니다',
+};
+// 공휴일(쉬는 날) — 확인 후 고쳐 주세요. 형식: 'YYYY-MM-DD'
+const HOLIDAYS = [
+  '2026-12-25',
+  '2027-01-01', '2027-02-06', '2027-02-07', '2027-02-08', '2027-02-09',
+  '2027-03-01', '2027-05-05', '2027-05-13', '2027-06-06', '2027-08-15', '2027-08-16',
+  '2027-09-14', '2027-09-15', '2027-09-16', '2027-10-03', '2027-10-04', '2027-10-09', '2027-10-11', '2027-12-25',
+];
+
+/* =========================================================
+   2) 저장하고 불러오는 곳 — 나중에 파이어베이스로 바꿀 때 여기만 바꿉니다
+   ========================================================= */
+const Store = {
+  KEY: 'gongbang3pm_records_v1',      // 신청·대기 기록 (나중에 서버로 갈 것)
+  SMS_KEY: 'gongbang3pm_sms_v1',      // 문자 갈 자리 기록 (나중에 서버로 갈 것)
+  TEST_KEY: 'gongbang3pm_test_v1',    // 🧪 눌러 보기 설정 (이 브라우저만)
+  MINE_KEY: 'gongbang3pm_mine_v1',    // 이 브라우저에서 넣은 신청 번호 (이 브라우저만)
+  _get(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } },
+  _set(k, v) { localStorage.setItem(k, JSON.stringify(v)); },
+  allRecords() { return this._get(this.KEY, []); },
+  addRecord(r) { const a = this.allRecords(); a.push(r); this._set(this.KEY, a); },
+  updateRecord(id, patch) { const a = this.allRecords().map(r => r.id === id ? Object.assign({}, r, patch) : r); this._set(this.KEY, a); },
+  removeRecords(fn) { const a = this.allRecords(); const keep = a.filter(r => !fn(r)); this._set(this.KEY, keep); return a.length - keep.length; },
+  allSms() { return this._get(this.SMS_KEY, []); },
+  addSms(s) { const a = this.allSms(); a.unshift(s); this._set(this.SMS_KEY, a); },
+  clearSms() { this._set(this.SMS_KEY, []); },
+  test() { return this._get(this.TEST_KEY, { offset: 0, noLimit: false }); },
+  setTest(t) { this._set(this.TEST_KEY, t); },
+  mine() { return this._get(this.MINE_KEY, []); },
+  addMine(id) { const a = this.mine(); a.push(id); this._set(this.MINE_KEY, a); },
+  clearMine() { this._set(this.MINE_KEY, []); },
+};
+
+/* =========================================================
+   3) 시계·날짜 도우미
+   ========================================================= */
+const WD = ['일', '월', '화', '수', '목', '금', '토'];
+function now() { return new Date(Date.now() + (Store.test().offset || 0)); }
+function pad(n) { return String(n).padStart(2, '0'); }
+function ymd(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+function parseYmd(s) { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); }
+function addDays(d, n) { const x = new Date(d); x.setDate(x.getDate() + n); return x; }
+function startOfDay(d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
+function at(dateStr, hhmm) { const d = parseYmd(dateStr); const [h, m] = hhmm.split(':').map(Number); d.setHours(h, m, 0, 0); return d; }
+function fmtDate(s) { const d = parseYmd(s); return (d.getMonth() + 1) + '/' + d.getDate() + ' (' + WD[d.getDay()] + ')'; }
+function fmtDT(d) { return (d.getMonth() + 1) + '/' + d.getDate() + '(' + WD[d.getDay()] + ') ' + pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+function won(n) { return n.toLocaleString('ko-KR') + '원'; }
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+
+/* 연락처: 휴대폰 번호만 (숫자 10~11자리, 01로 시작) */
+function cleanPhone(s) { return String(s).replace(/\D/g, ''); }
+function phoneOk(digits) { return /^01\d{8,9}$/.test(digits); }
+function fmtPhone(p) { return p.length === 11 ? p.slice(0, 3) + '-' + p.slice(3, 7) + '-' + p.slice(7) : p.slice(0, 3) + '-' + p.slice(3, 6) + '-' + p.slice(6); }
+function maskPhone(p) { return p.slice(0, 3) + '-' + '*'.repeat(p.length - 7) + '-' + p.slice(-4); }
+
+/* =========================================================
+   4) 규칙 — 자리·마감·취소·대기
+   ========================================================= */
+const ACTIVE_BOOKING = ['신청', '확정', '완료'];
+const ACTIVE_WAIT = ['대기', '알림 보냄'];
+
+function isOpenDay(d) { return SHOP.openDays.includes(d.getDay()) && !HOLIDAYS.includes(ymd(d)); }
+function seatsUsed(date, time) {
+  return Store.allRecords().filter(r => r.type === 'booking' && r.date === date && r.time === time && ACTIVE_BOOKING.includes(r.status))
+    .reduce((s, r) => s + r.people, 0);
+}
+function waitsOf(date, time) {
+  return Store.allRecords().filter(r => r.type === 'wait' && r.date === date && r.time === time && ACTIVE_WAIT.includes(r.status))
+    .sort((a, b) => a.createdAt - b.createdAt);
+}
+function applyDeadline(date) { const d = addDays(parseYmd(date), -SHOP.applyDaysBefore); const [h, m] = SHOP.applyCloseTime.split(':').map(Number); d.setHours(h, m, 0, 0); return d; }
+function cancelDeadline(date) { return addDays(parseYmd(date), -(SHOP.cancelDaysBefore - 1)); } // 2일 전 날 끝(=1일 전 0시)까지
+function lastDate() { return addDays(startOfDay(now()), SHOP.weeksAhead * 7); }
+
+// 이 회차에 지금 신청할 수 있나? → { ok, why }
+function slotState(date, time) {
+  const t = now(), start = at(date, time), noLimit = Store.test().noLimit;
+  const used = seatsUsed(date, time), remain = Math.max(0, SHOP.capacity - used);
+  let ok = true, why = '';
+  if (t >= start) { ok = false; why = '수업 시작됨'; }
+  else if (!noLimit && t > applyDeadline(date)) { ok = false; why = '신청 마감'; }
+  else if (parseYmd(date) > lastDate()) { ok = false; why = '아직 안 열림'; }
+  return { ok, why, used, remain, start };
+}
+function customerCanCancel(r) {
+  const t = now();
+  if (t >= at(r.date, r.time)) return false;
+  if (r.type === 'wait') return true;
+  if (Store.test().noLimit) return true;
+  return t < cancelDeadline(r.date);
+}
+
+// 자리가 났을 때: 대기 1번에게 알림 (문자 자리)
+function afterSeatsFreed(date, time) {
+  const st = slotState(date, time);
+  if (st.remain <= 0 || t_isPast(date, time)) return;
+  const first = waitsOf(date, time).find(w => w.status === '대기');
+  if (!first) return;
+  Store.updateRecord(first.id, { status: '알림 보냄', notifiedAt: now().getTime() });
+  const text = `[${SHOP.name}] ${first.name}님, ${fmtDate(date)} ${time} 수업에 자리가 났어요(남은 자리 ${st.remain}). 다시 신청해 주세요.`;
+  Store.addSms({ id: uid(), at: now().getTime(), kind: '대기 → 자리 났어요', to: first.name, phone: first.phone, text });
+  toast('📱 여기서 문자가 갑니다 — 대기 1번 ' + first.name + '님께 «자리 났어요»');
+}
+function t_isPast(date, time) { return now() >= at(date, time); }
+
+/* =========================================================
+   5) 화면 상태
+   ========================================================= */
+let view = 'customer';
+const form = { date: null, time: null, people: 1, name: '', phone: '', first: false, error: '', result: null };
+
+function go(v) { view = v; render(); window.scrollTo(0, 0); }
+function toast(msg) {
+  const el = document.getElementById('toast'); el.textContent = msg; el.style.display = 'block';
+  clearTimeout(toast._t); toast._t = setTimeout(() => el.style.display = 'none', 4000);
+}
+
+function render() {
+  document.getElementById('navC').classList.toggle('on', view === 'customer');
+  document.getElementById('navO').classList.toggle('on', view === 'owner');
+  document.getElementById('clock').textContent = '이 페이지 시계: ' + fmtDT(now());
+  const tst = Store.test(), bar = document.getElementById('testbar');
+  if (tst.offset || tst.noLimit) {
+    const parts = [];
+    if (tst.noLimit) parts.push('시간 제한 꺼짐');
+    if (tst.offset) parts.push('시계 ' + offsetText(tst.offset) + ' 앞당김');
+    bar.textContent = '🧪 시험 중 · ' + parts.join(' · ');
+    bar.classList.remove('hidden');
+  } else bar.classList.add('hidden');
+  document.getElementById('screen').innerHTML = view === 'customer' ? customerHTML() : ownerHTML();
+}
+function offsetText(ms) {
+  const m = Math.round(ms / 60000), d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60), mm = m % 60;
+  return [d ? d + '일' : '', h ? h + '시간' : '', mm ? mm + '분' : ''].filter(Boolean).join(' ') || '0분';
+}
+
+/* =========================================================
+   6) 손님 화면
+   ========================================================= */
+function customerHTML() {
+  let h = `<h1>${SHOP.name}</h1>
+  <div class="card">
+    <div><b>${SHOP.className}</b> · ${SHOP.duration} · 1명 ${won(SHOP.price)}</div>
+    <div class="muted">화~토 ${SHOP.times.join(', ')} · 회차마다 ${SHOP.capacity}명</div>
+    <div class="muted">쉬는 날: 일요일·월요일·공휴일 · 전화 ${SHOP.tel}</div>
+    <div class="muted">신청은 수업 ${SHOP.applyDaysBefore}일 전 ${SHOP.applyCloseTime}까지 · ${SHOP.weeksAhead}주 앞까지<br>
+    취소는 수업 ${SHOP.cancelDaysBefore}일 전까지 — 그 뒤에는 공방으로 전화 주세요</div>
+  </div>`;
+
+  h += `<h2>① 날짜·회차 고르기</h2>`;
+  const today = startOfDay(now()), last = lastDate();
+  for (let d = new Date(today); d <= last; d = addDays(d, 1)) {
+    if (!isOpenDay(d)) continue;
+    const ds = ymd(d);
+    h += `<div class="card"><div class="date-title">${fmtDate(ds)}</div><div class="slots">`;
+    for (const tm of SHOP.times) {
+      const st = slotState(ds, tm);
+      const sel = form.date === ds && form.time === tm;
+      if (!st.ok) {
+        h += `<button class="slot closed" disabled><div class="t">${tm}</div><div class="r">${st.why}</div></button>`;
+      } else {
+        const full = st.remain === 0;
+        h += `<button class="slot ${full ? 'full' : ''} ${sel ? 'sel' : ''}" onclick="pickSlot('${ds}','${tm}')">
+          <div class="t">${tm}</div>
+          <div class="r">${st.remain}<small>/${SHOP.capacity}</small></div>
+          <div class="small">${full ? '자리 없음 · 대기 가능' : '남은 자리'}</div></button>`;
+      }
+    }
+    h += `</div></div>`;
+  }
+
+  if (form.date) {
+    const st = slotState(form.date, form.time);
+    const isWait = st.ok && st.remain === 0;
+    const maxP = isWait ? SHOP.maxPeople : Math.min(SHOP.maxPeople, st.remain);
+    if (form.people > maxP) form.people = Math.max(1, maxP);
+    h += `<h2>② 인원</h2><div class="card">
+      <div class="muted">고른 회차: <b>${fmtDate(form.date)} ${form.time}</b> ${isWait ? '(자리 없음 → 대기 신청)' : '· 남은 자리 ' + st.remain + '/' + SHOP.capacity}</div>
+      <div class="people" style="margin-top:8px">`;
+    for (let n = 1; n <= SHOP.maxPeople; n++) {
+      h += `<button class="${form.people === n ? 'on' : ''}" ${n > maxP ? 'disabled' : ''} onclick="pickPeople(${n})">${n}명</button>`;
+    }
+    h += `</div>${!isWait && maxP < SHOP.maxPeople ? `<div class="note">이 회차는 ${maxP}명까지 신청할 수 있어요.</div>` : ''}
+      <div class="note">${form.people}명 × ${won(SHOP.price)} = <b>${won(form.people * SHOP.price)}</b></div></div>`;
+
+    h += `<h2>③ 이름 · 연락처</h2><div class="card">
+      <label class="f" for="fName">이름</label>
+      <input type="text" id="fName" value="${esc(form.name)}" oninput="form.name=this.value" autocomplete="name">
+      <label class="f" for="fPhone">연락처 (휴대폰)</label>
+      <input type="tel" id="fPhone" inputmode="numeric" placeholder="숫자만 · 예) 01012345678" value="${esc(form.phone)}" oninput="form.phone=this.value" autocomplete="tel">
+      <div class="note">${SHOP.privacyLine}</div>
+      <label class="check"><input type="checkbox" ${form.first ? 'checked' : ''} onchange="form.first=this.checked"> 처음이에요 (선택)</label>
+      <div class="placeholder">보호자 동의 문구 — <b>여기에 확인된 문구를 넣으세요</b><br><span class="small">(미성년자가 오는 경우에만 쓰는 자리 · 아직 비어 있음)</span></div>
+      ${form.error ? `<div class="err">${esc(form.error)}</div>` : ''}
+      ${st.ok
+        ? (isWait
+          ? `<button class="btn wait" onclick="submitForm()">대기 신청 (${form.people}명)</button>`
+          : `<button class="btn" onclick="submitForm()">신청하기 (${form.people}명 · ${won(form.people * SHOP.price)})</button>`)
+        : `<button class="btn" disabled>${st.why}</button>`}
+    </div>`;
+  }
+
+  if (form.result) h += `<div class="card" style="border:2px solid #2e7d32">${form.result}</div>`;
+
+  // 내 신청 (이 브라우저에서 넣은 것)
+  const mine = Store.mine();
+  const my = Store.allRecords().filter(r => mine.includes(r.id)).sort((a, b) => at(a.date, a.time) - at(b.date, b.time));
+  h += `<h2>내 신청</h2>`;
+  if (!my.length) h += `<div class="card muted">이 브라우저에서 넣은 신청이 아직 없어요.</div>`;
+  for (const r of my) {
+    h += `<div class="card"><div><b>${fmtDate(r.date)} ${r.time}</b> · ${r.people}명 · ${esc(r.name)} · ${maskPhone(r.phone)}</div>`;
+    if (r.type === 'booking') {
+      h += `<div style="margin-top:4px"><span class="badge b-${r.status}">${r.status === '완료' ? '수업 완료' : r.status}</span></div>`;
+      if (['신청', '확정'].includes(r.status)) {
+        h += customerCanCancel(r)
+          ? `<button class="sbtn danger" onclick="customerCancel('${r.id}')">취소</button>`
+          : `<div class="note">취소 기한(수업 ${SHOP.cancelDaysBefore}일 전)이 지났어요. 공방으로 전화 주세요 ☎ ${SHOP.tel}</div>`;
+      }
+    } else {
+      const ws = waitsOf(r.date, r.time), no = ws.findIndex(w => w.id === r.id) + 1;
+      if (r.status === '대기') h += `<div style="margin-top:4px"><span class="badge b-대기">대기 ${no}번</span></div>`;
+      else if (r.status === '알림 보냄') h += `<div style="margin-top:4px"><span class="badge b-알림">🔔 자리 났어요!</span></div>
+          <div class="note">먼저 신청하는 분이 자리를 가져가요. 다시 신청해 주세요.</div>
+          <button class="sbtn fill" onclick="pickSlot('${r.date}','${r.time}')">이 회차 다시 신청</button>`;
+      else h += `<div style="margin-top:4px"><span class="badge b-취소">${r.status}</span></div>`;
+      if (ACTIVE_WAIT.includes(r.status) && customerCanCancel(r)) h += `<button class="sbtn danger" onclick="customerCancel('${r.id}')">대기 취소</button>`;
+    }
+    h += `</div>`;
+  }
+  return h;
+}
+
+function pickSlot(d, t) { form.date = d; form.time = t; form.error = ''; form.result = null; render();
+  setTimeout(() => { const el = document.getElementById('fName'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 50); }
+function pickPeople(n) { form.people = n; render(); }
+
+function submitForm() {
+  form.error = '';
+  const st = slotState(form.date, form.time);
+  if (!st.ok) { form.error = '이 회차는 지금 신청할 수 없어요 (' + st.why + ').'; return render(); }
+  const name = form.name.trim(), phone = cleanPhone(form.phone);
+  if (!name) { form.error = '이름을 넣어 주세요.'; return render(); }
+  if (!phoneOk(phone)) { form.error = '휴대폰 번호(01로 시작하는 숫자 10~11자리)인지 다시 확인해 주세요.'; return render(); }
+  const isWait = st.remain === 0;
+  const mine = Store.mine(), all = Store.allRecords();
+  const dupe = all.find(r => mine.includes(r.id) && r.date === form.date && r.time === form.time &&
+    (isWait ? (r.type === 'wait' && ACTIVE_WAIT.includes(r.status)) : (r.type === 'booking' && ['신청', '확정'].includes(r.status))));
+  if (dupe) { form.error = isWait ? '이미 이 회차에 대기 신청하셨어요.' : '이미 이 회차에 신청하셨어요. 아래 «내 신청»을 봐 주세요.'; return render(); }
+  if (!isWait && form.people > st.remain) { form.error = '남은 자리보다 인원이 많아요.'; return render(); }
+
+  const rec = { id: uid(), type: isWait ? 'wait' : 'booking', date: form.date, time: form.time, people: form.people,
+    name, phone, first: form.first, status: isWait ? '대기' : '신청', createdAt: now().getTime(), by: '손님' };
+  Store.addRecord(rec); Store.addMine(rec.id);
+
+  if (isWait) {
+    const no = waitsOf(form.date, form.time).findIndex(w => w.id === rec.id) + 1;
+    form.result = `✅ <b>대기 ${no}번</b>으로 등록됐어요.<br>${fmtDate(rec.date)} ${rec.time} · ${rec.people}명<br><span class="note">자리가 나면 대기 1번에게 «자리 났어요» 알림이 가요. 그때 다시 신청해 주세요.</span>`;
+  } else {
+    // 내가 이 회차에 대기 중이었다면 → «신청함»으로 정리
+    all.filter(r => mine.includes(r.id) && r.type === 'wait' && r.date === rec.date && r.time === rec.time && ACTIVE_WAIT.includes(r.status))
+      .forEach(r => Store.updateRecord(r.id, { status: '신청함' }));
+    const text = `[${SHOP.name}] ${name}님, ${fmtDate(rec.date)} ${rec.time} ${SHOP.className} ${rec.people}명 신청이 접수되었습니다.`;
+    Store.addSms({ id: uid(), at: now().getTime(), kind: '신청 접수', to: name, phone, text });
+    form.result = `✅ <b>신청됐어요!</b><br>${fmtDate(rec.date)} ${rec.time} · ${rec.people}명 · ${won(rec.people * SHOP.price)}<br>
+      <span class="note">상태: 신청 (공방에서 확정하면 «확정»으로 바뀌어요)</span>
+      <div class="sms">📱 <b>여기서 문자가 갑니다</b> (지금은 실제로 보내지 않아요)<br>${esc(text)}</div>`;
+  }
+  form.date = null; form.time = null; form.people = 1;
+  render();
+  setTimeout(() => { const els = document.querySelectorAll('.card[style]'); if (els.length) els[0].scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 50);
+}
+
+function customerCancel(id) {
+  const r = Store.allRecords().find(x => x.id === id); if (!r) return;
+  if (!customerCanCancel(r)) { alert('취소 기한이 지났어요. 공방으로 전화 주세요 ☎ ' + SHOP.tel); return render(); }
+  if (!confirm(`${fmtDate(r.date)} ${r.time} · ${r.people}명 ${r.type === 'wait' ? '대기를' : '신청을'} 취소할까요?`)) return;
+  Store.updateRecord(id, { status: r.type === 'wait' ? '대기 취소' : '취소', cancelledBy: '손님', cancelledAt: now().getTime() });
+  if (r.type === 'booking') afterSeatsFreed(r.date, r.time);
+  form.result = null; render();
+}
+
+/* =========================================================
+   7) 사장님 화면
+   ========================================================= */
+let showPast = false;
+function ownerOk() { return sessionStorage.getItem('gongbang3pm_owner') === 'ok'; }
+function ownerLogin() {
+  const v = document.getElementById('pw').value;
+  if (v === SHOP.ownerPassword) { sessionStorage.setItem('gongbang3pm_owner', 'ok'); render(); }
+  else { document.getElementById('pwErr').textContent = '비밀번호가 맞지 않아요.'; }
+}
+
+function ownerHTML() {
+  if (!ownerOk()) return `<h1>사장님 화면</h1><div class="card">
+    <label class="f" for="pw">비밀번호</label>
+    <input type="password" id="pw" inputmode="numeric" onkeydown="if(event.key==='Enter')ownerLogin()">
+    <div class="err" id="pwErr"></div>
+    <button class="btn" onclick="ownerLogin()">열기</button>
+    <div class="note">첫 화면용 가벼운 잠금이에요. 탭을 닫으면 다시 물어봐요.</div></div>`;
+
+  let h = `<h1>사장님 화면</h1>
+  <div class="banner">⚠️ 이 파일은 <b>이 컴퓨터·이 브라우저 안에만</b> 저장돼요. 손님 폰과 사장님 폰은 아직 안 이어져 있어요.</div>`;
+
+  const all = Store.allRecords();
+  const today = ymd(startOfDay(now()));
+  const keys = [...new Set(all.map(r => r.date + ' ' + r.time))].sort();
+  const shown = keys.filter(k => showPast || k.slice(0, 10) >= today);
+  h += `<h2>날짜·회차별 명단</h2>
+    <button class="sbtn ${showPast ? 'on' : ''}" onclick="showPast=!showPast;render()">${showPast ? '✓ 지난 수업도 보는 중' : '지난 수업도 보기'}</button>`;
+  if (!shown.length) h += `<div class="card muted" style="margin-top:10px">아직 신청이 없어요. 아래 «🧪 예시 신청 채우기»로 눌러 볼 수 있어요.</div>`;
+  for (const k of shown) {
+    const [d, t] = k.split(' ');
+    const bs = all.filter(r => r.type === 'booking' && r.date === d && r.time === t).sort((a, b) => a.createdAt - b.createdAt);
+    const ws = all.filter(r => r.type === 'wait' && r.date === d && r.time === t).sort((a, b) => a.createdAt - b.createdAt);
+    const used = seatsUsed(d, t), activeW = waitsOf(d, t);
+    h += `<div class="card" style="margin-top:10px">
+      <div class="slot-head">${fmtDate(d)} ${t}</div>
+      <div>인원 합계 <span class="sum">${used}/${SHOP.capacity}</span>명 · 남은 자리 ${SHOP.capacity - used} · 대기 ${activeW.length}건</div>`;
+    for (const r of bs) {
+      const live = ['신청', '확정'].includes(r.status);
+      h += `<div class="row ${r.status === '취소' ? 'dim' : ''}">
+        <div><b>${esc(r.name)}</b> · ${r.people}명 · ${fmtPhone(r.phone)} ${r.first ? '<span class="badge b-대기">처음이에요</span>' : ''}</div>
+        <div><span class="badge b-${r.status}">${r.status === '완료' ? '수업 완료' : r.status}</span>
+          <span class="small muted">신청 ${fmtDT(new Date(r.createdAt))}${r.cancelledBy ? ' · ' + r.cancelledBy + ' 취소' : ''}</span></div>
+        ${r.status === '신청' ? `<button class="sbtn fill" onclick="setStatus('${r.id}','확정')">확정</button>` : ''}
+        ${r.status === '확정' ? `<button class="sbtn fill" onclick="setStatus('${r.id}','완료')">수업 완료</button>` : ''}
+        ${live ? `<button class="sbtn danger" onclick="ownerCancel('${r.id}')">취소</button>` : ''}
+      </div>`;
+    }
+    if (ws.length) {
+      h += `<div class="row"><b>대기 명단</b></div>`;
+      let no = 0;
+      for (const w of ws) {
+        const act = ACTIVE_WAIT.includes(w.status);
+        if (act) no++;
+        h += `<div class="row ${act ? '' : 'dim'}">
+          <div>${act ? `<b>대기 ${no}번</b> · ` : ''}${esc(w.name)} · ${w.people}명 · ${fmtPhone(w.phone)}</div>
+          <div><span class="badge ${w.status === '알림 보냄' ? 'b-알림' : act ? 'b-대기' : 'b-취소'}">${w.status === '알림 보냄' ? '🔔 자리 났어요 알림 보냄' : w.status}</span></div>
+          ${act ? `<button class="sbtn danger" onclick="ownerCancel('${w.id}')">대기 취소</button>` : ''}
+        </div>`;
+      }
+    }
+    h += `</div>`;
+  }
+
+  // 문자 자리 기록
+  const sms = Store.allSms();
+  h += `<h2>📱 문자가 갈 자리 기록</h2><div class="card"><div class="note">실제로 보내지 않아요. «신청했을 때 1번 · 대기에서 자리가 났을 때 1번»만 여기에 남아요.</div>`;
+  if (!sms.length) h += `<div class="muted" style="margin-top:6px">아직 없어요.</div>`;
+  for (const s of sms.slice(0, 20)) h += `<div class="sms"><b>${s.kind}</b> · ${fmtDT(new Date(s.at))} → ${esc(s.to)} (${fmtPhone(s.phone)})<br>${esc(s.text)}</div>`;
+  h += `</div>`;
+
+  // 지난 기록 지우기
+  h += `<h2>지난 기록 지우기</h2><div class="card">
+    <div class="note">수업 날짜에서 ${SHOP.keepDays}일이 지난 신청·대기 기록을 지워요.</div>
+    <button class="sbtn danger" onclick="purgeOld()">지난 기록 지우기</button></div>`;
+
+  // 🧪 눌러 보기용
+  const tst = Store.test();
+  h += `<h2>🧪 눌러 보기용</h2><div class="card lab">
+    <div class="note">여기 단추는 사장님 화면에만 있고, 효과는 손님 화면까지 페이지 전체에 걸려요.</div>
+    <button class="sbtn ${tst.noLimit ? 'on' : ''}" onclick="toggleNoLimit()">${tst.noLimit ? '✓ 시간 제한 꺼짐 (다시 켜기)' : '시간 제한 잠깐 끄기'}</button>
+    <div class="note">끄면 «전날 ${SHOP.applyCloseTime} 신청 마감»과 «${SHOP.cancelDaysBefore}일 전 취소 기한»만 풀려요. 자리 한도(${SHOP.capacity}명)·인원 한도는 그대로.</div>
+    <div style="margin-top:10px"><b>시계 앞당기기</b> <span class="small muted">(지금 ${offsetText(tst.offset)} 앞)</span></div>
+    <button class="sbtn" onclick="shift(10*60000)">+10분</button>
+    <button class="sbtn" onclick="shift(3600000)">+1시간</button>
+    <button class="sbtn" onclick="shift(86400000)">+1일</button>
+    <button class="sbtn" onclick="resetClock()">지금 시각으로 되돌리기</button>
+    <div style="margin-top:10px"></div>
+    <button class="sbtn fill" onclick="fillSamples()">예시 신청 채우기</button>
+    <button class="sbtn danger" onclick="wipeAll()">시험 기록 전부 지우기</button>
+  </div>`;
+  return h;
+}
+
+function setStatus(id, s) { Store.updateRecord(id, { status: s }); render(); }
+function ownerCancel(id) {
+  const r = Store.allRecords().find(x => x.id === id); if (!r) return;
+  if (!confirm(`${r.name}님 ${fmtDate(r.date)} ${r.time} ${r.type === 'wait' ? '대기를' : '신청을'} 취소할까요?`)) return;
+  Store.updateRecord(id, { status: r.type === 'wait' ? '대기 취소' : '취소', cancelledBy: '사장님', cancelledAt: now().getTime() });
+  if (r.type === 'booking') afterSeatsFreed(r.date, r.time);
+  render();
+}
+function purgeOld() {
+  const cut = addDays(startOfDay(now()), -SHOP.keepDays);
+  const n = Store.allRecords().filter(r => parseYmd(r.date) < cut).length;
+  if (!n) { alert(`수업 뒤 ${SHOP.keepDays}일 지난 기록이 없어요.`); return; }
+  if (!confirm(`수업 뒤 ${SHOP.keepDays}일 지난 기록 ${n}건을 지울까요? 되돌릴 수 없어요.`)) return;
+  Store.removeRecords(r => parseYmd(r.date) < cut);
+  render(); toast(n + '건 지웠어요.');
+}
+function toggleNoLimit() { const t = Store.test(); t.noLimit = !t.noLimit; Store.setTest(t); render(); }
+function shift(ms) { const t = Store.test(); t.offset = (t.offset || 0) + ms; Store.setTest(t); render(); }
+function resetClock() { const t = Store.test(); t.offset = 0; Store.setTest(t); render(); }
+function wipeAll() {
+  if (!confirm('이 브라우저에 저장된 신청·대기·문자 기록을 전부 지울까요? 되돌릴 수 없어요.')) return;
+  Store.removeRecords(() => true); Store.clearSms(); Store.clearMine(); form.result = null; render(); toast('전부 지웠어요.');
+}
+
+// 다른 손님 신청 몇 건 — 찬 칸·거의 찬 칸·대기·마감·지난 기록이 바로 보이게
+function fillSamples() {
+  const today = startOfDay(now()), open = [];
+  for (let d = new Date(today); d <= lastDate() && open.length < 4; d = addDays(d, 1)) {
+    if (!isOpenDay(d)) continue;
+    for (const tm of SHOP.times) if (slotState(ymd(d), tm).ok && open.length < 4) open.push([ymd(d), tm]);
+  }
+  if (open.length < 3) { alert('예시를 넣을 열린 회차가 부족해요.'); return; }
+  let tick = now().getTime() - 100000;
+  const add = (d, t, name, phone, people, status, type = 'booking', first = false) =>
+    Store.addRecord({ id: uid(), type, date: d, time: t, people, name, phone, first, status, createdAt: tick += 1000, by: '예시' });
+  const [A, B, C] = open;
+  // A: 꽉 참 + 대기 2건
+  add(A[0], A[1], '김하늘', '01011110001', 2, '확정', 'booking', true);
+  add(A[0], A[1], '이도윤', '01011110002', 4, '신청');
+  add(A[0], A[1], '박서연', '01011110003', 2, '대기', 'wait');
+  add(A[0], A[1], '최민준', '01011110004', 1, '대기', 'wait');
+  // B: 1자리 남음
+  add(B[0], B[1], '정유나', '01011110005', 3, '신청', 'booking', true);
+  add(B[0], B[1], '한지우', '01011110006', 2, '확정');
+  // C: 2명
+  add(C[0], C[1], '오세린', '01011110007', 2, '신청');
+  // 내일 회차(이미 마감됐을 수 있음)
+  const tm = ymd(addDays(today, 1));
+  if (isOpenDay(parseYmd(tm))) add(tm, SHOP.times[0], '윤가람', '01011110008', 3, '확정');
+  // 지난 기록(40일 전) — «지난 기록 지우기» 눌러 보기용
+  add(ymd(addDays(today, -40)), SHOP.times[0], '서다온', '01011110009', 2, '완료');
+  render(); toast('예시 신청을 넣었어요. 손님 화면에서 찬 칸을 확인해 보세요.');
+}
+
+// 다른 탭에서 바뀌면 다시 그리기 · 1분마다 시계 갱신(입력 중이 아닐 때)
+window.addEventListener('storage', () => render());
+setInterval(() => { const a = document.activeElement; if (!a || a.tagName !== 'INPUT') render(); }, 60000);
+render();
+</script>
+</body>
+</html>
