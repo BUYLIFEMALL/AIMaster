@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Settings } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import Modal from "@/components/ui/Modal";
+import { groupCategoriesBySection, type CategorySectionKey } from "@/components/admin/categorySections";
 import type { Category } from "@/types/database.types";
 
 interface CategoryManagerButtonProps {
@@ -22,6 +23,7 @@ export default function CategoryManagerButton({ categories: initialCategories }:
   const [isOpen, setIsOpen] = useState(false);
   const [categories, setCategories] = useState(initialCategories);
   const [categoryError, setCategoryError] = useState("");
+  const [newCategorySection, setNewCategorySection] = useState<CategorySectionKey>("program");
   const [newCategoryName, setNewCategoryName] = useState("");
   const [newCategorySlug, setNewCategorySlug] = useState("");
   const [editingCategoryId, setEditingCategoryId] = useState<string | null>(null);
@@ -45,14 +47,18 @@ export default function CategoryManagerButton({ categories: initialCategories }:
     router.refresh();
   };
 
-  const handleAddCategory = async () => {
+  const handleAddCategory = async (sectionKey: CategorySectionKey = newCategorySection) => {
     setCategoryError("");
     const name = newCategoryName.trim();
     const slug = newCategorySlug.trim() || slugify(name);
     if (!name || !slug) { setCategoryError("카테고리명과 슬러그를 입력해주세요."); return; }
 
+    const section = groupCategoriesBySection(categories).find((s) => s.key === sectionKey);
+    const parentId = section?.parentId ?? null;
     const nextSortOrder = categories.length > 0 ? Math.max(...categories.map((c) => c.sort_order)) + 1 : 1;
-    const { error: e } = await supabase.from("categories").insert({ name, slug, sort_order: nextSortOrder });
+    const { error: e } = await supabase
+      .from("categories")
+      .insert({ name, slug, sort_order: nextSortOrder, parent_id: parentId });
     if (e) { setCategoryError(e.message); return; }
 
     setNewCategoryName("");
@@ -142,6 +148,16 @@ export default function CategoryManagerButton({ categories: initialCategories }:
           <div className="space-y-2">
             <label className="text-xs font-bold text-white">➕ 새 카테고리 추가</label>
             <div className="flex items-center gap-2">
+              <select
+                value={newCategorySection}
+                onChange={(e) => setNewCategorySection(e.target.value as CategorySectionKey)}
+                className="input-dark w-32 shrink-0 text-sm"
+                aria-label="카테고리 섹션"
+              >
+                <option value="program">Program</option>
+                <option value="class">Class</option>
+                <option value="reference">Reference</option>
+              </select>
               <input
                 type="text"
                 value={newCategoryName}
@@ -156,7 +172,7 @@ export default function CategoryManagerButton({ categories: initialCategories }:
                 className="input-dark flex-1 text-sm"
                 placeholder="슬러그 (비우면 자동 생성)"
               />
-              <button type="button" onClick={handleAddCategory}
+              <button type="button" onClick={() => handleAddCategory(newCategorySection)}
                 className="shrink-0 rounded-lg bg-gold/10 text-gold px-3 py-2 text-xs font-bold hover:bg-gold/20">
                 추가
               </button>
@@ -170,73 +186,93 @@ export default function CategoryManagerButton({ categories: initialCategories }:
             {categories.length === 0 ? (
               <div className="py-8 text-center text-xs text-subtext">등록된 카테고리가 없습니다.</div>
             ) : (
-              <ul className="space-y-2">
-                {categories.map((cat, index) => (
-                  <li key={cat.id} className="rounded-lg border border-white/10 p-2">
-                    {editingCategoryId === cat.id ? (
+              <div className="space-y-4">
+                {groupCategoriesBySection(categories).map((section) => (
+                  <div key={section.key} className="rounded-xl border border-white/10 bg-white/[0.03] p-3 space-y-2">
+                    <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-white/10">
                       <div className="flex items-center gap-2">
-                        <input
-                          type="text"
-                          value={editCategoryName}
-                          onChange={(e) => setEditCategoryName(e.target.value)}
-                          className="input-dark flex-1 text-sm"
-                          placeholder="카테고리명"
-                        />
-                        <input
-                          type="text"
-                          value={editCategorySlug}
-                          onChange={(e) => setEditCategorySlug(e.target.value)}
-                          className="input-dark flex-1 text-sm"
-                          placeholder="슬러그"
-                        />
-                        <button type="button" onClick={() => handleSaveCategory(cat.id)}
-                          className="shrink-0 text-xs font-bold text-gold hover:underline">
-                          저장
-                        </button>
-                        <button type="button" onClick={() => setEditingCategoryId(null)}
-                          className="shrink-0 text-xs font-bold text-subtext hover:underline">
-                          취소
-                        </button>
+                        <span className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-semibold ${section.accentClass}`}>
+                          {section.label}
+                        </span>
+                        <span className="text-[11px] text-subtext">{section.description}</span>
                       </div>
-                    ) : (
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-1">
-                          <button
-                            type="button"
-                            title="위로 이동"
-                            disabled={index === 0}
-                            onClick={() => moveCategory(cat.id, "up")}
-                            className="rounded px-1.5 py-0.5 text-xs text-subtext hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-30"
-                          >
-                            ▲
-                          </button>
-                          <button
-                            type="button"
-                            title="아래로 이동"
-                            disabled={index === categories.length - 1}
-                            onClick={() => moveCategory(cat.id, "down")}
-                            className="rounded px-1.5 py-0.5 text-xs text-subtext hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-30"
-                          >
-                            ▼
-                          </button>
-                          <span className="ml-1 text-sm font-medium text-white">{cat.name}</span>
-                          <span className="text-xs text-subtext">{cat.slug}</span>
-                        </div>
-                        <div className="flex items-center gap-3">
-                          <button type="button" onClick={() => startEditCategory(cat)}
-                            className="text-xs font-bold text-gold hover:underline">
-                            수정
-                          </button>
-                          <button type="button" onClick={() => handleDeleteCategory(cat.id)}
-                            className="text-xs font-bold text-red-400 hover:underline">
-                            삭제
-                          </button>
-                        </div>
-                      </div>
-                    )}
-                  </li>
+                      <span className="text-[11px] text-subtext">{section.items.length}개</span>
+                    </div>
+                    <ul className="space-y-2">
+                      {section.items.map((cat) => {
+                        const index = categories.findIndex((c) => c.id === cat.id);
+                        return (
+                          <li key={cat.id} className="rounded-lg border border-white/10 p-2">
+                            {editingCategoryId === cat.id ? (
+                              <div className="flex items-center gap-2">
+                                <input
+                                  type="text"
+                                  value={editCategoryName}
+                                  onChange={(e) => setEditCategoryName(e.target.value)}
+                                  className="input-dark flex-1 text-sm"
+                                  placeholder="카테고리명"
+                                />
+                                <input
+                                  type="text"
+                                  value={editCategorySlug}
+                                  onChange={(e) => setEditCategorySlug(e.target.value)}
+                                  className="input-dark flex-1 text-sm"
+                                  placeholder="슬러그"
+                                />
+                                <button type="button" onClick={() => handleSaveCategory(cat.id)}
+                                  className="shrink-0 text-xs font-bold text-gold hover:underline">
+                                  저장
+                                </button>
+                                <button type="button" onClick={() => setEditingCategoryId(null)}
+                                  className="shrink-0 text-xs font-bold text-subtext hover:underline">
+                                  취소
+                                </button>
+                              </div>
+                            ) : (
+                              <div className="flex items-center justify-between">
+                                <div className="flex items-center gap-1">
+                                  <button
+                                    type="button"
+                                    title="위로 이동"
+                                    disabled={index <= 0}
+                                    onClick={() => moveCategory(cat.id, "up")}
+                                    className="rounded px-1.5 py-0.5 text-xs text-subtext hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-30"
+                                  >
+                                    ▲
+                                  </button>
+                                  <button
+                                    type="button"
+                                    title="아래로 이동"
+                                    disabled={index < 0 || index >= categories.length - 1}
+                                    onClick={() => moveCategory(cat.id, "down")}
+                                    className="rounded px-1.5 py-0.5 text-xs text-subtext hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-30"
+                                  >
+                                    ▼
+                                  </button>
+                                  <span className={`ml-1 text-sm font-medium ${cat.parent_id ? "pl-2 text-white/90" : "text-white"}`}>
+                                    {cat.parent_id ? `└ ${cat.name}` : cat.name}
+                                  </span>
+                                  <span className="text-xs text-subtext">{cat.slug}</span>
+                                </div>
+                                <div className="flex items-center gap-3">
+                                  <button type="button" onClick={() => startEditCategory(cat)}
+                                    className="text-xs font-bold text-gold hover:underline">
+                                    수정
+                                  </button>
+                                  <button type="button" onClick={() => handleDeleteCategory(cat.id)}
+                                    className="text-xs font-bold text-red-400 hover:underline">
+                                    삭제
+                                  </button>
+                                </div>
+                              </div>
+                            )}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
                 ))}
-              </ul>
+              </div>
             )}
           </div>
 

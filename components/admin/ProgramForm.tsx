@@ -8,6 +8,7 @@ import GoldButton from "@/components/ui/GoldButton";
 import RichTextEditor from "@/components/ui/RichTextEditor";
 import type { Program, Category, MemberGrade } from "@/types/database.types";
 import DetailSectionsEditor, { toEditable } from "@/components/admin/DetailSectionsEditor";
+import { groupCategoriesBySection, type CategorySectionKey } from "@/components/admin/categorySections";
 import { toDetailSectionsValue } from "@/lib/programs/detailSections";
 
 interface PricingPlanInput {
@@ -128,8 +129,13 @@ export default function ProgramForm({ program }: ProgramFormProps) {
 
   const [showCategoryManager, setShowCategoryManager] = useState(false);
   const [categoryError, setCategoryError] = useState("");
-  const [newCategoryName, setNewCategoryName] = useState("");
-  const [newCategorySlug, setNewCategorySlug] = useState("");
+  const [newCategoryInputs, setNewCategoryInputs] = useState<
+    Record<CategorySectionKey, { name: string; slug: string }>
+  >({
+    program: { name: "", slug: "" },
+    class: { name: "", slug: "" },
+    reference: { name: "", slug: "" },
+  });
   const [editingCategoryId, setEditingCategoryId] = useState<string | null>(null);
   const [editCategoryName, setEditCategoryName] = useState("");
   const [editCategorySlug, setEditCategorySlug] = useState("");
@@ -194,22 +200,22 @@ export default function ProgramForm({ program }: ProgramFormProps) {
     setCategories(data ?? []);
   };
 
-  const handleAddCategory = async () => {
+  const handleAddCategory = async (sectionKey: CategorySectionKey, parentId: string | null) => {
     setCategoryError("");
-    const name = newCategoryName.trim();
-    const slug = (newCategorySlug.trim() || slugify(name));
+    const input = newCategoryInputs[sectionKey];
+    const name = input.name.trim();
+    const slug = input.slug.trim() || slugify(name);
     if (!name || !slug) { setCategoryError("카테고리명과 슬러그를 입력해주세요."); return; }
 
     const nextSortOrder = categories.length > 0 ? Math.max(...categories.map((c) => c.sort_order)) + 1 : 1;
     const { data, error: e } = await supabase
       .from("categories")
-      .insert({ name, slug, sort_order: nextSortOrder })
+      .insert({ name, slug, sort_order: nextSortOrder, parent_id: parentId })
       .select("id")
       .single();
     if (e) { setCategoryError(e.message); return; }
 
-    setNewCategoryName("");
-    setNewCategorySlug("");
+    setNewCategoryInputs((prev) => ({ ...prev, [sectionKey]: { name: "", slug: "" } }));
     await refreshCategories();
     if (data?.id) setCategoryId(data.id);
   };
@@ -378,7 +384,15 @@ export default function ProgramForm({ program }: ProgramFormProps) {
               <div className="flex items-center gap-2">
                 <select value={categoryId} onChange={(e) => setCategoryId(e.target.value)} className="input-dark w-full">
                   <option value="">카테고리 선택</option>
-                  {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                  {groupCategoriesBySection(categories).map((section) => (
+                    <optgroup key={section.key} label={section.label}>
+                      {section.items.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.parent_id ? `└ ${c.name}` : c.name}
+                        </option>
+                      ))}
+                    </optgroup>
+                  ))}
                 </select>
                 <button
                   type="button"
@@ -390,71 +404,112 @@ export default function ProgramForm({ program }: ProgramFormProps) {
               </div>
 
               {showCategoryManager && (
-                <div className="mt-3 rounded-xl border border-white/10 bg-white/5 p-4 space-y-2">
-                  {categories.map((cat) => (
-                    <div key={cat.id} className="flex items-center gap-2">
-                      {editingCategoryId === cat.id ? (
-                        <>
-                          <input
-                            type="text"
-                            value={editCategoryName}
-                            onChange={(e) => setEditCategoryName(e.target.value)}
-                            className="input-dark flex-1 text-sm"
-                            placeholder="카테고리명"
-                          />
-                          <input
-                            type="text"
-                            value={editCategorySlug}
-                            onChange={(e) => setEditCategorySlug(e.target.value)}
-                            className="input-dark flex-1 text-sm"
-                            placeholder="슬러그"
-                          />
-                          <button type="button" onClick={() => handleSaveCategory(cat.id)}
-                            className="shrink-0 p-1.5 rounded hover:bg-white/10 text-gold">
-                            <Check size={14} />
-                          </button>
-                          <button type="button" onClick={() => setEditingCategoryId(null)}
-                            className="shrink-0 p-1.5 rounded hover:bg-white/10 text-subtext">
-                            <X size={14} />
-                          </button>
-                        </>
-                      ) : (
-                        <>
-                          <span className="flex-1 text-sm text-white">{cat.name}</span>
-                          <span className="text-xs text-subtext">{cat.slug}</span>
-                          <button type="button" onClick={() => startEditCategory(cat)}
-                            className="shrink-0 p-1.5 rounded hover:bg-white/10 text-subtext hover:text-white">
-                            <Pencil size={14} />
-                          </button>
-                          <button type="button" onClick={() => handleDeleteCategory(cat.id)}
-                            className="shrink-0 p-1.5 rounded hover:bg-red-500/10 text-red-400 hover:text-red-300">
-                            <Trash2 size={14} />
-                          </button>
-                        </>
-                      )}
-                    </div>
-                  ))}
+                <div className="mt-3 rounded-xl border border-white/10 bg-white/5 p-4 space-y-4">
+                  {groupCategoriesBySection(categories).map((section) => {
+                    const input = newCategoryInputs[section.key];
+                    const canAddInSection = section.key === "program" || section.parentId !== null;
+                    return (
+                      <div key={section.key} className="rounded-lg border border-white/10 bg-black/20 p-3 space-y-2.5">
+                        <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-white/10">
+                          <div className="flex items-center gap-2">
+                            <span className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-bold tracking-wide ${section.accentClass}`}>
+                              {section.label}
+                            </span>
+                            <span className="text-[11px] text-subtext">{section.description}</span>
+                          </div>
+                          <span className="text-[11px] text-subtext">{section.items.length}개</span>
+                        </div>
 
-                  <div className="flex items-center gap-2 pt-2 border-t border-white/10">
-                    <input
-                      type="text"
-                      value={newCategoryName}
-                      onChange={(e) => setNewCategoryName(e.target.value)}
-                      className="input-dark flex-1 text-sm"
-                      placeholder="새 카테고리명 (예: 쇼핑몰)"
-                    />
-                    <input
-                      type="text"
-                      value={newCategorySlug}
-                      onChange={(e) => setNewCategorySlug(e.target.value)}
-                      className="input-dark flex-1 text-sm"
-                      placeholder="슬러그 (비우면 자동 생성)"
-                    />
-                    <button type="button" onClick={handleAddCategory}
-                      className="shrink-0 flex items-center gap-1 rounded-lg bg-gold/10 text-gold px-3 py-2 text-xs font-medium hover:bg-gold/20">
-                      <Plus size={14} /> 추가
-                    </button>
-                  </div>
+                        <div className="space-y-1.5">
+                          {section.items.length === 0 ? (
+                            <p className="text-xs text-subtext py-1">등록된 카테고리가 없습니다.</p>
+                          ) : (
+                            section.items.map((cat) => (
+                              <div key={cat.id} className="flex items-center gap-2">
+                                {editingCategoryId === cat.id ? (
+                                  <>
+                                    <input
+                                      type="text"
+                                      value={editCategoryName}
+                                      onChange={(e) => setEditCategoryName(e.target.value)}
+                                      className="input-dark flex-1 text-sm"
+                                      placeholder="카테고리명"
+                                    />
+                                    <input
+                                      type="text"
+                                      value={editCategorySlug}
+                                      onChange={(e) => setEditCategorySlug(e.target.value)}
+                                      className="input-dark flex-1 text-sm"
+                                      placeholder="슬러그"
+                                    />
+                                    <button type="button" onClick={() => handleSaveCategory(cat.id)}
+                                      className="shrink-0 p-1.5 rounded hover:bg-white/10 text-gold">
+                                      <Check size={14} />
+                                    </button>
+                                    <button type="button" onClick={() => setEditingCategoryId(null)}
+                                      className="shrink-0 p-1.5 rounded hover:bg-white/10 text-subtext">
+                                      <X size={14} />
+                                    </button>
+                                  </>
+                                ) : (
+                                  <>
+                                    <span className={`flex-1 text-sm ${cat.parent_id ? "pl-3 text-white/90" : "text-white font-medium"}`}>
+                                      {cat.parent_id ? `└ ${cat.name}` : cat.name}
+                                    </span>
+                                    <span className="text-xs text-subtext">{cat.slug}</span>
+                                    <button type="button" onClick={() => startEditCategory(cat)}
+                                      className="shrink-0 p-1.5 rounded hover:bg-white/10 text-subtext hover:text-white">
+                                      <Pencil size={14} />
+                                    </button>
+                                    <button type="button" onClick={() => handleDeleteCategory(cat.id)}
+                                      className="shrink-0 p-1.5 rounded hover:bg-red-500/10 text-red-400 hover:text-red-300">
+                                      <Trash2 size={14} />
+                                    </button>
+                                  </>
+                                )}
+                              </div>
+                            ))
+                          )}
+                        </div>
+
+                        {canAddInSection && (
+                          <div className="flex items-center gap-2 pt-2 border-t border-white/10">
+                            <input
+                              type="text"
+                              value={input.name}
+                              onChange={(e) =>
+                                setNewCategoryInputs((prev) => ({
+                                  ...prev,
+                                  [section.key]: { ...prev[section.key], name: e.target.value },
+                                }))
+                              }
+                              className="input-dark flex-1 text-sm"
+                              placeholder={`${section.label} 새 카테고리명`}
+                            />
+                            <input
+                              type="text"
+                              value={input.slug}
+                              onChange={(e) =>
+                                setNewCategoryInputs((prev) => ({
+                                  ...prev,
+                                  [section.key]: { ...prev[section.key], slug: e.target.value },
+                                }))
+                              }
+                              className="input-dark flex-1 text-sm"
+                              placeholder="슬러그 (비우면 자동 생성)"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => handleAddCategory(section.key, section.parentId)}
+                              className="shrink-0 flex items-center gap-1 rounded-lg bg-gold/10 text-gold px-3 py-2 text-xs font-medium hover:bg-gold/20"
+                            >
+                              <Plus size={14} /> 추가
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
 
                   {categoryError && <p className="text-xs text-red-400">{categoryError}</p>}
                 </div>
