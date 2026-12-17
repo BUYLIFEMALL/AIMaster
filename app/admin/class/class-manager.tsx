@@ -17,7 +17,6 @@ import {
   Square,
 } from "lucide-react";
 import Badge from "@/components/ui/Badge";
-import { normalizeReferenceUrl } from "@/lib/references/catalog";
 import {
   mergeClassLayout,
   moveItem,
@@ -112,7 +111,6 @@ export default function ClassManager({
   const [bulkBadgeValues, setBulkBadgeValues] = useState<Set<BadgeValue>>(new Set());
 
   const revisionRef = useRef<string | null>(initialRevision);
-  const badgeSavingRef = useRef(false);
   const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState<{ type: "ok" | "error"; text: string } | null>(null);
 
@@ -186,8 +184,6 @@ export default function ClassManager({
     nextBadges: BadgeValue[],
     successText: string
   ): Promise<boolean> => {
-    if (badgeSavingRef.current) return false;
-    badgeSavingRef.current = true;
     const prevPrograms = programs;
     const idSet = new Set(targetIds);
     setPrograms((prev) =>
@@ -209,7 +205,6 @@ export default function ClassManager({
       setStatus({ type: "error", text: NETWORK_ERR_TEXT });
       return false;
     } finally {
-      badgeSavingRef.current = false;
       setSaving(false);
     }
   };
@@ -395,9 +390,8 @@ export default function ClassManager({
   };
 
   const handleToggleBadgeSingle = (prog: ClassAdminProgram, badge: BadgeValue) => {
-    if (saving || badgeSavingRef.current) return;
+    if (saving) return;
     const has = prog.badges.includes(badge);
-    if (has && badge === "free" && !window.confirm(`「${prog.name}」의 FREE 배지를 해제할까요? 다른 배지는 유지됩니다.`)) return;
     const nextBadges = has
       ? prog.badges.filter((b) => b !== badge)
       : [...prog.badges, badge];
@@ -458,29 +452,12 @@ export default function ClassManager({
 
   const handleBulkBadge = async () => {
     if (saving || selectedSlugs.size === 0) return;
+    const ids = selectedProgramIds();
     const nextBadges = Array.from(bulkBadgeValues);
-    const targets = programs.filter((program) =>
-      selectedSlugs.has(program.slug) &&
-      (program.badges.length !== nextBadges.length ||
-        program.badges.some((badge) => !bulkBadgeValues.has(badge)))
-    );
-    if (badgeSavingRef.current || targets.length === 0) return;
-
-    const labels = (values: BadgeValue[]) =>
-      BADGE_OPTIONS.filter((option) => values.includes(option.value))
-        .map((option) => option.label).join(", ") || "없음";
-    const previous = targets.slice(0, 3)
-      .map((program) => `${program.name} (${labels(program.badges)})`).join(", ");
-    const remaining = targets.length > 3 ? ` 외 ${targets.length - 3}개` : "";
-    const message = nextBadges.length === 0
-      ? `${targets.length}개 프로그램의 배지를 모두 해제할까요?`
-      : `${targets.length}개 프로그램의 기존 배지를 ${labels(nextBadges)}로 바꿀까요?`;
-    if (!window.confirm(`${message}\n현재 배지 ${previous}${remaining}`)) return;
-
     const ok = await persistProgramBadges(
-      targets.map((program) => program.id),
+      ids,
       nextBadges,
-      `${targets.length}개 프로그램의 추천 배지를 저장했습니다.`
+      `${ids.length}개 프로그램의 추천 배지를 저장했습니다.`
     );
     if (ok) {
       setBulkBadgeValues(new Set());
@@ -879,7 +856,6 @@ export default function ClassManager({
                             const gradeName =
                               gradeObj?.name ?? (prog.required_grade_id ? "알 수 없음" : "전체 공개");
                             const gradeSlug = gradeObj?.slug || "";
-                            const appUrl = prog.app_url ? normalizeReferenceUrl(prog.app_url) : null;
                             let gradeBadgeClass =
                               "bg-slate-800 text-slate-200 border-slate-600/80";
                             let gradeIcon = "🌐";
@@ -972,13 +948,13 @@ export default function ClassManager({
                                     {prog.version && (
                                       <span className="text-xs text-subtext">{prog.version}</span>
                                     )}
-                                    {appUrl ? (
+                                    {prog.app_url ? (
                                       <a
-                                        href={appUrl}
+                                        href={prog.app_url}
                                         target="_blank"
                                         rel="noopener noreferrer"
                                         className="inline-flex items-center justify-center p-1 rounded-md bg-gold/15 hover:bg-gold/30 text-gold hover:text-white transition-all"
-                                        title={`실제 프로그램 바로가기 (새 창): ${appUrl}`}
+                                        title={`실제 프로그램 바로가기 (새 창): ${prog.app_url}`}
                                       >
                                         <ExternalLink size={13} />
                                       </a>
@@ -995,19 +971,14 @@ export default function ClassManager({
                                     )}
                                   </div>
                                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1">
-                                    <a
-                                      href={appUrl || `/programs/${prog.slug}`}
+                                    <Link
+                                      href={`/programs/${prog.slug}`}
                                       target="_blank"
                                       rel="noopener noreferrer"
                                       className="text-subtext text-xs hover:text-gold hover:underline transition-colors"
-                                      title={appUrl ? "실제 프로그램 열기 (새 창)" : "프로그램 상세 페이지 열기 (새 창)"}
                                     >
-                                      {appUrl ? appUrl.replace(/^https?:\/\//i, "").replace(/\/$/, "") : `/programs/${prog.slug}`}
-                                    </a>
-                                    {/* 도메인이 슬러그로 시작하지 않으면 슬러그도 함께 보여 브라우저 찾기(Ctrl+F)로 슬러그 검색이 계속 되게 한다 */}
-                                    {appUrl && !new URL(appUrl).hostname.startsWith(`${prog.slug}.`) && (
-                                      <span className="text-subtext/70 text-[11px]" title="프로그램 슬러그">{prog.slug}</span>
-                                    )}
+                                      /programs/{prog.slug}
+                                    </Link>
                                     <span
                                       className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-md border select-none ${gradeBadgeClass}`}
                                       title="필수 이용 접근등급"
@@ -1128,13 +1099,13 @@ export default function ClassManager({
                                       <Megaphone size={13} />
                                       공지
                                     </Link>
-                                    <Link
+                                    <a
                                       href={`/admin/programs/${prog.id}/edit`}
                                       className="inline-flex items-center justify-center gap-1 text-xs text-subtext hover:text-gold hover:bg-gold/10 px-2.5 py-1.5 rounded-lg transition-colors"
                                     >
                                       <Pencil size={13} />
                                       편집
-                                    </Link>
+                                    </a>
                                   </div>
                                 </td>
                               </tr>

@@ -3,9 +3,12 @@ import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import GoldGradientText from "@/components/ui/GoldGradientText";
 import ProgramForm from "@/components/admin/ProgramForm";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { readClassSettings } from "@/lib/class/settings";
 import { readReferenceSettings } from "@/lib/references/settings";
+
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -14,6 +17,7 @@ interface PageProps {
 export default async function EditProgramPage({ params }: PageProps) {
   const { id } = await params;
   const supabase = await createClient();
+  const service = createServiceClient();
 
   const { data: program } = await supabase
     .from("programs")
@@ -27,27 +31,33 @@ export default async function EditProgramPage({ params }: PageProps) {
   let dedicatedCategories: { id: string; name: string }[] = [];
   let initialDedicatedCategoryId = "";
 
+  let catSlug = "";
   if (program.category_id) {
-    const { data: cat } = await supabase
+    const { data: cat } = await service
       .from("categories")
       .select("slug")
       .eq("id", program.category_id)
       .maybeSingle();
+    catSlug = (cat?.slug || "").trim().toLowerCase();
+  }
 
-    const slug = (cat?.slug || "").trim().toLowerCase();
-    if (slug === "class") {
-      dedicatedScope = "class";
-      const { layout } = await readClassSettings();
-      dedicatedCategories = layout.categories.map((c) => ({ id: c.id, name: c.name }));
-      initialDedicatedCategoryId =
-        layout.cards.find((c) => c.slug === program.slug)?.categoryId ?? "";
-    } else if (slug === "reference") {
-      dedicatedScope = "reference";
-      const { layout } = await readReferenceSettings();
-      dedicatedCategories = layout.categories.map((c) => ({ id: c.id, name: c.name }));
-      initialDedicatedCategoryId =
-        layout.cards.find((c) => c.slug === program.slug)?.categoryId ?? "";
-    }
+  const progSlug = (program.slug || "").trim().toLowerCase();
+  const appUrl = (program.app_url || "").trim().toLowerCase();
+  const isClassByUrlOrSlug =
+    progSlug.startsWith("class-") || /^https?:\/\/class-[a-z0-9-]+\.buylife\.xyz/.test(appUrl);
+
+  if (catSlug === "class" || isClassByUrlOrSlug) {
+    dedicatedScope = "class";
+    const { layout } = await readClassSettings();
+    dedicatedCategories = layout.categories.map((c) => ({ id: c.id, name: c.name }));
+    initialDedicatedCategoryId =
+      layout.cards.find((c) => c.slug === program.slug)?.categoryId ?? "";
+  } else if (catSlug === "reference") {
+    dedicatedScope = "reference";
+    const { layout } = await readReferenceSettings();
+    dedicatedCategories = layout.categories.map((c) => ({ id: c.id, name: c.name }));
+    initialDedicatedCategoryId =
+      layout.cards.find((c) => c.slug === program.slug)?.categoryId ?? "";
   }
 
   const backHref =

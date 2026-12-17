@@ -196,13 +196,13 @@ export default function ProgramCard({ program, badge, hasAccess = false, isAdmin
                   </button>
 
                   {isAdmin && (
-                    <Link
+                    <a
                       href={`/admin/programs/${program.id}/edit`}
                       title="관리자: 이 프로그램 편집"
                       className="px-3 py-1.5 rounded-lg bg-black/70 backdrop-blur-sm border border-gold/50 text-gold text-xs font-bold hover:bg-gold hover:text-black transition-colors whitespace-nowrap"
                     >
                       편집
-                    </Link>
+                    </a>
                   )}
                 </div>
               </div>

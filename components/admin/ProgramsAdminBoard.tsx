@@ -816,12 +816,13 @@ export default function ProgramsAdminBoard({ programs: initialPrograms, categori
                                 <Megaphone size={13} />
                                 공지
                               </Link>
-                              <Link href={`/admin/programs/${p.id}/edit`}>
-                                <button className="inline-flex items-center justify-center gap-1 text-xs text-subtext hover:text-gold hover:bg-gold/10 px-2.5 py-1.5 rounded-lg transition-colors">
-                                  <Pencil size={13} />
-                                  편집
-                                </button>
-                              </Link>
+                              <a
+                                href={`/admin/programs/${p.id}/edit`}
+                                className="inline-flex items-center justify-center gap-1 text-xs text-subtext hover:text-gold hover:bg-gold/10 px-2.5 py-1.5 rounded-lg transition-colors"
+                              >
+                                <Pencil size={13} />
+                                편집
+                              </a>
                             </div>
                           </td>
                         </tr>
