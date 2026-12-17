@@ -10,7 +10,7 @@ import { Search, Copy, Check, Menu, X, Star } from "lucide-react";
 
 import { AIMASTER_CLASS, type FeatureItem, type FeatureProblem, type ScenesMap } from "@/lib/feature-dict";
 import { APP_VERSION } from "@/lib/version";
-import { CLASS_URL, MAIN_SITE_URL, PROGRAMS_URL } from "@/lib/site";
+import { CLASS_URL, MAIN_SITE_URL } from "@/lib/site";
 import { featureIdFromHash } from "@/lib/returnState";
 import { favoritesStorageKey, parseFavorites } from "@/lib/favorites";
 import { createClient } from "@/lib/supabase/client";
@@ -38,6 +38,42 @@ function buildOrder(item: FeatureItem): string {
 }
 
 type View = "problem" | "all" | "fav";
+
+const OTHER_CLASS_LINKS = [
+  { href: "https://class-vibe-terms.buylife.xyz/", label: "📚 바이브코딩 용어 바이블" },
+  { href: "https://class-claude-code.buylife.xyz/", label: "🤖 Claude Code 바이블" },
+  { href: "https://class-codex.buylife.xyz/", label: "💻 Codex 바이블" },
+  { href: "https://class-feature-dict.buylife.xyz/", label: "🧩 바이브코딩 프로그램 바이블", cur: true },
+  { href: "https://class-ui-dict.buylife.xyz/", label: "🎨 바이브코딩 디자인/UI 바이블" },
+  { href: "https://class-design-style.buylife.xyz/", label: "🖌️ 바이브코딩 디자인 스타일 바이블" },
+  { href: "https://class-code-anim.buylife.xyz/", label: "✨ 바이브코딩 애니메이션 바이블" },
+  { href: "https://class-video-order.buylife.xyz/", label: "🎬 바이브코딩 영상편집 바이블" },
+  { href: "https://class-video-effects.buylife.xyz/", label: "🎞️ 바이브코딩 영상효과 바이블" },
+  { href: "https://class-motion-order.buylife.xyz/", label: "🌀 바이브코딩 모션그래픽 바이블" },
+  { href: "https://class-3d-order.buylife.xyz/", label: "🧊 바이브코딩 3D 바이블" },
+  { href: "https://class-workflows.buylife.xyz/", label: "⚡ 바이브코딩 업무자동화 바이블" },
+  { href: "https://class-work-tools.buylife.xyz/", label: "🛠️ 바이브코딩 업무 도구 바이블" },
+  { href: "https://class-biz-prompts.buylife.xyz/", label: "📱 업종별 디바이스 목업 바이블" },
+];
+
+function getCategoryEmoji(cat: string): string {
+  if (!cat) return "🗂️";
+  if (cat.includes("회원") || cat.includes("로그인") || cat.includes("인증") || cat.includes("권한")) return "🔐";
+  if (cat.includes("결제") || cat.includes("주문") || cat.includes("정산") || cat.includes("구독")) return "💳";
+  if (cat.includes("예약") || cat.includes("일정") || cat.includes("캘린더")) return "📅";
+  if (cat.includes("알림") || cat.includes("문자") || cat.includes("메일") || cat.includes("채팅")) return "🔔";
+  if (cat.includes("검색") || cat.includes("필터") || cat.includes("정렬")) return "🔍";
+  if (cat.includes("파일") || cat.includes("이미지") || cat.includes("업로드") || cat.includes("문서")) return "📁";
+  if (cat.includes("표") || cat.includes("데이터") || cat.includes("엑셀") || cat.includes("통계") || cat.includes("차트")) return "📊";
+  if (cat.includes("AI") || cat.includes("자동") || cat.includes("봇")) return "🤖";
+  if (cat.includes("보안") || cat.includes("안전") || cat.includes("오류") || cat.includes("방지")) return "🛡️";
+  if (cat.includes("성능") || cat.includes("속도") || cat.includes("캐시")) return "⚡";
+  if (cat.includes("게시") || cat.includes("댓글") || cat.includes("콘텐츠")) return "📝";
+  if (cat.includes("관리") || cat.includes("운영") || cat.includes("설정")) return "⚙️";
+  if (cat.includes("연동") || cat.includes("API") || cat.includes("공유")) return "🔗";
+  if (cat.includes("화면") || cat.includes("UI") || cat.includes("디자인") || cat.includes("모바일")) return "🎨";
+  return "🧩";
+}
 
 export default function FeatureDictionary({
   items,
@@ -247,29 +283,60 @@ export default function FeatureDictionary({
   }
 
   const sidebar = (
-    <nav aria-label={`${AIMASTER_CLASS.title} 메뉴`} className="flex h-full flex-col">
-      <div className="shrink-0 border-b border-[#e2e8f0] px-5 pb-4 pt-5">
-        <p className="flex flex-col items-start gap-1.5 whitespace-nowrap text-2xl font-bold tracking-tight text-[#0f172a]">
-          <span className="flex flex-col leading-tight">
-            {AIMASTER_CLASS.titleLines.map((line) => (
-              <span key={line}>{line}</span>
-            ))}
+    <nav aria-label={`${AIMASTER_CLASS.title} 메뉴`} className="flex h-full flex-col overflow-y-auto bg-[#FFFDF9]">
+      <div className="shrink-0 border-b border-[#EFECE4] px-3.5 pb-3.5 pt-4">
+        <div className="flex items-start gap-2.5">
+          <span
+            aria-hidden="true"
+            className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-[10px] bg-gradient-to-br from-[#D97706] to-[#B45309] text-[18px] text-white shadow-sm"
+          >
+            🧩
           </span>
-          <span className="rounded-full bg-[#eff6ff] px-2 py-0.5 text-[11px] font-semibold text-[#2563eb]">{APP_VERSION}</span>
-        </p>
-        <a href={CLASS_URL} className="mt-3 block text-sm font-semibold text-[#2563eb] hover:text-[#1d4ed8]">
-          ← AI Class 보기
-        </a>
-        <a href={PROGRAMS_URL} className="mt-1.5 block text-sm text-[#64748b] hover:text-[#0f172a]">
-          ← 다른 프로그램 보기
-        </a>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-start justify-between gap-1.5">
+              <p className="flex flex-col text-[14.5px] font-extrabold leading-[1.25] tracking-tight text-[#1C1917] [word-break:keep-all]">
+                {AIMASTER_CLASS.titleLines.map((line) => (
+                  <span key={line}>{line}</span>
+                ))}
+              </p>
+              <span className="shrink-0 rounded-full border border-[#FDE68A] bg-[#FEF3C7] px-2 py-0.5 text-[11px] font-bold text-[#92400E]">
+                {APP_VERSION}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-3 rounded-xl border border-[#E7E1D6] bg-[#F3EFE6] p-2.5">
+          <p className="px-1 pb-1.5 text-[11px] font-extrabold text-[#78716C]">다른 AI Class 프로그램</p>
+          <a
+            href={CLASS_URL}
+            className="mb-1.5 flex items-center gap-1.5 rounded-lg border border-[#E7E1D6] bg-[#FFFDF9] px-2.5 py-1.5 text-[12px] font-bold text-[#1C1917] transition hover:border-[#D97706] hover:bg-[#FEF3C7] hover:text-[#92400E]"
+          >
+            ← AI Class 전체 목록
+          </a>
+          <div className="flex max-h-[156px] flex-col gap-0.5 overflow-y-auto pr-0.5">
+            {OTHER_CLASS_LINKS.map((item) => (
+              <a
+                key={item.href}
+                href={item.href}
+                className={`truncate rounded-md px-2 py-1 text-[12px] transition ${
+                  item.cur
+                    ? "bg-[#FEF3C7] font-extrabold text-[#92400E]"
+                    : "font-semibold text-[#44403C] hover:bg-[#FFFDF9] hover:text-[#92400E]"
+                }`}
+              >
+                {item.label}
+              </a>
+            ))}
+          </div>
+        </div>
       </div>
 
-      <div className="shrink-0 space-y-1 border-b border-[#e2e8f0] px-3 py-3">
+      <div className="shrink-0 space-y-1 border-b border-[#EFECE4] px-3 py-2.5">
         {(
           [
             ["problem", "🔎 문제로 찾기", null],
-            ["all", "▦ 전체 기능 둘러보기", items.length],
+            ["all", "🗂️ 전체 기능 둘러보기", items.length],
             ["fav", "⭐ 즐겨찾기", favorites.length],
           ] as const
         ).map(([key, label, badge]) => (
@@ -278,55 +345,76 @@ export default function FeatureDictionary({
             type="button"
             onClick={() => pickView(key)}
             aria-current={view === key ? "true" : undefined}
-            className={`flex min-h-11 w-full items-center justify-between rounded-[10px] px-3 text-left text-sm transition ${
-              view === key ? "bg-[#eff6ff] font-bold text-[#2563eb]" : "text-[#475569] hover:bg-[#f8fafc]"
+            className={`flex min-h-10 w-full items-center justify-between rounded-[9px] border px-3 text-left text-[13.5px] transition ${
+              view === key
+                ? "border-[#FDE68A] bg-[#FEF3C7] font-extrabold text-[#92400E]"
+                : "border-transparent font-semibold text-[#44403C] hover:bg-[#F5F1E8] hover:text-[#1C1917]"
             }`}
           >
             <span>{label}</span>
-            {badge !== null ? <span className="text-xs text-[#94a3b8]">{badge}</span> : null}
+            {badge !== null ? (
+              <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${view === key ? "bg-[#B45309]/15 text-[#92400E]" : "bg-[#78716C]/10 text-[#78716C]"}`}>
+                {badge}
+              </span>
+            ) : null}
           </button>
         ))}
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-3 py-3">
-        <p className="px-3 pb-2 text-xs font-semibold text-[#94a3b8]">분류 {categories.length}</p>
+      <div className="min-h-0 flex-initial overflow-y-auto px-3 py-2.5">
+        <p className="px-2 pb-1.5 text-[11px] font-extrabold text-[#78716C]">분류 {categories.length}</p>
         {["", ...categories].map((c) => (
           <button
             key={c || "_all"}
             type="button"
             onClick={() => pickCategory(c)}
             aria-current={category === c ? "true" : undefined}
-            className={`flex min-h-10 w-full items-center justify-between rounded-[10px] px-3 text-left text-sm transition ${
-              category === c ? "bg-[#eff6ff] font-bold text-[#2563eb]" : "text-[#475569] hover:bg-[#f8fafc]"
+            className={`flex min-h-9 w-full items-center justify-between rounded-[9px] border px-2.5 text-left text-[13px] transition ${
+              category === c
+                ? "border-[#FDE68A] bg-[#FEF3C7] font-extrabold text-[#92400E]"
+                : "border-transparent font-semibold text-[#44403C] hover:bg-[#F5F1E8] hover:text-[#1C1917]"
             }`}
           >
-            <span>{c || "전체"}</span>
-            <span className="text-xs text-[#94a3b8]">{c ? countByCategory.get(c) ?? 0 : items.length}</span>
+            <span className="truncate">
+              <span className="mr-1.5" aria-hidden="true">{getCategoryEmoji(c)}</span>
+              {c || "전체"}
+            </span>
+            <span className={`ml-1 shrink-0 text-[11px] font-bold ${category === c ? "text-[#92400E]" : "text-[#78716C]"}`}>
+              {c ? countByCategory.get(c) ?? 0 : items.length}
+            </span>
           </button>
         ))}
       </div>
 
-      <div className="shrink-0 border-t border-[#e2e8f0] px-5 pb-14 pt-3">
-        <p className="truncate text-xs text-[#64748b]" title={userEmail}>
-          {userEmail}
-        </p>
-        <button type="button" onClick={signOut} className="mt-1 min-h-9 text-sm text-[#475569] hover:text-[#0f172a]">
-          로그아웃
-        </button>
+      <div className="mt-2 shrink-0 border-t border-[#EFECE4] px-3.5 pb-4 pt-3">
+        <div className="rounded-xl border border-[#E7E1D6] bg-[#FAF7F2] p-3">
+          <p className="text-[11px] font-bold text-[#78716C]">로그인 계정</p>
+          <p className="mt-0.5 truncate text-[12.5px] font-extrabold text-[#1C1917]" title={userEmail}>
+            {userEmail}
+          </p>
+          <button
+            type="button"
+            onClick={signOut}
+            className="mt-2.5 flex min-h-8 w-full items-center justify-center gap-1 rounded-lg border border-[#E7E1D6] bg-[#FFFFFF] px-2.5 py-1.5 text-xs font-bold text-[#57534E] transition hover:border-[#D97706] hover:text-[#92400E]"
+          >
+            ↪ 로그아웃
+          </button>
+        </div>
       </div>
     </nav>
   );
 
   return (
-    <div className="min-h-screen bg-[#ffffff] text-[#0f172a] md:flex">
+    <div className="min-h-screen bg-[#FAF8F4] text-[#1C1917] md:flex">
       {/* 데스크톱: 왼쪽 고정 사이드바 */}
-      <aside className="sticky top-0 hidden h-screen w-[248px] shrink-0 border-r border-[#e2e8f0] bg-[#ffffff] md:block">{sidebar}</aside>
+      <aside className="sticky top-0 hidden h-screen w-[264px] shrink-0 border-r border-[#E7E1D6] bg-[#FFFDF9] md:block">{sidebar}</aside>
 
       {/* 모바일: 위쪽 고정 바 + ☰ 서랍 */}
-      <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-[#e2e8f0] bg-[#ffffff] px-4 md:hidden">
-        <p className="flex items-center gap-2 text-sm font-bold">
+      <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-[#E7E1D6] bg-[#FFFDF9] px-4 md:hidden">
+        <p className="flex items-center gap-2 text-sm font-extrabold text-[#1C1917]">
+          <span aria-hidden="true">🧩</span>
           {AIMASTER_CLASS.title}
-          <span className="rounded-full bg-[#eff6ff] px-2 py-0.5 text-[11px] font-semibold text-[#2563eb]">{APP_VERSION}</span>
+          <span className="rounded-full border border-[#FDE68A] bg-[#FEF3C7] px-2 py-0.5 text-[11px] font-bold text-[#92400E]">{APP_VERSION}</span>
         </p>
         <button
           ref={menuButtonRef}
@@ -334,26 +422,26 @@ export default function FeatureDictionary({
           onClick={() => setDrawerOpen(true)}
           aria-label="메뉴 열기"
           aria-expanded={drawerOpen}
-          className="flex h-11 w-11 items-center justify-center rounded-[10px] text-[#0f172a] hover:bg-[#f8fafc]"
+          className="flex h-11 w-11 items-center justify-center rounded-[10px] text-[#1C1917] hover:bg-[#F5F1E8]"
         >
           <Menu size={22} aria-hidden="true" />
         </button>
       </header>
       {drawerOpen ? (
         <div className="fixed inset-0 z-40 md:hidden">
-          <button type="button" aria-label="메뉴 닫기" onClick={() => closeDrawer()} className="absolute inset-0 bg-[#0f172a]/30" />
+          <button type="button" aria-label="메뉴 닫기" onClick={() => closeDrawer()} className="absolute inset-0 bg-[#1C1917]/35" />
           <div
             ref={drawerRef}
             role="dialog"
             aria-modal="true"
             aria-label={`${AIMASTER_CLASS.title} 메뉴`}
-            className="absolute inset-y-0 left-0 w-[280px] max-w-[85vw] bg-[#ffffff] shadow-xl"
+            className="absolute inset-y-0 left-0 w-[280px] max-w-[85vw] bg-[#FFFDF9] shadow-xl"
           >
             <button
               type="button"
               onClick={() => closeDrawer()}
               aria-label="메뉴 닫기"
-              className="absolute right-2 top-2 flex h-11 w-11 items-center justify-center rounded-[10px] text-[#475569] hover:bg-[#f8fafc]"
+              className="absolute right-2 top-2 z-10 flex h-10 w-10 items-center justify-center rounded-[10px] text-[#57534E] hover:bg-[#F5F1E8]"
             >
               <X size={20} aria-hidden="true" />
             </button>
@@ -364,18 +452,18 @@ export default function FeatureDictionary({
 
       {/* 오른쪽 본문 */}
       <main className="min-w-0 flex-1">
-        <div className="mx-auto max-w-[1200px] px-4 pb-16 pt-8 sm:px-6 md:pt-12">
-          <section className="mx-auto max-w-4xl text-center">
-            <p className="mb-3 inline-block rounded-full bg-[#eff6ff] px-3 py-1 text-xs font-semibold text-[#2563eb]">
+        <div className="mx-auto max-w-[1200px] px-4 pb-16 pt-8 sm:px-6 md:pt-10">
+          <section className="mx-auto max-w-4xl rounded-2xl border border-[#E7E1D6] bg-gradient-to-br from-[#FFFDF9] to-[#FBF5E8] px-6 py-7 text-center">
+            <p className="mb-2.5 inline-block rounded-full border border-[#FDE68A] bg-[#FEF3C7] px-3 py-1 text-xs font-bold text-[#92400E]">
               {AIMASTER_CLASS.brand}
             </p>
-            <h1 className="whitespace-nowrap text-[clamp(1rem,4.6vw,3rem)] md:text-[min(3rem,calc((100vw-300px)/19))] font-black leading-tight tracking-tight">
+            <h1 className="whitespace-nowrap text-[clamp(1rem,4.2vw,2.5rem)] md:text-[min(2.5rem,calc((100vw-340px)/19))] font-black leading-tight tracking-tight text-[#1C1917]">
               내가 원하는 프로그램 기능 구현 요청하기
             </h1>
-            <p className="mx-auto mt-4 max-w-2xl break-keep text-base leading-7 text-[#475569]">{AIMASTER_CLASS.tagline}</p>
+            <p className="mx-auto mt-3 max-w-2xl break-keep text-[15.5px] leading-7 text-[#57534E]">{AIMASTER_CLASS.tagline}</p>
 
-            <label className="mx-auto mt-8 flex w-full max-w-2xl items-center gap-2 rounded-[10px] border-[1.5px] border-[#cbd5e1] bg-[#ffffff] py-1.5 pl-4 pr-1.5 focus-within:border-[#2563eb]">
-              <Search size={18} aria-hidden="true" className="shrink-0 text-[#94a3b8]" />
+            <label className="mx-auto mt-6 flex w-full max-w-2xl items-center gap-2 rounded-[10px] border-[1.5px] border-[#D6CFC2] bg-[#FFFFFF] py-1.5 pl-4 pr-1.5 focus-within:border-[#D97706]">
+              <Search size={18} aria-hidden="true" className="shrink-0 text-[#78716C]" />
               <span className="sr-only">기능 검색</span>
               <input
                 ref={searchRef}
@@ -383,12 +471,12 @@ export default function FeatureDictionary({
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder="예) 신청을 두 번 눌렀어요"
-                className="min-h-9 min-w-0 flex-1 bg-transparent text-sm text-[#0f172a] outline-none placeholder:text-[#94a3b8]"
+                className="min-h-9 min-w-0 flex-1 bg-transparent text-sm text-[#1C1917] outline-none placeholder:text-[#A8A29E]"
               />
               <button
                 type="button"
                 onClick={() => document.getElementById("feature-list")?.scrollIntoView({ behavior: "smooth", block: "start" })}
-                className="min-h-9 shrink-0 rounded-[10px] bg-[#2563eb] px-4 text-sm font-semibold text-[#ffffff] hover:bg-[#1d4ed8]"
+                className="min-h-9 shrink-0 rounded-[9px] bg-gradient-to-br from-[#D97706] to-[#B45309] px-4 text-sm font-bold text-[#FFFDF9] hover:brightness-105"
               >
                 검색
               </button>
@@ -396,17 +484,17 @@ export default function FeatureDictionary({
 
             {problems.length ? (
               <div id="problem-chips" className="mx-auto mt-5 flex max-w-4xl flex-wrap items-center justify-center gap-2" aria-label="자주 찾는 문제">
-                <span className="text-sm text-[#64748b]">자주 찾는 예시</span>
+                <span className="text-xs font-bold text-[#78716C]">자주 찾는 예시</span>
                 {problems.map((p) => (
                   <button
                     key={p.key}
                     type="button"
                     onClick={() => setProblemKey((cur) => (cur === p.key ? "" : p.key))}
                     aria-pressed={problemKey === p.key}
-                    className={`min-h-9 rounded-full border px-3 text-xs transition ${
+                    className={`min-h-9 rounded-full border px-3 text-xs font-semibold transition ${
                       problemKey === p.key
-                        ? "border-[#2563eb] bg-[#2563eb] text-[#ffffff]"
-                        : "border-[#e2e8f0] bg-[#f8fafc] text-[#475569] hover:border-[#2563eb]"
+                        ? "border-[#B45309] bg-[#B45309] text-[#FFFDF9]"
+                        : "border-[#E7E1D6] bg-[#FFFDF9] text-[#57534E] hover:border-[#D97706] hover:text-[#92400E]"
                     }`}
                   >
                     {p.title}
@@ -416,12 +504,12 @@ export default function FeatureDictionary({
             ) : null}
           </section>
 
-          <section id="feature-list" className="mt-10 scroll-mt-20">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e2e8f0] pb-3">
-              <p className="text-sm font-semibold text-[#0f172a]">
-                {view === "fav" ? `즐겨찾기${category ? ` · ${category}` : ""}` : category || "전체 기능"}
+          <section id="feature-list" className="mt-8 scroll-mt-20">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E7E1D6] pb-3">
+              <p className="text-sm font-extrabold text-[#1C1917]">
+                {view === "fav" ? `⭐ 즐겨찾기${category ? ` · ${category}` : ""}` : category ? `${getCategoryEmoji(category)} ${category}` : "🗂️ 전체 기능"}
               </p>
-              <p className="text-sm text-[#64748b]" aria-live="polite">
+              <p className="text-sm font-semibold text-[#78716C]" aria-live="polite">
                 {filtered.length}개 기능
               </p>
             </div>
@@ -436,38 +524,40 @@ export default function FeatureDictionary({
                     <article
                       key={item.id}
                       id={`feat-${item.id}`}
-                      className="flex min-w-0 scroll-mt-20 flex-col rounded-[14px] border border-[#e2e8f0] bg-[#ffffff] p-5"
+                      className="flex min-w-0 scroll-mt-20 flex-col rounded-[14px] border border-[#E7E1D6] bg-[#FFFFFF] p-5 transition hover:border-[#D97706] hover:shadow-md"
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <p className="text-xs font-semibold text-[#2563eb]">{item.category}</p>
+                        <p className="rounded-md border border-[#FDE68A] bg-[#FEF3C7] px-2 py-0.5 text-[11.5px] font-bold text-[#92400E]">
+                          {getCategoryEmoji(item.category)} {item.category}
+                        </p>
                         <div className="flex items-center gap-1">
-                          <span className="text-[11px] text-[#94a3b8]">{item.id}</span>
+                          <span className="text-[11px] font-semibold text-[#A8A29E]">{item.id}</span>
                           <button
                             type="button"
                             onClick={() => toggleFavorite(item.id)}
                             aria-pressed={favoriteSet.has(item.id)}
                             aria-label={favoriteSet.has(item.id) ? `${item.name} 즐겨찾기 해제` : `${item.name} 즐겨찾기 추가`}
                             title={favoriteSet.has(item.id) ? "즐겨찾기 해제" : "즐겨찾기 추가"}
-                            className="-mr-2 flex h-9 w-9 items-center justify-center rounded-[10px] transition hover:bg-[#f8fafc]"
+                            className="-mr-2 flex h-9 w-9 items-center justify-center rounded-[10px] transition hover:bg-[#FAF7F2]"
                           >
                             <Star
                               size={18}
                               aria-hidden="true"
-                              className={favoriteSet.has(item.id) ? "fill-[#f59e0b] text-[#f59e0b]" : "text-[#cbd5e1]"}
+                              className={favoriteSet.has(item.id) ? "fill-[#D97706] text-[#D97706]" : "text-[#D6CFC2]"}
                             />
                           </button>
                         </div>
                       </div>
-                      <h3 className="mt-1 text-lg font-bold text-[#0f172a]">{item.name}</h3>
-                      <p className="text-xs text-[#64748b]">{item.english}</p>
+                      <h3 className="mt-2 text-lg font-extrabold text-[#1C1917]">{item.name}</h3>
+                      <p className="text-xs text-[#78716C]">{item.english}</p>
 
-                      <p className="mt-3 text-sm font-semibold text-[#0f172a]">“{item.problem}”</p>
-                      <p className="mt-2 text-sm leading-6 text-[#475569]">{item.description}</p>
+                      <p className="mt-3 text-sm font-bold text-[#1C1917]">“{item.problem}”</p>
+                      <p className="mt-2 text-sm leading-6 text-[#57534E]">{item.description}</p>
 
                       {item.fields.length ? (
                         <div className="mt-3 flex flex-wrap gap-1.5" aria-label="정할 항목">
                           {item.fields.map((f) => (
-                            <span key={f} className="rounded-full bg-[#f1f5f9] px-2.5 py-0.5 text-xs text-[#475569]">
+                            <span key={f} className="rounded-full border border-[#EFECE4] bg-[#FAF7F2] px-2.5 py-0.5 text-xs text-[#57534E]">
                               {f}
                             </span>
                           ))}
@@ -475,7 +565,7 @@ export default function FeatureDictionary({
                       ) : null}
 
                       {isOpen ? (
-                        <div className="mt-3 space-y-3 border-t border-[#e2e8f0] pt-3">
+                        <div className="mt-3 space-y-3 border-t border-[#EFECE4] pt-3">
                           {Sim ? <Sim /> : scene ? <DemoStage scene={scene} /> : null}
                           <OrderCustomizer item={item} entry={scenes[item.id]} />
                           <div id={`ask-${item.id}`} className="scroll-mt-20">
@@ -483,7 +573,7 @@ export default function FeatureDictionary({
                           </div>
                           {scenes[item.id]?.relatedIds?.length ? (
                             <div aria-label="함께 쓰면 좋은 기능">
-                              <p className="mb-1.5 text-xs text-[#64748b]">함께 쓰면 좋은 기능</p>
+                              <p className="mb-1.5 text-xs text-[#78716C]">함께 쓰면 좋은 기능</p>
                               <div className="flex flex-wrap gap-1.5">
                                 {scenes[item.id].relatedIds
                                   .filter((rid) => nameById.has(rid))
@@ -492,20 +582,20 @@ export default function FeatureDictionary({
                                       key={rid}
                                       type="button"
                                       onClick={() => goTo(rid)}
-                                      className="min-h-8 rounded-full border border-[#e2e8f0] bg-[#f8fafc] px-2.5 text-xs text-[#475569] transition hover:border-[#2563eb] hover:text-[#2563eb]"
+                                      className="min-h-8 rounded-full border border-[#E7E1D6] bg-[#FAF7F2] px-2.5 text-xs text-[#57534E] transition hover:border-[#D97706] hover:text-[#92400E]"
                                     >
-                                      {nameById.get(rid)} <span className="text-[#94a3b8]">{rid}</span>
+                                      {nameById.get(rid)} <span className="text-[#A8A29E]">{rid}</span>
                                     </button>
                                   ))}
                               </div>
                             </div>
                           ) : null}
-                          <p className="text-xs leading-6 text-[#475569]">
-                            <span className="text-[#64748b]">확인 방법 · </span>
+                          <p className="text-xs leading-6 text-[#57534E]">
+                            <span className="text-[#78716C]">확인 방법 · </span>
                             {item.example}
                           </p>
                           {item.more.length ? (
-                            <ul className="list-disc space-y-1 pl-4 text-xs leading-6 text-[#475569]">
+                            <ul className="list-disc space-y-1 pl-4 text-xs leading-6 text-[#57534E]">
                               {item.more.map((m, i) => (
                                 <li key={i}>{m}</li>
                               ))}
@@ -518,7 +608,7 @@ export default function FeatureDictionary({
                         <button
                           type="button"
                           onClick={() => copyOrder(item)}
-                          className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-[10px] bg-[#2563eb] px-3 py-2 text-sm font-semibold text-[#ffffff] transition hover:bg-[#1d4ed8]"
+                          className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-[10px] bg-gradient-to-br from-[#D97706] to-[#B45309] px-3 py-2 text-sm font-bold text-[#FFFDF9] transition hover:brightness-105"
                         >
                           {copied === item.id ? (
                             <>
@@ -534,7 +624,7 @@ export default function FeatureDictionary({
                           type="button"
                           onClick={() => setExpanded((cur) => ({ ...cur, [item.id]: !cur[item.id] }))}
                           aria-expanded={isOpen}
-                          className="min-h-11 rounded-[10px] border border-[#cbd5e1] bg-[#ffffff] px-3 py-2 text-sm text-[#0f172a] transition hover:bg-[#f8fafc]"
+                          className="min-h-11 rounded-[10px] border border-[#E7E1D6] bg-[#FFFDF9] px-3 py-2 text-sm font-bold text-[#1C1917] transition hover:border-[#D97706] hover:text-[#92400E]"
                         >
                           {isOpen ? "접기" : Sim || scene ? "기능확인" : "더 보기"}
                         </button>
@@ -544,14 +634,14 @@ export default function FeatureDictionary({
                 })}
               </div>
             ) : (
-              <p className="py-16 text-center text-[#64748b]">
+              <p className="py-16 text-center text-[#78716C]">
                 {view === "fav" && !favorites.length
                   ? "아직 즐겨찾기한 기능이 없습니다. 카드 오른쪽 위 ☆를 누르면 여기에 모입니다."
                   : "검색 조건에 맞는 기능이 없습니다."}
               </p>
             )}
 
-            <p className="mt-10 text-center text-xs text-[#94a3b8]">
+            <p className="mt-10 text-center text-xs text-[#A8A29E]">
               © {new Date().getFullYear()} {AIMASTER_CLASS.owner} · {AIMASTER_CLASS.brand}
             </p>
           </section>
