@@ -1,0 +1,117 @@
+$1<!-- © BUYLIFE (buylife.xyz). AIMaster AI Class 「3D 요청 사전」 / 화면. 원본 변환: scripts/port-original.mjs -->
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🧊%3C/text%3E%3C/svg%3E" />
+<title>3D 요청 사전 — 돌려 보는 웹 3D 견본 13개와 프롬프트 (코딩 없이 AI로)</title>
+<meta name="description" content="신경·심장·뼈대·엔진·계절·조립 설명서·가구 배치·텀블러 등 손가락으로 돌려 보는 웹 3D 견본 13개. 견본마다 똑같이 만들어 주는 AI 프롬프트를 복사하고, 내 상품 3D 프롬프트로 내 것을 만드세요. AIMaster 회원 무료." />
+<link rel="canonical" href="https://class-3d-order.buylife.xyz/" />
+<meta name="robots" content="noindex,nofollow" />
+<style>
+@font-face{ font-family:'Pretendard'; font-weight:45 920; font-style:normal; font-display:swap; src:url('/fonts/PretendardVariable.woff2') format('woff2'); }
+/* 3D 요청 사전 — 견본의 남색·주황 이름표 말투를 그대로 · 밝은 화면 한 가지 */
+:root{--bg:#F2F4F8;--card:#fff;--ink:#14213D;--muted:#5A6479;--line:#D6DCE6;--accent:#E8930F;--accent-soft:#FFF3DF;--accent-ink:#7A4A00;
+  --new:#1D7A4C;--new-soft:#E3F4EA;--cls:#2F55C4;--cls-soft:#E6ECFB;--old-soft:#EEF1F6}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Pretendard",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:16px;line-height:1.6;word-break:keep-all;
+  padding:0 max(16px,env(safe-area-inset-right,0px)) 96px max(16px,env(safe-area-inset-left,0px))}
+.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:26px;padding-top:18px}
+h1{margin:0;font-size:clamp(28px,4.4vw,40px);line-height:1.2;text-wrap:balance}
+h2{margin:0;font-size:clamp(20px,2.6vw,24px)}
+.lede{margin:8px 0 0;color:var(--muted);max-width:66ch;font-size:16.5px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:0;padding:0;list-style:none;counter-reset:s}
+.steps li{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px 12px 52px;position:relative;font-size:15px;counter-increment:s}
+.steps li::before{content:counter(s);position:absolute;left:14px;top:12px;width:28px;height:28px;border-radius:50%;background:var(--accent-soft);color:var(--accent-ink);font-weight:800;display:flex;align-items:center;justify-content:center}
+.steps b{display:block}
+.cta{display:flex;flex-wrap:wrap;gap:10px}
+.btn{display:inline-flex;align-items:center;gap:6px;font-weight:800;font-size:16px;border-radius:10px;padding:12px 18px;text-decoration:none;border:1.5px solid var(--line);background:var(--card);color:var(--ink)}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#1b1200}
+.btn:focus-visible,.card:focus-visible{outline:3px solid #93B4F5;outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.card{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;color:inherit;text-decoration:none;min-width:0}
+.card:hover{border-color:var(--accent)}
+.card img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;background:var(--old-soft)}
+.b{padding:12px 14px;display:flex;flex-direction:column;gap:6px;flex:1}
+.m{display:flex;gap:6px;flex-wrap:wrap}
+.g,.s{font-size:12px;font-weight:700;border-radius:4px;padding:1px 7px}
+.g{color:var(--accent-ink);background:var(--accent-soft)}
+.s-new{background:var(--new-soft);color:var(--new)}.s-cls{background:var(--cls-soft);color:var(--cls)}.s-old{background:var(--old-soft);color:var(--muted)}
+.card h3{margin:0;font-size:17.5px}
+.card p{margin:0;color:var(--muted);font-size:14.5px}
+.go{margin-top:auto;font-weight:800;color:var(--accent-ink);font-size:14.5px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+.two div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.two h3{margin:0 0 6px;font-size:17px}
+.two ul{margin:0;padding-left:20px;color:var(--muted);font-size:15px}
+.note{font-size:14px;color:var(--muted);margin:0}
+.note a,.lede a,.two a{color:var(--accent-ink)}
+</style>
+<style>
+.bl-top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;max-width:1100px;margin:0 auto;padding:12px 16px 0;font:600 13px/1.5 "Pretendard","Pretendard Variable",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:#5B6470;position:relative;z-index:2;word-break:keep-all}
+.bl-top a{color:#2B5FB8;text-decoration:none;font-weight:800}.bl-top a:hover{text-decoration:underline}
+.bl-top a:focus-visible,.bl-top button:focus-visible{outline:3px solid #93B4F5;outline-offset:2px;border-radius:4px}
+.bl-top .bl-ver{font-size:11.5px;color:#8A93A0;font-weight:700}.bl-top .bl-sp{flex:1}
+.bl-top .bl-me{font-size:12.5px;color:#5B6470}.bl-top form{display:inline;margin:0}
+.bl-top button{font:inherit;font-size:12.5px;font-weight:800;color:#5B6470;background:#F1F3F6;border:1px solid #DDE1E7;border-radius:8px;padding:3px 10px;cursor:pointer}
+@media (max-width:560px){.bl-top .bl-me{display:none}}
+</style>
+</head>
+<body>
+<nav class="bl-top" aria-label="AIMaster 메뉴"><a href="https://www.buylife.xyz/class">← AI Class 보기</a><a href="https://www.buylife.xyz/programs">← 다른 프로그램 보기</a><span class="bl-ver">3D 요청 사전 {{version}}</span><span class="bl-sp"></span><span class="bl-me">{{email}}</span><form method="post" action="/logout"><button type="submit">로그아웃</button></form></nav>
+<div class="wrap">
+  <header>
+    <h1>3D 요청 사전 — 보고, 복사하고, 내 것으로</h1>
+    <p class="lede">손가락으로 돌려 보고 분해해 보는 웹 3D 견본 13개와, 내 상품을 적어 넣는 «3D 프롬프트»입니다. 견본마다 똑같이 만들어 주는 프롬프트가 붙어 있어, AI 에이전트에게 붙여 넣으면 코딩 없이 비슷한 3D 화면 한 장이 만들어집니다.</p>
+  </header>
+
+  <ol class="steps" aria-label="쓰는 순서">
+    <li><b>견본을 열어 돌려 보기</b>끌어서 돌리고, 단추로 분해·작동을 봅니다.</li>
+    <li><b>«프롬프트 복사»</b>견본 오른쪽 위 단추. 이 견본을 만든 프롬프트가 복사됩니다.</li>
+    <li><b>AI 에이전트에 붙여 넣기</b>클로드 코드·코덱스 같은 에이전트에 붙여 넣으면 파일 하나가 만들어집니다.</li>
+    <li><b>내 것으로 바꾸기</b>«3D 프롬프트»에 내 상품 이름·크기를 넣으면 내 프롬프트가 나옵니다.</li>
+  </ol>
+
+  <div class="cta">
+    <a class="btn pri" href="/order">🧾 내 상품 3D 프롬프트 열기</a>
+    <a class="btn" href="#samples">견본 13개 보기 ↓</a>
+  </div>
+
+  <section id="samples" aria-labelledby="h-samples" style="display:flex;flex-direction:column;gap:12px">
+    <h2 id="h-samples">견본 13개</h2>
+    <div class="grid">
+      <a class="card" href="/nerve"><img src="/thumb/nerve.webp" alt="온몸으로 퍼지는 신경 3D 화면" loading="lazy" width="640" height="360"><div class="b"><div class="m"><span class="g">인체</span><span class="s s-new">새 견본</span></div><h3>신경이 쫙 퍼지는 몸</h3><p>척수에서 손끝·발끝까지 신경이 나무처럼 갈라지며 퍼집니다.</p><span class="go">열어 보기 →</span></div></a>
+      <a class="card" href="/heart"><img src="/thumb/heart.webp" alt="뛰는 심장 3D 화면" loading="lazy" width="640" height="360"><div class="b"><div class="m"><span class="g">인체</span><span class="s s-new">새 견본</span></div><h3>뛰는 심장</h3><p>방 4개가 차례로 조이고 판막이 여닫힙니다. 겉모습과 단면.</p><span class="go">열어 보기 →</span></div></a>
+      <a class="card" href="/skeleton"><img src="/thumb/skeleton.webp" alt="펼쳐지는 뼈대 3D 화면" loading="lazy" width="640" height="360"><div class="b"><div class="m"><span class="g">인체</span><span class="s s-new">새 견본</span></div><h3>펼쳐지는 뼈대</h3><p>머리부터 발끝까지 뼈가 하나씩 떨어져 나와 펼쳐집니다.</p><span class="go">열어 보기 →</span></div></a>
+      <a class="card" href="/spine"><img src="/thumb/spine.webp" alt="허리 디스크와 자세 6가지 3D 화면" loading="lazy" width="640" height="360"><div class="b"><div class="m"><span class="g">인체</span><span class="s s-cls">현장 강의 교재</span></div><h3>허리 디스크 · 자세 6가지</h3><p>숙여 줍기와 런지로 줍기를 디스크 단면으로 비교합니다.</p><span class="go">열어 보기 →</span></div></a>
+      <a class="card" href="/engine"><img src="/thumb/engine.webp" alt="4행정 엔진 3D 화면" loading="lazy" width="640" height="360"><div class="b"><div class="m"><span class="g">원리·공부</span><span class="s s-new">새 견본</span></div><h3>4행정 엔진</h3><p>흡입·압축·폭발·배기가 진행 막대와 함께 돕니다. 한 단계씩.</p><span class="go">열어 보기 →</span></div></a>
+      <a class="card" href="/seasons"><img src="/thumb/seasons.webp" alt="계절이 바뀌는 이유 3D 화면" loading="lazy" width="640" height="360"><div class="b"><div class="m"><span class="g">원리·공부</span><span class="s s-new">새 견본</span></div><h3>계절이 바뀌는 이유</h3><p>기울어진 지구가 태양을 돌며 한국의 햇빛 높이가 바뀝니다.</p><span class="go">열어 보기 →</span></div></a>
+      <a class="card" href="/assembly"><img src="/thumb/assembly.webp" alt="단계별 조립 설명서 3D 화면" loading="lazy" width="640" height="360"><div class="b"><div class="m"><span class="g">업무</span><span class="s s-new">새 견본</span></div><h3>단계별 조립 설명서</h3><p>3단 책장이 [다음 ▶]을 누를 때마다 한 칸씩 조립됩니다.</p><span class="go">열어 보기 →</span></div></a>
+      <a class="card" href="/room"><img src="/thumb/room.webp" alt="우리 방 가구 배치 3D 화면" loading="lazy" width="640" height="360"><div class="b"><div class="m"><span class="g">업무·생활</span><span class="s s-old">견본</span></div><h3>우리 방 가구 배치</h3><p>방 크기를 넣고 가구를 끌어 놓습니다. 문 막힘·겹침을 알려 줍니다.</p><span class="go">열어 보기 →</span></div></a>
+      <a class="card" href="/tumbler"><img src="/thumb/tumbler.webp" alt="텀블러 360도와 분해 3D 화면" loading="lazy" width="640" height="360"><div class="b"><div class="m"><span class="g">업무</span><span class="s s-old">견본</span></div><h3>텀블러 360도·분해</h3><p>상세페이지용 — 돌리고, 분해하고, 색을 바꿉니다.</p><span class="go">열어 보기 →</span></div></a>
+      <a class="card" href="/pump"><img src="/thumb/pump.webp" alt="화장품 펌프 분해 3D 화면" loading="lazy" width="640" height="360"><div class="b"><div class="m"><span class="g">업무</span><span class="s s-cls">현장 강의 교재</span></div><h3>화장품 펌프 분해·작동</h3><p>부품 9개로 분해하고, 누르면 안에서 어떻게 움직이는지 봅니다.</p><span class="go">열어 보기 →</span></div></a>
+      <a class="card" href="/multitap"><img src="/thumb/multitap.webp" alt="멀티탭 속 구조 3D 화면" loading="lazy" width="640" height="360"><div class="b"><div class="m"><span class="g">원리·공부</span><span class="s s-cls">현장 강의 교재</span></div><h3>멀티탭 속 구조</h3><p>도체판·접지판이 보이도록 분해합니다.</p><span class="go">열어 보기 →</span></div></a>
+      <a class="card" href="/switch"><img src="/thumb/switch.webp" alt="로커 스위치 3D 화면" loading="lazy" width="640" height="360"><div class="b"><div class="m"><span class="g">원리·공부</span><span class="s s-cls">현장 강의 교재</span></div><h3>딸깍 스위치</h3><p>누를 때 접점이 붙고 떨어지는 구조.</p><span class="go">열어 보기 →</span></div></a>
+      <a class="card" href="/magnet"><img src="/thumb/magnet.webp" alt="마그넷 타일 3D 화면" loading="lazy" width="640" height="360"><div class="b"><div class="m"><span class="g">원리·공부</span><span class="s s-cls">현장 강의 교재</span></div><h3>마그넷 타일</h3><p>타일 속 작은 자석과 붙는 방향.</p><span class="go">열어 보기 →</span></div></a>
+    </div>
+    <p class="note">인체 견본은 «이해를 돕는 모형 — 실제와 다름»입니다. 진단이나 치료에 쓰지 마세요.</p>
+  </section>
+
+  <section aria-labelledby="h-when" style="display:flex;flex-direction:column;gap:12px">
+    <h2 id="h-when">3D가 맞을 때, 모션그래픽이 맞을 때</h2>
+    <div class="two">
+      <div><h3>🧊 3D(웹 화면 한 장)</h3><ul>
+        <li>보는 사람이 <b>직접 돌려 보고 눌러 봐야</b> 이해될 때 — 분해, 속 구조, 배치</li>
+        <li>상세페이지·상담 화면처럼 <b>사이트에 올려 두고</b> 여러 번 쓸 때</li>
+        <li>한 번 만들면 화면 녹화로 영상도 뽑을 수 있음</li></ul></div>
+      <div><h3>🎬 모션그래픽(영상)</h3><ul>
+        <li>정해진 순서로 <b>보여 주기만</b> 하면 될 때 — 자막, 숫자 강조, 전환</li>
+        <li>유튜브·SNS처럼 <b>영상으로 올리는 곳</b>일 때</li>
+        <li>만질 이유가 없으면 3D는 무겁기만 함 → <a href="https://class-motion-order.buylife.xyz/">모션그래픽 주문 사전</a></li></ul></div>
+    </div>
+    <p class="note">준비물은 AI 에이전트 하나입니다(설치 안내는 <a href="https://www.buylife.xyz/class">AI Class</a>). three.js(웹에서 3D를 그려 주는 무료 도구)는 프롬프트가 알아서 받아 옵니다.</p>
+  </section>
+</div>
+<script src="https://www.buylife.xyz/storage-widget.js" defer></script>
+</body>
+</html>

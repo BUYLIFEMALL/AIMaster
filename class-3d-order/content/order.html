@@ -1,0 +1,346 @@
+$1<!-- © BUYLIFE (buylife.xyz). AIMaster AI Class 「3D 요청 사전」 /order 화면. 원본 변환: scripts/port-original.mjs -->
+<html lang="ko">
+<head>
+<script>window.__BL_UID = {{uid_json}};</script>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🧊%3C/text%3E%3C/svg%3E" />
+<title>내 상품 3D 프롬프트 — 크기를 적으면 AI에게 줄 3D 제작 프롬프트가 완성</title>
+<meta name="description" content="상품 이름·겉모양·크기를 적고 숫자마다 «자로 잼 / 대략»을 고르면, AI 에이전트에게 붙여 넣을 웹 3D 제작 프롬프트가 바로 만들어집니다. 예시 16가지. AIMaster 회원 무료." />
+<link rel="canonical" href="https://class-3d-order.buylife.xyz/order" />
+<meta name="robots" content="noindex,nofollow" />
+<style>
+@font-face{ font-family:'Pretendard'; font-weight:45 920; font-style:normal; font-display:swap; src:url('/fonts/PretendardVariable.woff2') format('woff2'); }
+/* 레이아웃: 단계 카드 5장(왼쪽 번호 띠) + 오른쪽(넓은 화면)·아래(폰) «완성 프롬프트» 상자 — 3D 이름표의 주황 점·남색 말투를 그대로 */
+:root{
+  --bg:#F2F4F8; --card:#FFFFFF; --ink:#15213B; --muted:#5A6479; --line:#D6DCE6; --soft:#EEF1F6;
+  --accent:#E8930F; --accent-soft:#FFF3DF; --accent-ink:#7A4A00;
+  --ok:#1D7A4C; --ok-soft:#E3F4EA; --warn:#A9500A; --warn-soft:#FDEEDD; --est:#5B6B8C; --est-soft:#E8ECF4;
+  --f-body:"Pretendard",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif; --f-num:"Pretendard",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0E1421; --card:#151D2D; --ink:#E7EBF3; --muted:#A0ABC2; --line:#2A3448; --soft:#1B2232;
+  --accent:#F4A83A; --accent-soft:#3A2A10; --accent-ink:#FFD59A; --ok:#5FCF95; --ok-soft:#12301F; --warn:#F2A463; --warn-soft:#3A2412; --est:#A7B6D6; --est-soft:#1F2840; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0E1421; --card:#151D2D; --ink:#E7EBF3; --muted:#A0ABC2; --line:#2A3448; --soft:#1B2232;
+  --accent:#F4A83A; --accent-soft:#3A2A10; --accent-ink:#FFD59A; --ok:#5FCF95; --ok-soft:#12301F; --warn:#F2A463; --warn-soft:#3A2412; --est:#A7B6D6; --est-soft:#1F2840; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15.5px;line-height:1.6;word-break:keep-all;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:24px 60px}
+.wrap{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:20px;align-items:start}
+header{grid-column:1/-1;display:flex;flex-direction:column;gap:6px}
+h1{font-size:clamp(26px,4vw,36px);margin:0;line-height:1.2;text-wrap:balance}
+h2{font-size:19px;margin:0}
+.lede{max-width:66ch;margin:0;color:var(--muted)}
+.why{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.why div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px;min-width:0}
+.why b{display:block;font-size:14.5px;margin-bottom:2px}
+main{display:flex;flex-direction:column;gap:14px;min-width:0}
+.step{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 16px 16px 58px;position:relative;display:flex;flex-direction:column;gap:10px;min-width:0}
+.step .n{position:absolute;left:14px;top:14px;width:30px;height:30px;border-radius:50%;background:var(--accent-soft);color:var(--accent-ink);font-weight:700;display:flex;align-items:center;justify-content:center;font-family:var(--f-num)}
+.step .hint{font-size:13.5px;color:var(--muted);margin:0}
+.req{font-size:12px;font-weight:700;color:var(--warn);background:var(--warn-soft);border-radius:4px;padding:1px 6px;margin-left:6px;vertical-align:2px}
+.opt{font-size:12px;font-weight:700;color:var(--muted);background:var(--soft);border-radius:4px;padding:1px 6px;margin-left:6px;vertical-align:2px}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:13.5px;font-weight:600;color:var(--muted);min-width:0}
+input[type=text],input[type=number],select,textarea{font:inherit;font-size:15.5px;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:8px;padding:7px 10px;width:100%;min-width:0}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font:inherit;font-size:14px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:5px 12px;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.dim{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:end}
+.acc{display:inline-flex;border:1.5px solid var(--line);border-radius:8px;overflow:hidden;height:38px}
+.acc button{font:inherit;font-size:13px;font-weight:700;border:0;background:var(--card);color:var(--muted);padding:0 9px;cursor:pointer}
+.acc button[aria-pressed="true"].e{background:var(--ok-soft);color:var(--ok)}
+.acc button[aria-pressed="true"].a{background:var(--est-soft);color:var(--est)}
+.parts{display:flex;flex-direction:column;gap:10px}
+.part{border:1px solid var(--line);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px;background:var(--bg)}
+.part-h{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:14px}
+.btn{font:inherit;font-weight:700;font-size:14.5px;border-radius:8px;padding:8px 14px;cursor:pointer;border:1.5px solid var(--line);background:var(--card);color:var(--ink)}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#1b1200}
+.btn.ghost{border-color:transparent;color:var(--muted)}
+.must{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1.6fr) auto;gap:6px;align-items:center}
+aside{position:sticky;top:calc(env(safe-area-inset-top,0px) + 12px);display:flex;flex-direction:column;gap:12px;min-width:0}
+.meter{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+.meter .big{font-size:22px;font-weight:700}
+.trk{display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--soft);margin:8px 0 4px}
+.trk i{display:block;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:var(--muted)}
+.legend b{font-family:var(--f-num);font-weight:500;color:var(--ink)}
+.out{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.out pre{white-space:pre-wrap;word-break:break-word;margin:0;font-family:var(--f-body);font-size:13px;line-height:1.55;max-height:46vh;overflow:auto;background:var(--bg);border-radius:8px;padding:10px;border:1px solid var(--line)}
+.msg{font-size:13.5px;color:var(--ok);min-height:1em}
+.guide{font-size:13.5px;color:var(--muted);background:var(--soft);border-radius:8px;padding:8px 10px}
+.guide b{color:var(--ink)}
+@media (max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}aside{position:static}.must{grid-template-columns:minmax(0,1fr)}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.top{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px 16px;font-size:14px;font-weight:600}
+.top a{color:var(--accent-ink);text-decoration:none}.top a:hover{text-decoration:underline}
+.ex{grid-column:1/-1;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.ex h2{font-size:16px}.ex .grp{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.ex .gl{font-size:12.5px;font-weight:700;color:var(--muted);min-width:64px}
+</style>
+
+<style>
+.bl-top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;max-width:1100px;margin:0 auto;padding:12px 16px 0;font:600 13px/1.5 "Pretendard","Pretendard Variable",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:#5B6470;position:relative;z-index:2;word-break:keep-all}
+.bl-top a{color:#2B5FB8;text-decoration:none;font-weight:800}.bl-top a:hover{text-decoration:underline}
+.bl-top a:focus-visible,.bl-top button:focus-visible{outline:3px solid #93B4F5;outline-offset:2px;border-radius:4px}
+.bl-top .bl-ver{font-size:11.5px;color:#8A93A0;font-weight:700}.bl-top .bl-sp{flex:1}
+.bl-top .bl-me{font-size:12.5px;color:#5B6470}.bl-top form{display:inline;margin:0}
+.bl-top button{font:inherit;font-size:12.5px;font-weight:800;color:#5B6470;background:#F1F3F6;border:1px solid #DDE1E7;border-radius:8px;padding:3px 10px;cursor:pointer}
+@media (max-width:560px){.bl-top .bl-me{display:none}}
+</style>
+</head>
+<body>
+<nav class="bl-top" aria-label="AIMaster 메뉴"><a href="https://www.buylife.xyz/class">← AI Class 보기</a><a href="https://www.buylife.xyz/programs">← 다른 프로그램 보기</a><span class="bl-ver">3D 요청 사전 {{version}}</span><span class="bl-sp"></span><span class="bl-me">{{email}}</span><form method="post" action="/logout"><button type="submit">로그아웃</button></form></nav>
+<div class="wrap">
+<nav class="top" aria-label="3D 요청 사전"><a href="/">← 3D 견본 13개 보기</a><a href="https://www.buylife.xyz/class">AI Class 홈</a></nav>
+<header>
+  <h1>내 상품 3D 프롬프트</h1>
+  <p class="lede">빈칸을 채우면 오른쪽에 AI 에이전트에게 붙여 넣을 프롬프트가 바로 만들어집니다. 모르는 칸은 비워 두세요. 숫자마다 «자로 잼»과 «대략» 중 하나를 고르면, AI가 자로 잰 값은 그대로 지키고 대략인 값만 비율을 맞춥니다.</p>
+</header>
+<div class="why">
+  <div><b>① 꼭 필요한 건 3개뿐</b>상품 이름 · 겉모양 · 전체 크기. 나머지는 비워도 만들어집니다.</div>
+  <div><b>② 모양을 고르면 칸이 바뀜</b>상자는 가로·세로·높이, 원통은 지름·높이. 무엇을 재야 하는지 헷갈리지 않게.</div>
+  <div><b>③ 숫자마다 «자로 잼 / 대략»</b>AI가 바꾸면 안 되는 값과 맞춰도 되는 값을 구분합니다.</div>
+  <div><b>④ «꼭 정확해야 하는 것» 칸</b>로고 글자·색 코드·구멍 위치처럼 치수 말고도 틀리면 안 되는 것을 따로 적습니다.</div>
+</div>
+
+<section class="ex" aria-labelledby="ex-h">
+  <h2 id="ex-h">예시로 채워 보기</h2>
+  <p class="hint" style="margin:0;font-size:13.5px;color:var(--muted)">누르면 빈칸이 그 주제로 채워집니다. 크기 칸은 비워 둡니다 — 내 물건을 자로 재서 넣으세요(텀블러만 숫자까지 들어 있는 견본).</p>
+    <div class="grp"><span class="gl">업무·가게</span><button type="button" class="chip" data-ex="tumbler">텀블러(상세페이지)</button><button type="button" class="chip" data-ex="shelf">매장 진열대</button><button type="button" class="chip" data-ex="table">식당 테이블 배치</button><button type="button" class="chip" data-ex="box">택배 상자</button><button type="button" class="chip" data-ex="phone">휴대폰과 크기 비교</button><button type="button" class="chip" data-ex="floor">바닥재 바꿔 보기</button><button type="button" class="chip" data-ex="oneroom">원룸 넓이 체감</button></div>
+    <div class="grp"><span class="gl">생활</span><button type="button" class="chip" data-ex="pen">딸깍 볼펜</button><button type="button" class="chip" data-ex="lock">번호 자물쇠</button><button type="button" class="chip" data-ex="zipper">지퍼</button><button type="button" class="chip" data-ex="drone">드론</button></div>
+    <div class="grp"><span class="gl">공부</span><button type="button" class="chip" data-ex="knee">무릎 관절</button><button type="button" class="chip" data-ex="lung">숨 쉬는 폐</button><button type="button" class="chip" data-ex="solar">태양계</button><button type="button" class="chip" data-ex="earth">지구 속</button><button type="button" class="chip" data-ex="dna">DNA</button></div>
+</section>
+<main>
+  <section class="step"><span class="n">1</span>
+    <h2>상품<span class="req">필수</span></h2>
+    <div class="row">
+      <label class="f">상품 이름<input type="text" id="name" placeholder="예) 스테인리스 텀블러 500ml"></label>
+      <label class="f">어디에 쓰나요<select id="use"><option>상세페이지</option><option>상담할 때 보여 주기</option><option>수업·교육</option><option>전시회 태블릿</option><option>SNS 홍보 영상</option></select></label>
+    </div>
+    <div><div class="hint" style="margin-bottom:6px">겉모양 — 가장 비슷한 것 하나</div>
+      <div class="chips" id="shape">
+        <button type="button" class="chip" data-v="box" aria-pressed="true">상자형</button>
+        <button type="button" class="chip" data-v="cyl" aria-pressed="false">원통형(컵·병·캔)</button>
+        <button type="button" class="chip" data-v="flat" aria-pressed="false">납작한 판(카드·패널)</button>
+        <button type="button" class="chip" data-v="free" aria-pressed="false">기타(설명으로)</button>
+      </div></div>
+    <div class="row" id="dims"></div>
+    <div class="guide"><b>재는 법</b> · 가장 넓은 곳을 잽니다 · 원통은 지름(가장 넓은 둘레를 가로지르는 길이) · 뚜껑·손잡이를 포함했는지 «메모»에 적기 · 단위는 cm, 소수 한 자리까지</div>
+    <label class="f">색·재질<input type="text" id="mat" placeholder="예) 본체 무광 스테인리스, 뚜껑 검정 플라스틱"></label>
+  </section>
+
+  <section class="step"><span class="n">2</span>
+    <h2>부품<span class="opt">선택</span></h2>
+    <p class="hint">아는 부품만 적으세요. 비우면 AI가 흔한 구조로 만들고 «추정»이라고 알려 줍니다. 위치는 «어느 부품의 위·아래·안·옆»으로.</p>
+    <div class="parts" id="parts"></div>
+    <div><button type="button" class="btn" id="addPart">＋ 부품 추가</button></div>
+  </section>
+
+  <section class="step"><span class="n">3</span>
+    <h2>꼭 정확해야 하는 것<span class="opt">선택</span></h2>
+    <p class="hint">치수 말고도 틀리면 안 되는 것. AI는 이 칸의 값을 절대 바꾸지 않습니다.</p>
+    <div class="chips" id="mustEx">
+      <button type="button" class="chip" data-k="로고·글자" data-p="예) 뚜껑 윗면 «KOBEC» 흰 글자">로고·글자</button>
+      <button type="button" class="chip" data-k="색 코드" data-p="예) 본체 #9FD8C9(민트)">색 코드</button>
+      <button type="button" class="chip" data-k="구멍·버튼 위치" data-p="예) 왼쪽 끝에서 2.5cm, 위에서 1cm">구멍·버튼 위치</button>
+      <button type="button" class="chip" data-k="열리는 각도" data-p="예) 뚜껑이 뒤로 110도까지">열리는 각도</button>
+      <button type="button" class="chip" data-k="개수" data-p="예) 콘센트 구멍 4개">개수</button>
+      <button type="button" class="chip" data-k="표기 문구" data-p="예) 측면 «500ml» 각인">표기 문구</button>
+    </div>
+    <div class="parts" id="musts"></div>
+  </section>
+
+  <section class="step"><span class="n">4</span>
+    <h2>보여 줄 것<span class="opt">선택</span></h2>
+    <div class="chips" id="shows">
+      <button type="button" class="chip" data-v="돌려 보기" aria-pressed="true">손가락으로 돌려 보기</button>
+      <button type="button" class="chip" data-v="분해·조립" aria-pressed="false">부품 분해·조립</button>
+      <button type="button" class="chip" data-v="작동" aria-pressed="false">작동 모습(눌림·회전·열림)</button>
+      <button type="button" class="chip" data-v="색 바꾸기" aria-pressed="false">색 바꾸기</button>
+      <button type="button" class="chip" data-v="단계별 조립" aria-pressed="false">단계별 조립(다음 단추)</button>
+      <button type="button" class="chip" data-v="크기 비교" aria-pressed="false">휴대폰·A4와 크기 비교</button>
+    </div>
+    <label class="f" id="colorsWrap" hidden>색 이름(쉼표로)<input type="text" id="colors" placeholder="예) 실버, 블랙, 민트"></label>
+  </section>
+
+  <section class="step"><span class="n">5</span>
+    <h2>자료<span class="opt">선택</span></h2>
+    <p class="hint">있으면 더 정확합니다. 설명서가 있으면 부품·순서를 그대로 따르고, 사진만 있으면 속은 «추정»으로 표시합니다.</p>
+    <div class="row">
+      <label class="f">사진 파일 위치<input type="text" id="photo" placeholder="예) 바탕화면/텀블러_앞.jpg, 텀블러_옆.jpg"></label>
+      <label class="f">설명서·도면 위치<input type="text" id="manual" placeholder="예) 바탕화면/설명서.pdf"></label>
+    </div>
+    <label class="f">메모<textarea id="memo" rows="2" placeholder="예) 높이는 뚜껑 포함, 손잡이는 빼고 잼"></textarea></label>
+  </section>
+</main>
+
+<aside>
+  <div class="meter">
+    <div class="big" id="grade">정확도: —</div>
+    <div class="trk"><i id="tE" style="background:var(--ok)"></i><i id="tA" style="background:var(--est)"></i></div>
+    <div class="legend"><span>자로 잼 <b id="cE">0</b></span><span>대략 <b id="cA">0</b></span><span>빈 숫자 <b id="cN">0</b></span><span>꼭 정확 <b id="cM">0</b></span></div>
+  </div>
+  <div class="out">
+    <h2>완성 프롬프트</h2>
+    <div class="chips"><button type="button" class="btn pri copy-btn" id="btn-copy-3d-order" data-nd-kind="3d:order">프롬프트 복사</button><button type="button" class="btn ghost" id="clear">비우기</button></div>
+    <div class="msg" id="msg" aria-live="polite"></div>
+    <pre id="out"></pre>
+  </div>
+</aside>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var KEY = (typeof window.__BL_UID === 'string' && /^[0-9a-f-]{36}$/.test(window.__BL_UID)) ? 'order3d_u:' + window.__BL_UID : null; // 회원별 저장
+  var DIMS = { box: [['w', '가로'], ['d', '세로(깊이)'], ['h', '높이']], cyl: [['dia', '지름'], ['h', '높이']], flat: [['w', '가로'], ['h', '세로'], ['t', '두께']], free: [['w', '가장 긴 쪽'], ['h', '높이']] };
+  var PSHAPE = { box: '상자', cyl: '원통', sphere: '공', plate: '판', tube: '관·고리' };
+  var MOVES = ['없음', '열림', '돌아감', '눌림', '빠짐'];
+  var S = { shape: 'box', dims: {}, parts: [], musts: [], shows: ['돌려 보기'] };
+  var $ = function (id) { return document.getElementById(id); };
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function save() { try { if (KEY) localStorage.setItem(KEY, JSON.stringify(collect())); } catch (e) {} }
+  function accHTML(id, val) {
+    return '<span class="acc" role="group" aria-label="정확도"><button type="button" class="e" data-acc="' + id + '" data-v="e" aria-pressed="' + (val === 'e') + '">자로 잼</button><button type="button" class="a" data-acc="' + id + '" data-v="a" aria-pressed="' + (val !== 'e') + '">대략</button></span>';
+  }
+  function dimField(id, label, v) {
+    return '<div class="dim"><label class="f">' + label + ' (cm)<input type="number" min="0" step="0.1" inputmode="decimal" id="' + id + '" value="' + esc(v && v.v) + '"></label>' + accHTML(id, v && v.acc) + '</div>';
+  }
+  function renderDims() {
+    $('dims').innerHTML = DIMS[S.shape].map(function (d) { return dimField('dim_' + d[0], d[1], S.dims[d[0]]); }).join('');
+  }
+  function renderParts() {
+    $('parts').innerHTML = S.parts.map(function (p, i) {
+      var sh = Object.keys(PSHAPE).map(function (k) { return '<option value="' + k + '"' + (p.shape === k ? ' selected' : '') + '>' + PSHAPE[k] + '</option>'; }).join('');
+      var mv = MOVES.map(function (m) { return '<option' + (p.move === m ? ' selected' : '') + '>' + m + '</option>'; }).join('');
+      return '<div class="part" data-i="' + i + '"><div class="part-h">부품 ' + (i + 1) + '<button type="button" class="btn ghost" data-del="' + i + '" aria-label="부품 ' + (i + 1) + ' 빼기">빼기</button></div>' +
+        '<div class="row"><label class="f">이름<input type="text" data-p="name" value="' + esc(p.name) + '" placeholder="예) 뚜껑"></label>' +
+        '<label class="f">모양<select data-p="shape">' + sh + '</select></label>' +
+        '<label class="f">색·재질<input type="text" data-p="mat" value="' + esc(p.mat) + '" placeholder="예) 검정 플라스틱"></label></div>' +
+        '<div class="row">' + dimField('p' + i + '_a', p.shape === 'cyl' || p.shape === 'tube' || p.shape === 'sphere' ? '지름' : '가로', p.a) + dimField('p' + i + '_b', p.shape === 'plate' ? '두께' : '높이', p.b) + '</div>' +
+        '<div class="row"><label class="f">어디에 붙나<input type="text" data-p="where" value="' + esc(p.where) + '" placeholder="예) 본체 위 / 뚜껑 안쪽"></label>' +
+        '<label class="f">움직임<select data-p="move">' + mv + '</select></label></div></div>';
+    }).join('');
+  }
+  function renderMusts() {
+    $('musts').innerHTML = S.musts.map(function (m, i) {
+      return '<div class="must" data-m="' + i + '"><input type="text" data-q="k" value="' + esc(m.k) + '" aria-label="무엇"><input type="text" data-q="v" value="' + esc(m.v) + '" placeholder="' + esc(m.ph || '정확한 값') + '" aria-label="정확한 값"><button type="button" class="btn ghost" data-mdel="' + i + '">빼기</button></div>';
+    }).join('');
+  }
+  function collect() {
+    S.name = $('name').value; S.use = $('use').value; S.mat = $('mat').value; S.photo = $('photo').value; S.manual = $('manual').value; S.memo = $('memo').value; S.colors = $('colors').value;
+    DIMS[S.shape].forEach(function (d) { var el = $('dim_' + d[0]); if (el) { S.dims[d[0]] = S.dims[d[0]] || {}; S.dims[d[0]].v = el.value; } });
+    document.querySelectorAll('.part').forEach(function (el) {
+      var p = S.parts[+el.dataset.i]; if (!p) return;
+      el.querySelectorAll('[data-p]').forEach(function (f) { p[f.dataset.p] = f.value; });
+      var a = $('p' + el.dataset.i + '_a'), b = $('p' + el.dataset.i + '_b'); p.a = p.a || {}; p.b = p.b || {}; p.a.v = a ? a.value : ''; p.b.v = b ? b.value : '';
+    });
+    document.querySelectorAll('.must').forEach(function (el) { var m = S.musts[+el.dataset.m]; if (!m) return; el.querySelectorAll('[data-q]').forEach(function (f) { m[f.dataset.q] = f.value; }); });
+    return S;
+  }
+  function num(o, unit) { if (!o || o.v === '' || o.v == null) return { t: '(모름 — 추정)', st: 'n' }; return { t: o.v + (unit || 'cm') + (o.acc === 'e' ? ' [자로 잼 — 바꾸지 말 것]' : ' [대략 — 비율 맞춤 가능]'), st: o.acc === 'e' ? 'e' : 'a' }; }
+  function build() {
+    collect();
+    var c = { e: 0, a: 0, n: 0 }, L = [];
+    function tally(r) { c[r.st]++; return r.t; }
+    L.push('# 내 상품 3D 만들기 — 내 상품 정보로 만든 프롬프트', '', '## ① 내 정보');
+    L.push('- 상품 이름: ' + (S.name || '(비어 있음)'));
+    L.push('- 어디에 쓸지: ' + S.use);
+    var shapeKo = { box: '상자형', cyl: '원통형', flat: '납작한 판', free: '기타' }[S.shape];
+    L.push('- 겉모양: ' + shapeKo);
+    L.push('- 전체 크기:');
+    DIMS[S.shape].forEach(function (d) { L.push('  - ' + d[1] + ': ' + tally(num(S.dims[d[0]]))); });
+    if (S.mat) L.push('- 색·재질: ' + S.mat);
+    var parts = S.parts.filter(function (p) { return (p.name || '').trim(); });
+    if (parts.length) {
+      L.push('- 부품(위치·움직임 포함):');
+      parts.forEach(function (p, i) {
+        var big = p.shape === 'cyl' || p.shape === 'tube' || p.shape === 'sphere' ? '지름' : '가로';
+        L.push('  ' + (i + 1) + '. ' + p.name + ' — 모양 ' + PSHAPE[p.shape || 'box'] + (p.mat ? ' · ' + p.mat : '') + ' · ' + big + ' ' + tally(num(p.a)) + ' · ' + (p.shape === 'plate' ? '두께 ' : '높이 ') + tally(num(p.b)) + (p.where ? ' · 위치: ' + p.where : '') + ' · 움직임: ' + (p.move || '없음'));
+      });
+    } else L.push('- 부품: (모름 — 흔한 구조로 만들고 «추정»이라고 알릴 것)');
+    var musts = S.musts.filter(function (m) { return (m.k || '').trim() && (m.v || '').trim(); });
+    if (musts.length) { L.push('- ⛔ 꼭 정확해야 하는 것(절대 바꾸지 말 것):'); musts.forEach(function (m) { L.push('  - ' + m.k + ': ' + m.v); }); }
+    L.push('- 보여 줄 것: ' + (S.shows.length ? S.shows.join(' · ') : '돌려 보기'));
+    if (S.shows.indexOf('색 바꾸기') >= 0 && S.colors) L.push('  - 색 이름: ' + S.colors);
+    L.push('- 자료: ' + ([S.photo && '사진 ' + S.photo, S.manual && '설명서·도면 ' + S.manual].filter(Boolean).join(' / ') || '없음'));
+    if (S.memo) L.push('- 메모: ' + S.memo);
+    L.push('', '## ② 숫자 지키는 법', '- [자로 잼] 값과 «꼭 정확해야 하는 것»은 그대로 쓴다. 맞지 않아 보여도 바꾸지 말고 9번에 «서로 맞지 않는 곳»으로 알린다.', '- [대략] 값은 전체 비율이 맞도록 조금 고쳐도 된다. (모름) 값은 흔한 비율로 정하고 «추정»으로 알린다.', '- 부품 크기의 합이 전체 크기를 넘으면 [자로 잼] 쪽을 믿고, 나머지를 줄인다.');
+    L.push('', '## ③ 만드는 규칙', RULES);
+    $('out').textContent = L.join('\n');
+    var musN = musts.length, tot = c.e + c.a + c.n || 1;
+    $('cE').textContent = c.e; $('cA').textContent = c.a; $('cN').textContent = c.n; $('cM').textContent = musN;
+    $('tE').style.width = (c.e / tot * 100) + '%'; $('tA').style.width = (c.a / tot * 100) + '%';
+    var g = !S.name || c.e + c.a === 0 ? '정확도: 시작 전' : c.n === 0 && c.e >= c.a ? '정확도: 꽤 정확' : c.e + c.a >= c.n ? '정확도: 대략' : '정확도: 대부분 추정';
+    $('grade').textContent = g;
+    save();
+  }
+  var RULES = [
+    '1. 바탕화면에 «3D_<상품이름>» 폴더와 그 안 vendor 폴더를 만들고, three.js r147 파일 2개를 vendor에 받는다:',
+    '   https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js',
+    '   https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js',
+    '   ⛔ import(모듈) 방식은 쓰지 않는다 — <script src="vendor/..."> 로만. 인터넷 없이 더블클릭으로 열려야 한다.',
+    '2. index.html 한 파일(글꼴·외부 주소 없이, 1MB 아래). 1cm = 0.01.',
+    '3. 기본 도형(상자·원통·구·원뿔·튜브)으로 부품을 만들고 맞붙인다(박힘·뜸 없이). 차분한 색·그림자·은은한 조명. 어두운 색은 테두리 빛으로 구분.',
+    '4. 화면: 한국어 · 왼쪽 위 제목 · 끌어서 돌리기 · 확대 · 지금 보이는 부품에만 이름표 · 부품을 누르면 설명 카드(상품을 가리지 않게, 휴대폰은 아래쪽 작게) · «보여 줄 것»에 맞는 단추만(맞지 않는 단추는 만들지 않음) · 이름표 끄기 · 처음 시점. 휴대폰 세로에서도 전체가 보이게.',
+    '5. 원래 떨어지지 않는 부분(이중벽·한 덩어리 부품)은 떼지 말고 반으로 잘라 본 단면으로, 카드에 «실제로는 떨어지지 않음».',
+    '6. 설명서·도면이 있으면 부품·개수·순서를 그대로. 사진만 있거나 자료가 없으면 속 구조는 일반 구조로 추정하고 화면 구석에 «속 구조는 추정입니다»(인체·의료 문구와 둘 다면 한 상자에 두 줄).',
+    '7. 사실 확인 안 된 숫자·효능·인증·가격을 화면에 쓰지 않는다. 인체·의료면 «이해를 돕는 모형 — 실제와 다름».',
+    '8. 스스로 점검(최대 3번 고치기): PC 폭·휴대폰 폭으로 열어 화면을 찍어 본다(도구가 없으면 나에게 열어 보라고 하고 물어본다). 오류 0 · 이름표 겹침 0 · 박힘·뜸 없음 · 단추 모두 작동 · 잘림 없음 · 카드가 상품을 가리지 않음 · [자로 잼]·«꼭 정확» 값이 그대로인지.',
+    '9. 끝나면 3줄: ① 파일 위치와 여는 법 ② 추정한 것·쓰지 못한 정보·서로 맞지 않던 숫자 ③ 더 정확하게 하려면 무엇을 주면 되는지(어느 곳의 치수·어느 방향 사진).'
+  ].join('\n');
+
+  // ── 이벤트 ──
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest('button'); if (!t) return;
+    if (t.dataset.acc) { collect(); var id = t.dataset.acc, v = t.dataset.v, m;
+      if ((m = id.match(/^dim_(.+)$/))) { S.dims[m[1]] = S.dims[m[1]] || {}; S.dims[m[1]].acc = v; }
+      else if ((m = id.match(/^p(\d+)_(a|b)$/))) { var p = S.parts[+m[1]]; p[m[2]] = p[m[2]] || {}; p[m[2]].acc = v; }
+      t.parentElement.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', b === t); }); build(); return; }
+    if (t.closest('#shape')) { collect(); S.shape = t.dataset.v; t.parentElement.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', b === t); }); renderDims(); build(); return; }
+    if (t.closest('#shows')) { var on = t.getAttribute('aria-pressed') !== 'true'; t.setAttribute('aria-pressed', on); collect(); S.shows = [].map.call(document.querySelectorAll('#shows [aria-pressed="true"]'), function (b) { return b.dataset.v; }); $('colorsWrap').hidden = S.shows.indexOf('색 바꾸기') < 0; build(); return; }
+    if (t.closest('#mustEx')) { collect(); S.musts.push({ k: t.dataset.k, v: '', ph: t.dataset.p }); renderMusts(); build(); var last = document.querySelector('.must:last-child [data-q="v"]'); if (last) last.focus(); return; }
+    if (t.id === 'addPart') { collect(); S.parts.push({ shape: 'box', move: '없음', a: { acc: 'a' }, b: { acc: 'a' } }); renderParts(); build(); return; }
+    if (t.dataset.del != null) { collect(); S.parts.splice(+t.dataset.del, 1); renderParts(); build(); return; }
+    if (t.dataset.mdel != null) { collect(); S.musts.splice(+t.dataset.mdel, 1); renderMusts(); build(); return; }
+    if (t.id === 'btn-copy-3d-order') { build(); var txt = $('out').textContent, msg = $('msg');
+      var fb = function () { var r = document.createRange(); r.selectNodeContents($('out')); var s = window.getSelection(); s.removeAllRanges(); s.addRange(r); msg.textContent = '자동 복사가 막혔습니다. 선택된 글을 ⌘C(Ctrl+C)로 복사하세요.'; };
+      try { navigator.clipboard.writeText(txt).then(function () { msg.textContent = '복사했습니다. AI 에이전트(클로드 코드 등)에 붙여 넣으세요.'; }, fb); } catch (er) { fb(); } return; }
+    if (t.dataset.ex) { if (t.dataset.ex === 'tumbler') loadSample(); else loadPreset(t.dataset.ex); return; }
+    if (t.id === 'clear') { S = { shape: 'box', dims: {}, parts: [], musts: [], shows: ['돌려 보기'] }; ['name', 'mat', 'photo', 'manual', 'memo', 'colors'].forEach(function (k) { $(k).value = ''; }); syncUI(); build(); $('msg').textContent = '비웠습니다.'; return; }
+  });
+  document.addEventListener('input', function (e) { if (e.target.matches('input,select,textarea')) build(); });
+  document.addEventListener('change', function (e) { if (e.target.matches('select[data-p="shape"]')) { collect(); renderParts(); build(); } });
+  function syncUI() {
+    $('name').value = S.name || ''; $('use').value = S.use || '상세페이지'; $('mat').value = S.mat || ''; $('photo').value = S.photo || ''; $('manual').value = S.manual || ''; $('memo').value = S.memo || ''; $('colors').value = S.colors || '';
+    document.querySelectorAll('#shape button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.v === S.shape); });
+    document.querySelectorAll('#shows button').forEach(function (b) { b.setAttribute('aria-pressed', S.shows.indexOf(b.dataset.v) >= 0); });
+    $('colorsWrap').hidden = S.shows.indexOf('색 바꾸기') < 0;
+    renderDims(); renderParts(); renderMusts();
+  }
+  var PRESETS = {"shelf": {"name": "매장 진열대(3단)", "use": "상담할 때 보여 주기", "shape": "box", "mat": "흰 철제 기둥, 나무 선반", "shows": ["돌려 보기", "분해·조립", "크기 비교"], "parts": [{"name": "기둥", "shape": "tube", "mat": "흰 철제", "where": "네 모서리", "move": "없음", "a": {"acc": "a"}, "b": {"acc": "a"}}, {"name": "선반", "shape": "plate", "mat": "나무", "where": "기둥 사이 3단", "move": "없음", "a": {"acc": "a"}, "b": {"acc": "a"}}, {"name": "가격표 레일", "shape": "box", "mat": "투명 플라스틱", "where": "선반 앞 모서리", "move": "없음", "a": {"acc": "a"}, "b": {"acc": "a"}}], "musts": [{"k": "개수", "v": "선반 3단 · 기둥 4개"}], "memo": "매장 통로 폭 안에 들어가는지 보고 싶음"}, "table": {"name": "우리 식당 테이블 배치", "use": "상담할 때 보여 주기", "shape": "free", "mat": "나무 테이블, 검정 의자", "shows": ["돌려 보기", "크기 비교"], "parts": [{"name": "4인 테이블", "shape": "box", "mat": "나무", "where": "바닥", "move": "없음", "a": {"acc": "a"}, "b": {"acc": "a"}}, {"name": "의자", "shape": "box", "mat": "검정", "where": "테이블 둘레", "move": "없음", "a": {"acc": "a"}, "b": {"acc": "a"}}, {"name": "계산대", "shape": "box", "mat": "흰색", "where": "입구 옆", "move": "없음", "a": {"acc": "a"}, "b": {"acc": "a"}}], "musts": [{"k": "개수", "v": "4인 테이블 4개 · 의자 16개"}], "memo": "가게 바닥 크기를 넣고, 손님이 지나가는 길이 막히지 않는지 위에서 보기"}, "box": {"name": "택배 상자", "use": "상세페이지", "shape": "box", "mat": "갈색 골판지", "shows": ["돌려 보기", "작동", "크기 비교"], "parts": [{"name": "상자 몸통", "shape": "box", "mat": "골판지", "where": "바닥", "move": "없음", "a": {"acc": "a"}, "b": {"acc": "a"}}, {"name": "윗날개", "shape": "plate", "mat": "골판지", "where": "몸통 위 네 변", "move": "열림", "a": {"acc": "a"}, "b": {"acc": "a"}}], "musts": [{"k": "개수", "v": "윗날개 4장"}], "memo": "내 상품이 상자 안에 몇 개 들어가는지 함께 보여 주기"}, "phone": {"name": "내 상품(크기 비교용)", "use": "상세페이지", "shape": "free", "mat": "", "shows": ["돌려 보기", "크기 비교"], "parts": [], "musts": [], "memo": "옆에 휴대폰과 A4 종이를 같이 놓아 실제 크기를 바로 느끼게"}, "floor": {"name": "원룸 바닥재", "use": "상담할 때 보여 주기", "shape": "flat", "mat": "바닥재", "shows": ["돌려 보기", "색 바꾸기"], "colors": "밝은 오크, 월넛, 회색 타일", "parts": [], "musts": [], "memo": "방 바닥 위에 소파·침대를 단순하게 놓고 바닥만 바꿔 보기"}, "oneroom": {"name": "원룸 넓이 체감", "use": "상담할 때 보여 주기", "shape": "free", "mat": "", "shows": ["돌려 보기", "크기 비교"], "parts": [{"name": "침대", "shape": "box", "mat": "흰색", "where": "벽 쪽", "move": "없음", "a": {"acc": "a"}, "b": {"acc": "a"}}, {"name": "책상", "shape": "box", "mat": "나무", "where": "창가", "move": "없음", "a": {"acc": "a"}, "b": {"acc": "a"}}, {"name": "냉장고", "shape": "box", "mat": "은색", "where": "현관 옆", "move": "없음", "a": {"acc": "a"}, "b": {"acc": "a"}}], "musts": [], "memo": "방 가로·세로를 넣으면 넓이를 ㎡와 평으로 함께 표시"}, "pen": {"name": "딸깍 볼펜", "use": "수업·교육", "shape": "cyl", "mat": "투명 플라스틱 몸통, 금속 스프링", "shows": ["돌려 보기", "분해·조립", "작동"], "parts": [{"name": "앞 몸통", "shape": "cyl", "mat": "투명 플라스틱", "where": "펜 앞쪽", "move": "없음", "a": {"acc": "a"}, "b": {"acc": "a"}}, {"name": "뒤 몸통", "shape": "cyl", "mat": "파란 플라스틱", "where": "앞 몸통 뒤", "move": "없음", "a": {"acc": "a"}, "b": {"acc": "a"}}, {"name": "누름 버튼", "shape": "cyl", "mat": "파란 플라스틱", "where": "뒤 끝", "move": "눌림", "a": {"acc": "a"}, "b": {"acc": "a"}}, {"name": "스프링", "shape": "tube", "mat": "금속", "where": "심 앞쪽", "move": "없음", "a": {"acc": "a"}, "b": {"acc": "a"}}, {"name": "볼펜심", "shape": "cyl", "mat": "흰 플라스틱", "where": "몸통 안", "move": "없음", "a": {"acc": "a"}, "b": {"acc": "a"}}], "musts": [], "memo": "누를 때마다 심이 나왔다 들어가는 원리"}, "lock": {"name": "번호 자물쇠", "use": "수업·교육", "shape": "box", "mat": "은색 금속", "shows": ["돌려 보기", "분해·조립", "작동"], "parts": [{"name": "몸통", "shape": "box", "mat": "은색 금속", "where": "아래", "move": "없음", "a": {"acc": "a"}, "b": {"acc": "a"}}, {"name": "고리", "shape": "tube", "mat": "은색 금속", "where": "몸통 위", "move": "열림", "a": {"acc": "a"}, "b": {"acc": "a"}}, {"name": "번호 바퀴", "shape": "cyl", "mat": "검정", "where": "몸통 앞", "move": "돌아감", "a": {"acc": "a"}, "b": {"acc": "a"}}], "musts": [{"k": "개수", "v": "번호 바퀴 3개"}], "memo": "번호가 맞으면 홈이 한 줄로 서서 고리가 빠지는 원리"}, "zipper": {"name": "지퍼", "use": "수업·교육", "shape": "flat", "mat": "금속 이빨, 천 테이프", "shows": ["돌려 보기", "작동"], "parts": [{"name": "왼쪽 이빨 줄", "shape": "plate", "mat": "금속", "where": "왼쪽 천", "move": "없음", "a": {"acc": "a"}, "b": {"acc": "a"}}, {"name": "오른쪽 이빨 줄", "shape": "plate", "mat": "금속", "where": "오른쪽 천", "move": "없음", "a": {"acc": "a"}, "b": {"acc": "a"}}, {"name": "슬라이더", "shape": "box", "mat": "금속", "where": "이빨 줄 위", "move": "빠짐", "a": {"acc": "a"}, "b": {"acc": "a"}}, {"name": "손잡이", "shape": "plate", "mat": "금속", "where": "슬라이더 앞", "move": "없음", "a": {"acc": "a"}, "b": {"acc": "a"}}], "musts": [], "memo": "슬라이더가 지나가면 양쪽 이빨이 맞물리는 장면을 천천히"}, "drone": {"name": "드론", "use": "수업·교육", "shape": "free", "mat": "회색 플라스틱 몸체", "shows": ["돌려 보기", "분해·조립", "작동"], "parts": [{"name": "몸체", "shape": "box", "mat": "회색", "where": "가운데", "move": "없음", "a": {"acc": "a"}, "b": {"acc": "a"}}, {"name": "팔", "shape": "tube", "mat": "회색", "where": "몸체 네 모서리", "move": "없음", "a": {"acc": "a"}, "b": {"acc": "a"}}, {"name": "모터", "shape": "cyl", "mat": "검정", "where": "팔 끝", "move": "없음", "a": {"acc": "a"}, "b": {"acc": "a"}}, {"name": "프로펠러", "shape": "plate", "mat": "흰색", "where": "모터 위", "move": "돌아감", "a": {"acc": "a"}, "b": {"acc": "a"}}, {"name": "배터리", "shape": "box", "mat": "검정", "where": "몸체 안", "move": "없음", "a": {"acc": "a"}, "b": {"acc": "a"}}, {"name": "카메라", "shape": "sphere", "mat": "검정", "where": "몸체 앞 아래", "move": "없음", "a": {"acc": "a"}, "b": {"acc": "a"}}], "musts": [{"k": "개수", "v": "팔·모터·프로펠러 각 4개"}], "memo": ""}, "knee": {"name": "무릎 관절", "use": "수업·교육", "shape": "free", "mat": "뼈는 상아색, 연골은 하늘색, 인대는 주황", "shows": ["돌려 보기", "분해·조립", "작동"], "parts": [{"name": "넓적다리뼈", "shape": "cyl", "mat": "상아색", "where": "위", "move": "없음", "a": {"acc": "a"}, "b": {"acc": "a"}}, {"name": "정강이뼈", "shape": "cyl", "mat": "상아색", "where": "아래", "move": "없음", "a": {"acc": "a"}, "b": {"acc": "a"}}, {"name": "무릎뼈", "shape": "sphere", "mat": "상아색", "where": "앞", "move": "없음", "a": {"acc": "a"}, "b": {"acc": "a"}}, {"name": "연골", "shape": "plate", "mat": "하늘색", "where": "뼈 사이", "move": "없음", "a": {"acc": "a"}, "b": {"acc": "a"}}, {"name": "인대", "shape": "tube", "mat": "주황", "where": "뼈를 잇는 끈", "move": "없음", "a": {"acc": "a"}, "b": {"acc": "a"}}], "musts": [], "memo": "무릎을 굽혔다 펴는 움직임 · 교육용 단순 모형"}, "lung": {"name": "숨 쉬는 폐", "use": "수업·교육", "shape": "free", "mat": "분홍 반투명", "shows": ["돌려 보기", "작동"], "parts": [{"name": "기관", "shape": "tube", "mat": "흰색", "where": "목", "move": "없음", "a": {"acc": "a"}, "b": {"acc": "a"}}, {"name": "기관지", "shape": "tube", "mat": "흰색", "where": "기관 아래 두 갈래", "move": "없음", "a": {"acc": "a"}, "b": {"acc": "a"}}, {"name": "오른쪽 폐", "shape": "sphere", "mat": "분홍", "where": "가슴 오른쪽", "move": "없음", "a": {"acc": "a"}, "b": {"acc": "a"}}, {"name": "왼쪽 폐", "shape": "sphere", "mat": "분홍", "where": "가슴 왼쪽", "move": "없음", "a": {"acc": "a"}, "b": {"acc": "a"}}, {"name": "횡격막", "shape": "plate", "mat": "붉은색", "where": "폐 아래", "move": "눌림", "a": {"acc": "a"}, "b": {"acc": "a"}}], "musts": [], "memo": "숨을 들이쉬면 횡격막이 내려가고 폐가 부푸는 장면 · 교육용 단순 모형"}, "solar": {"name": "태양계", "use": "수업·교육", "shape": "free", "mat": "", "shows": ["돌려 보기", "작동"], "parts": [{"name": "태양", "shape": "sphere", "mat": "노랑", "where": "가운데", "move": "없음", "a": {"acc": "a"}, "b": {"acc": "a"}}, {"name": "행성 8개", "shape": "sphere", "mat": "행성마다 다른 색", "where": "태양 둘레 궤도", "move": "돌아감", "a": {"acc": "a"}, "b": {"acc": "a"}}], "musts": [{"k": "개수", "v": "행성 8개(수성·금성·지구·화성·목성·토성·천왕성·해왕성)"}], "memo": "크기와 거리는 실제 비율이 아니라는 것을 화면에 적기"}, "earth": {"name": "지구 속", "use": "수업·교육", "shape": "free", "mat": "", "shows": ["돌려 보기", "분해·조립"], "parts": [{"name": "지각", "shape": "sphere", "mat": "갈색·초록", "where": "맨 바깥", "move": "없음", "a": {"acc": "a"}, "b": {"acc": "a"}}, {"name": "맨틀", "shape": "sphere", "mat": "주황", "where": "지각 안", "move": "없음", "a": {"acc": "a"}, "b": {"acc": "a"}}, {"name": "외핵", "shape": "sphere", "mat": "노랑", "where": "맨틀 안", "move": "없음", "a": {"acc": "a"}, "b": {"acc": "a"}}, {"name": "내핵", "shape": "sphere", "mat": "흰빛 노랑", "where": "가운데", "move": "없음", "a": {"acc": "a"}, "b": {"acc": "a"}}], "musts": [{"k": "순서", "v": "바깥부터 지각 → 맨틀 → 외핵 → 내핵"}], "memo": "사과를 반으로 자르듯 4분의 1을 잘라 속을 보여 주기"}, "dna": {"name": "DNA 이중 나선", "use": "수업·교육", "shape": "free", "mat": "", "shows": ["돌려 보기", "작동"], "parts": [{"name": "뼈대 두 가닥", "shape": "tube", "mat": "파랑·주황", "where": "나선 바깥", "move": "없음", "a": {"acc": "a"}, "b": {"acc": "a"}}, {"name": "염기쌍", "shape": "tube", "mat": "네 가지 색", "where": "두 가닥 사이 사다리 칸", "move": "없음", "a": {"acc": "a"}, "b": {"acc": "a"}}], "musts": [{"k": "짝", "v": "A는 T와, G는 C와만 짝"}], "memo": "천천히 돌다가 가운데가 지퍼처럼 풀리는 장면"}};
+  function loadPreset(k) {
+    var p = PRESETS[k]; if (!p) return;
+    S = JSON.parse(JSON.stringify(p)); S.dims = {}; S.photo = ''; S.manual = ''; S.colors = S.colors || ''; S.musts = S.musts || []; S.parts = S.parts || [];
+    syncUI(); build(); $('msg').textContent = '«' + p.name + '» 예시를 채웠습니다. 크기 칸은 내 물건을 재서 넣으세요.';
+    var o = $('out'); if (o && o.scrollIntoView && window.matchMedia('(max-width:900px)').matches) o.closest('.out').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  function loadSample() {
+    S = { shape: 'cyl', name: '스테인리스 텀블러 500ml', use: '상세페이지', mat: '본체 무광 스테인리스, 뚜껑 검정 플라스틱', photo: '', manual: '', memo: '높이는 뚜껑 포함', colors: '실버, 블랙, 민트',
+      dims: { dia: { v: '8', acc: 'e' }, h: { v: '22', acc: 'e' } },
+      parts: [{ name: '뚜껑', shape: 'cyl', mat: '검정 플라스틱', a: { v: '8', acc: 'e' }, b: { v: '3', acc: 'e' }, where: '본체 위', move: '빠짐' },
+              { name: '실리콘 패킹', shape: 'tube', mat: '반투명 실리콘', a: { v: '6.8', acc: 'a' }, b: { v: '0.4', acc: 'a' }, where: '뚜껑 안쪽', move: '없음' },
+              { name: '본체(이중벽)', shape: 'cyl', mat: '스테인리스', a: { v: '8', acc: 'e' }, b: { v: '18.7', acc: 'a' }, where: '바닥 고무 위', move: '없음' },
+              { name: '바닥 미끄럼 방지 고무', shape: 'plate', mat: '회색 고무', a: { v: '7.6', acc: 'a' }, b: { v: '0.3', acc: 'e' }, where: '본체 바닥', move: '없음' }],
+      musts: [{ k: '표기 문구', v: '측면에 «500ml» 각인(작게)' }], shows: ['돌려 보기', '분해·조립', '색 바꾸기'] };
+    syncUI(); build(); $('msg').textContent = '예시를 채웠습니다. 칸을 바꿔 보세요.';
+  }
+  try { var d = KEY ? JSON.parse(localStorage.getItem(KEY) || 'null') : null; if (d && d.shape) S = d; } catch (e) {}
+  syncUI(); build();
+})();
+</script>
+<script src="https://www.buylife.xyz/storage-widget.js" defer></script>
+</body>
+</html>

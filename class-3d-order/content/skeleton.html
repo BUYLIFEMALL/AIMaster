@@ -1,0 +1,572 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+
+<!-- 견본 · 인체(뼈대) — «머리부터 발끝까지, 뼈가 하나씩 떨어져 나와 펼쳐지는 분해도»
+     설치·인터넷 없이 더블클릭으로 열린다(three.js r147 classic script · file://).
+     이해를 돕는 모형이며 실제 뼈의 모양·개수·위치와 다르다(뼈를 줄이고 기본 도형으로 단순화). -->
+<style>
+:root{--navy:#14213D;--yellow:#FCA311;--bg:#F4F6FA;--ink:#1B2333;--muted:#5B6474;--ok:#1E9E5A;--bad:#D6333B;--line:#D5DBE5;--barH:58px}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;font-family:"Pretendard",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased}
+body{background:radial-gradient(ellipse at 50% 42%,#26375E 0%,#18264A 45%,#0D1630 100%)}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+#lines{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#labels{position:fixed;inset:0;pointer-events:none}
+.lbl{position:absolute;left:0;top:0;white-space:nowrap;font-size:15px;font-weight:700;color:var(--navy);background:rgba(255,255,255,.96);border:1px solid var(--line);border-left:4px solid var(--yellow);border-radius:8px;padding:3px 9px 3px 7px;box-shadow:0 2px 8px rgba(0,0,0,.25);line-height:1.25;transform:translate(0,-50%)}
+.lbl.sel{background:var(--yellow);color:var(--navy);border-color:var(--yellow)}
+#title{position:fixed;left:16px;top:12px;pointer-events:none;display:flex;flex-direction:column;gap:2px}
+#title b{font-size:21px;font-weight:800;color:#fff;letter-spacing:-.3px}
+#title span{font-size:14px;color:#C9D3E6;font-weight:600}
+#caption{position:fixed;left:50%;top:14px;transform:translateX(-50%);max-width:min(92%,760px);text-align:center;background:var(--navy);color:#fff;font-size:19px;font-weight:700;padding:9px 20px;border-radius:999px;border:1.5px solid rgba(252,163,17,.75);box-shadow:0 6px 18px rgba(0,0,0,.3);line-height:1.35;transition:background .3s}
+#caption.ok{background:var(--ok);border-color:rgba(255,255,255,.4)}
+#card{position:fixed;right:14px;top:70px;width:250px;background:#fff;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.3);padding:12px 14px;border-top:6px solid var(--yellow);font-size:15px;line-height:1.5;display:none}
+#card h3{margin:0 0 4px;font-size:17px;color:var(--navy)}
+#card p{margin:0;color:var(--ink);word-break:keep-all}
+#note{position:fixed;left:14px;bottom:calc(var(--barH) + 12px);font-size:13px;font-weight:600;color:#C9D3E6;background:rgba(13,22,48,.6);border:1px solid rgba(255,255,255,.18);border-radius:8px;padding:4px 9px;pointer-events:none;line-height:1.4}
+#bar{position:fixed;left:0;right:0;bottom:0;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px));background:rgba(244,246,250,.94);border-top:1px solid #DDE2EA;backdrop-filter:blur(6px)}
+#bar button{font-family:inherit;font-size:17px;font-weight:700;color:var(--navy);background:#fff;border:2px solid #CBD3DF;border-radius:10px;padding:7px 11px;cursor:pointer;line-height:1.2;white-space:nowrap}
+#bar button:hover{border-color:var(--navy)}
+#bar button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+#bar button.add{background:#FFF6E3;border-color:var(--yellow)}
+#bar .sep{width:1px;height:28px;background:#CBD3DF;margin:0 4px}
+#bar .grp{display:flex;gap:4px;align-items:center}
+#bar .grp em{font-style:normal;font-size:14px;font-weight:700;color:var(--muted);margin-right:2px}
+#bar .grp button{padding:7px 9px}
+@media (max-width:760px){
+  #caption{top:62px;font-size:15px;padding:7px 14px;max-width:calc(100% - 24px);width:max-content}
+  #title b{font-size:18px}#title span{font-size:13px}
+  #bar{gap:5px}#bar button{font-size:15px;padding:6px 8px}#bar .sep{display:none}
+  #bar .grp{width:100%;justify-content:center}#bar .grp button{padding:6px 9px}
+  #card{top:auto;bottom:calc(var(--barH) + 10px);left:8px;right:8px;width:auto;padding:8px 12px;font-size:14px;border-top-width:4px}
+  #card h3{font-size:15px;margin-bottom:2px}
+  #note{font-size:12px}
+  .lbl{font-size:14px}
+}
+</style>
+<title>펼쳐지는 뼈대 — 웹 3D 견본과 프롬프트 | 3D 요청 사전</title>
+<meta name="description" content="머리부터 발끝까지 뼈가 하나씩 떨어져 펼쳐지는 웹 3D 견본과 AI 프롬프트." />
+<link rel="canonical" href="https://class-3d-order.buylife.xyz/skeleton" />
+<meta name="robots" content="noindex,nofollow" />
+<style id="nd3-css">@font-face{font-family:'Pretendard';font-weight:45 920;font-style:normal;font-display:swap;src:url('/fonts/PretendardVariable.woff2') format('woff2')}#nd3-bar{position:fixed;top:max(10px,env(safe-area-inset-top,0px));right:max(10px,env(safe-area-inset-right,0px));z-index:2147481000;display:flex;gap:6px;align-items:center;font:700 13px/1 "Pretendard",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all}#nd3-bar a,#nd3-bar button{font:inherit;display:inline-flex;align-items:center;gap:4px;height:34px;padding:0 11px;border-radius:999px;border:1.5px solid #D6DCE6;background:rgba(255,255,255,.94);color:#14213D;text-decoration:none;cursor:pointer;box-shadow:0 2px 8px rgba(20,33,61,.12)}#nd3-bar button{background:#FCA311;border-color:#FCA311;color:#1b1200}#nd3-bar a:focus-visible,#nd3-bar button:focus-visible{outline:3px solid #93B4F5;outline-offset:2px}#nd3-toast{position:fixed;top:calc(max(10px,env(safe-area-inset-top,0px)) + 42px);right:max(10px,env(safe-area-inset-right,0px));z-index:2147481001;max-width:min(300px,calc(100vw - 20px));background:#14213D;color:#fff;font:600 14px/1.45 "Pretendard",-apple-system,"Apple SD Gothic Neo",sans-serif;padding:10px 16px;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:opacity .2s}#nd3-toast.on{opacity:1;pointer-events:auto}#nd3-toast a{color:#FCA311;font-weight:800}#nd3-prompt{position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0}#ndfb-btn,#ndst-btn,#ndst-pop{display:none!important}@media (max-width:640px){#nd3-bar a{display:none}#nd3-bar button{height:32px;padding:0 10px;font-size:12.5px}#nd3-bar .nd3-long{display:none}}</style>
+<script type="application/json" id="nd3-src">"# 3D 만들기 — 펼쳐지는 뼈대 (견본 프롬프트)\n\n> 쓰는 법: 이 글 전체를 그대로 AI 에이전트(클로드 코드 등)에게 붙여 넣으세요. 결과는 더블클릭으로 열리는 파일 하나입니다.\n\n## ① 내 정보\n- 만들 것: 서 있는 사람의 뼈대가 머리부터 발끝까지 뼈 하나씩 떨어져 나와 공중에 펼쳐지는(분해도) 3D 모형\n- 어디에 쓸지: 수업 · SNS 홍보 영상(펼쳐지는 장면을 화면 녹화)\n- 크기: 실제 치수 없음 — 서 있는 어른 몸의 흔한 비율(대략)\n- 색·재질: 뼈는 상아색(살짝 광택 없는 질감), 눈 구멍·코 구멍은 어두운 색, 바탕은 짙은 남색, 발밑에 둥근 받침\n- 부품(아는 만큼):\n  1. 머리뼈 — 둥근 머리 + 얼굴(눈 구멍·코 구멍·윗니 줄), 아래턱뼈는 따로 한 조각\n  2. 척추(등뼈) — 목에서 허리까지 작은 마디를 줄지어 쌓은 기둥(살짝 S자로 휨)\n  3. 갈비뼈 — 등뼈에서 앞으로 둥글게 휘는 여러 줄(양쪽 따로), 가슴 가운데 납작한 복장뼈\n  4. 빗장뼈 · 어깨뼈(등 위쪽 납작한 세모)\n  5. 골반 — 대야 모양(양옆 날개 + 앞쪽 고리 + 뒤쪽 꼬리 쪽 뼈)\n  6. 팔 — 위팔뼈 1개, 아래팔뼈 2개(나란히), 손(작은 막대 묶음으로 손가락 다섯)\n  7. 다리 — 넓적다리뼈 1개(위 끝 둥근 머리), 무릎뼈, 종아리뼈 2개(굵은 것·가는 것), 발(발꿈치 + 발가락 막대 다섯)\n- 보여 주고 싶은 것:\n  [x] 손가락으로 돌려 보기   [x] 작동 모습 — «펼치기»: 머리부터 발끝까지 순서대로 뼈가 하나씩 몸 바깥쪽(양옆·앞뒤·위아래)으로 떨어져 나와 공중에 펼쳐진 분해도가 된다(약 4~5초, 부드러운 가속·감속, 날아가는 동안 살짝 회전, 펼친 뒤 아주 살짝 둥실). «모으기»: 반대로 발끝부터 제자리로 돌아와 «딸깍» 붙음(붙는 순간 주황빛이 반짝)\n  [x] 천천히 돌리기(켜기/끄기)   [x] 부위 고르기(전체·머리·몸통·팔·다리 — 고른 부위만 또렷, 나머지는 흐리게)   [x] 이름표 끄기   [x] 처음 시점\n  - 처음 열면 0.5초 뒤 저절로 한 번 펼쳐졌다가 모이는 것까지(약 10초) 보여 주고 멈춤\n- 자료: 없음(흔한 구조로 단순화)\n- 화면에 꼭 넣을 말: «머리부터 발끝까지, 뼈가 하나씩 떨어져 나옵니다» · 구석에 «이해를 돕는 모형 — 실제와 다름» · «뼈 모양·개수는 줄여서 단순화»\n- 이름표: 머리뼈 · 척추(등뼈) · 갈비뼈 · 골반 · 팔뼈 · 다리뼈 · 무릎뼈 (일반 이름만, 뼈 개수 같은 숫자·진단·효능 없이)\n- ⛔ 펼친 모습 전체가 휴대폰 세로 화면에도 들어오게 카메라를 맞출 것 · 펼친 뼈가 받침 아래로 내려가지 않게\n\n## ② 숫자 지키는 법\n- [자로 잼] 값과 «꼭 정확해야 하는 것»은 그대로 쓴다. 맞지 않아 보여도 바꾸지 말고 9번에 «서로 맞지 않는 곳»으로 알린다.\n- [대략] 값은 전체 비율이 맞도록 조금 고쳐도 된다. (모름) 값은 흔한 비율로 정하고 «추정»으로 알린다. 치수를 하나도 주지 않았으면 흔한 비율로 만들고 9번 보고에 «추정»으로 알린다.\n- 부품 크기의 합이 전체 크기를 넘으면 [자로 잼] 쪽을 믿고, 나머지를 줄인다.\n\n## ③ 만드는 규칙\n\n너는 내 상품을 웹 3D로 만들어 주는 에이전트다. 아래 순서를 지켜라.\n\n1. **폴더 준비** — 바탕화면에 `3D_\u003c상품이름>` 폴더를 만들고, 안에 `vendor` 폴더를 만든다.\n   three.js **r147** 파일 2개를 받아 `vendor`에 넣는다:\n   - https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js\n   - https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js\n   ⛔ `import`(모듈) 방식은 쓰지 않는다 — `\u003cscript src=\"vendor/...\">` 로만. 그래야 인터넷 없이 더블클릭으로 열린다.\n2. **파일 하나** — `index.html` 한 파일에 모두 넣는다(글꼴·외부 주소 없이). 전체 1MB 아래로.\n3. **모양** — 상자·원통·구·원뿔·튜브 같은 기본 도형으로 부품을 만들고, **내가 준 cm 비율**을 지킨다(1cm = 0.01).\n   부품끼리 박히거나 떠 있지 않게 맞붙인다. 색은 차분하게, 그림자와 은은한 조명.\n   전체 크기만 있고 부품 크기를 모르면, 부품 크기의 합이 전체 크기와 맞게 비율로 나누고 9번 보고에 «추정»으로 알린다.\n   검정·남색처럼 어두운 색은 테두리 빛(가장자리 하이라이트)을 넣어 옆 부품과 구분되게 한다.\n4. **화면** — 한국어. 왼쪽 위 제목 · 끌어서 돌리기 · 휠/두 손가락 확대 · 부품마다 이름표 · 부품을 누르면 설명 카드 ·\n   아래에 «보여 주고 싶은 것»에 맞는 단추(예: 분해 보기 / 조립 보기 / 작동 보기 / 색 / 처음 시점) · 이름표 끄기 단추.\n   **이 상품에 맞지 않는 단추는 만들지 않는다**(예: 움직이는 곳이 없으면 «작동 보기» 없음).\n   이름표는 **지금 눈에 보이는 부품에만** 붙인다(조립 상태에서 속에 숨은 부품은 분해했을 때 이름표를 띄운다).\n   휴대폰 세로 화면에서도 상품 전체가 보이게 카메라 거리를 맞춘다. 설명 카드는 **상품을 가리지 않게** — 휴대폰에서는 화면 아래쪽에 작게.\n5. **원래 떨어지지 않는 부분**(이중벽·용접·한 덩어리로 찍어 낸 부품)은 억지로 떼지 말고 **반으로 잘라 본 단면**으로 보여 주며, 카드에 «실제로는 떨어지지 않음»을 적는다.\n6. **자료 쓰는 법**\n   - 설명서·도면이 있으면: 부품 이름·개수·조립 순서를 **설명서 그대로** 따른다.\n   - 사진만 있으면: 겉모습은 사진대로, **보이지 않는 속 구조는 일반적인 구조로 추정**하고 화면 구석에 «속 구조는 추정입니다»를 적는다.\n   - 아무 자료가 없으면: 흔한 구조로 만들고 같은 문구를 적는다. (다른 안내 문구와 함께 해당되면 한 상자에 여러 줄로)\n7. **하지 말 것** — 사실 확인 안 된 숫자·효능·인증·가격을 화면에 쓰지 않는다. 인체·의료 내용이면 «이해를 돕는 모형 — 실제와 다름»을 적는다.\n8. **스스로 점검(최대 3번 고치기)** — 브라우저로 열어 PC 폭과 휴대폰 폭에서 화면을 찍어 직접 본다\n   (화면 찍는 도구가 없으면 나에게 열어 보라고 하고 무엇이 보이는지 물어본다).\n   - 오류 메시지 0 · 이름표가 서로 겹치지 않음 · 부품이 박히거나 떠 있지 않음 · 단추가 모두 작동 · 휴대폰에서 잘리지 않음 · 설명 카드가 상품을 가리지 않음\n9. **끝나면 알려 줄 것(3줄)** — ① 파일 위치와 여는 법 ② 내가 준 정보 중 쓰지 못한 것·추정한 것 ③ 더 정확하게 하려면 무엇을 주면 되는지(예: 앞·옆 사진, 몇 군데 치수).\n\n(선택) 홍보 영상이 필요하면: «작동 보기 장면을 15초 세로 영상으로 녹화하는 법도 알려 줘»라고 덧붙이세요."</script>
+<script>(function(){function mk(){if(document.getElementById('nd3-bar'))return;var b=document.createElement('nav');b.id='nd3-bar';b.setAttribute('aria-label','3D 요청 사전');b.innerHTML='<a href="/" aria-label="3D 견본 목록으로">← <span class="nd3-long">견본 </span>목록</a>'+'<button type="button" class="copy-btn" id="btn-copy-3d-skeleton" data-nd-kind="3d:skeleton">📋 프롬프트<span class="nd3-long"> 복사</span></button>'+'<a href="/order">내 상품<span class="nd3-long">으로</span> →</a>';document.body.appendChild(b);var t=document.createElement('div');t.id='nd3-toast';t.setAttribute('role','status');t.setAttribute('aria-live','polite');document.body.appendChild(t);var tm;function say(m){t.innerHTML='';t.appendChild(document.createTextNode(m));t.insertAdjacentHTML('beforeend','<br><a href="/order">내 상품으로 만들기 →</a> · <a href="/">견본 목록</a>');t.classList.add('on');clearTimeout(tm);tm=setTimeout(function(){t.classList.remove('on')},6000)}var btn=b.querySelector('button');if(!btn)return;btn.addEventListener('click',function(){var s='';try{s=JSON.parse(document.getElementById('nd3-src').textContent)}catch(e){}function fb(){var ta=document.createElement('textarea');ta.id='nd3-prompt';ta.value=s;document.body.appendChild(ta);try{ta.select();document.execCommand('copy');say('복사했습니다 — AI 에이전트(클로드 코드 등)에 붙여 넣으세요')}catch(e){say('자동 복사가 막혔습니다. 다시 눌러 주세요')}ta.remove()}try{navigator.clipboard.writeText(s).then(function(){say('복사했습니다 — AI 에이전트(클로드 코드 등)에 붙여 넣으세요')},fb)}catch(e){fb()}})}if(document.readyState==='complete')mk();else addEventListener('load',mk)})();</script>
+</head>
+<body>
+<canvas id="cv" tabindex="0" aria-label="사람 뼈대 3D 화면 — 끌어서 돌려 봅니다"></canvas>
+<svg id="lines"></svg>
+<div id="labels"></div>
+<div id="title"><b>펼쳐지는 뼈대</b><span>끌어서 돌려 보기 · 뼈를 누르면 설명</span></div>
+<div id="caption">뼈대가 펼쳐지는 모습을 봅니다</div>
+<div id="card"><h3 id="cardT"></h3><p id="cardP"></p></div>
+<div id="note">이해를 돕는 모형 — 실제와 다름<br>뼈 모양·개수는 줄여서 단순화</div>
+<div id="bar">
+  <button id="bOut" class="add">💥 펼치기</button>
+  <button id="bIn">🧲 모으기</button>
+  <span class="sep"></span>
+  <button id="bSpin">천천히 돌리기</button>
+  <button id="bLbl">이름표 끄기</button>
+  <button id="bHome">처음 시점</button>
+  <span class="sep"></span>
+  <span class="grp" id="parts"><em>부위</em>
+    <button data-part="all" class="on">전체</button>
+    <button data-part="head">머리</button>
+    <button data-part="torso">몸통</button>
+    <button data-part="arm">팔</button>
+    <button data-part="leg">다리</button>
+  </span>
+</div>
+
+<script src="/vendor/three-r147.min.js"></script>
+<script src="/vendor/OrbitControls-r147.js"></script>
+<script>
+(function () {
+  'use strict';
+  var V = function (x, y, z) { return new THREE.Vector3(x, y, z || 0); };
+  function lin(h) { return new THREE.Color(h).convertSRGBToLinear(); }
+
+  // ── 무대 ──
+  var cv = document.getElementById('cv');
+  var renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setClearColor(0x000000, 0);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  var scene = new THREE.Scene();
+  var camera = new THREE.PerspectiveCamera(35, 1, 0.05, 50);
+  var controls = new THREE.OrbitControls(camera, cv);
+  controls.enableDamping = true; controls.enablePan = false; controls.minDistance = 1.0; controls.maxDistance = 10;
+  controls.maxPolarAngle = Math.PI * 0.62;
+  scene.add(new THREE.HemisphereLight(0xE6ECFF, 0x2A3550, 0.7));
+  var sun = new THREE.DirectionalLight(0xFFF6E8, 0.85);
+  sun.position.set(1.4, 3.6, 2.6); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.01;
+  sun.shadow.camera.left = -1.4; sun.shadow.camera.right = 1.4; sun.shadow.camera.top = 2.6; sun.shadow.camera.bottom = -1.2; sun.shadow.camera.far = 12;
+  scene.add(sun);
+  var fill = new THREE.DirectionalLight(0xBFD0FF, 0.32); fill.position.set(-2.2, 1.2, 1.6); scene.add(fill);
+  var rim = new THREE.DirectionalLight(0x9FB8FF, 0.45); rim.position.set(0, 2.2, -3); scene.add(rim);
+
+  // 받침(은은한 원판) + 발밑 그림자 얼룩
+  var base = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.66, 0.04, 64), new THREE.MeshStandardMaterial({ color: lin(0x16224A), roughness: 1 }));
+  base.position.y = -0.02; base.receiveShadow = true; scene.add(base);
+  function radialTex(stops) {
+    var c = document.createElement('canvas'); c.width = c.height = 128; var g = c.getContext('2d');
+    var gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    stops.forEach(function (s) { gr.addColorStop(s[0], s[1]); });
+    g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+    var t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; return t;
+  }
+  var blob = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.42), new THREE.MeshBasicMaterial({ map: radialTex([[0, 'rgba(5,10,25,.55)'], [1, 'rgba(5,10,25,0)']]), transparent: true, depthWrite: false }));
+  blob.rotation.x = -Math.PI / 2; blob.position.y = 0.002; scene.add(blob);
+
+  // ── 뼈 재질 ──
+  var BONE = lin(0xEFE5CC), DARK = lin(0x2B2620), FLASH = lin(0xFCA311);
+  var socketMat = new THREE.MeshStandardMaterial({ color: DARK, roughness: 0.9 });
+  var up = V(0, 1, 0);
+
+  // ── 뼈 조각 만들기 도구 ──
+  var PIECES = [];          // {g, key, part, mat, home, out, tilt, spinAx, ...}
+  var cur = null;           // 지금 만드는 조각
+  function begin(key, part) { cur = { g: new THREE.Group(), key: key, part: part, mat: new THREE.MeshStandardMaterial({ color: BONE.clone(), roughness: 0.58, metalness: 0, emissive: 0x000000 }) }; return cur; }
+  function add(mesh) { mesh.castShadow = true; mesh.receiveShadow = true; mesh.userData.piece = cur; cur.g.add(mesh); return mesh; }
+  function mat() { return cur.mat; }
+  function capsule(a, b, r, mt) {
+    var len = Math.max(0.0001, a.distanceTo(b));
+    var m = add(new THREE.Mesh(new THREE.CapsuleGeometry(r, len, 6, 14), mt || mat()));
+    m.position.copy(a).add(b).multiplyScalar(0.5);
+    m.quaternion.setFromUnitVectors(up, b.clone().sub(a).normalize());
+    return m;
+  }
+  function ball(p, r, sx, sy, sz, mt) {
+    var m = add(new THREE.Mesh(new THREE.SphereGeometry(r, 20, 14), mt || mat()));
+    m.position.copy(p); m.scale.set(sx || 1, sy || 1, sz || 1); return m;
+  }
+  function tube(pts, r) {
+    var c = new THREE.CatmullRomCurve3(pts, false, 'centripetal');
+    var m = add(new THREE.Mesh(new THREE.TubeGeometry(c, 40, r, 8, false), mat()));
+    ball(pts[0], r); ball(pts[pts.length - 1], r);
+    return m;
+  }
+  // 긴 뼈: 가운데 막대 + 양 끝 둥근 마디
+  function longBone(a, b, r, k0, k1) {
+    capsule(a, b, r);
+    var d = b.clone().sub(a).normalize();
+    ball(a.clone().addScaledVector(d, r * 0.4), r * k0, 1.25, 1, 1.1);
+    ball(b.clone().addScaledVector(d, -r * 0.4), r * k1, 1.25, 1, 1.1);
+  }
+  // 조각 마무리: 무게중심을 조각 위치로 옮기고, 펼칠 자리(out)를 정한다
+  function end(out, extra) {
+    var box = new THREE.Box3().setFromObject(cur.g), c = box.getCenter(new THREE.Vector3());
+    cur.g.children.forEach(function (ch) { ch.position.sub(c); });
+    cur.g.position.copy(c);
+    cur.home = c.clone(); cur.size = box.getSize(new THREE.Vector3());
+    cur.out = c.clone().add(out);
+    if (extra) Object.keys(extra).forEach(function (k) { cur[k] = extra[k]; });
+    scene.add(cur.g); PIECES.push(cur);
+    var p = cur; cur = null; return p;
+  }
+
+  // ── 펼친 자리 규칙: 위아래로 조금 벌리고(머리는 더 위로), 양옆·앞뒤로 떼어 놓는다 ──
+  function spreadY(y) { return (y - 0.92) * 0.2 + 0.03; }
+
+  // 머리뼈
+  begin('skull', 'head');
+  ball(V(0, 1.685, -0.015), 0.1, 0.78, 0.86, 0.98);          // 머리 둥근 부분
+  ball(V(0, 1.625, 0.022), 0.066, 0.92, 0.95, 0.82);          // 얼굴
+  ball(V(-0.047, 1.627, 0.05), 0.02, 1.2, 0.8, 1); ball(V(0.047, 1.627, 0.05), 0.02, 1.2, 0.8, 1);   // 광대
+  [-1, 1].forEach(function (s) { ball(V(s * 0.026, 1.643, 0.067), 0.021, 1.05, 0.95, 0.55, socketMat); });   // 눈 구멍
+  var nose = add(new THREE.Mesh(new THREE.ConeGeometry(0.011, 0.024, 3), socketMat)); nose.position.set(0, 1.613, 0.077); nose.rotation.set(-0.3, 0, Math.PI); nose.scale.z = 0.5;
+  for (var ti = 0; ti < 6; ti++) { var tth = add(new THREE.Mesh(new THREE.BoxGeometry(0.0085, 0.013, 0.008), mat())); tth.position.set(-0.0225 + ti * 0.009, 1.583, 0.071 - Math.abs(ti - 2.5) * 0.004); }
+  var skull = end(V(0, 0.3, 0.06));
+  // 아래턱뼈
+  begin('jaw', 'head');
+  var jw = add(new THREE.Mesh(new THREE.TorusGeometry(0.044, 0.009, 8, 28, Math.PI), mat()));
+  jw.position.set(0, 1.565, 0.025); jw.rotation.x = Math.PI / 2; jw.scale.set(1, 1.15, 1);
+  capsule(V(-0.044, 1.565, 0.022), V(-0.046, 1.6, 0.0), 0.008); capsule(V(0.044, 1.565, 0.022), V(0.046, 1.6, 0.0), 0.008);
+  ball(V(0, 1.566, 0.074), 0.012, 1.4, 0.9, 0.8);
+  end(V(0, 0.17, 0.2));
+
+  // 척추(등뼈) — 작은 마디를 줄지어 쌓는다
+  var spineCurve = new THREE.CatmullRomCurve3([V(0, 1.565, -0.03), V(0, 1.47, -0.035), V(0, 1.36, -0.065), V(0, 1.22, -0.07), V(0, 1.08, -0.045), V(0, 1.0, -0.05)], false, 'centripetal');
+  var NV = 17, VERT = [];
+  for (var vi = 0; vi < NV; vi++) {
+    var u = (vi + 0.5) / NV, P = spineCurve.getPointAt(u), T = spineCurve.getTangentAt(u).negate();
+    var kind = vi < 5 ? 0 : vi < 13 ? 1 : 2;
+    var r = [0.015, 0.019, 0.024][kind], h = spineCurve.getLength() / NV * 0.62;
+    begin('spine', 'torso');
+    var body = add(new THREE.Mesh(new THREE.CylinderGeometry(r, r * 1.05, h, 16), mat()));
+    body.position.copy(P); body.quaternion.setFromUnitVectors(up, T);
+    var back = V(0, -0.35, -1).normalize();
+    capsule(P.clone().addScaledVector(back, r * 0.6), P.clone().addScaledVector(back, r * 0.6 + [0.022, 0.03, 0.028][kind]), [0.005, 0.006, 0.007][kind]);
+    [-1, 1].forEach(function (s) { capsule(P.clone().add(V(s * r * 0.5, 0, -r * 0.6)), P.clone().add(V(s * (r + [0.012, 0.022, 0.02][kind]), 0.002, -r * 0.9)), 0.0045); });
+    VERT.push(end(V(0, spreadY(P.y) * 1.6, -0.24)));
+  }
+
+  // 갈비뼈 — 등뼈에서 앞으로 둥글게 감싸는 여러 줄
+  var RIBW = [0.085, 0.108, 0.124, 0.134, 0.138, 0.136, 0.13];
+  var RIBS = [];
+  RIBW.forEach(function (W, k) {
+    var y = 1.425 - k * 0.043, zb = spineCurve.getPointAt(Math.min(1, (1.565 - y) / 0.57)).z;
+    [-1, 1].forEach(function (s) {
+      begin('rib', 'torso');
+      var pts = [V(s * 0.022, y, zb - 0.005), V(s * 0.07, y + 0.004, zb - 0.02), V(s * W, y - 0.03, zb + 0.06), V(s * W * 0.86, y - 0.07, 0.055)];
+      if (k < 5) pts.push(V(s * (0.03 + k * 0.003), y - 0.088 - k * 0.006, 0.082));
+      else pts[3] = V(s * W * 0.9, y - 0.065, 0.045);
+      tube(pts, 0.0062);
+      RIBS.push(end(V(s * (0.2 + k * 0.012), spreadY(y) * 1.3, 0.04)));
+    });
+  });
+  // 복장뼈(가슴 가운데)
+  begin('sternum', 'torso');
+  var st = capsule(V(0, 1.405, 0.082), V(0, 1.2, 0.09), 0.011); st.scale.set(1.7, 1, 0.55);
+  end(V(0, 0.04, 0.3));
+
+  // 빗장뼈·어깨뼈
+  [-1, 1].forEach(function (s) {
+    begin('clavicle', 'torso');
+    tube([V(s * 0.022, 1.432, 0.078), V(s * 0.09, 1.448, 0.065), V(s * 0.15, 1.452, 0.03), V(s * 0.182, 1.462, -0.005)], 0.0075);
+    end(V(s * 0.12, 0.13, 0.14));
+    begin('scapula', 'torso');
+    var sc = add(new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, 0.008, 3), mat()));
+    sc.position.set(s * 0.112, 1.335, -0.098); sc.rotation.set(Math.PI / 2, 0, Math.PI / 2 * 0 + Math.PI); sc.rotation.order = 'YXZ'; sc.rotation.y = s * 0.38; sc.scale.set(0.85, 1, 1.05);
+    capsule(V(s * 0.06, 1.37, -0.104), V(s * 0.175, 1.42, -0.06), 0.006);
+    end(V(s * 0.24, 0.06, -0.14));
+  });
+
+  // 골반
+  begin('pelvis', 'torso');
+  [-1, 1].forEach(function (s) {
+    var wing = ball(V(s * 0.082, 0.985, -0.02), 0.1, 0.62, 0.62, 0.22); wing.rotation.set(0.15, s * 0.75, s * -0.32);
+    var cup = add(new THREE.Mesh(new THREE.TorusGeometry(0.019, 0.007, 8, 18), mat())); cup.position.set(s * 0.093, 0.905, 0.005); cup.rotation.y = s * 1.2;
+    capsule(V(s * 0.1, 0.935, 0.02), V(s * 0.088, 0.9, 0.012), 0.012);
+  });
+  var arch = add(new THREE.Mesh(new THREE.TorusGeometry(0.068, 0.011, 8, 28, Math.PI), mat()));
+  arch.position.set(0, 0.92, 0.035); arch.rotation.set(-0.35, 0, Math.PI); arch.scale.set(1, 0.55, 1);
+  var brim = add(new THREE.Mesh(new THREE.TorusGeometry(0.072, 0.009, 8, 36), mat()));
+  brim.position.set(0, 0.95, -0.005); brim.rotation.x = Math.PI / 2 - 0.25; brim.scale.set(1, 0.72, 1);
+  var sac = add(new THREE.Mesh(new THREE.ConeGeometry(0.036, 0.1, 14), mat())); sac.position.set(0, 0.935, -0.05); sac.rotation.set(Math.PI + 0.35, 0, 0); sac.scale.z = 0.55;
+  var pelvis = end(V(0, 0.0, 0.24));
+
+  // 팔·손·다리·발
+  var ARM = {}, LEG = {};
+  [-1, 1].forEach(function (s) {
+    var S = V(s * 0.193, 1.425, -0.012), E = V(s * 0.25, 1.135, -0.018), W = V(s * 0.302, 0.89, 0.002);
+    begin('humerus', 'arm'); longBone(S.clone().add(V(-s * 0.004, -0.02, 0)), E.clone().add(V(0, 0.012, 0)), 0.0125, 1.85, 1.55);
+    ARM[s] = end(V(s * 0.3, 0.08, 0.0));
+    begin('forearm', 'arm'); longBone(E.clone().add(V(0.0, -0.012, -0.012)), W.clone().add(V(-s * 0.006, 0.01, -0.012)), 0.0075, 1.9, 1.4);
+    end(V(s * 0.38, 0.05, -0.07));
+    begin('forearm', 'arm'); longBone(E.clone().add(V(s * 0.012, -0.022, 0.006)), W.clone().add(V(s * 0.008, 0.01, 0.012)), 0.0082, 1.5, 1.9);
+    end(V(s * 0.42, 0.04, 0.06));
+    // 손 — 손바닥이 넓적다리 쪽, 손가락은 앞뒤로 나란히
+    begin('hand', 'arm');
+    var wr = V(s * 0.306, 0.872, 0.002);
+    ball(wr.clone().add(V(0, 0, -0.012)), 0.011); ball(wr.clone().add(V(0, 0, 0.01)), 0.011); ball(wr.clone().add(V(s * 0.004, -0.012, 0)), 0.012);
+    var dir = V(s * 0.14, -1, 0).normalize();
+    [[-0.022, 0.06, 0.044], [-0.007, 0.064, 0.05], [0.008, 0.062, 0.046], [0.022, 0.056, 0.036]].forEach(function (f) {
+      var b0 = wr.clone().add(V(s * 0.006, -0.02, f[0])), m1 = b0.clone().addScaledVector(dir, f[1]);
+      capsule(b0, m1, 0.0052); ball(m1, 0.0065);
+      var m2 = m1.clone().addScaledVector(dir, f[2] * 0.55).add(V(0, 0, 0)), m3 = m2.clone().addScaledVector(dir, f[2] * 0.45);
+      capsule(m1.clone().addScaledVector(dir, 0.006), m2, 0.0045); capsule(m2.clone().addScaledVector(dir, 0.005), m3, 0.004);
+    });
+    var tb = wr.clone().add(V(-s * 0.004, -0.012, 0.024)), td = V(s * 0.05, -0.7, 0.7).normalize();
+    var t1 = tb.clone().addScaledVector(td, 0.036), t2 = t1.clone().addScaledVector(td, 0.034);
+    capsule(tb, t1, 0.0058); ball(t1, 0.0068); capsule(t1.clone().addScaledVector(td, 0.006), t2, 0.0048);
+    end(V(s * 0.42, -0.01, 0.04));
+
+    // 다리
+    var H = V(s * 0.075, 0.905, 0.005), K = V(s * 0.108, 0.515, 0.008), A = V(s * 0.118, 0.085, -0.004);
+    begin('femur', 'leg');
+    ball(H, 0.024);
+    capsule(H, V(s * 0.108, 0.875, 0.0), 0.012);
+    ball(V(s * 0.118, 0.89, -0.006), 0.017, 1, 1.3, 1);
+    capsule(V(s * 0.108, 0.88, 0.0), K.clone().add(V(0, 0.03, 0)), 0.0155);
+    ball(K.clone().add(V(-0.014, 0.0, -0.004)), 0.02, 1, 1.05, 1.25); ball(K.clone().add(V(0.014, 0.0, -0.004)), 0.02, 1, 1.05, 1.25);
+    LEG[s] = end(V(s * 0.22, 0.1, 0.0));
+    begin('patella', 'leg');
+    ball(K.clone().add(V(0, 0.002, 0.034)), 0.019, 1, 1.2, 0.5);
+    end(V(s * 0.08, 0.1, 0.24));
+    begin('shin', 'leg');
+    var plat = add(new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.022, 0.026, 20), mat())); plat.position.copy(K).add(V(0, -0.034, 0)); plat.scale.z = 0.8;
+    capsule(K.clone().add(V(0, -0.04, 0)), A.clone().add(V(0, 0.022, 0)), 0.0145);
+    ball(A.clone().add(V(-s * 0.004, 0.016, 0.002)), 0.017, 1.1, 1, 1.1);
+    end(V(s * 0.27, 0.06, 0.03));
+    begin('shin', 'leg');
+    longBone(V(s * 0.136, 0.468, -0.014), V(s * 0.14, 0.092, -0.012), 0.0062, 1.7, 1.8);
+    end(V(s * 0.36, 0.06, -0.06));
+    // 발
+    begin('foot', 'leg');
+    ball(V(s * 0.118, 0.06, -0.002), 0.02, 1.1, 0.9, 1.2);
+    capsule(V(s * 0.118, 0.034, -0.038), V(s * 0.118, 0.042, 0.0), 0.021);
+    [[-0.026, 0.0075], [-0.012, 0.0058], [0.0, 0.0055], [0.012, 0.0052], [0.024, 0.005]].forEach(function (o, i) {
+      var b0 = V(s * (0.118 + o[0] * 0.6), 0.048, 0.022), m = V(s * (0.118 + o[0] * 1.25), 0.018, 0.095 - i * 0.006), t = V(s * (0.118 + o[0] * 1.35), 0.011, 0.128 - i * 0.008);
+      capsule(b0, m, o[1]); ball(m, o[1] * 1.25); capsule(m.clone().add(V(0, -0.001, 0.007)), t, o[1] * 0.85);
+    });
+    end(V(s * 0.2, 0.15, 0.2));
+  });
+
+  // ── 펼치는 순서·모양 ──
+  var seed = 20261017;
+  function rnd() { seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }
+  var byTop = PIECES.slice().sort(function (a, b) { return b.home.y - a.home.y; });
+  byTop.forEach(function (p, i) {
+    p.order = i / (byTop.length - 1);
+    var ax = V(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5).normalize();
+    p.tilt = new THREE.Quaternion().setFromAxisAngle(ax, 0.06 + 0.12 * rnd());
+    p.spinAx = V(rnd() - 0.5, rnd() * 0.4, rnd() - 0.5).normalize();
+    p.spinAmt = (p.size.length() < 0.08 ? 1.6 : 0.8) * (rnd() < 0.5 ? -1 : 1);
+    p.bob = rnd() * Math.PI * 2;
+    p.q = 0; p.q0 = 0; p.flash = -9;
+    p.home.y += 0; p.out.y += 0;
+  });
+  // 바닥보다 아래로 내려가지 않게
+  PIECES.forEach(function (p) { p.out.y = Math.max(p.out.y, p.size.y / 2 + 0.03); });
+
+  var OUT_SPAN = 2.9, OUT_DUR = 1.5, IN_SPAN = 2.2, IN_DUR = 1.15;
+  var mode = 'in', t0 = performance.now(), busy = false;   // mode: 'out' 펼치는 중/펼침, 'in' 모으는 중/모임
+  function ease(x) { return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; }
+  function easeIn(x) { return 0.55 * x * x * x + 0.45 * x * x * (3 - 2 * x); }
+  function startMode(m) {
+    var now = performance.now();
+    PIECES.forEach(function (p) { p.q0 = p.q; });
+    mode = m; t0 = now; busy = true;
+  }
+  function totalTime() { return mode === 'out' ? OUT_SPAN + OUT_DUR : IN_SPAN + IN_DUR; }
+
+  // 자동 첫 장면: 0.5초 뒤 펼치고 → 잠깐 머문 뒤 → 모으고 멈춤
+  var intro = { stage: 0, at: performance.now() + 500 };
+  function stopIntro() { intro.stage = 9; }
+
+  // ── 이름표 ──
+  var NS = 'http://www.w3.org/2000/svg', svg = document.getElementById('lines'), labelsEl = document.getElementById('labels');
+  function first(key, test) { for (var i = 0; i < PIECES.length; i++) if (PIECES[i].key === key && (!test || test(PIECES[i]))) return PIECES[i]; }
+  var LB = [
+    { key: 'skull', part: 'head', text: '머리뼈', p: skull, loc: V(0.05, 0.05, 0.0), dx: 80, dy: -30 },
+    { key: 'spine', part: 'torso', text: '척추(등뼈)', p: VERT[9], loc: V(0, 0, -0.02), dx: -110, dy: -55 },
+    { key: 'rib', part: 'torso', text: '갈비뼈', p: first('rib', function (q) { return q.home.x > 0 && Math.abs(q.home.y - 1.27) < 0.03; }), loc: V(0.03, 0, 0.02), dx: 80, dy: -16 },
+    { key: 'pelvis', part: 'torso', text: '골반', p: pelvis, loc: V(0.07, 0.03, 0), dx: 90, dy: -6 },
+    { key: 'humerus', part: 'arm', text: '팔뼈', p: ARM[-1], loc: V(0, 0, 0), dx: -80, dy: 6 },
+    { key: 'femur', part: 'leg', text: '다리뼈', p: LEG[-1], loc: V(0, -0.05, 0), dx: -90, dy: 10 },
+    { key: 'patella', part: 'leg', text: '무릎뼈', p: first('patella', function (q) { return q.home.x > 0; }), loc: V(0, 0, 0.01), dx: 80, dy: 10 }
+  ];
+  LB.forEach(function (l) {
+    l.el = document.createElement('div'); l.el.className = 'lbl'; l.el.textContent = l.text; labelsEl.appendChild(l.el);
+    l.ln = document.createElementNS(NS, 'line'); l.ln.setAttribute('stroke', '#FCA311'); l.ln.setAttribute('stroke-width', '1.6'); svg.appendChild(l.ln);
+    l.dot = document.createElementNS(NS, 'circle'); l.dot.setAttribute('r', '3.5'); l.dot.setAttribute('fill', '#fff'); l.dot.setAttribute('stroke', '#FCA311'); l.dot.setAttribute('stroke-width', '1.6'); svg.appendChild(l.dot);
+  });
+  var showLabels = true;
+
+  // ── 설명 카드 ──
+  var INFO = {
+    skull: ['머리뼈', '뇌를 둥글게 감싸 지키는 단단한 뼈입니다. 눈이 들어가는 구멍과 이가 붙은 자리가 있습니다.'],
+    jaw: ['아래턱뼈', '머리뼈 아래에 따로 붙어 있어, 위아래로 움직이며 입을 열고 닫습니다.'],
+    spine: ['척추(등뼈)', '작은 뼈 마디가 줄지어 쌓인 기둥입니다. 마디로 나뉘어 있어 몸을 굽히고 돌릴 수 있습니다.'],
+    rib: ['갈비뼈', '등뼈에서 앞으로 둥글게 휘어 나와, 가슴 속 심장과 폐를 바구니처럼 감쌉니다.'],
+    sternum: ['복장뼈', '가슴 한가운데의 납작한 뼈입니다. 위쪽 갈비뼈들의 앞쪽 끝이 이곳으로 모입니다.'],
+    clavicle: ['빗장뼈', '가슴 위쪽에서 어깨까지 가로로 놓여, 팔을 몸통에 이어 줍니다.'],
+    scapula: ['어깨뼈', '등 위쪽의 납작한 세모 뼈로, 팔을 움직일 때 함께 움직입니다.'],
+    pelvis: ['골반', '몸통 아래의 대야 모양 뼈입니다. 윗몸의 무게를 받아 두 다리로 나눠 줍니다.'],
+    humerus: ['팔뼈(위팔)', '어깨에서 팔꿈치까지 이어진 긴 뼈입니다.'],
+    forearm: ['팔뼈(아래팔)', '팔꿈치에서 손목까지 뼈 두 개가 나란히 있어, 손바닥을 뒤집을 수 있습니다.'],
+    hand: ['손뼈', '작은 뼈 여러 개가 마디마디 이어져, 손가락을 굽히고 펼 수 있습니다.'],
+    femur: ['다리뼈(넓적다리)', '엉덩이에서 무릎까지 이어진 굵고 긴 뼈입니다. 위쪽 둥근 끝이 골반에 끼워집니다.'],
+    patella: ['무릎뼈', '무릎 앞에 있는 작고 둥근 뼈로, 무릎을 굽혔다 펼 때 앞쪽을 지켜 줍니다.'],
+    shin: ['다리뼈(종아리)', '무릎에서 발목까지 굵은 뼈와 가는 뼈 두 개가 나란히 있습니다.'],
+    foot: ['발뼈', '발꿈치에서 발가락까지 작은 뼈들이 이어져, 몸을 받치고 걷게 해 줍니다.']
+  };
+  var PART_NAME = { head: '머리', torso: '몸통', arm: '팔', leg: '다리' };
+  var selKey = null, focus = 'all', card = document.getElementById('card'), note = document.getElementById('note');
+  function select(key) {
+    selKey = key;
+    LB.forEach(function (l) { l.el.classList.toggle('sel', l.key === key); });
+    if (!key) { card.style.display = 'none'; note.style.visibility = ''; return; }
+    document.getElementById('cardT').textContent = INFO[key][0]; document.getElementById('cardP').textContent = INFO[key][1];
+    card.style.display = 'block'; note.style.visibility = window.innerWidth <= 760 ? 'hidden' : '';
+  }
+  // 부위 강조 — 고른 부위만 또렷하게, 나머지는 흐리게
+  function setFocus(part) {
+    focus = part;
+    document.querySelectorAll('#parts button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-part') === part); });
+    PIECES.forEach(function (p) {
+      var on = part === 'all' || p.part === part;
+      p.dim = !on;
+      p.mat.transparent = !on; p.mat.opacity = on ? 1 : 0.12; p.mat.depthWrite = on; p.mat.needsUpdate = true;
+      p.g.children.forEach(function (m) { m.castShadow = on; });
+      if (p.key === 'skull') { socketMat.transparent = !on; socketMat.opacity = on ? 1 : 0.12; socketMat.depthWrite = on; socketMat.needsUpdate = true; }
+    });
+    if (selKey && part !== 'all') { var hit = PIECES.some(function (p) { return p.key === selKey && p.part === part; }); if (!hit) select(null); }
+  }
+  var ray = new THREE.Raycaster(), ptr = new THREE.Vector2(), down = null;
+  var hitList = []; PIECES.forEach(function (p) { p.g.children.forEach(function (m) { hitList.push(m); }); });
+  cv.addEventListener('pointerdown', function (e) { down = { x: e.clientX, y: e.clientY }; });
+  cv.addEventListener('pointerup', function (e) {
+    if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) { down = null; return; }
+    down = null;
+    var r = cv.getBoundingClientRect(); ptr.x = ((e.clientX - r.left) / r.width) * 2 - 1; ptr.y = -((e.clientY - r.top) / r.height) * 2 + 1;
+    ray.setFromCamera(ptr, camera);
+    var hits = ray.intersectObjects(hitList, false).filter(function (h) { return !h.object.userData.piece.dim; });
+    select(hits.length ? hits[0].object.userData.piece.key : null);
+  });
+
+  // ── 자막 ──
+  var capEl = document.getElementById('caption'), capText = '';
+  function caption(t, ok) { if (t !== capText) { capText = t; capEl.textContent = t; } capEl.classList.toggle('ok', !!ok); }
+
+  // ── 카메라 맞춤(펼친 모습 전체가 들어오게) ──
+  var BOX = new THREE.Box3();
+  PIECES.forEach(function (p) { var hs = p.size.clone().multiplyScalar(0.5); BOX.expandByPoint(p.out.clone().add(hs)); BOX.expandByPoint(p.out.clone().sub(hs)); BOX.expandByPoint(p.home.clone().sub(hs)); });
+  var BW = BOX.max.x - BOX.min.x, BH = BOX.max.y - Math.max(0, BOX.min.y) + 0.04, BCY = (BOX.max.y + Math.max(0, BOX.min.y)) / 2;
+  var bar = document.getElementById('bar');
+  function home() {
+    var w = window.innerWidth, h = window.innerHeight, asp = w / h, tan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    var phone = w <= 760;
+    var topPx = phone ? 110 : 64, botPx = bar.offsetHeight + 8;
+    var useH = (h - topPx - botPx) / h;                 // 위 제목·자막과 아래 단추를 빼고 남는 높이 비율
+    var dH = (BH / 2) / (tan * useH * 0.96), dW = (BW / 2 + 0.06) / (tan * asp * 0.94);
+    var d = Math.max(dH, dW);
+    // 남는 칸의 가운데에 오도록 화면 위아래 치우침만큼 겨냥점을 옮긴다
+    var shift = ((topPx - botPx) / 2) / h * 2 * tan * d;
+    var ty = BCY + shift;
+    camera.position.set(d * 0.3, ty + d * 0.1, d * 0.95);
+    controls.target.set(0, ty, 0); controls.update();
+  }
+  function fit() {
+    var w = window.innerWidth, h = window.innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+    document.documentElement.style.setProperty('--barH', bar.offsetHeight + 'px');
+  }
+  window.addEventListener('resize', function () { barText(); fit(); home(); });
+
+  // ── 단추 ──
+  var spin = false;
+  var bSpin = document.getElementById('bSpin'), bLbl = document.getElementById('bLbl'), bOut = document.getElementById('bOut'), bIn = document.getElementById('bIn');
+  function explode() { stopIntro(); select(null); startMode('out'); }
+  function assemble() { stopIntro(); select(null); startMode('in'); }
+  function isPhone() { return window.innerWidth <= 760; }
+  function setSpin(on) { spin = on; bSpin.classList.toggle('on', on); bSpin.textContent = on ? (isPhone() ? '멈춤' : '돌리기 멈춤') : (isPhone() ? '돌리기' : '천천히 돌리기'); }
+  function setLabels(on) { showLabels = on; bLbl.classList.toggle('on', !on); bLbl.textContent = on ? '이름표 끄기' : '이름표 켜기'; }
+  function barText() {   // 휴대폰은 단추 글을 줄여 두 줄에 맞춘다
+    var ph = isPhone();
+    bOut.textContent = ph ? '펼치기' : '💥 펼치기'; bIn.textContent = ph ? '모으기' : '🧲 모으기';
+    document.getElementById('bHome').textContent = ph ? '처음' : '처음 시점';
+    setSpin(spin);
+  }
+  function goHome() { setSpin(false); select(null); home(); }
+  bOut.addEventListener('click', explode);
+  bIn.addEventListener('click', assemble);
+  bSpin.addEventListener('click', function () { setSpin(!spin); });
+  bLbl.addEventListener('click', function () { setLabels(!showLabels); });
+  document.getElementById('bHome').addEventListener('click', goHome);
+  document.querySelectorAll('#parts button').forEach(function (b) { b.addEventListener('click', function () { setFocus(b.getAttribute('data-part')); }); });
+
+  // ── 화면 그리기 ──
+  var pv = new THREE.Vector3(), wv = new THREE.Vector3(), last = performance.now();
+  function toScreen(p) { pv.copy(p).project(camera); return { x: (pv.x + 1) / 2 * window.innerWidth, y: (1 - pv.y) / 2 * window.innerHeight, ok: pv.z < 1 }; }
+  function placeLabels() {
+    var W = window.innerWidth, H = window.innerHeight, k = W < 500 ? 0.62 : 1, phone = W <= 760;
+    var topLim = phone ? 118 : 70, botLim = H - bar.offsetHeight - 22, vis = [];
+    LB.forEach(function (l) {
+      var show = showLabels && (focus === 'all' || focus === l.part);
+      var s = show ? toScreen(l.p.g.localToWorld(wv.copy(l.loc))) : null;
+      if (!show || !s.ok) { l.el.style.display = 'none'; l.ln.style.display = l.dot.style.display = 'none'; return; }
+      l.el.style.display = ''; l.ln.style.display = l.dot.style.display = '';
+      var ew = l.el.offsetWidth, eh = l.el.offsetHeight;
+      var lx = s.x + l.dx * k, ly = s.y + l.dy * k;
+      var left = l.dx < 0 ? lx - ew : lx;
+      left = Math.max(8, Math.min(W - ew - 8, left)); ly = Math.max(topLim, Math.min(botLim, ly));
+      vis.push({ l: l, s: s, left: left, y: ly, w: ew, h: eh });
+    });
+    // 겹치면 아래로 밀어 낸다(같은 쪽끼리)
+    vis.sort(function (a, b) { return a.y - b.y; });
+    for (var i = 0; i < vis.length; i++) for (var j = 0; j < i; j++) {
+      var a = vis[j], b = vis[i];
+      if (a.left < b.left + b.w + 6 && b.left < a.left + a.w + 6 && Math.abs(a.y - b.y) < (a.h + b.h) / 2 + 4) b.y = a.y + (a.h + b.h) / 2 + 4;
+    }
+    vis.forEach(function (v) {
+      v.l.el.style.left = v.left + 'px'; v.l.el.style.top = v.y + 'px';
+      var ex = v.l.dx < 0 ? v.left + v.w : v.left;
+      v.l.ln.setAttribute('x1', v.s.x); v.l.ln.setAttribute('y1', v.s.y); v.l.ln.setAttribute('x2', ex); v.l.ln.setAttribute('y2', v.y);
+      v.l.dot.setAttribute('cx', v.s.x); v.l.dot.setAttribute('cy', v.s.y);
+    });
+  }
+
+  var qI = new THREE.Quaternion(), qS = new THREE.Quaternion(), tmpV = new THREE.Vector3();
+  function loop() {
+    requestAnimationFrame(loop);
+    var now = performance.now(), dt = Math.min(0.1, (now - last) / 1000); last = now;
+    // 첫 장면 순서
+    if (intro.stage === 0 && now >= intro.at) { startMode('out'); intro.stage = 1; }
+    else if (intro.stage === 1 && !busy && now - t0 >= (OUT_SPAN + OUT_DUR + 1.4) * 1000) { startMode('in'); intro.stage = 2; }
+    if (spin) {   // 시간으로만 돌린다(녹화 시계와 맞음)
+      var off = camera.position.clone().sub(controls.target); off.applyAxisAngle(up, dt * 0.35); camera.position.copy(controls.target).add(off);
+    }
+    controls.update();
+    var t = (now - t0) / 1000, allDone = true, moving = 0;
+    PIECES.forEach(function (p, i) {
+      var delay, dur, target = mode === 'out' ? 1 : 0, local, f;
+      if (mode === 'out') { delay = p.order * OUT_SPAN; dur = OUT_DUR; }
+      else { delay = (1 - p.order) * IN_SPAN; dur = IN_DUR; }
+      local = Math.max(0, Math.min(1, (t - delay) / dur));
+      if (p.q0 === target) local = 1;
+      f = mode === 'out' ? ease(local) : easeIn(local);
+      var prevQ = p.q;
+      p.q = p.q0 + (target - p.q0) * f;
+      if (local < 1) { allDone = false; if (local > 0) moving++; }
+      if (mode === 'in' && prevQ > 0 && p.q === 0 && p.q0 > 0) p.flash = now;   // 제자리에 딸깍
+      var q = p.q;
+      p.g.position.lerpVectors(p.home, p.out, q);
+      p.g.position.y += Math.sin(Math.PI * q) * 0.05;                              // 살짝 떠오르는 길
+      if (q > 0.98 && mode === 'out') p.g.position.y += Math.sin(now / 700 + p.bob) * 0.006 * (q - 0.98) / 0.02;   // 펼친 뒤 둥실
+      p.g.quaternion.copy(qI).slerp(p.tilt, q);
+      qS.setFromAxisAngle(p.spinAx, Math.sin(Math.PI * q) * p.spinAmt * (mode === 'out' ? 1 : -1));
+      p.g.quaternion.premultiply(qS);
+      var fl = Math.max(0, 1 - (now - p.flash) / 380);
+      p.mat.emissive.copy(FLASH).multiplyScalar(fl * 0.55 + (focus !== 'all' && !p.dim ? 0.06 : 0));
+      p.g.scale.setScalar(1 + 0.06 * fl * fl);
+    });
+    if (busy && allDone) busy = false;
+    // 자막
+    var phone = window.innerWidth <= 760;
+    if (selKey) caption(INFO[selKey][0] + (phone ? ' — 아래 설명을 읽어 보세요' : ' — 오른쪽 설명을 읽어 보세요'));
+    else if (intro.stage === 0) caption('뼈대가 펼쳐지는 모습을 봅니다');
+    else if (busy && mode === 'out') caption('머리부터 발끝까지, 뼈가 하나씩 떨어져 나옵니다');
+    else if (busy && mode === 'in') caption('뼈가 하나씩 제자리로 돌아가 딸깍 붙습니다');
+    else if (focus !== 'all') caption(PART_NAME[focus] + ' 뼈만 또렷하게 보여 줍니다');
+    else if (spin) caption('천천히 돌려 보며 뼈대를 살펴봅니다');
+    else if (mode === 'out') caption(intro.stage === 1 ? '뼈대가 공중에 활짝 펼쳐졌습니다' : '활짝 펼쳐졌습니다 — 뼈를 누르면 설명이 나옵니다', true);
+    else caption('다시 하나의 뼈대가 되었습니다', true);
+    placeLabels();
+    renderer.render(scene, camera);
+  }
+  barText(); fit(); home(); loop();
+
+  // ── 녹화용 손잡이 ──
+  window.DEMO = {
+    steps: ['펼치기', '모으기', '돌리기', '멈춤', '머리', '몸통', '팔', '다리', '전체', '이름표 끄기', '이름표 켜기', '처음'],
+    go: function (name) {
+      switch (name) {
+        case '펼치기': explode(); break;
+        case '모으기': assemble(); break;
+        case '돌리기': setSpin(true); break;
+        case '멈춤': setSpin(false); break;
+        case '머리': setFocus('head'); break;
+        case '몸통': setFocus('torso'); break;
+        case '팔': setFocus('arm'); break;
+        case '다리': setFocus('leg'); break;
+        case '전체': setFocus('all'); break;
+        case '이름표 끄기': setLabels(false); break;
+        case '이름표 켜기': setLabels(true); break;
+        case '처음': stopIntro(); setFocus('all'); setLabels(true); goHome(); break;
+        default: return false;
+      }
+      return true;
+    },
+    select: select, pieces: function () { return PIECES.length; },
+    busy: function () { return busy || intro.stage < 2 || (intro.stage === 2 && busy); },
+    state: function () { return { mode: mode, busy: busy, intro: intro.stage }; }
+  };
+})();
+</script>
+</body>
+</html>

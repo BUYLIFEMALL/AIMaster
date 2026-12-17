@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#eef0f2;font-family:-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:#222}
+  #c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+  #title{position:fixed;left:16px;top:14px;z-index:5;pointer-events:none}
+  #title h1{margin:0;font-size:20px;font-weight:700}
+  #title p{margin:4px 0 0;font-size:12px;color:#555}
+  #note{position:fixed;right:12px;top:14px;z-index:5;font-size:11px;color:#666;background:rgba(255,255,255,.75);padding:4px 8px;border-radius:6px;pointer-events:none}
+  #labels{position:fixed;inset:0;pointer-events:none;z-index:3}
+  .lab{position:absolute;transform:translate(-50%,-50%);background:rgba(255,255,255,.92);border:1px solid #c9ced3;border-radius:12px;padding:3px 9px;font-size:12px;white-space:nowrap;pointer-events:auto;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+  .lab.on{background:#2b3a4a;color:#fff;border-color:#2b3a4a}
+  #card{position:fixed;left:16px;top:70px;z-index:6;width:240px;max-width:calc(100% - 32px);background:#fff;border-radius:12px;padding:12px 14px;box-shadow:0 4px 16px rgba(0,0,0,.15);display:none}
+  #card h2{margin:0 0 6px;font-size:15px}
+  #card p{margin:0;font-size:13px;line-height:1.5;color:#333}
+  #card button{position:absolute;right:8px;top:6px;border:0;background:none;font-size:18px;cursor:pointer;color:#888}
+  #bar{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;flex-wrap:wrap;justify-content:center;gap:6px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:rgba(255,255,255,.88);border-top:1px solid #d7dbdf}
+  #bar button{border:1px solid #c3c9cf;background:#fff;border-radius:18px;padding:7px 12px;font-size:13px;cursor:pointer;color:#222}
+  #bar button.on{background:#2b3a4a;color:#fff;border-color:#2b3a4a}
+  #bar .sw{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px;border:1px solid rgba(0,0,0,.2)}
+  #hint{position:fixed;left:50%;transform:translateX(-50%);z-index:4;font-size:11px;color:#666;pointer-events:none;white-space:nowrap}
+</style>
+<title>텀블러 360도·분해 — 웹 3D 견본과 프롬프트 | 3D 요청 사전</title>
+<meta name="description" content="상세페이지용 — 돌리고, 분해하고, 색을 바꾸는 텀블러 웹 3D 견본과 AI 프롬프트." />
+<link rel="canonical" href="https://class-3d-order.buylife.xyz/tumbler" />
+<meta name="robots" content="noindex,nofollow" />
+<style id="nd3-css">@font-face{font-family:'Pretendard';font-weight:45 920;font-style:normal;font-display:swap;src:url('/fonts/PretendardVariable.woff2') format('woff2')}#nd3-bar{position:fixed;top:max(10px,env(safe-area-inset-top,0px));right:max(10px,env(safe-area-inset-right,0px));z-index:2147481000;display:flex;gap:6px;align-items:center;font:700 13px/1 "Pretendard",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all}#nd3-bar a,#nd3-bar button{font:inherit;display:inline-flex;align-items:center;gap:4px;height:34px;padding:0 11px;border-radius:999px;border:1.5px solid #D6DCE6;background:rgba(255,255,255,.94);color:#14213D;text-decoration:none;cursor:pointer;box-shadow:0 2px 8px rgba(20,33,61,.12)}#nd3-bar button{background:#FCA311;border-color:#FCA311;color:#1b1200}#nd3-bar a:focus-visible,#nd3-bar button:focus-visible{outline:3px solid #93B4F5;outline-offset:2px}#nd3-toast{position:fixed;top:calc(max(10px,env(safe-area-inset-top,0px)) + 42px);right:max(10px,env(safe-area-inset-right,0px));z-index:2147481001;max-width:min(300px,calc(100vw - 20px));background:#14213D;color:#fff;font:600 14px/1.45 "Pretendard",-apple-system,"Apple SD Gothic Neo",sans-serif;padding:10px 16px;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:opacity .2s}#nd3-toast.on{opacity:1;pointer-events:auto}#nd3-toast a{color:#FCA311;font-weight:800}#nd3-prompt{position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0}#ndfb-btn,#ndst-btn,#ndst-pop{display:none!important}@media (max-width:640px){#nd3-bar a{display:none}#nd3-bar button{height:32px;padding:0 10px;font-size:12.5px}#nd3-bar .nd3-long{display:none}}</style>
+<script type="application/json" id="nd3-src">"# 3D 만들기 — 스테인리스 텀블러 360도·분해·색 바꾸기 (견본 프롬프트)\n\n> 쓰는 법: 이 글 전체를 그대로 AI 에이전트(클로드 코드 등)에게 붙여 넣으세요. 결과는 더블클릭으로 열리는 파일 하나입니다. 내 상품으로 바꾸려면 ① 칸만 고치세요.\n\n## ① 내 정보\n- 만들 것: 스테인리스 텀블러 500ml — 쇼핑몰 상세페이지에 넣을 «돌려 보고·분해해 보고·색을 바꿔 보는» 3D\n- 어디에 쓸지: 상세페이지 · 영업 자료 · SNS 홍보 영상\n- 크기: [자로 잼] 지름 8cm · 높이 22cm(뚜껑 포함)\n- 높이 나누기(cm): 바닥 고무 0~0.3 · 본체 0.3~19 · 뚜껑 19~22 [대략]\n- 색·재질: 본체 무광 스테인리스(은색) · 뚜껑 검정 플라스틱 · 패킹 반투명 실리콘 · 바닥 고무 회색\n- 부품(아는 만큼):\n  1. 본체 바깥 벽 — 스테인리스\n  2. 본체 안쪽 벽 — 음료가 닿는 벽, 바깥 벽과 사이가 진공(벽 두께·간격 모름)\n  3. 실리콘 패킹 — 뚜껑 안쪽 홈에 끼우는 링\n  4. 뚜껑 — 위 3cm는 밖에 보이고, 아랫부분은 입구 안으로 들어감\n  5. 바닥 고무 — 미끄럼 방지 링\n- 보여 주고 싶은 것:\n  [x] 손가락으로 돌려 보기   [x] 분해 보기 / 조립 보기   [x] 본체 색 바꾸기(은색·검정·민트·크림 4가지)   [x] 이름표 끄기   [x] 처음 시점\n- 꼭 정확해야 하는 것: 지름 8cm · 전체 높이 22cm · 용량 표기 «500ml»\n- ⛔ 바깥 벽과 안쪽 벽은 실제로는 입구에서 붙어 있어 떨어지지 않음 → 반으로 잘라 본 단면으로 보여 주고 «실제로는 떨어지지 않음»을 적을 것\n- 화면에 꼭 넣을 말: 상품 이름 «스테인리스 텀블러 500ml» · «지름 8cm · 높이 22cm(뚜껑 포함)»\n- ⛔ 보온 시간·인증 같은 숫자는 쓰지 않는다(확인 안 됨)\n\n## ② 숫자 지키는 법\n- [자로 잼] 값과 «꼭 정확해야 하는 것»은 그대로 쓴다. 맞지 않아 보여도 바꾸지 말고 9번에 «서로 맞지 않는 곳»으로 알린다.\n- [대략] 값은 전체 비율이 맞도록 조금 고쳐도 된다. (모름) 값은 흔한 비율로 정하고 «추정»으로 알린다. 치수를 하나도 주지 않았으면 흔한 비율로 만들고 9번 보고에 «추정»으로 알린다.\n- 부품 크기의 합이 전체 크기를 넘으면 [자로 잼] 쪽을 믿고, 나머지를 줄인다.\n\n## ③ 만드는 규칙\n\n너는 내 상품을 웹 3D로 만들어 주는 에이전트다. 아래 순서를 지켜라.\n\n1. **폴더 준비** — 바탕화면에 `3D_\u003c상품이름>` 폴더를 만들고, 안에 `vendor` 폴더를 만든다.\n   three.js **r147** 파일 2개를 받아 `vendor`에 넣는다:\n   - https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js\n   - https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js\n   ⛔ `import`(모듈) 방식은 쓰지 않는다 — `\u003cscript src=\"vendor/...\">` 로만. 그래야 인터넷 없이 더블클릭으로 열린다.\n2. **파일 하나** — `index.html` 한 파일에 모두 넣는다(글꼴·외부 주소 없이). 전체 1MB 아래로.\n3. **모양** — 상자·원통·구·원뿔·튜브 같은 기본 도형으로 부품을 만들고, **내가 준 cm 비율**을 지킨다(1cm = 0.01).\n   부품끼리 박히거나 떠 있지 않게 맞붙인다. 색은 차분하게, 그림자와 은은한 조명.\n   전체 크기만 있고 부품 크기를 모르면, 부품 크기의 합이 전체 크기와 맞게 비율로 나누고 9번 보고에 «추정»으로 알린다.\n   검정·남색처럼 어두운 색은 테두리 빛(가장자리 하이라이트)을 넣어 옆 부품과 구분되게 한다.\n4. **화면** — 한국어. 왼쪽 위 제목 · 끌어서 돌리기 · 휠/두 손가락 확대 · 부품마다 이름표 · 부품을 누르면 설명 카드 ·\n   아래에 «보여 주고 싶은 것»에 맞는 단추(예: 분해 보기 / 조립 보기 / 작동 보기 / 색 / 처음 시점) · 이름표 끄기 단추.\n   **이 상품에 맞지 않는 단추는 만들지 않는다**(예: 움직이는 곳이 없으면 «작동 보기» 없음).\n   이름표는 **지금 눈에 보이는 부품에만** 붙인다(조립 상태에서 속에 숨은 부품은 분해했을 때 이름표를 띄운다).\n   휴대폰 세로 화면에서도 상품 전체가 보이게 카메라 거리를 맞춘다. 설명 카드는 **상품을 가리지 않게** — 휴대폰에서는 화면 아래쪽에 작게.\n5. **원래 떨어지지 않는 부분**(이중벽·용접·한 덩어리로 찍어 낸 부품)은 억지로 떼지 말고 **반으로 잘라 본 단면**으로 보여 주며, 카드에 «실제로는 떨어지지 않음»을 적는다.\n6. **자료 쓰는 법**\n   - 설명서·도면이 있으면: 부품 이름·개수·조립 순서를 **설명서 그대로** 따른다.\n   - 사진만 있으면: 겉모습은 사진대로, **보이지 않는 속 구조는 일반적인 구조로 추정**하고 화면 구석에 «속 구조는 추정입니다»를 적는다.\n   - 아무 자료가 없으면: 흔한 구조로 만들고 같은 문구를 적는다. (다른 안내 문구와 함께 해당되면 한 상자에 여러 줄로)\n7. **하지 말 것** — 사실 확인 안 된 숫자·효능·인증·가격을 화면에 쓰지 않는다. 인체·의료 내용이면 «이해를 돕는 모형 — 실제와 다름»을 적는다.\n8. **스스로 점검(최대 3번 고치기)** — 브라우저로 열어 PC 폭과 휴대폰 폭에서 화면을 찍어 직접 본다\n   (화면 찍는 도구가 없으면 나에게 열어 보라고 하고 무엇이 보이는지 물어본다).\n   - 오류 메시지 0 · 이름표가 서로 겹치지 않음 · 부품이 박히거나 떠 있지 않음 · 단추가 모두 작동 · 휴대폰에서 잘리지 않음 · 설명 카드가 상품을 가리지 않음\n9. **끝나면 알려 줄 것(3줄)** — ① 파일 위치와 여는 법 ② 내가 준 정보 중 쓰지 못한 것·추정한 것 ③ 더 정확하게 하려면 무엇을 주면 되는지(예: 앞·옆 사진, 몇 군데 치수).\n\n(선택) 홍보 영상이 필요하면: «작동 보기 장면을 15초 세로 영상으로 녹화하는 법도 알려 줘»라고 덧붙이세요."</script>
+<script>(function(){function mk(){if(document.getElementById('nd3-bar'))return;var b=document.createElement('nav');b.id='nd3-bar';b.setAttribute('aria-label','3D 요청 사전');b.innerHTML='<a href="/" aria-label="3D 견본 목록으로">← <span class="nd3-long">견본 </span>목록</a>'+'<button type="button" class="copy-btn" id="btn-copy-3d-tumbler" data-nd-kind="3d:tumbler">📋 프롬프트<span class="nd3-long"> 복사</span></button>'+'<a href="/order">내 상품<span class="nd3-long">으로</span> →</a>';document.body.appendChild(b);var t=document.createElement('div');t.id='nd3-toast';t.setAttribute('role','status');t.setAttribute('aria-live','polite');document.body.appendChild(t);var tm;function say(m){t.innerHTML='';t.appendChild(document.createTextNode(m));t.insertAdjacentHTML('beforeend','<br><a href="/order">내 상품으로 만들기 →</a> · <a href="/">견본 목록</a>');t.classList.add('on');clearTimeout(tm);tm=setTimeout(function(){t.classList.remove('on')},6000)}var btn=b.querySelector('button');if(!btn)return;btn.addEventListener('click',function(){var s='';try{s=JSON.parse(document.getElementById('nd3-src').textContent)}catch(e){}function fb(){var ta=document.createElement('textarea');ta.id='nd3-prompt';ta.value=s;document.body.appendChild(ta);try{ta.select();document.execCommand('copy');say('복사했습니다 — AI 에이전트(클로드 코드 등)에 붙여 넣으세요')}catch(e){say('자동 복사가 막혔습니다. 다시 눌러 주세요')}ta.remove()}try{navigator.clipboard.writeText(s).then(function(){say('복사했습니다 — AI 에이전트(클로드 코드 등)에 붙여 넣으세요')},fb)}catch(e){fb()}})}if(document.readyState==='complete')mk();else addEventListener('load',mk)})();</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="title"><h1>스테인리스 텀블러 500ml</h1><p>지름 8cm · 높이 22cm(뚜껑 포함)</p></div>
+<div id="note">속 구조는 추정입니다</div>
+<div id="labels"></div>
+<div id="card"><button id="cardX" aria-label="닫기">×</button><h2 id="cardT"></h2><p id="cardD"></p></div>
+<div id="hint">끌어서 돌리기 · 휠/두 손가락으로 확대 · 부품을 누르면 설명</div>
+<div id="bar">
+  <button id="bExplode">분해 보기</button>
+  <button id="bAssemble" class="on">조립 보기</button>
+  <button data-color="silver" class="on"><span class="sw" style="background:#b9bec3"></span>실버</button>
+  <button data-color="black"><span class="sw" style="background:#2a2c2e"></span>블랙</button>
+  <button data-color="mint"><span class="sw" style="background:#9fd8c8"></span>민트</button>
+  <button id="bReset">처음 시점</button>
+  <button id="bLabels">이름표 끄기</button>
+</div>
+
+<script src="/vendor/three-r147.min.js"></script>
+<script src="/vendor/OrbitControls-r147.js"></script>
+<script>
+(function(){
+  // 1cm = 0.01
+  var CM = 0.01;
+  var canvas = document.getElementById('c');
+  var renderer = new THREE.WebGLRenderer({canvas:canvas, antialias:true});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.outputEncoding = THREE.sRGBEncoding;
+
+  var scene = new THREE.Scene();
+  scene.background = new THREE.Color(0xeef0f2);
+
+  var camera = new THREE.PerspectiveCamera(35, 1, 0.001, 10);
+  var controls = new THREE.OrbitControls(camera, canvas);
+  controls.enableDamping = true;
+  controls.enablePan = false;
+  controls.minDistance = 0.15;
+  controls.maxDistance = 2.5;
+
+  // 조명: 은은하게
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xb8bcc2, 0.75));
+  var key = new THREE.DirectionalLight(0xffffff, 0.85);
+  key.position.set(0.35, 0.6, 0.45);
+  key.castShadow = true;
+  key.shadow.mapSize.set(1024,1024);
+  var sc = key.shadow.camera; sc.left=-0.3; sc.right=0.3; sc.top=0.3; sc.bottom=-0.3; sc.near=0.1; sc.far=2;
+  key.shadow.bias = -0.0005;
+  scene.add(key);
+  var fill = new THREE.DirectionalLight(0xffffff, 0.35);
+  fill.position.set(-0.5, 0.3, -0.3);
+  scene.add(fill);
+
+  var ground = new THREE.Mesh(new THREE.PlaneGeometry(3,3), new THREE.ShadowMaterial({opacity:0.18}));
+  ground.rotation.x = -Math.PI/2;
+  ground.receiveShadow = true;
+  scene.add(ground);
+
+  // 단면 모양(반지름, 높이)을 돌려 만드는 도우미
+  function lathe(pts, mat){
+    var v = pts.map(function(p){ return new THREE.Vector2(p[0]*CM, p[1]*CM); });
+    var g = new THREE.LatheGeometry(v, 96);
+    g.computeVertexNormals();
+    var m = new THREE.Mesh(g, mat);
+    m.castShadow = true; m.receiveShadow = true;
+    return m;
+  }
+
+  var COLORS = { silver:0xb9bec3, black:0x2a2c2e, mint:0x9fd8c8 };
+  var matOuter  = new THREE.MeshStandardMaterial({color:COLORS.silver, metalness:0.35, roughness:0.55, side:THREE.DoubleSide});
+  var matInner  = new THREE.MeshStandardMaterial({color:0xc4c8cc, metalness:0.35, roughness:0.45, side:THREE.DoubleSide});
+  var matLid    = new THREE.MeshStandardMaterial({color:0x1f2123, metalness:0.0, roughness:0.6, side:THREE.DoubleSide});
+  var matPack   = new THREE.MeshStandardMaterial({color:0x8a9096, metalness:0.0, roughness:0.85, side:THREE.DoubleSide});
+  var matRubber = new THREE.MeshStandardMaterial({color:0x3a3d40, metalness:0.0, roughness:0.95, side:THREE.DoubleSide});
+
+  // 높이 쌓기(cm): 바닥 고무 0~0.3 · 본체 0.3~19 · 뚜껑 19~22
+  var parts = [];
+  function addPart(mesh, name, desc, labelPos, explode){
+    var grp = new THREE.Group();
+    grp.add(mesh);
+    scene.add(grp);
+    mesh.userData.part = parts.length;
+    parts.push({grp:grp, mesh:mesh, name:name, desc:desc, label:new THREE.Vector3(labelPos[0]*CM,labelPos[1]*CM,labelPos[2]*CM), explode:new THREE.Vector3(explode[0]*CM,explode[1]*CM,explode[2]*CM)});
+  }
+
+  // 1) 바닥 미끄럼 방지 고무 — 두께 0.3cm
+  var rubber = lathe([[0,0],[3.8,0],[3.8,0.3],[0,0.3]], matRubber);
+  addPart(rubber, '바닥 미끄럼 방지 고무', '본체 바닥에 붙는 고무 받침입니다. 두께 0.3cm. 바닥에서 미끄러지지 않게 잡아 줍니다.', [3.8,0.15,0], [6,0,0]);
+
+  // 2) 본체 바깥 벽 — 지름 8cm, 위가 열린 컵(벽 두께는 추정 0.1cm)
+  var outer = lathe([[0,0.3],[4,0.3],[4,19],[3.9,19],[3.9,0.4],[0,0.4],[0,0.3]], matOuter);
+  addPart(outer, '본체 — 바깥 벽', '스테인리스(무광) 바깥 벽입니다. 안쪽 벽과의 사이가 진공으로 비어 있는 이중벽 구조입니다. (벽 두께·간격은 추정)', [4,9,0], [6,3,0]);
+
+  // 3) 본체 안쪽 벽 — 바깥 벽 입구에 맞물리는 안쪽 컵(진공 간격 추정 0.3cm)
+  var inner = lathe([[0,1.2],[3.6,1.2],[3.6,18.7],[3.9,18.7],[3.9,19],[3.5,19],[3.5,1.3],[0,1.3],[0,1.2]], matInner);
+  addPart(inner, '본체 — 안쪽 벽', '음료가 닿는 안쪽 스테인리스 벽입니다. 바깥 벽과 사이에 진공층이 있습니다. 실제 제품에서는 입구에서 두 벽이 붙어 있어 분리되지 않습니다 — 구조를 보여 주려고 꺼내 놓았습니다.', [-3.6,14,0], [-6,3,0]);
+
+  // 4) 실리콘 패킹 — 뚜껑 안쪽 링(본체 입구 테두리 위에 놓임)
+  var pack = lathe([[3.45,19],[3.85,19],[3.85,19.3],[3.45,19.3],[3.45,19]], matPack);
+  addPart(pack, '실리콘 패킹', '뚜껑 안쪽 홈에 끼워지는 실리콘 링입니다. 뚜껑을 닫으면 본체 입구 테두리에 눌려 틈을 막습니다.', [-3.85,19.15,0], [0,8,0]);
+
+  // 5) 뚜껑 — 검정 플라스틱, 바깥 높이 3cm(19~22) + 입구에 들어가는 아랫부분(추정)
+  var lid = lathe([[0,18],[3.45,18],[3.45,19.3],[3.85,19.3],[3.85,19],[4,19],[4,21.6],[3.8,22],[0,22]], matLid);
+  addPart(lid, '뚜껑', '검정 플라스틱 뚜껑입니다. 높이 3cm. 안쪽에 실리콘 패킹이 들어갑니다. (입구에 들어가는 아랫부분 모양은 추정)', [4,20.5,0], [0,14,0]);
+
+  // ---------- 이름표 ----------
+  var labelsEl = document.getElementById('labels');
+  parts.forEach(function(p,i){
+    var d = document.createElement('div');
+    d.className = 'lab'; d.textContent = p.name;
+    d.addEventListener('click', function(e){ e.stopPropagation(); showCard(i); });
+    labelsEl.appendChild(d);
+    p.el = d;
+  });
+  var labelsOn = true;
+
+  function updateLabels(){
+    if(!labelsOn) return;
+    var w = canvas.clientWidth, h = canvas.clientHeight;
+    var items = [];
+    var cx = new THREE.Vector3(); camera.getWorldDirection(cx);
+    parts.forEach(function(p){
+      var v = p.label.clone(); p.grp.localToWorld(v);
+      // 이름표는 화면에서 보이는 쪽(카메라 기준 좌우)으로 옮겨 붙임
+      v.project(camera);
+      var x = (v.x*0.5+0.5)*w, y = (-v.y*0.5+0.5)*h;
+      items.push({p:p, x:x, y:y, w:p.el.offsetWidth, h:p.el.offsetHeight});
+    });
+    // 겹침 풀기: 위아래로 밀어냄
+    for(var it=0; it<30; it++){
+      var moved = false;
+      for(var a=0;a<items.length;a++) for(var b=a+1;b<items.length;b++){
+        var A=items[a], B=items[b];
+        var ox = (A.w+B.w)/2 + 6 - Math.abs(A.x-B.x);
+        var oy = (A.h+B.h)/2 + 4 - Math.abs(A.y-B.y);
+        if(ox>0 && oy>0){
+          var s = (A.y<=B.y)? -1 : 1;
+          A.y += s*oy/2; B.y -= s*oy/2; moved = true;
+        }
+      }
+      if(!moved) break;
+    }
+    items.forEach(function(o){
+      var x = Math.max(o.w/2+4, Math.min(w-o.w/2-4, o.x));
+      o.p.el.style.left = x+'px'; o.p.el.style.top = o.y+'px';
+    });
+  }
+
+  // ---------- 설명 카드 ----------
+  var card = document.getElementById('card');
+  var sel = -1;
+  function showCard(i){
+    sel = i;
+    document.getElementById('cardT').textContent = parts[i].name;
+    document.getElementById('cardD').textContent = parts[i].desc;
+    card.style.display = 'block';
+    parts.forEach(function(p,j){ p.el.classList.toggle('on', j===i); });
+  }
+  function hideCard(){ sel=-1; card.style.display='none'; parts.forEach(function(p){ p.el.classList.remove('on'); }); }
+  document.getElementById('cardX').onclick = hideCard;
+
+  var ray = new THREE.Raycaster(), mouse = new THREE.Vector2(), downAt = null;
+  canvas.addEventListener('pointerdown', function(e){ downAt = {x:e.clientX, y:e.clientY}; });
+  canvas.addEventListener('pointerup', function(e){
+    if(!downAt) return;
+    var moved = Math.hypot(e.clientX-downAt.x, e.clientY-downAt.y); downAt = null;
+    if(moved > 6) return;
+    mouse.x = (e.clientX/canvas.clientWidth)*2-1; mouse.y = -(e.clientY/canvas.clientHeight)*2+1;
+    ray.setFromCamera(mouse, camera);
+    var hits = ray.intersectObjects(parts.map(function(p){return p.mesh;}));
+    if(hits.length) showCard(hits[0].object.userData.part); else hideCard();
+  });
+
+  // ---------- 분해 / 조립 ----------
+  var explodeT = 0, explodeTarget = 0;
+  function setExplode(on){
+    explodeTarget = on?1:0;
+    document.getElementById('bExplode').classList.toggle('on', on);
+    document.getElementById('bAssemble').classList.toggle('on', !on);
+  }
+  document.getElementById('bExplode').onclick = function(){ setExplode(true); };
+  document.getElementById('bAssemble').onclick = function(){ setExplode(false); };
+
+  // ---------- 색 ----------
+  document.querySelectorAll('[data-color]').forEach(function(b){
+    b.onclick = function(){
+      var c = b.getAttribute('data-color');
+      matOuter.color.setHex(COLORS[c]);
+      matOuter.metalness = (c==='silver')?0.35:0.1;
+      document.querySelectorAll('[data-color]').forEach(function(x){ x.classList.toggle('on', x===b); });
+    };
+  });
+
+  // ---------- 이름표 끄기 ----------
+  var bL = document.getElementById('bLabels');
+  bL.onclick = function(){
+    labelsOn = !labelsOn;
+    labelsEl.style.display = labelsOn?'block':'none';
+    bL.textContent = labelsOn?'이름표 끄기':'이름표 켜기';
+  };
+
+  // ---------- 카메라 맞추기(분해했을 때까지 화면 안에) ----------
+  // 분해했을 때 모든 부품의 모서리 점을 화면에 비춰 보고, 제목·단추 자리를 뺀 칸 안에 들어오게 거리를 맞춘다
+  function fitCamera(){
+    var w = canvas.clientWidth, h = canvas.clientHeight;
+    var bar = document.getElementById('bar').offsetHeight;
+    document.getElementById('hint').style.bottom = (bar+6)+'px';
+    camera.aspect = w/h; camera.updateProjectionMatrix();
+    var pts = [];
+    parts.forEach(function(p){
+      p.mesh.geometry.computeBoundingBox();
+      var bb = p.mesh.geometry.boundingBox;
+      [bb.min.x,bb.max.x].forEach(function(x){[bb.min.y,bb.max.y].forEach(function(y){[bb.min.z,bb.max.z].forEach(function(z){
+        pts.push(new THREE.Vector3(x,y,z).add(p.explode));
+      });});});
+    });
+    var box = new THREE.Box3().setFromPoints(pts);
+    var center = box.getCenter(new THREE.Vector3());
+    var dir = new THREE.Vector3(0.55, 0.32, 1).normalize();
+    var top = 78, bottom = h - bar - 26, left = 12, right = w - 12;
+    var dist = 1.5, target = center.clone();
+    for(var it=0; it<40; it++){
+      camera.position.copy(target).add(dir.clone().multiplyScalar(dist));
+      camera.lookAt(target); camera.updateMatrixWorld();
+      var minx=1e9,maxx=-1e9,miny=1e9,maxy=-1e9;
+      pts.forEach(function(q){ var v=q.clone().project(camera); var sx=(v.x*.5+.5)*w, sy=(-v.y*.5+.5)*h;
+        minx=Math.min(minx,sx);maxx=Math.max(maxx,sx);miny=Math.min(miny,sy);maxy=Math.max(maxy,sy); });
+      var sW=(maxx-minx)/(right-left), sH=(maxy-miny)/(bottom-top);
+      var sMax=Math.max(sW,sH);
+      // 화면 칸 가운데로 옮기기
+      var midY=(miny+maxy)/2, wantY=(top+bottom)/2;
+      var worldPerPx = 2*dist*Math.tan(THREE.MathUtils.degToRad(camera.fov/2))/h;
+      target.y -= (midY-wantY)*worldPerPx;
+      var rightV = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0);
+      target.addScaledVector(rightV, (((minx+maxx)/2) - (left+right)/2)*worldPerPx);
+      dist *= Math.max(0.6, Math.min(1.6, sMax/0.92));
+    }
+    controls.target.copy(target);
+    camera.position.copy(target).add(dir.clone().multiplyScalar(dist));
+    controls.update();
+  }
+  document.getElementById('bReset').onclick = function(){ fitCamera(); };
+
+  function resize(){
+    renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
+    fitCamera();
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  function ease(x){ return x<.5 ? 2*x*x : 1-Math.pow(-2*x+2,2)/2; }
+  var last = performance.now();
+  function loop(now){
+    var dt = Math.min(0.05,(now-last)/1000); last = now;
+    if(explodeT !== explodeTarget){
+      var s = dt*1.4*(explodeTarget>explodeT?1:-1);
+      explodeT = Math.max(0, Math.min(1, explodeT+s));
+    }
+    var k = ease(explodeT);
+    parts.forEach(function(p){ p.grp.position.copy(p.explode).multiplyScalar(k); });
+    controls.update();
+    renderer.render(scene, camera);
+    updateLabels();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+
+  // 점검용
+  window.__app = {parts:parts, setExplode:setExplode, camera:camera, controls:controls};
+})();
+</script>
+</body>
+</html>

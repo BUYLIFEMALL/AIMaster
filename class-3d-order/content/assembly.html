@@ -1,0 +1,637 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+
+<!-- 견본 · 조립 설명서 — «단추를 누를 때마다 한 칸씩 조립되는 설명서»
+     설치·인터넷 없이 더블클릭으로 열린다(three.js r147 classic script · file://).
+     흔한 3단 조립식 책장을 단순화한 모형이다. 크기 비율은 추정이며 화면에 숫자는 쓰지 않는다. -->
+<style>
+:root{--navy:#14213D;--yellow:#FCA311;--bg:#F4F6FA;--ink:#1B2333;--muted:#5B6474;--ok:#1E9E5A;--bad:#D6333B;--line:#D5DBE5}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);overflow:hidden;font-family:"Pretendard",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+#labels{position:fixed;inset:0;pointer-events:none}
+.lbl{position:absolute;left:0;top:0;white-space:nowrap;font-size:15px;font-weight:700;color:var(--navy);background:rgba(255,255,255,.96);border:1px solid var(--line);border-left:4px solid var(--yellow);border-radius:8px;padding:3px 9px 3px 7px;box-shadow:0 2px 8px rgba(20,33,61,.14);line-height:1.25;transform:translate(-50%,-50%)}
+.lbl em{font-style:normal;color:#B26A00;font-weight:800;margin-left:4px}
+.lbl.sel{background:var(--navy);color:#fff;border-color:var(--navy);border-left-color:var(--yellow)}
+.lbl.sel em{color:var(--yellow)}
+.pop{position:absolute;left:0;top:0;font-size:17px;font-weight:900;color:#fff;background:var(--yellow);border-radius:999px;padding:2px 10px;box-shadow:0 3px 10px rgba(178,106,0,.35);transform:translate(-50%,-50%);white-space:nowrap;display:none}
+#title{position:fixed;left:16px;top:12px;pointer-events:none;display:flex;flex-direction:column;gap:2px;z-index:2}
+#title b{font-size:21px;font-weight:800;color:var(--navy);letter-spacing:-.3px}
+#title span{font-size:14px;color:var(--muted);font-weight:600}
+#hud{position:fixed;left:50%;top:14px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none;width:max-content;max-width:min(92%,760px)}
+#prog{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.94);border:1px solid var(--line);border-radius:999px;padding:5px 14px 5px 12px;box-shadow:0 2px 10px rgba(20,33,61,.1)}
+#progT{font-size:16px;font-weight:800;color:var(--navy);white-space:nowrap}
+#progT b{color:#B26A00}
+#segs{display:flex;gap:4px}
+#segs i{display:block;width:30px;height:10px;border-radius:5px;background:#DCE1EA;transition:background .25s}
+#segs i.done{background:var(--navy)}
+#segs i.now{background:var(--yellow)}
+#caption{text-align:center;background:var(--navy);color:#fff;font-size:19px;font-weight:700;padding:9px 20px;border-radius:999px;box-shadow:0 6px 18px rgba(20,33,61,.22);line-height:1.35;word-break:keep-all}
+#caption.zero{background:#2C6FB7}
+#caption.fin{background:var(--ok)}
+#card{position:fixed;right:14px;top:150px;width:250px;background:#fff;border-radius:14px;box-shadow:0 10px 30px rgba(20,33,61,.18);padding:12px 14px;border-top:6px solid var(--yellow);font-size:15px;line-height:1.5;display:none}
+#card h3{margin:0 0 4px;font-size:17px;color:var(--navy)}
+#card p{margin:0;color:var(--ink);word-break:keep-all}
+#note{position:fixed;left:14px;bottom:72px;font-size:13px;font-weight:600;color:var(--muted);background:rgba(255,255,255,.8);border:1px solid var(--line);border-radius:8px;padding:4px 9px;pointer-events:none;line-height:1.4}
+#bar{position:fixed;left:0;right:0;bottom:0;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px));background:rgba(244,246,250,.94);border-top:1px solid #DDE2EA;backdrop-filter:blur(6px)}
+#bar button{font-family:inherit;font-size:17px;font-weight:700;color:var(--navy);background:#fff;border:2px solid #CBD3DF;border-radius:10px;padding:7px 11px;cursor:pointer;line-height:1.2;white-space:nowrap}
+#bar button:hover{border-color:var(--navy)}
+#bar button:disabled{opacity:.4;cursor:default;border-color:#CBD3DF}
+#bar button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+#bar button.add{background:#FFF6E3;border-color:var(--yellow)}
+#bar .sep{width:1px;height:28px;background:#CBD3DF;margin:0 4px}
+@media (max-width:760px){
+  #hud{top:58px;gap:6px;max-width:calc(100% - 20px)}
+  #prog{padding:4px 10px;gap:8px}#progT{font-size:14px}#segs i{width:20px;height:8px}
+  #caption{font-size:15px;padding:7px 14px;border-radius:18px}
+  #title b{font-size:18px}#title span{font-size:13px}
+  #bar{gap:5px}#bar button{font-size:15px;padding:6px 8px}#bar .sep{display:none}
+  #card{top:auto;bottom:112px;left:8px;right:8px;width:auto;padding:8px 12px;font-size:14px;border-top-width:4px}
+  #card h3{font-size:15px;margin-bottom:2px}
+  #note{bottom:112px;font-size:12px}
+  .lbl{font-size:13px;padding:2px 7px 2px 6px}
+  .pop{font-size:14px}
+}
+</style>
+<title>단계별 조립 설명서 — 웹 3D 견본과 프롬프트 | 3D 요청 사전</title>
+<meta name="description" content="3단 책장이 [다음]을 누를 때마다 한 칸씩 조립되는 웹 3D 설명서 견본과 AI 프롬프트." />
+<link rel="canonical" href="https://class-3d-order.buylife.xyz/assembly" />
+<meta name="robots" content="noindex,nofollow" />
+<style id="nd3-css">@font-face{font-family:'Pretendard';font-weight:45 920;font-style:normal;font-display:swap;src:url('/fonts/PretendardVariable.woff2') format('woff2')}#nd3-bar{position:fixed;top:max(10px,env(safe-area-inset-top,0px));right:max(10px,env(safe-area-inset-right,0px));z-index:2147481000;display:flex;gap:6px;align-items:center;font:700 13px/1 "Pretendard",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all}#nd3-bar a,#nd3-bar button{font:inherit;display:inline-flex;align-items:center;gap:4px;height:34px;padding:0 11px;border-radius:999px;border:1.5px solid #D6DCE6;background:rgba(255,255,255,.94);color:#14213D;text-decoration:none;cursor:pointer;box-shadow:0 2px 8px rgba(20,33,61,.12)}#nd3-bar button{background:#FCA311;border-color:#FCA311;color:#1b1200}#nd3-bar a:focus-visible,#nd3-bar button:focus-visible{outline:3px solid #93B4F5;outline-offset:2px}#nd3-toast{position:fixed;top:calc(max(10px,env(safe-area-inset-top,0px)) + 42px);right:max(10px,env(safe-area-inset-right,0px));z-index:2147481001;max-width:min(300px,calc(100vw - 20px));background:#14213D;color:#fff;font:600 14px/1.45 "Pretendard",-apple-system,"Apple SD Gothic Neo",sans-serif;padding:10px 16px;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:opacity .2s}#nd3-toast.on{opacity:1;pointer-events:auto}#nd3-toast a{color:#FCA311;font-weight:800}#nd3-prompt{position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0}#ndfb-btn,#ndst-btn,#ndst-pop{display:none!important}@media (max-width:640px){#nd3-bar a{display:none}#nd3-bar button{height:32px;padding:0 10px;font-size:12.5px}#nd3-bar .nd3-long{display:none}}</style>
+<script type="application/json" id="nd3-src">"# 3D 만들기 — 3단 책장 조립 설명서 (견본 프롬프트)\n\n> 쓰는 법: 이 글 전체를 그대로 AI 에이전트(클로드 코드 등)에게 붙여 넣으세요. 결과는 더블클릭으로 열리는 파일 하나입니다.\n> 내 제품으로 바꾸려면 ① 칸의 부품·순서만 내 설명서대로 고치세요.\n\n## ① 내 정보\n- 만들 것: 흔한 3단 조립식 책장을 «다음 ▶» 단추를 누를 때마다 한 칸씩 조립되는 3D 설명서\n- 어디에 쓸지: 상세페이지 · 고객 안내 · SNS 홍보 영상(조립 장면을 화면 녹화)\n- 크기(cm): [대략] 가로 80 · 높이 106 · 깊이 30 · 판 두께 1.8 · 뒤판 두께 0.3 (화면에는 숫자를 쓰지 않음)\n- 색·재질: 밝은 나뭇결 색 판(나뭇결 무늬) · 뒤판은 조금 더 밝은 얇은 판 · 나무못은 연한 나무색 · 나사는 은색 쇠. 바탕은 밝은 회백색(#F4F6FA)\n- 부품(아는 만큼):\n  1. 옆판 A · 옆판 B — 세워지는 양쪽 벽. 옆판 A 안쪽에 나무못 구멍, 옆판 B 바깥에 나사 구멍\n  2. 윗판 1 — 양쪽 옆판 위에 얹혀 덮음\n  3. 바닥판 1 — 옆판 사이, 바닥에서 조금 띄움\n  4. 선반 2 — 옆판 사이, 칸을 셋으로 나눔\n  5. 뒤판 1 — 뒤를 막는 얇은 판\n  6. 나무못 8 — 작은 원통(옆판 A와 다른 판을 이음)\n  7. 나사 8 — 작은 원통 + 둥근 머리(십자 홈)\n- 보여 주고 싶은 것:\n  [x] 손가락으로 돌려 보기   [x] 단계별 조립(다음 단추)\n  - 0단계 «부품 확인»: 모든 부품이 바닥에 가지런히 펼쳐져 있고, 부품마다 이름표와 개수(예: 나무못 8개)\n  - 조립 순서: ① 옆판 A 세우고 나무못 꽂기 ② 바닥판 붙이기 ③ 선반 2개 끼우기 ④ 윗판 덮기 ⑤ 옆판 B 붙이기 ⑥ 나사 조이기 ⑦ 뒤판 붙이기\n  - 단계마다: 이번에 쓰는 부품만 주황 테두리로 빛나며, 주황 화살표 방향으로 날아와 제자리에 «딸깍» 붙음. 이미 붙은 부품은 그대로, 아직 안 쓴 부품은 바닥에서 흐리게\n  - 나사 단계: 나사가 빙글빙글 돌면서 들어감\n  - 카메라는 단계마다 그 단계가 잘 보이는 각도로 부드럽게 이동\n  - 화면 위쪽에 «단계 n / 7» 진행 막대 + 그 단계 한 문장 자막\n  - 단추: ◀ 이전 · 다음 ▶ · 처음부터 · 끝까지 자동 재생 · 완성품 돌려 보기(빙글 도는 완성품) · 이름표 끄기 · 처음 시점\n  - 처음 열면 0단계(부품 확인)에서 멈춰 있음\n- 자료: 없음(흔한 구조로 단순화). 설명서 PDF가 있으면 부품 이름·개수·순서를 설명서 그대로 따를 것\n- 화면에 꼭 넣을 말: 단계별 자막 한 문장씩(예: «③ 선반 2개를 같은 방법으로 나무못에 끼웁니다») · 구석에 «설명서 견본 — 실제 제품과 다를 수 있음»\n- ⛔ 치수·무게·가격 같은 숫자는 화면에 쓰지 않는다. 부품이 서로 박히거나 떠 있지 않게 한다\n\n## ② 숫자 지키는 법\n- [자로 잼] 값과 «꼭 정확해야 하는 것»은 그대로 쓴다. 맞지 않아 보여도 바꾸지 말고 9번에 «서로 맞지 않는 곳»으로 알린다.\n- [대략] 값은 전체 비율이 맞도록 조금 고쳐도 된다. (모름) 값은 흔한 비율로 정하고 «추정»으로 알린다. 치수를 하나도 주지 않았으면 흔한 비율로 만들고 9번 보고에 «추정»으로 알린다.\n- 부품 크기의 합이 전체 크기를 넘으면 [자로 잼] 쪽을 믿고, 나머지를 줄인다.\n\n## ③ 만드는 규칙\n\n너는 내 상품을 웹 3D로 만들어 주는 에이전트다. 아래 순서를 지켜라.\n\n1. **폴더 준비** — 바탕화면에 `3D_\u003c상품이름>` 폴더를 만들고, 안에 `vendor` 폴더를 만든다.\n   three.js **r147** 파일 2개를 받아 `vendor`에 넣는다:\n   - https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js\n   - https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js\n   ⛔ `import`(모듈) 방식은 쓰지 않는다 — `\u003cscript src=\"vendor/...\">` 로만. 그래야 인터넷 없이 더블클릭으로 열린다.\n2. **파일 하나** — `index.html` 한 파일에 모두 넣는다(글꼴·외부 주소 없이). 전체 1MB 아래로.\n3. **모양** — 상자·원통·구·원뿔·튜브 같은 기본 도형으로 부품을 만들고, **내가 준 cm 비율**을 지킨다(1cm = 0.01).\n   부품끼리 박히거나 떠 있지 않게 맞붙인다. 색은 차분하게, 그림자와 은은한 조명.\n   전체 크기만 있고 부품 크기를 모르면, 부품 크기의 합이 전체 크기와 맞게 비율로 나누고 9번 보고에 «추정»으로 알린다.\n   검정·남색처럼 어두운 색은 테두리 빛(가장자리 하이라이트)을 넣어 옆 부품과 구분되게 한다.\n4. **화면** — 한국어. 왼쪽 위 제목 · 끌어서 돌리기 · 휠/두 손가락 확대 · 부품마다 이름표 · 부품을 누르면 설명 카드 ·\n   아래에 «보여 주고 싶은 것»에 맞는 단추(예: 분해 보기 / 조립 보기 / 작동 보기 / 색 / 처음 시점) · 이름표 끄기 단추.\n   **이 상품에 맞지 않는 단추는 만들지 않는다**(예: 움직이는 곳이 없으면 «작동 보기» 없음).\n   이름표는 **지금 눈에 보이는 부품에만** 붙인다(조립 상태에서 속에 숨은 부품은 분해했을 때 이름표를 띄운다).\n   휴대폰 세로 화면에서도 상품 전체가 보이게 카메라 거리를 맞춘다. 설명 카드는 **상품을 가리지 않게** — 휴대폰에서는 화면 아래쪽에 작게.\n5. **원래 떨어지지 않는 부분**(이중벽·용접·한 덩어리로 찍어 낸 부품)은 억지로 떼지 말고 **반으로 잘라 본 단면**으로 보여 주며, 카드에 «실제로는 떨어지지 않음»을 적는다.\n6. **자료 쓰는 법**\n   - 설명서·도면이 있으면: 부품 이름·개수·조립 순서를 **설명서 그대로** 따른다.\n   - 사진만 있으면: 겉모습은 사진대로, **보이지 않는 속 구조는 일반적인 구조로 추정**하고 화면 구석에 «속 구조는 추정입니다»를 적는다.\n   - 아무 자료가 없으면: 흔한 구조로 만들고 같은 문구를 적는다. (다른 안내 문구와 함께 해당되면 한 상자에 여러 줄로)\n7. **하지 말 것** — 사실 확인 안 된 숫자·효능·인증·가격을 화면에 쓰지 않는다. 인체·의료 내용이면 «이해를 돕는 모형 — 실제와 다름»을 적는다.\n8. **스스로 점검(최대 3번 고치기)** — 브라우저로 열어 PC 폭과 휴대폰 폭에서 화면을 찍어 직접 본다\n   (화면 찍는 도구가 없으면 나에게 열어 보라고 하고 무엇이 보이는지 물어본다).\n   - 오류 메시지 0 · 이름표가 서로 겹치지 않음 · 부품이 박히거나 떠 있지 않음 · 단추가 모두 작동 · 휴대폰에서 잘리지 않음 · 설명 카드가 상품을 가리지 않음\n9. **끝나면 알려 줄 것(3줄)** — ① 파일 위치와 여는 법 ② 내가 준 정보 중 쓰지 못한 것·추정한 것 ③ 더 정확하게 하려면 무엇을 주면 되는지(예: 앞·옆 사진, 몇 군데 치수).\n\n(선택) 홍보 영상이 필요하면: «작동 보기 장면을 15초 세로 영상으로 녹화하는 법도 알려 줘»라고 덧붙이세요."</script>
+<script>(function(){function mk(){if(document.getElementById('nd3-bar'))return;var b=document.createElement('nav');b.id='nd3-bar';b.setAttribute('aria-label','3D 요청 사전');b.innerHTML='<a href="/" aria-label="3D 견본 목록으로">← <span class="nd3-long">견본 </span>목록</a>'+'<button type="button" class="copy-btn" id="btn-copy-3d-assembly" data-nd-kind="3d:assembly">📋 프롬프트<span class="nd3-long"> 복사</span></button>'+'<a href="/order">내 상품<span class="nd3-long">으로</span> →</a>';document.body.appendChild(b);var t=document.createElement('div');t.id='nd3-toast';t.setAttribute('role','status');t.setAttribute('aria-live','polite');document.body.appendChild(t);var tm;function say(m){t.innerHTML='';t.appendChild(document.createTextNode(m));t.insertAdjacentHTML('beforeend','<br><a href="/order">내 상품으로 만들기 →</a> · <a href="/">견본 목록</a>');t.classList.add('on');clearTimeout(tm);tm=setTimeout(function(){t.classList.remove('on')},6000)}var btn=b.querySelector('button');if(!btn)return;btn.addEventListener('click',function(){var s='';try{s=JSON.parse(document.getElementById('nd3-src').textContent)}catch(e){}function fb(){var ta=document.createElement('textarea');ta.id='nd3-prompt';ta.value=s;document.body.appendChild(ta);try{ta.select();document.execCommand('copy');say('복사했습니다 — AI 에이전트(클로드 코드 등)에 붙여 넣으세요')}catch(e){say('자동 복사가 막혔습니다. 다시 눌러 주세요')}ta.remove()}try{navigator.clipboard.writeText(s).then(function(){say('복사했습니다 — AI 에이전트(클로드 코드 등)에 붙여 넣으세요')},fb)}catch(e){fb()}})}if(document.readyState==='complete')mk();else addEventListener('load',mk)})();</script>
+</head>
+<body>
+<canvas id="cv" tabindex="0" aria-label="3단 책장 조립 설명서 3D 화면 — 끌어서 돌려 봅니다"></canvas>
+<div id="labels"></div>
+<div id="title"><b>3단 책장 조립</b><span>다음 ▶ 을 누르면 한 칸씩 · 부품을 누르면 설명</span></div>
+<div id="hud">
+  <div id="prog"><span id="progT">부품 확인 · 단계 <b>0</b> / 7</span><div id="segs"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+  <div id="caption" class="zero">부품 확인 — 펼쳐 둔 부품이 다 있는지 개수를 세어 봅니다</div>
+</div>
+<div id="card"><h3 id="cardT"></h3><p id="cardP"></p></div>
+<div id="note">설명서 견본 — 실제 제품과 다를 수 있음</div>
+<div id="bar">
+  <button id="bPrev">◀ 이전</button>
+  <button id="bNext" class="add">다음 ▶</button>
+  <span class="sep"></span>
+  <button id="bReset">처음부터</button>
+  <button id="bAuto">끝까지 자동 재생</button>
+  <button id="bFin">완성품 돌려 보기</button>
+  <span class="sep"></span>
+  <button id="bLbl">이름표 끄기</button>
+  <button id="bHome">처음 시점</button>
+</div>
+
+<script src="/vendor/three-r147.min.js"></script>
+<script src="/vendor/OrbitControls-r147.js"></script>
+<script>
+(function () {
+  'use strict';
+  var V = function (x, y, z) { return new THREE.Vector3(x, y, z || 0); };
+  function lin(h) { return new THREE.Color(h).convertSRGBToLinear(); }
+  function clamp(x, a, b) { return Math.max(a, Math.min(b, x)); }
+  function smooth(t) { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }
+  function Q(x, y, z) { return new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, z, 'XYZ')); }
+  function QQ(a, b) { return new THREE.Quaternion().multiplyQuaternions(a, b); }   // b 먼저, 그다음 a
+  var PI = Math.PI;
+
+  // ── 무대 ──
+  var cv = document.getElementById('cv');
+  var renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  var scene = new THREE.Scene();
+  scene.background = new THREE.Color(0xF4F6FA);
+  var camera = new THREE.PerspectiveCamera(35, 1, 0.05, 60);
+  var controls = new THREE.OrbitControls(camera, cv);
+  controls.enableDamping = true; controls.enablePan = false; controls.minDistance = 0.8; controls.maxDistance = 14;
+  controls.maxPolarAngle = PI * 0.49; controls.autoRotateSpeed = 1.6;
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xB9C1CE, 0.72));
+  var sun = new THREE.DirectionalLight(0xffffff, 0.72);
+  sun.position.set(1.8, 3.6, 2.6); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.006; sun.shadow.radius = 3;
+  sun.shadow.camera.left = -2.2; sun.shadow.camera.right = 2.2; sun.shadow.camera.top = 2.4; sun.shadow.camera.bottom = -2.0;
+  sun.shadow.camera.near = 0.5; sun.shadow.camera.far = 9;
+  scene.add(sun);
+  var fill = new THREE.DirectionalLight(0xDCE4F2, 0.34); fill.position.set(-2.6, 1.2, 1.6); scene.add(fill);
+  var back = new THREE.DirectionalLight(0xffffff, 0.18); back.position.set(0.5, 1.5, -3); scene.add(back);
+
+  var ground = new THREE.Mesh(new THREE.PlaneGeometry(12, 12), new THREE.ShadowMaterial({ opacity: 0.09 }));
+  ground.rotation.x = -PI / 2; ground.receiveShadow = true; scene.add(ground);
+
+  // ── 치수(모형 단위, 1 = 1m) — 흔한 3단 책장 비율(추정). 화면에는 숫자를 쓰지 않는다 ──
+  var T = 0.018, D = 0.30, W = 0.80, H = 1.06;
+  var SIDE_H = H - T;                    // 옆판(윗판이 위에 얹힘)
+  var IN_W = W - 2 * T;                  // 옆판 사이에 들어가는 판
+  var BOT_LO = 0.04;                     // 바닥판은 바닥에서 조금 띄움
+  var Y_BOT = BOT_LO + T / 2;
+  var GAP = (SIDE_H - (BOT_LO + T) - 2 * T) / 3;
+  var Y_S1 = BOT_LO + T + GAP + T / 2, Y_S2 = Y_S1 + T + GAP;
+  var Y_TOP = SIDE_H + T / 2;
+  var X_SA = -W / 2 + T / 2, X_SB = W / 2 - T / 2;
+  var BACK_T = 0.003, BACK_H = H - BOT_LO;
+  var PZ = 0.09;                          // 나무못·나사 앞뒤 자리
+  var ROWS = [Y_BOT, Y_S1, Y_S2];
+
+  // ── 재질 ──
+  function grainTex(base, line, vertical) {
+    var c = document.createElement('canvas'); c.width = c.height = 256; var g = c.getContext('2d');
+    g.fillStyle = base; g.fillRect(0, 0, 256, 256);
+    var s = 7;
+    function r() { s = (s * 16807) % 2147483647; return s / 2147483647; }
+    for (var i = 0; i < 46; i++) {
+      var y0 = r() * 256, a = 0.05 + r() * 0.13, amp = 1 + r() * 4, f = 0.01 + r() * 0.02, ph = r() * 6;
+      g.strokeStyle = 'rgba(' + line + ',' + a.toFixed(3) + ')'; g.lineWidth = 0.6 + r() * 1.6;
+      g.beginPath();
+      for (var x = 0; x <= 256; x += 8) { var y = y0 + Math.sin(x * f + ph) * amp; if (x === 0) g.moveTo(x, y); else g.lineTo(x, y); }
+      g.stroke();
+    }
+    var t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    if (vertical) { t.center.set(0.5, 0.5); t.rotation = PI / 2; }
+    return t;
+  }
+  var texH = grainTex('#E4C597', '140,92,40', false), texV = grainTex('#E4C597', '140,92,40', true);
+  var texBack = grainTex('#EFE3CC', '160,128,84', false);
+  var GM = {};                            // 묶음 이름 → 재질들(흐리게·빛나게)
+  function reg(key, m) { (GM[key] = GM[key] || []).push(m); m.userData.baseOpacity = m.opacity; return m; }
+  function wood(key, vertical) { return reg(key, new THREE.MeshStandardMaterial({ map: vertical ? texV : texH, roughness: 0.72, metalness: 0 })); }
+  function edgeMat(key) { return reg(key, new THREE.LineBasicMaterial({ color: lin(0x8C6A42), transparent: true, opacity: 0.45 })); }
+  function holeMat(key) { return reg(key, new THREE.MeshStandardMaterial({ color: lin(0x6A4E2E), roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); }
+  var hullMat = new THREE.MeshBasicMaterial({ color: 0xFCA311, side: THREE.BackSide });
+
+  // ── 부품(묶음) ──
+  var ITEMS = [], hitList = [];
+  function newItem(key, step, finalPos, finalQuat, o) {
+    var g = new THREE.Group(); scene.add(g);
+    var it = Object.assign({ key: key, step: step, obj: g, hulls: [], fp: finalPos, fq: finalQuat || new THREE.Quaternion(),
+      off: V(0, 0.3, 0), ins: 0.35, dur: 1.6, delay: 0, spin: 0, pop: false, popAt: null,
+      p: 0, a: 0, b: 0, t0: 0, tdur: 1, landed: true, tray: { p: V(), q: new THREE.Quaternion() } }, o || {});
+    ITEMS.push(it); return it;
+  }
+  function addMesh(it, geo, mat, hullGeo, pos, rot) {
+    var m = new THREE.Mesh(geo, mat); m.castShadow = true; m.receiveShadow = true; m.userData.key = it.key;
+    if (pos) m.position.copy(pos); if (rot) m.rotation.copy(rot);
+    it.obj.add(m); hitList.push(m);
+    if (hullGeo) { var h = new THREE.Mesh(hullGeo, hullMat); h.position.copy(m.position); h.rotation.copy(m.rotation); h.visible = false; h.renderOrder = -1; it.obj.add(h); it.hulls.push(h); }
+    return m;
+  }
+  var HW = 0.0065;   // 빛나는 테두리 두께
+  function panel(key, step, sx, sy, sz, vertical, finalPos, o) {
+    var it = newItem(key, step, finalPos, null, o);
+    var geo = new THREE.BoxGeometry(sx, sy, sz);
+    addMesh(it, geo, key === 'back' ? reg(key, new THREE.MeshStandardMaterial({ map: texBack, roughness: 0.8, metalness: 0 })) : wood(key, vertical), new THREE.BoxGeometry(sx + 2 * HW, sy + 2 * HW, sz + 2 * HW));
+    var e = new THREE.LineSegments(new THREE.EdgesGeometry(geo), edgeMat(key)); it.obj.add(e);
+    it.dims = V(sx, sy, sz);
+    return it;
+  }
+  function hole(it, pos, normal, r) {
+    var m = new THREE.Mesh(new THREE.CircleGeometry(r || 0.0058, 18), it.holeMat || (it.holeMat = holeMat(it.key)));
+    m.position.copy(pos).addScaledVector(normal, 0.0006);
+    m.quaternion.setFromUnitVectors(V(0, 0, 1), normal); it.obj.add(m);
+  }
+
+  // 옆판 A — 안쪽(오른쪽 면)에 나무못 구멍, 위쪽 끝에 구멍
+  var sideA = panel('sideA', 1, T, SIDE_H, D, true, V(X_SA, SIDE_H / 2, 0), { off: V(0, 0.32, 0), dur: 1.5, pop: true, popAt: V(X_SA, 0.02, 0.15) });
+  ROWS.forEach(function (y) { [-PZ, PZ].forEach(function (z) { hole(sideA, V(T / 2, y - SIDE_H / 2, z), V(1, 0, 0)); }); });
+  [-PZ, PZ].forEach(function (z) { hole(sideA, V(0, SIDE_H / 2, z), V(0, 1, 0)); });
+  // 옆판 B — 바깥(오른쪽 면)에 나사 구멍
+  var sideB = panel('sideB', 5, T, SIDE_H, D, true, V(X_SB, SIDE_H / 2, 0), { off: V(0.32, 0, 0), dur: 1.6, pop: true, popAt: V(X_SB, 0.55, 0.16) });
+  ROWS.forEach(function (y) { [-PZ, PZ].forEach(function (z) { hole(sideB, V(T / 2, y - SIDE_H / 2, z), V(1, 0, 0)); }); });
+  var bottom = panel('bottom', 2, IN_W, T, D, false, V(0, Y_BOT, 0), { off: V(0.34, 0, 0), dur: 1.6, pop: true, popAt: V(-IN_W / 2, Y_BOT + 0.03, 0.16) });
+  var shelf1 = panel('shelf', 3, IN_W, T, D, false, V(0, Y_S1, 0), { off: V(0.34, 0, 0), dur: 1.6, pop: true, popAt: V(-IN_W / 2, Y_S1 + 0.03, 0.16) });
+  var shelf2 = panel('shelf', 3, IN_W, T, D, false, V(0, Y_S2, 0), { off: V(0.34, 0, 0), dur: 1.6, delay: 0.55, pop: true, popAt: V(-IN_W / 2, Y_S2 + 0.03, 0.16) });
+  var top = panel('top', 4, W, T, D, false, V(0, Y_TOP, 0), { off: V(0, 0.32, 0), dur: 1.6, pop: true, popAt: V(-W / 2 + 0.05, H + 0.03, 0.16) });
+  [-PZ, PZ].forEach(function (z) { hole(top, V(X_SB, T / 2, z), V(0, 1, 0)); });
+  var backP = panel('back', 7, W, BACK_H, BACK_T, false, V(0, BOT_LO + BACK_H / 2, -D / 2 - BACK_T / 2), { off: V(0, 0, -0.34), dur: 1.8, pop: true, popAt: V(0.3, 0.55, -D / 2 - 0.03) });
+
+  // 나무못(작은 원통) — 옆판 A 안쪽 6개 + 위쪽 끝 2개
+  var DR = 0.0052, DL = 0.032;
+  var dowelMat = reg('dowel', new THREE.MeshStandardMaterial({ color: lin(0xD9B47C), roughness: 0.75, metalness: 0 }));
+  var dowelEdge = reg('dowel', new THREE.MeshStandardMaterial({ color: lin(0xB98E55), roughness: 0.8, metalness: 0 }));
+  var DOWELS = [];
+  function dowel(pos, quat, off, idx) {
+    var it = newItem('dowel', 1, pos, quat, { off: off, ins: 0.4, dur: 1.15, delay: 1.0 + idx * 0.13 });
+    addMesh(it, new THREE.CylinderGeometry(DR, DR, DL * 0.86, 16), dowelMat, new THREE.CylinderGeometry(DR + 0.0028, DR + 0.0028, DL + 0.0056, 16));
+    [-1, 1].forEach(function (s) { addMesh(it, new THREE.CylinderGeometry(DR * 0.8, DR, DL * 0.07, 16), dowelEdge, null, V(0, s * DL * 0.465, 0), new THREE.Euler(s > 0 ? PI : 0, 0, 0)); });
+    it.lie = DR; DOWELS.push(it); return it;
+  }
+  var qX = Q(0, 0, -PI / 2);   // 원통 축(y) → +x
+  var di = 0;
+  ROWS.forEach(function (y) { [PZ, -PZ].forEach(function (z) { dowel(V(-W / 2 + T, y, z), qX, V(0.06, 0, 0), di++); }); });
+  [PZ, -PZ].forEach(function (z) { dowel(V(X_SA, SIDE_H, z), new THREE.Quaternion(), V(0, 0.06, 0), di++); });
+  DOWELS[DOWELS.length - 1].pop = true; DOWELS[DOWELS.length - 1].popAt = V(X_SA, SIDE_H + 0.03, 0.12);
+
+  // 나사(작은 원통 + 머리, 십자 홈) — 옆판 B 바깥 6개 + 윗판 위 2개
+  var SR = 0.0032, SL = 0.035, HR = 0.0125, HT = 0.004;
+  var steel = reg('screw', new THREE.MeshStandardMaterial({ color: lin(0xA3ACB8), roughness: 0.32, metalness: 0.75 }));
+  var slotM = reg('screw', new THREE.MeshStandardMaterial({ color: lin(0x3C434D), roughness: 0.6, metalness: 0.3 }));
+  var SCREWS = [];
+  function screw(pos, quat, off, idx) {
+    var it = newItem('screw', 6, pos, quat, { off: off, ins: 0.55, dur: 1.5, delay: idx * 0.16, spin: 5 });
+    addMesh(it, new THREE.CylinderGeometry(HR, HR * 0.92, HT, 24), steel, new THREE.CylinderGeometry(HR + 0.0028, HR + 0.0028, HT + 0.0056, 24), V(0, HT / 2, 0));
+    addMesh(it, new THREE.CylinderGeometry(SR, SR * 0.45, SL, 12), steel, null, V(0, -SL / 2, 0));
+    for (var k = 0; k < 6; k++) addMesh(it, new THREE.CylinderGeometry(SR * 1.35, SR * 1.35, 0.0012, 12), steel, null, V(0, -0.006 - k * 0.0045, 0));
+    addMesh(it, new THREE.BoxGeometry(HR * 1.5, 0.0012, 0.0016), slotM, null, V(0, HT + 0.0002, 0));
+    addMesh(it, new THREE.BoxGeometry(0.0016, 0.0012, HR * 1.5), slotM, null, V(0, HT + 0.0002, 0));
+    it.lie = HR; SCREWS.push(it); return it;
+  }
+  var qSx = Q(0, 0, -PI / 2);
+  var si = 0;
+  ROWS.forEach(function (y) { [PZ, -PZ].forEach(function (z) { screw(V(W / 2, y, z), qSx, V(0.045, 0, 0), si++); }); });
+  [PZ, -PZ].forEach(function (z) { screw(V(X_SB, H, z), new THREE.Quaternion(), V(0, 0.045, 0), si++); });
+  SCREWS[5].pop = true; SCREWS[5].popAt = V(W / 2 + 0.03, Y_S2 + 0.02, 0.12);
+  SCREWS[7].pop = true; SCREWS[7].popAt = V(X_SB, H + 0.05, 0.12);
+
+  // ── 바닥에 펼쳐 둔 자리(부품 확인) — PC(가로) · 휴대폰(세로) 두 가지 ──
+  var qSideLie = QQ(Q(0, PI / 2, 0), Q(0, 0, PI / 2));   // 옆판: 두께가 위로, 긴 쪽이 앞뒤로
+  var qBackLie = Q(-PI / 2, 0, 0);
+  var qSmallLie = Q(PI / 2, 0, 0);                        // 못·나사: 축이 앞뒤로 눕게
+  var TRAY = {};
+  function layout(phone) {
+    var L = phone ? {
+      sideA: [-0.62, 1.58], sideB: [-0.24, 1.58], top: [-0.43, 0.46], bottom: [0.43, 0.46],
+      shelf1: [-0.43, 0.86], shelf2: [0.43, 0.86], back: [0, -0.78], dowel: [0.43, 1.30], screw: [0.43, 1.82]
+    } : {
+      sideA: [-1.06, 0.48], sideB: [1.06, 0.48], top: [-0.43, 0.46], bottom: [0.43, 0.46],
+      shelf1: [-0.43, 0.86], shelf2: [0.43, 0.86], back: [0, -0.78], dowel: [-0.3, 1.22], screw: [0.3, 1.22]
+    };
+    TRAY = L;
+    function set(it, xz, y, q) { it.tray.p.set(xz[0], y, xz[1]); it.tray.q.copy(q); }
+    set(sideA, L.sideA, T / 2, qSideLie); set(sideB, L.sideB, T / 2, qSideLie);
+    set(top, L.top, T / 2, new THREE.Quaternion()); set(bottom, L.bottom, T / 2, new THREE.Quaternion());
+    set(shelf1, L.shelf1, T / 2, new THREE.Quaternion()); set(shelf2, L.shelf2, T / 2, new THREE.Quaternion());
+    set(backP, L.back, BACK_T / 2, qBackLie);
+    DOWELS.forEach(function (it, i) { set(it, [L.dowel[0] + (i % 4 - 1.5) * 0.04, L.dowel[1] + (Math.floor(i / 4) - 0.5) * 0.055], DR, qSmallLie); });
+    SCREWS.forEach(function (it, i) { set(it, [L.screw[0] + (i % 4 - 1.5) * 0.045, L.screw[1] + (Math.floor(i / 4) - 0.5) * 0.06 - 0.01], HR, qSmallLie); });
+  }
+
+  // ── 화살표(이번 단계 부품이 들어오는 방향) ──
+  var arrowMat = new THREE.MeshStandardMaterial({ color: lin(0xFCA311), emissive: lin(0xB86A00), emissiveIntensity: 0.55, roughness: 0.5, metalness: 0, transparent: true, opacity: 0.95 });
+  var ARROWS = [];
+  function arrow(step, from, to, s) {
+    s = s || 1;
+    var g = new THREE.Group(), dir = to.clone().sub(from), len = dir.length(); dir.normalize();
+    var headL = 0.075 * s, shaftL = Math.max(0.01, len - headL);
+    var sh = new THREE.Mesh(new THREE.CylinderGeometry(0.012 * s, 0.012 * s, shaftL, 16), arrowMat); sh.position.y = shaftL / 2;
+    var hd = new THREE.Mesh(new THREE.ConeGeometry(0.034 * s, headL, 24), arrowMat); hd.position.y = shaftL + headL / 2;
+    g.add(sh); g.add(hd); g.position.copy(from); g.quaternion.setFromUnitVectors(V(0, 1, 0), dir);
+    g.visible = false; scene.add(g); ARROWS.push({ step: step, g: g });
+  }
+  arrow(1, V(X_SA, 1.28, 0.2), V(X_SA, 1.09, 0.2), 0.85);
+  arrow(1, V(-0.2, 0.55, 0.2), V(-0.35, 0.55, 0.2), 0.6);
+  arrow(2, V(0.68, Y_BOT + 0.03, 0.24), V(0.46, Y_BOT + 0.03, 0.24));
+  arrow(3, V(0.68, Y_S1, 0.24), V(0.46, Y_S1, 0.24));
+  arrow(3, V(0.68, Y_S2, 0.24), V(0.46, Y_S2, 0.24));
+  arrow(4, V(0, 1.40, 0.24), V(0, 1.15, 0.24));
+  arrow(5, V(0.74, 0.55, 0.24), V(0.50, 0.55, 0.24));
+  arrow(6, V(0.58, Y_S1 + 0.17, 0), V(0.43, Y_S1 + 0.17, 0), 0.6);
+  arrow(6, V(X_SB, 1.24, 0), V(X_SB, 1.10, 0), 0.6);
+  arrow(7, V(0.56, 0.55, -0.56), V(0.56, 0.55, -0.26));
+
+  // ── 이름표 ──
+  var labelsEl = document.getElementById('labels');
+  var NAME = { sideA: '옆판 A', sideB: '옆판 B', top: '윗판', bottom: '바닥판', shelf: '선반', back: '뒤판', dowel: '나무못', screw: '나사' };
+  var COUNT = { sideA: 1, sideB: 1, top: 1, bottom: 1, shelf: 2, back: 1, dowel: 8, screw: 8 };
+  var tmp = V(), tmp2 = V();
+  function centerOf(list) { tmp2.set(0, 0, 0); list.forEach(function (it) { tmp2.add(it.obj.position); }); return tmp2.multiplyScalar(1 / list.length).clone(); }
+  // 부품 확인용(묶음마다 하나 · 개수 표시) — 바닥에 놓인 자리 가운데
+  var LB0 = [
+    { key: 'sideA', at: function () { return sideA.obj.position.clone(); } },
+    { key: 'sideB', at: function () { return sideB.obj.position.clone(); } },
+    { key: 'top', at: function () { return top.obj.position.clone(); } },
+    { key: 'bottom', at: function () { return bottom.obj.position.clone(); } },
+    { key: 'shelf', at: function () { return centerOf([shelf1, shelf2]); } },
+    { key: 'back', at: function () { return backP.obj.position.clone(); } },
+    { key: 'dowel', at: function () { return centerOf(DOWELS).add(V(0, 0, -0.1)); } },
+    { key: 'screw', at: function () { return centerOf(SCREWS).add(V(0, 0, -0.1)); } }
+  ];
+  // 조립 단계용(이번 단계 부품에만, 부품과 함께 움직임)
+  function local(it, x, y, z) { return function () { return it.obj.localToWorld(V(x, y, z)); }; }
+  var LB1 = [
+    { key: 'sideA', step: 1, at: local(sideA, 0, SIDE_H * 0.3, 0) },
+    { key: 'dowel', step: 1, at: function () { return centerOf(DOWELS.slice(2, 6)).add(V(0.05, 0, 0.1)); } },
+    { key: 'bottom', step: 2, at: local(bottom, 0.12, 0, 0.1) },
+    { key: 'shelf', step: 3, at: local(shelf1, 0.12, 0, 0.1) },
+    { key: 'shelf', step: 3, at: local(shelf2, 0.12, 0, 0.1) },
+    { key: 'top', step: 4, at: local(top, 0.1, 0, 0.1) },
+    { key: 'sideB', step: 5, at: local(sideB, 0, -0.08, 0.05) },
+    { key: 'screw', step: 6, at: function () { return centerOf(SCREWS.slice(0, 6)).add(V(0.05, 0.0, 0.06)); } },
+    { key: 'back', step: 7, at: local(backP, -0.15, 0.1, 0) }
+  ];
+  function mkLabel(l, count) {
+    l.el = document.createElement('div'); l.el.className = 'lbl';
+    l.el.innerHTML = NAME[l.key] + (count ? '<em>' + COUNT[l.key] + '개</em>' : '');
+    labelsEl.appendChild(l.el);
+  }
+  LB0.forEach(function (l) { mkLabel(l, true); });
+  LB1.forEach(function (l) { mkLabel(l, false); });
+  var showLabels = true;
+
+  // ── 설명 카드 ──
+  var INFO = {
+    sideA: ['옆판 A', '책장의 왼쪽 벽입니다. 안쪽 구멍에 나무못을 꽂아 바닥판·선반·윗판을 받칩니다.'],
+    sideB: ['옆판 B', '책장의 오른쪽 벽입니다. 마지막에 맞춰 대고, 바깥에서 나사로 조여 고정합니다.'],
+    top: ['윗판', '책장 맨 위를 덮는 판입니다. 양쪽 옆판 위에 얹혀 네모 모양을 잡아 줍니다.'],
+    bottom: ['바닥판', '맨 아래 칸의 바닥입니다. 바닥에서 조금 띄워 붙입니다.'],
+    shelf: ['선반', '책을 올려 두는 가운데 판입니다. 같은 모양이 두 장 들어 있습니다.'],
+    back: ['뒤판', '뒤를 막는 얇은 판입니다. 책장이 옆으로 기우뚱하지 않게 잡아 줍니다.'],
+    dowel: ['나무못', '나무로 된 작은 막대입니다. 판의 구멍끼리 이어 제자리를 맞춰 줍니다.'],
+    screw: ['나사', '돌려서 박는 쇠못입니다. 판과 판을 단단히 조여 줍니다.']
+  };
+  var selKey = null, card = document.getElementById('card'), note = document.getElementById('note');
+  function select(key) {
+    selKey = key || null;
+    LB0.concat(LB1).forEach(function (l) { l.el.classList.toggle('sel', l.key === key); });
+    if (!key) { card.style.display = 'none'; note.style.visibility = ''; return; }
+    document.getElementById('cardT').textContent = INFO[key][0]; document.getElementById('cardP').textContent = INFO[key][1];
+    card.style.display = 'block'; note.style.visibility = window.innerWidth <= 760 ? 'hidden' : '';
+  }
+  var ray = new THREE.Raycaster(), ptr = new THREE.Vector2(), down = null;
+  cv.addEventListener('pointerdown', function (e) { down = { x: e.clientX, y: e.clientY }; });
+  cv.addEventListener('pointerup', function (e) {
+    if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) { down = null; return; }
+    down = null;
+    var r = cv.getBoundingClientRect(); ptr.x = ((e.clientX - r.left) / r.width) * 2 - 1; ptr.y = -((e.clientY - r.top) / r.height) * 2 + 1;
+    ray.setFromCamera(ptr, camera);
+    var hits = ray.intersectObjects(hitList, false);
+    select(hits.length ? hits[0].object.userData.key : null);
+  });
+
+  // ── 자막·진행 막대 ──
+  var CAP = [
+    '부품 확인 — 펼쳐 둔 부품이 다 있는지 개수를 세어 봅니다',
+    '① 옆판 A를 세우고, 안쪽 구멍마다 나무못을 꽂습니다',
+    '② 바닥판을 옆판 A의 나무못에 맞춰 밀어 붙입니다',
+    '③ 선반 2개를 같은 방법으로 나무못에 끼웁니다',
+    '④ 윗판을 위에서 덮어 나무못에 끼웁니다',
+    '⑤ 옆판 B를 오른쪽에서 맞춰 붙입니다',
+    '⑥ 옆판 B와 윗판에 나사를 돌려 조입니다',
+    '⑦ 뒤판을 뒤에서 대어 붙이면 끝입니다'
+  ];
+  var capEl = document.getElementById('caption'), progT = document.getElementById('progT');
+  var segEls = Array.prototype.slice.call(document.querySelectorAll('#segs i'));
+  var capKey = '';
+  function updateHud() {
+    var k = cur + '|' + finished + '|' + (selKey || '');
+    if (k === capKey) return; capKey = k;
+    var txt, cls = '';
+    if (selKey) txt = INFO[selKey][0] + (window.innerWidth <= 760 ? ' — 아래 설명을 읽어 보세요' : ' — 오른쪽 설명을 읽어 보세요');
+    else if (finished) { txt = '완성! — 끌어서 이리저리 돌려 보세요'; cls = 'fin'; }
+    else { txt = CAP[cur]; cls = cur === 0 ? 'zero' : ''; }
+    capEl.textContent = txt; capEl.className = cls;
+    progT.innerHTML = finished ? '완성 · 단계 <b>7</b> / 7' : (cur === 0 ? '부품 확인 · 단계 <b>0</b> / 7' : '단계 <b>' + cur + '</b> / 7');
+    segEls.forEach(function (el, i) { el.className = (finished || i + 1 < cur) ? 'done' : (i + 1 === cur ? 'now' : ''); });
+  }
+
+  // ── 카메라 ──
+  var tanH = Math.tan(camera.fov / 2 * PI / 180);
+  //            보는 곳(target)          보는 방향(dir)        담을 너비·높이(반)
+  var VIEWS = {
+    0: { t: V(0, 0, 0.2), d: V(0, 1.25, 1), w: 1.32, h: 0.95, pt: V(0, 0, 0.42), pd: V(0, 1.9, 1), pw: 0.9, ph: 1.4 },
+    1: { t: V(-0.27, 0.6, 0.1), d: V(0.95, 0.42, 1.2), w: 0.42, h: 0.67 },
+    2: { t: V(-0.05, 0.42, 0.12), d: V(0.85, 0.55, 1.25), w: 0.62, h: 0.62, pt: V(0.06, 0.45, 0.12) },
+    3: { t: V(0, 0.52, 0.12), d: V(0.85, 0.5, 1.25), w: 0.62, h: 0.66, pt: V(0.08, 0.52, 0.12) },
+    4: { t: V(0, 0.68, 0.08), d: V(0.55, 0.85, 1.3), w: 0.62, h: 0.68 },
+    5: { t: V(0.06, 0.55, 0.05), d: V(1.15, 0.45, 1.1), w: 0.62, h: 0.66, pt: V(0.12, 0.55, 0.05) },
+    6: { t: V(0.4, 0.66, 0.0), d: V(1.5, 0.55, 0.65), w: 0.3, h: 0.47, pt: V(0.3, 0.64, 0.02), pw: 0.46, ph: 0.62 },
+    7: { t: V(0.05, 0.5, -0.3), d: V(-1.0, 0.75, -1.1), w: 0.78, h: 0.78 },
+    fin: { t: V(0, 0.53, 0), d: V(0.7, 0.35, 1.3), w: 0.55, h: 0.64 }
+  };
+  function viewPose(name) {
+    var v = VIEWS[name], w = window.innerWidth, h = window.innerHeight, asp = w / h, phone = w <= 760;
+    var t = (phone && v.pt) ? v.pt : v.t, d = ((phone && v.pd) ? v.pd : v.d).clone().normalize();
+    var rw = (phone && v.pw) ? v.pw : v.w, rh = (phone && v.ph) ? v.ph : v.h;
+    var useH = phone ? 0.56 : 0.66, useW = phone ? 0.92 : 0.72;
+    var dist = Math.max(rh / (tanH * useH), rw / (tanH * asp * useW));
+    var tt = t.clone(); if (phone) tt.y -= rh * 0.08; else tt.y += rh * 0.02;
+    return { t: tt, p: tt.clone().addScaledVector(d, dist) };
+  }
+  var camTw = null;
+  function flyTo(name, instant) {
+    var pose = viewPose(name);
+    if (instant) { camTw = null; camera.position.copy(pose.p); controls.target.copy(pose.t); controls.update(); return; }
+    camTw = { p0: camera.position.clone(), t0: controls.target.clone(), p1: pose.p, t1: pose.t, s: performance.now(), dur: 1300 };
+  }
+  controls.addEventListener('start', function () { camTw = null; });
+  function curView() { return finished ? 'fin' : cur; }
+  function fit() { var w = window.innerWidth, h = window.innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+  var lastPhone = null;
+  window.addEventListener('resize', function () {
+    fit(); var ph = window.innerWidth <= 760;
+    if (ph !== lastPhone) { lastPhone = ph; layout(ph); }
+    flyTo(curView(), true); capKey = '';
+  });
+
+  // ── 움직임: p = 0(바닥에 놓임) → 1(제자리) ──
+  var P0 = V(), P1 = V(), P2 = V(), P3 = V(), pA = V(), qq = new THREE.Quaternion(), qs = new THREE.Quaternion(), AX = V(0, 1, 0);
+  function bez(a, b, c, d, t, out) {
+    var u = 1 - t;
+    return out.set(0, 0, 0).addScaledVector(a, u * u * u).addScaledVector(b, 3 * u * u * t).addScaledVector(c, 3 * u * t * t).addScaledVector(d, t * t * t);
+  }
+  function pose(it, p) {
+    var o = it.obj;
+    if (p <= 0) { o.position.copy(it.tray.p); o.quaternion.copy(it.tray.q); return; }
+    if (p >= 1) { o.position.copy(it.fp); o.quaternion.copy(it.fq); return; }
+    pA.copy(it.fp).add(it.off);                                  // 들어가기 직전 자리
+    var tr = 1 - it.ins;
+    if (p < tr) {
+      var u = smooth(p / tr), lift = it.lie ? 0.22 : 0.36;
+      P0.copy(it.tray.p);
+      P1.copy(it.tray.p); P1.y = Math.max(it.tray.p.y, it.fp.y) + lift;
+      P2.copy(it.off).normalize().multiplyScalar(it.lie ? 0.12 : 0.3).add(pA); P2.y += it.lie ? 0.04 : 0.1;
+      bez(P0, P1, P2, pA, u, o.position);
+      o.quaternion.copy(it.tray.q).slerp(it.fq, smooth(u * 1.25));
+    } else {
+      var v = (p - tr) / it.ins, e = it.spin ? v : smooth(v);
+      o.position.copy(pA).lerp(it.fp, e);
+      o.quaternion.copy(it.fq);
+      if (it.spin) { qs.setFromAxisAngle(AX, -(1 - v) * it.spin * PI * 2); o.quaternion.multiply(qs); }
+    }
+  }
+  function animTo(it, b, now, dur, delay) {
+    it.a = it.p; it.b = b; it.t0 = now + (delay || 0) * 1000; it.tdur = dur * 1000; it.landed = false;
+  }
+  function snap(it, b) { it.p = it.a = it.b = b; it.landed = true; it.tdur = 1; it.t0 = 0; }
+
+  // ── «딸깍» ──
+  var POPS = [];
+  for (var pi = 0; pi < 6; pi++) { var pe = document.createElement('div'); pe.className = 'pop'; pe.textContent = '딸깍!'; labelsEl.appendChild(pe); POPS.push({ el: pe, t: -1, at: V() }); }
+  var popIdx = 0;
+  function popAt(at, now) { var p = POPS[popIdx++ % POPS.length]; p.t = now; p.at.copy(at); }
+
+  // ── 상태 ──
+  var cur = 0, finished = false, auto = false, nextAt = 0, stepStart = 0;
+  var bPrev = document.getElementById('bPrev'), bNext = document.getElementById('bNext'), bAuto = document.getElementById('bAuto'), bFin = document.getElementById('bFin'), bLbl = document.getElementById('bLbl');
+  function stepLen(s) { var m = 0; ITEMS.forEach(function (it) { if (it.step === s) m = Math.max(m, it.delay + it.dur); }); return m; }
+  function settle() { ITEMS.forEach(function (it) { if (it.p !== it.b || performance.now() < it.t0 + it.tdur) snap(it, it.b); }); }
+  function setFinished(on) {
+    finished = on; controls.autoRotate = on; bFin.classList.toggle('on', on); bFin.textContent = on ? '■ 돌리기 멈춤' : '완성품 돌려 보기';
+  }
+  function setAuto(on) { auto = on; bAuto.classList.toggle('on', on); bAuto.textContent = on ? '⏸ 자동 재생 멈춤' : '끝까지 자동 재생'; }
+  function goStep(n, mode) {        // mode: 'next' 날아와 붙기 · 'prev' 되돌아가기 · 'jump' 바로
+    var now = performance.now();
+    settle();
+    if (finished) setFinished(false);
+    var old = cur; cur = clamp(n, 0, 7);
+    ITEMS.forEach(function (it) {
+      var want = it.step <= cur ? 1 : 0;
+      if (mode === 'next' && it.step === cur && cur === old + 1) { snap(it, 0); animTo(it, 1, now, it.dur, it.delay); }
+      else if (mode === 'prev' && it.step === old && cur === old - 1) { animTo(it, 0, now, 0.9, 0); }
+      else snap(it, want);
+    });
+    stepStart = now; select(null);
+    flyTo(cur);
+    capKey = '';
+  }
+  function next() { if (finished) return; if (cur < 7) goStep(cur + 1, 'next'); else { settle(); setFinished(true); flyTo('fin'); capKey = ''; } }
+  function prev() { if (finished) { setFinished(false); flyTo(cur); capKey = ''; return; } if (cur > 0) goStep(cur - 1, 'prev'); }
+  function reset() { setAuto(false); goStep(0, 'jump'); }
+  function finish() {
+    setAuto(false);
+    if (finished) { setFinished(false); capKey = ''; return; }
+    settle(); cur = 7; ITEMS.forEach(function (it) { snap(it, 1); });
+    setFinished(true); select(null); flyTo('fin'); capKey = '';
+  }
+  function toggleAuto() {
+    if (auto) { setAuto(false); return; }
+    if (finished || cur === 7) goStep(0, 'jump');
+    setAuto(true); nextAt = performance.now() + (cur === 0 ? 1200 : 400);
+  }
+  function setLabels(on) { showLabels = on; bLbl.classList.toggle('on', !on); bLbl.textContent = on ? '이름표 끄기' : '이름표 켜기'; }
+  function goHome() { select(null); flyTo(curView()); }
+  bNext.addEventListener('click', function () { setAuto(false); next(); });
+  bPrev.addEventListener('click', function () { setAuto(false); prev(); });
+  document.getElementById('bReset').addEventListener('click', reset);
+  bAuto.addEventListener('click', toggleAuto);
+  bFin.addEventListener('click', finish);
+  bLbl.addEventListener('click', function () { setLabels(!showLabels); });
+  document.getElementById('bHome').addEventListener('click', goHome);
+  document.addEventListener('keydown', function (e) { if (e.key === 'ArrowRight') { setAuto(false); next(); } else if (e.key === 'ArrowLeft') { setAuto(false); prev(); } });
+
+  // ── 이름표 놓기 ──
+  var pv = V();
+  function toScreen(p) { pv.copy(p).project(camera); return { x: (pv.x + 1) / 2 * window.innerWidth, y: (1 - pv.y) / 2 * window.innerHeight, ok: pv.z < 1 && pv.z > -1 }; }
+  function placeLabels(now) {
+    var W2 = window.innerWidth, H2 = window.innerHeight, phone = W2 <= 760;
+    var hud = document.getElementById('hud').getBoundingClientRect();
+    var topMin = hud.bottom + 14, botMax = H2 - (phone ? 120 : 72);
+    var boxes = [];
+    function consider(l, vis) {
+      var s = vis ? toScreen(l.at()) : null;
+      if (!vis || !s.ok) { l.el.style.display = 'none'; return; }
+      l.el.style.display = ''; var ew = l.el.offsetWidth, eh = l.el.offsetHeight;
+      var x = clamp(s.x, 8 + ew / 2, W2 - 8 - ew / 2), y = clamp(s.y, topMin + eh / 2, botMax - eh / 2);
+      boxes.push({ l: l, x: x, y: y, w: ew, h: eh });
+    }
+    LB0.forEach(function (l) { consider(l, showLabels && cur === 0 && !finished); });
+    LB1.forEach(function (l) { consider(l, showLabels && !finished && cur === l.step); });
+    boxes.sort(function (a, b) { return a.y - b.y; });
+    for (var it = 0; it < 5; it++) for (var a = 0; a < boxes.length; a++) for (var b = a + 1; b < boxes.length; b++) {
+      var A = boxes[a], B = boxes[b];
+      if (Math.abs(A.x - B.x) < (A.w + B.w) / 2 + 4 && Math.abs(A.y - B.y) < (A.h + B.h) / 2 + 3) B.y = A.y + (A.h + B.h) / 2 + 3;
+    }
+    boxes.forEach(function (o) { o.l.el.style.left = o.x + 'px'; o.l.el.style.top = o.y + 'px'; });
+    POPS.forEach(function (p) {
+      if (p.t < 0) return; var u = (now - p.t) / 750;
+      if (u >= 1 || u < 0) { p.el.style.display = 'none'; if (u >= 1) p.t = -1; return; }
+      var s = toScreen(p.at); p.el.style.display = '';
+      p.el.style.left = s.x + 'px'; p.el.style.top = (s.y - 26 * smooth(u)) + 'px';
+      p.el.style.opacity = (1 - smooth((u - 0.55) / 0.45)).toFixed(3);
+      p.el.style.transform = 'translate(-50%,-50%) scale(' + (0.7 + 0.4 * smooth(u / 0.25) - 0.1 * smooth((u - 0.25) / 0.3)).toFixed(3) + ')';
+    });
+  }
+
+  // ── 흐리게·빛나게 ──
+  var ORANGE = lin(0xFCA311), BLACK = new THREE.Color(0);
+  function styleGroups(now) {
+    var pulse = 0.16 + 0.1 * Math.sin(now * 0.006);
+    var state = {};
+    ITEMS.forEach(function (it) { state[it.key] = it.step > cur ? 'dim' : (it.step === cur && !finished && cur > 0 ? 'act' : 'n'); });
+    Object.keys(GM).forEach(function (k) {
+      var s = state[k];
+      GM[k].forEach(function (m) {
+        var op = s === 'dim' ? (m.isLineBasicMaterial ? 0.18 : 0.38) : m.userData.baseOpacity;
+        var tr = s === 'dim' || m.isLineBasicMaterial;
+        if (m.transparent !== tr) { m.transparent = tr; m.needsUpdate = true; }
+        m.opacity = op; m.depthWrite = s !== 'dim';
+        if (m.emissive) { if (s === 'act') m.emissive.copy(ORANGE).multiplyScalar(pulse); else m.emissive.copy(BLACK); }
+      });
+    });
+    ITEMS.forEach(function (it) {
+      var on = state[it.key] === 'act';
+      it.hulls.forEach(function (h) { h.visible = on; });
+      it.obj.traverse(function (m) { if (m.isMesh) m.castShadow = state[it.key] !== 'dim'; });
+    });
+    ARROWS.forEach(function (a) { a.g.visible = !finished && a.step === cur; });
+    arrowMat.emissiveIntensity = 0.45 + 0.25 * Math.sin(now * 0.006);
+  }
+
+  // ── 그리기 ──
+  function loop() {
+    requestAnimationFrame(loop);
+    var now = performance.now();
+    if (camTw) {
+      var u = clamp((now - camTw.s) / camTw.dur, 0, 1), e = smooth(u);
+      camera.position.lerpVectors(camTw.p0, camTw.p1, e); controls.target.lerpVectors(camTw.t0, camTw.t1, e);
+      if (u >= 1) camTw = null;
+    }
+    controls.update();
+    ITEMS.forEach(function (it) {
+      var u = it.tdur > 1 ? clamp((now - it.t0) / it.tdur, 0, 1) : 1;
+      it.p = it.a + (it.b - it.a) * u;
+      if (!it.landed && u >= 1) { it.landed = true; if (it.b === 1 && it.pop) popAt(it.popAt || it.fp, now); }
+      pose(it, it.p);
+    });
+    if (auto && now >= nextAt) {
+      if (cur < 7) { next(); nextAt = now + (stepLen(cur) + 1.7) * 1000; }
+      else { setAuto(false); next(); }
+    }
+    styleGroups(now);
+    updateHud();
+    bPrev.disabled = cur === 0 && !finished; bNext.disabled = finished;
+    placeLabels(now);
+    renderer.render(scene, camera);
+  }
+  lastPhone = window.innerWidth <= 760; layout(lastPhone);
+  fit(); ITEMS.forEach(function (it) { snap(it, 0); pose(it, 0); }); flyTo(0, true); loop();
+
+  // ── 녹화용 손잡이 ──
+  window.DEMO = {
+    steps: ['다음', '이전', '처음부터', '자동 재생', '멈춤', '완성품', '이름표 끄기', '이름표 켜기', '처음',
+            '0단계', '1단계', '2단계', '3단계', '4단계', '5단계', '6단계', '7단계'],
+    go: function (name) {
+      var m = /^([0-7])단계$/.exec(name);
+      if (m) { setAuto(false); goStep(+m[1], 'jump'); return true; }
+      switch (name) {
+        case '다음': setAuto(false); next(); break;
+        case '이전': setAuto(false); prev(); break;
+        case '처음부터': reset(); break;
+        case '자동 재생': if (!auto) toggleAuto(); break;
+        case '멈춤': setAuto(false); break;
+        case '완성품': if (!finished) finish(); break;
+        case '이름표 끄기': setLabels(false); break;
+        case '이름표 켜기': setLabels(true); break;
+        case '처음': goHome(); break;
+        default: return false;
+      }
+      return true;
+    },
+    select: select,
+    state: function () {
+      return { step: cur, finished: finished, auto: auto, moving: ITEMS.some(function (it) { return it.p !== it.b || performance.now() < it.t0 + it.tdur; }),
+               items: ITEMS.map(function (it) { return { key: it.key, step: it.step, p: +it.p.toFixed(3), pos: it.obj.position.toArray().map(function (v) { return +v.toFixed(4); }) }; }) };
+    },
+    stepLen: stepLen,
+    _items: ITEMS,
+    _pose: pose
+  };
+})();
+</script>
+</body>
+</html>

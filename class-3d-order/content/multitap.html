@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<link rel="stylesheet" href="/kit/common-v1.css">
+<title>멀티탭 속 구조 — 웹 3D 견본과 프롬프트 | 3D 요청 사전</title>
+<meta name="description" content="도체판·접지판이 보이도록 분해하는 멀티탭 웹 3D 견본과 AI 프롬프트." />
+<link rel="canonical" href="https://class-3d-order.buylife.xyz/multitap" />
+<meta name="robots" content="noindex,nofollow" />
+<style id="nd3-css">@font-face{font-family:'Pretendard';font-weight:45 920;font-style:normal;font-display:swap;src:url('/fonts/PretendardVariable.woff2') format('woff2')}#nd3-bar{position:fixed;top:max(10px,env(safe-area-inset-top,0px));right:max(10px,env(safe-area-inset-right,0px));z-index:2147481000;display:flex;gap:6px;align-items:center;font:700 13px/1 "Pretendard",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all}#nd3-bar a,#nd3-bar button{font:inherit;display:inline-flex;align-items:center;gap:4px;height:34px;padding:0 11px;border-radius:999px;border:1.5px solid #D6DCE6;background:rgba(255,255,255,.94);color:#14213D;text-decoration:none;cursor:pointer;box-shadow:0 2px 8px rgba(20,33,61,.12)}#nd3-bar button{background:#FCA311;border-color:#FCA311;color:#1b1200}#nd3-bar a:focus-visible,#nd3-bar button:focus-visible{outline:3px solid #93B4F5;outline-offset:2px}#nd3-toast{position:fixed;top:calc(max(10px,env(safe-area-inset-top,0px)) + 42px);right:max(10px,env(safe-area-inset-right,0px));z-index:2147481001;max-width:min(300px,calc(100vw - 20px));background:#14213D;color:#fff;font:600 14px/1.45 "Pretendard",-apple-system,"Apple SD Gothic Neo",sans-serif;padding:10px 16px;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:opacity .2s}#nd3-toast.on{opacity:1;pointer-events:auto}#nd3-toast a{color:#FCA311;font-weight:800}#nd3-prompt{position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0}#ndfb-btn,#ndst-btn,#ndst-pop{display:none!important}@media (max-width:640px){#nd3-bar a{display:none}#nd3-bar button{height:32px;padding:0 10px;font-size:12.5px}#nd3-bar .nd3-long{display:none}}</style>
+<script type="application/json" id="nd3-src">"# 3D 만들기 — 멀티탭 속 구조 (견본 프롬프트)\n\n> 쓰는 법: 이 글 전체를 그대로 AI 에이전트(클로드 코드 등)에게 붙여 넣으세요. 결과는 더블클릭으로 열리는 파일 하나입니다. 내 상품으로 바꾸려면 ① 칸만 고치세요.\n\n## ① 내 정보\n- 만들 것: 4구 멀티탭(스위치 하나) — 뚜껑을 열면 속 도체판·접지판이 보이도록 분해하는 3D\n- 어디에 쓸지: 조립·검사 작업 교육 · 전기 안전 수업\n- 크기: 실제 치수 없음 — 흔한 4구 멀티탭 비율(대략)\n- 색·재질: 흰 플라스틱 몸통 · 도체판은 구리색 · 접지판은 은색 · 코드는 흰색\n- 부품(아는 만큼):\n  1. 윗덮개\n  2. 안전 덮개(구멍 가리개) — 구멍마다\n  3. 로커 스위치(램프)\n  4. 도체판 L — 구멍마다 꽂힌 플러그 핀에 닿는 금속 띠\n  5. 도체판 N\n  6. 접지판\n  7. 전원 코드·플러그\n  8. 코드 고정 클램프\n  9. 아랫몸통 · 나사\n- 보여 주고 싶은 것:\n  [x] 손가락으로 돌려 보기   [x] 분해 보기 / 조립 보기   [x] 나사 조임 보기 — 조임 힘 막대(약함·알맞음·너무 셈)\n  [x] 이름표 끄기   [x] 처음 시점\n- ⛔ 전기가 흐르는 길은 «어느 판이 어느 구멍에 닿는지»만 보여 주고, 전압·전류 숫자는 쓰지 않는다\n\n## ② 숫자 지키는 법\n- [자로 잼] 값과 «꼭 정확해야 하는 것»은 그대로 쓴다. 맞지 않아 보여도 바꾸지 말고 9번에 «서로 맞지 않는 곳»으로 알린다.\n- [대략] 값은 전체 비율이 맞도록 조금 고쳐도 된다. (모름) 값은 흔한 비율로 정하고 «추정»으로 알린다. 치수를 하나도 주지 않았으면 흔한 비율로 만들고 9번 보고에 «추정»으로 알린다.\n- 부품 크기의 합이 전체 크기를 넘으면 [자로 잼] 쪽을 믿고, 나머지를 줄인다.\n\n## ③ 만드는 규칙\n\n너는 내 상품을 웹 3D로 만들어 주는 에이전트다. 아래 순서를 지켜라.\n\n1. **폴더 준비** — 바탕화면에 `3D_\u003c상품이름>` 폴더를 만들고, 안에 `vendor` 폴더를 만든다.\n   three.js **r147** 파일 2개를 받아 `vendor`에 넣는다:\n   - https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js\n   - https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js\n   ⛔ `import`(모듈) 방식은 쓰지 않는다 — `\u003cscript src=\"vendor/...\">` 로만. 그래야 인터넷 없이 더블클릭으로 열린다.\n2. **파일 하나** — `index.html` 한 파일에 모두 넣는다(글꼴·외부 주소 없이). 전체 1MB 아래로.\n3. **모양** — 상자·원통·구·원뿔·튜브 같은 기본 도형으로 부품을 만들고, **내가 준 cm 비율**을 지킨다(1cm = 0.01).\n   부품끼리 박히거나 떠 있지 않게 맞붙인다. 색은 차분하게, 그림자와 은은한 조명.\n   전체 크기만 있고 부품 크기를 모르면, 부품 크기의 합이 전체 크기와 맞게 비율로 나누고 9번 보고에 «추정»으로 알린다.\n   검정·남색처럼 어두운 색은 테두리 빛(가장자리 하이라이트)을 넣어 옆 부품과 구분되게 한다.\n4. **화면** — 한국어. 왼쪽 위 제목 · 끌어서 돌리기 · 휠/두 손가락 확대 · 부품마다 이름표 · 부품을 누르면 설명 카드 ·\n   아래에 «보여 주고 싶은 것»에 맞는 단추(예: 분해 보기 / 조립 보기 / 작동 보기 / 색 / 처음 시점) · 이름표 끄기 단추.\n   **이 상품에 맞지 않는 단추는 만들지 않는다**(예: 움직이는 곳이 없으면 «작동 보기» 없음).\n   이름표는 **지금 눈에 보이는 부품에만** 붙인다(조립 상태에서 속에 숨은 부품은 분해했을 때 이름표를 띄운다).\n   휴대폰 세로 화면에서도 상품 전체가 보이게 카메라 거리를 맞춘다. 설명 카드는 **상품을 가리지 않게** — 휴대폰에서는 화면 아래쪽에 작게.\n5. **원래 떨어지지 않는 부분**(이중벽·용접·한 덩어리로 찍어 낸 부품)은 억지로 떼지 말고 **반으로 잘라 본 단면**으로 보여 주며, 카드에 «실제로는 떨어지지 않음»을 적는다.\n6. **자료 쓰는 법**\n   - 설명서·도면이 있으면: 부품 이름·개수·조립 순서를 **설명서 그대로** 따른다.\n   - 사진만 있으면: 겉모습은 사진대로, **보이지 않는 속 구조는 일반적인 구조로 추정**하고 화면 구석에 «속 구조는 추정입니다»를 적는다.\n   - 아무 자료가 없으면: 흔한 구조로 만들고 같은 문구를 적는다. (다른 안내 문구와 함께 해당되면 한 상자에 여러 줄로)\n7. **하지 말 것** — 사실 확인 안 된 숫자·효능·인증·가격을 화면에 쓰지 않는다. 인체·의료 내용이면 «이해를 돕는 모형 — 실제와 다름»을 적는다.\n8. **스스로 점검(최대 3번 고치기)** — 브라우저로 열어 PC 폭과 휴대폰 폭에서 화면을 찍어 직접 본다\n   (화면 찍는 도구가 없으면 나에게 열어 보라고 하고 무엇이 보이는지 물어본다).\n   - 오류 메시지 0 · 이름표가 서로 겹치지 않음 · 부품이 박히거나 떠 있지 않음 · 단추가 모두 작동 · 휴대폰에서 잘리지 않음 · 설명 카드가 상품을 가리지 않음\n9. **끝나면 알려 줄 것(3줄)** — ① 파일 위치와 여는 법 ② 내가 준 정보 중 쓰지 못한 것·추정한 것 ③ 더 정확하게 하려면 무엇을 주면 되는지(예: 앞·옆 사진, 몇 군데 치수).\n\n(선택) 홍보 영상이 필요하면: «작동 보기 장면을 15초 세로 영상으로 녹화하는 법도 알려 줘»라고 덧붙이세요."</script>
+<script>(function(){function mk(){if(document.getElementById('nd3-bar'))return;var b=document.createElement('nav');b.id='nd3-bar';b.setAttribute('aria-label','3D 요청 사전');b.innerHTML='<a href="/" aria-label="3D 견본 목록으로">← <span class="nd3-long">견본 </span>목록</a>'+'<button type="button" class="copy-btn" id="btn-copy-3d-multitap" data-nd-kind="3d:multitap">📋 프롬프트<span class="nd3-long"> 복사</span></button>'+'<a href="/order">내 상품<span class="nd3-long">으로</span> →</a>';document.body.appendChild(b);var t=document.createElement('div');t.id='nd3-toast';t.setAttribute('role','status');t.setAttribute('aria-live','polite');document.body.appendChild(t);var tm;function say(m){t.innerHTML='';t.appendChild(document.createTextNode(m));t.insertAdjacentHTML('beforeend','<br><a href="/order">내 상품으로 만들기 →</a> · <a href="/">견본 목록</a>');t.classList.add('on');clearTimeout(tm);tm=setTimeout(function(){t.classList.remove('on')},6000)}var btn=b.querySelector('button');if(!btn)return;btn.addEventListener('click',function(){var s='';try{s=JSON.parse(document.getElementById('nd3-src').textContent)}catch(e){}function fb(){var ta=document.createElement('textarea');ta.id='nd3-prompt';ta.value=s;document.body.appendChild(ta);try{ta.select();document.execCommand('copy');say('복사했습니다 — AI 에이전트(클로드 코드 등)에 붙여 넣으세요')}catch(e){say('자동 복사가 막혔습니다. 다시 눌러 주세요')}ta.remove()}try{navigator.clipboard.writeText(s).then(function(){say('복사했습니다 — AI 에이전트(클로드 코드 등)에 붙여 넣으세요')},fb)}catch(e){fb()}})}if(document.readyState==='complete')mk();else addEventListener('load',mk)})();</script>
+</head>
+<body>
+<script src="/vendor/three-r147.min.js"></script>
+<script src="/vendor/OrbitControls-r147.js"></script>
+<script src="/kit/common-v1.js"></script>
+<script>
+(function () {
+  var T = THREE, M = K3D.mat, G = K3D.geo, mk = K3D.mesh;
+  var XS = [-5.7, 0.1, 5.9, 11.7], WR = 1.85, SWX = -10.6;
+  var SCR = [[-13.0, 2.1], [-13.0, -2.1], [13.15, 2.1], [13.15, -2.1]];
+  var rocker, rockerMat, lampMat, flowL, flowN, rings = [], bossMeshes = [], screwObjs = [], driver, gauge, crack;
+  var CORD = [[-13.4, 1.6, 0], [-14.6, 1.55, 0], [-16.6, 1.2, 0.6], [-17.6, 1.0, 2.8], [-16.8, 1.5, 4.9], [-15.6, 1.75, 5.6]];
+
+  function stripeTex() {
+    var c = document.createElement('canvas'); c.width = 64; c.height = 8; var g = c.getContext('2d');
+    g.fillStyle = '#2E9E48'; g.fillRect(0, 0, 32, 8); g.fillStyle = '#F2D22E'; g.fillRect(32, 0, 32, 8);
+    var t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.encoding = T.sRGBEncoding; t.repeat.set(14, 1); return t;
+  }
+
+  K3D.create({
+    title: '멀티탭 4구 (메인 스위치형)',
+    camera: { pos: [-5, 15, 23], target: [-1.5, 1.5, 0.5], fov: 34 },
+    marginH: 0.8, marginV: 0.78,
+    opLabels: ['switch', 'lbar', 'nbar', 'cord'],
+    buttons: [{
+      label: '나사 조임 보기',
+      onClick: function (ctx) { ctx.runOp(screwDemo); }
+    }],
+    build: function (ctx) {
+      var white = M.plastic('#F3F3EF', { roughness: 0.48 });
+      var brass = M.metal('#C9A24A', 0.34), steel = M.metal('#B9BFC7', 0.3);
+
+      /* ---- 윗덮개 ---- */
+      var top = new T.Group();
+      var plate = G.roundRect(28, 5.6, 0.9);
+      XS.forEach(function (x) { plate.holes.push(G.circle(x, 0, WR)); });
+      plate.holes.push(G.roundRectPath(1.55, 2.25, 0.15, SWX, 0));
+      top.add(mk(G.slab(plate, 0.25, 0.05), white, [0, 2.95, 0]));
+      var ring = G.roundRect(28, 5.6, 0.9); ring.holes.push(G.roundRectPath(27.5, 5.1, 0.65));
+      top.add(mk(G.slab(ring, 1.7), white, [0, 1.25, 0]));
+      XS.forEach(function (x) {
+        top.add(mk(new T.CylinderGeometry(WR, WR, 1.15, 56, 1, true), M.plastic('#E9E9E4', { side: T.DoubleSide, roughness: 0.55 }), [x, 2.63, 0]));
+        var d = new T.Shape(); d.absarc(0, 0, WR, 0, Math.PI * 2, false); d.holes.push(G.circle(0, 0.95, 0.26)); d.holes.push(G.circle(0, -0.95, 0.26));
+        top.add(mk(G.slab(d, 0.2), M.plastic('#E4E4DE', { roughness: 0.55 }), [x, 2.05, 0]));
+      });
+      SCR.forEach(function (s) { var b = mk(new T.CylinderGeometry(0.42, 0.42, 1.65, 24), M.plastic('#ECECE7'), [s[0], 2.12, s[1]]); top.add(b); bossMeshes.push(b); });
+      ctx.addPart({ id: 'top', name: '윗덮개', object: top, offset: [0, 5.4, 0], anchor: [-2.8, 3.2, -2.6], side: 't',
+        role: '콘센트 구멍 4개가 뚫린 위쪽 케이스예요. 안쪽 기둥에 나사가 들어가요.',
+        caution: '아랫덮개와 틈 없이 맞물려야 해요. 금·깨짐·눌린 자국이 있으면 빼 둬요.' });
+
+      /* ---- 안전 덮개 ---- */
+      var sh = new T.Group();
+      XS.forEach(function (x) { sh.add(mk(new T.BoxGeometry(1.25, 0.08, 2.65), M.plastic('#F08A24', { roughness: 0.4 }), [x, 1.99, 0])); });
+      ctx.addPart({ id: 'shutter', name: '안전 덮개(구멍 가리개)', label: '안전 덮개', object: sh, offset: [0, 3.9, 0], anchor: [XS[1], 2.03, 1.3], showAssembled: false,
+        role: '구멍 안쪽을 가려 줘요. 보통 두 구멍을 함께 눌러야 열려서, 한쪽만 찌르면 막혀요(어린이 감전 예방).',
+        caution: '빠지거나 거꾸로 끼면 구멍이 그대로 열려 있어요. 구마다 들어갔는지 봐요.' });
+
+      /* ---- 로커 스위치 ---- */
+      var sw = new T.Group();
+      sw.add(mk(new T.BoxGeometry(1.3, 1.3, 2.0), M.plastic('#22252B', { roughness: 0.5 }), [SWX, 2.5, 0]));
+      rockerMat = M.clear('#F0612C', 0.92, { side: T.FrontSide, depthWrite: true, roughness: 0.3, emissive: new T.Color('#000000') });
+      rocker = new T.Group(); rocker.position.set(SWX, 3.15, 0);
+      var rk = mk(new T.BoxGeometry(1.4, 0.42, 2.1), rockerMat, [0, 0.2, 0]); rocker.add(rk);
+      var iMark = K3D.decal('I', 0.5, { color: '#ffffff' }); iMark.rotation.x = -Math.PI / 2; iMark.position.set(0, 0.42, -0.6); rocker.add(iMark);
+      var oMark = K3D.decal('O', 0.5, { color: '#ffffff' }); oMark.rotation.x = -Math.PI / 2; oMark.position.set(0, 0.42, 0.6); rocker.add(oMark);
+      rocker.rotation.x = -0.16; sw.add(rocker);
+      lampMat = M.plastic('#7A2A10', { emissive: new T.Color('#000000') });
+      var lampMesh = mk(new T.CylinderGeometry(0.16, 0.16, 0.7, 16), lampMat, [SWX, 3.05, 0], [Math.PI / 2, 0, 0]); sw.add(lampMesh);
+      sw.add(mk(new T.BoxGeometry(0.08, 0.5, 0.3), brass, [SWX - 0.45, 1.65, -0.6]));
+      sw.add(mk(new T.BoxGeometry(0.08, 0.5, 0.3), brass, [SWX + 0.45, 1.65, -0.6]));
+      ctx.addPart({ id: 'switch', name: '로커 스위치(램프)', label: '스위치', object: sw, offset: [0, 3.2, 0], anchor: [SWX, 3.5, -1.0], side: 't',
+        role: '멀티탭 전체 전기를 한 번에 켜고 꺼요. 켜지면 안의 램프가 빛나요.',
+        caution: 'I(켜짐) 표시 방향이 기준과 같은지, 끝까지 눌러 끼워져 딸깍 소리가 나는지 봐요.' });
+      rockerMat = rk.material; lampMat = lampMesh.material;
+
+      /* ---- 도체판 L·N ---- */
+      function bar(z) {
+        var g = new T.Group();
+        g.add(mk(new T.BoxGeometry(21.6, 0.42, 0.1), brass, [1.8, 1.53, z]));
+        XS.forEach(function (x) {
+          g.add(mk(new T.BoxGeometry(0.62, 0.06, 0.4), brass, [x, 1.75, z]));
+          var a = mk(new T.BoxGeometry(0.07, 0.4, 0.36), brass, [x - 0.17, 1.95, z]); a.rotation.z = -0.3; g.add(a);
+          var b = mk(new T.BoxGeometry(0.07, 0.4, 0.36), brass, [x + 0.17, 1.95, z]); b.rotation.z = 0.3; g.add(b);
+        });
+        return g;
+      }
+      ctx.addPart({ id: 'lbar', name: '도체판(버스바) L', label: '도체판 L', object: bar(-0.95), offset: [0, 1.7, -1.4], anchor: [3.0, 1.74, -0.95], showAssembled: false,
+        role: '전기가 들어오는 길(L)이에요. 구마다 집게 모양 접점이 플러그 핀을 꽉 물어 줘요.',
+        caution: '집게가 벌어지거나 휘면 꽂힘이 헐거워져 열이 나요. 휜 것은 바로 빼요.' });
+      ctx.addPart({ id: 'nbar', name: '도체판(버스바) N', label: '도체판 N', object: bar(0.95), offset: [0, 1.7, 1.4], anchor: [8.8, 1.74, 0.95], showAssembled: false,
+        role: '전기가 돌아 나가는 길(N)이에요. L과 똑같이 구마다 접점이 있어요.',
+        caution: 'L판과 서로 닿으면 안 돼요(합선). 제자리 홈에 끝까지 앉았는지 봐요.' });
+
+      /* ---- 접지판 ---- */
+      var gd = new T.Group();
+      gd.add(mk(new T.BoxGeometry(22.6, 0.06, 0.5), M.metal('#D2C7A0', 0.32), [2.3, 1.39, 0]));
+      XS.forEach(function (x) {
+        [-1, 1].forEach(function (s) {
+          gd.add(mk(new T.BoxGeometry(0.06, 1.42, 0.5), M.metal('#D2C7A0', 0.32), [x + s * 1.77, 2.1, 0]));
+          gd.add(mk(new T.BoxGeometry(0.26, 0.06, 0.5), M.metal('#D2C7A0', 0.32), [x + s * 1.66, 2.8, 0]));
+        });
+      });
+      ctx.addPart({ id: 'ground', name: '접지판', object: gd, offset: [0, 0.8, 0], anchor: [-2.8, 1.42, 0], showAssembled: false,
+        role: '구마다 옆쪽 접지 접점으로 이어져, 새는 전기를 땅으로 빼 주는 안전한 길이에요.',
+        caution: '접지 접점이 구 안쪽 양옆에 바르게 서 있는지, 초록·노랑 선과 이어졌는지 봐요.' });
+
+      /* ---- 전원 코드(+속선) + 플러그 ---- */
+      var cd = new T.Group();
+      cd.add(mk(G.tube(CORD, 0.36, 90, 16), M.plastic('#F1F1EE', { roughness: 0.6 })));
+      var brown = M.plastic('#7B4A2A', { roughness: 0.5 }), blue = M.plastic('#2D5FB8', { roughness: 0.5 });
+      var gy = new T.MeshStandardMaterial({ map: stripeTex(), roughness: 0.5 });
+      cd.add(mk(G.tube([[-12.5, 1.62, -0.13], [-11.8, 1.55, -0.55], [-11.05, 1.6, -0.6]], 0.1, 24, 10), brown));
+      cd.add(mk(G.tube([[-10.15, 1.6, -0.6], [-9.6, 1.55, -0.85], [-9.0, 1.53, -0.95]], 0.1, 20, 10), brown));
+      cd.add(mk(G.tube([[-12.5, 1.62, 0.13], [-11.6, 1.45, 0.9], [-10.2, 1.45, 1.2], [-9.0, 1.53, 0.95]], 0.1, 32, 10), blue));
+      cd.add(mk(G.tube([[-12.5, 1.62, 0.0], [-11.5, 1.4, 0.25], [-10.0, 1.39, 0.05], [-9.0, 1.39, 0.0]], 0.1, 32, 10), gy));
+      var plug = new T.Group(); plug.position.set(-15.6, 1.75, 5.6);
+      var pb = G.lathe([[0.36, -0.1], [0.62, 0], [0.78, 0.5], [1.25, 1.4], [1.62, 2.2], [1.7, 2.6], [1.7, 2.95], [1.6, 3.02], [0, 3.02]], 48); pb.rotateZ(-Math.PI / 2);
+      plug.add(mk(pb, M.plastic('#F1F1EE', { roughness: 0.5 })));
+      [-0.95, 0.95].forEach(function (z) { var p = mk(new T.CylinderGeometry(0.24, 0.24, 1.9, 20), M.metal('#D9DCE0', 0.22), [3.97, 0, z]); p.rotation.z = Math.PI / 2; plug.add(p); });
+      [-1.62, 1.62].forEach(function (y) { plug.add(mk(new T.BoxGeometry(0.7, 0.07, 0.55), M.metal('#D9DCE0', 0.25), [2.6, y, 0])); });
+      cd.add(plug);
+      ctx.addPart({ id: 'cord', name: '전원 코드 · 플러그', label: '전원 코드·플러그', object: cd, offset: [-2.4, 0, 0], anchor: [-17.55, 1.05, 2.6],
+        role: '벽 콘센트에서 전기를 가져와요. 속선 3가닥 — 갈색(L) · 파랑(N) · 초록·노랑(접지).',
+        caution: '속선 색을 바꿔 잇지 않아요. 피복이 벗겨지거나 가닥(소선)이 삐져나오면 바로 빼 둬요.' });
+
+      /* ---- 코드 고정 클램프 ---- */
+      var cl = new T.Group();
+      cl.add(mk(new T.BoxGeometry(0.6, 0.24, 1.4), M.plastic('#DADAD4'), [-13.1, 2.07, 0]));
+      [-0.55, 0.55].forEach(function (z) { cl.add(mk(new T.CylinderGeometry(0.11, 0.11, 0.5, 12), steel, [-13.1, 2.0, z])); });
+      ctx.addPart({ id: 'clamp', name: '코드 고정 클램프', label: '코드 고정', object: cl, offset: [-2.4, 1.6, 0], anchor: [-13.1, 2.2, -0.7], showAssembled: false,
+        role: '코드를 눌러 잡아서, 당겨도 속선이 단자에서 빠지지 않게 해 줘요.',
+        caution: '코드 겉피복 위를 잡아야 해요(속선만 잡으면 안 됨). 두 나사를 고르게 조여요.' });
+
+      /* ---- 아랫덮개 ---- */
+      var bt = new T.Group();
+      bt.add(mk(G.slab(G.roundRect(28, 5.6, 0.9), 0.25, 0.05), white, [0, 0, 0]));
+      var r2 = G.roundRect(28, 5.6, 0.9); r2.holes.push(G.roundRectPath(27.5, 5.1, 0.65));
+      bt.add(mk(G.slab(r2, 1.0), white, [0, 0.25, 0]));
+      SCR.forEach(function (s) { bt.add(mk(new T.CylinderGeometry(0.46, 0.46, 0.6, 24), M.plastic('#ECECE7'), [s[0], 0.55, s[1]])); });
+      ctx.addPart({ id: 'bottom', name: '아랫덮개', object: bt, offset: [0, -2.8, 0], anchor: [6.0, 0.6, 2.8], side: 'b',
+        role: '아래쪽 케이스예요. 도체판이 이 안에 자리 잡고, 아래에서 나사로 윗덮개와 묶어요.',
+        caution: '안에 금속 부스러기·남은 나사가 없는지 닫기 전에 꼭 봐요(합선 위험).' });
+
+      /* ---- 나사 4개 ---- */
+      var sc = new T.Group();
+      SCR.forEach(function (s) {
+        var one = new T.Group(); one.position.set(s[0], 0, s[1]);
+        one.add(mk(new T.CylinderGeometry(0.36, 0.3, 0.16, 24), steel, [0, 0.04, 0]));
+        one.add(mk(new T.CylinderGeometry(0.13, 0.13, 1.85, 14), steel, [0, 1.05, 0]));
+        one.add(mk(G.helix(0.15, 0.035, 0.2, 1.9, 7), steel));
+        one.add(mk(new T.BoxGeometry(0.42, 0.02, 0.08), M.plastic('#3A3F46'), [0, -0.045, 0]));
+        one.add(mk(new T.BoxGeometry(0.08, 0.02, 0.42), M.plastic('#3A3F46'), [0, -0.045, 0]));
+        sc.add(one); screwObjs.push(one);
+      });
+      ctx.addPart({ id: 'screws', name: '나사(4개)', label: '나사', object: sc, offset: [0, -5.3, 0], anchor: [SCR[1][0], 0.6, SCR[1][1]], showAssembled: false, side: 'b',
+        role: '아래에서 올라가 윗덮개 기둥에 박혀 두 덮개를 묶어요.',
+        caution: '끝까지·수직으로. 덜 조이면 틈·흔들림, 너무 세면 나사산이 뭉개지고 금이 가요.' });
+
+      /* ---- 작동용: 흐르는 전기 ---- */
+      var cordBack = CORD.slice().reverse();
+      var trunkL = [[-10.7, 1.75, 4.65], [-12.6, 1.75, 4.65], [-15.6, 1.75, 5.6]].concat(cordBack.slice(1)).concat([[-12.5, 1.62, -0.13], [-11.8, 1.55, -0.55], [-11.05, 1.6, -0.6], [-10.15, 1.6, -0.6], [-9.0, 1.53, -0.95]]);
+      var pathsL = XS.map(function (x) { return trunkL.concat([[x - 0.5, 1.53, -0.95], [x, 1.9, -0.95]]); });
+      var trunkN = [[-9.0, 1.53, 0.95], [-10.2, 1.45, 1.2], [-11.6, 1.45, 0.9], [-12.5, 1.62, 0.13]].concat(CORD.slice(0, -1)).concat([[-15.6, 1.75, 5.6], [-12.6, 1.75, 6.55], [-10.7, 1.75, 6.55]]);
+      var pathsN = XS.map(function (x) { return [[x, 1.9, 0.95], [x - 0.5, 1.53, 0.95]].concat(trunkN); });
+      flowL = K3D.flow(ctx, pathsL, { color: '#FFB703', spacing: 1.1, speed: 6, size: 0.17, depthTest: false });
+      flowN = K3D.flow(ctx, pathsN, { color: '#5AA2FF', spacing: 1.4, speed: 6, size: 0.13, depthTest: false });
+      XS.forEach(function (x) {
+        var r = new T.Mesh(new T.TorusGeometry(1.5, 0.12, 12, 48), new T.MeshBasicMaterial({ color: '#FFC23D', transparent: true, opacity: 0, toneMapped: false, depthWrite: false }));
+        r.rotation.x = Math.PI / 2; r.position.set(x, 3.3, 0); r.userData.noFrame = true; ctx.root.add(r); rings.push(r);
+      });
+      /* 드라이버 */
+      driver = new T.Group();
+      driver.add(mk(new T.CylinderGeometry(0.12, 0.12, 3.4, 14), M.metal('#C3C8CF', 0.25), [0, -1.75, 0]));
+      driver.add(mk(new T.CylinderGeometry(0.62, 0.55, 3.2, 24), M.plastic('#F2B705', { roughness: 0.4 }), [0, -5.0, 0]));
+      driver.add(mk(new T.CylinderGeometry(0.64, 0.64, 0.5, 24), M.plastic('#1E1F22'), [0, -3.6, 0]));
+      driver.visible = false; ctx.scene.add(driver);
+      /* 금 간 표시(너무 세게 조였을 때) */
+      crack = new T.Group(); crack.position.set(SCR[1][0], 1.32, SCR[1][1]);
+      var cm = new T.MeshBasicMaterial({ color: '#E5484D', transparent: true, opacity: 0, toneMapped: false, depthTest: false });
+      [[0.2, 0.62], [1.4, 0.55], [2.5, 0.7], [3.7, 0.5], [4.9, 0.66]].forEach(function (a) {
+        var b = new T.Mesh(new T.BoxGeometry(a[1], 0.05, 0.06), cm); b.position.set(Math.cos(a[0]) * (0.42 + a[1] / 2), 0, Math.sin(a[0]) * (0.42 + a[1] / 2)); b.rotation.y = -a[0]; crack.add(b);
+      });
+      var ringC = new T.Mesh(new T.TorusGeometry(0.44, 0.05, 8, 32), cm); ringC.rotation.x = Math.PI / 2; crack.add(ringC);
+      crack.renderOrder = 20; crack.visible = false; ctx.scene.add(crack);
+      gauge = document.createElement('div'); gauge.className = 'gauge hide';
+      gauge.innerHTML = '<div>조임 힘(토크)</div><div class="trk"><div class="ndl"></div></div><div class="lg"><span>약함</span><span>알맞음</span><span>너무 셈</span></div>';
+      ctx.hud.appendChild(gauge);
+    },
+    resetOperate: function (ctx) {
+      flowL.kill(); flowN.kill();
+      rocker.rotation.x = -0.16; rockerMat.emissive.set('#000000'); lampMat.emissive.set('#000000');
+      rings.forEach(function (r) { r.material.opacity = 0; });
+      screwObjs.forEach(function (o, i) { o.position.set(SCR[i][0], 0, SCR[i][1]); o.rotation.set(0, 0, 0); });
+      bossMeshes.forEach(function (b) { b.material.emissive.set('#000000'); });
+      driver.visible = false; gauge.classList.add('hide'); crack.visible = false;
+    },
+    operate: async function (ctx, alive) {
+      var P = ctx.byId;
+      ctx.setOpacity(P.top, 0.2); ctx.setOpacity(P.shutter, 0.35);
+      ctx.caption('스위치를 켜면…');
+      await ctx.wait(700); if (!alive()) return;
+      await ctx.tw(260, function (k) { rocker.rotation.x = K3D.lerp(-0.16, 0.16, k); }, K3D.ease.back); if (!alive()) return;
+      rockerMat.emissive.set('#FF6A2A'); rockerMat.emissiveIntensity = 0.9; lampMat.emissive.set('#FF7A30'); lampMat.emissiveIntensity = 2.5;
+      flowL.start(); flowN.start();
+      ctx.setGlow(P.lbar, '#FFB703', 0.35); ctx.setGlow(P.nbar, '#5AA2FF', 0.3);
+      ctx.caption('병렬: 4개 구에 같은 전기가 동시에 갑니다', 'ok');
+      await ctx.tw(900, function (k) { rings.forEach(function (r) { r.material.opacity = 0.85 * k; }); }); if (!alive()) return;
+      await ctx.wait(3000); if (!alive()) return;
+      ctx.caption('꽂은 제품들의 전기는 코드 하나로 합쳐집니다 — 표시된 용량을 넘기면 코드·접점이 뜨거워져요');
+      await ctx.wait(4200); if (!alive()) return;
+      await ctx.tw(260, function (k) { rocker.rotation.x = K3D.lerp(0.16, -0.16, k); }, K3D.ease.back); if (!alive()) return;
+      rockerMat.emissive.set('#000000'); lampMat.emissive.set('#000000'); flowL.stop(); flowN.stop();
+      ctx.setGlow(P.lbar, null); ctx.setGlow(P.nbar, null);
+      rings.forEach(function (r) { r.material.opacity = 0; });
+      ctx.caption('끄면 모든 구의 전기가 한 번에 끊깁니다');
+      await ctx.wait(2200);
+    }
+  });
+
+  async function screwDemo(ctx, alive) {
+    var P = ctx.byId, i = 1, s = screwObjs[i], x = SCR[i][0], z = SCR[i][1], ndl = gauge.querySelector('.ndl');
+    var setN = function (v) { ndl.style.left = 'calc(' + (v * 100).toFixed(1) + '% - 2px)'; };
+    ctx.ground.visible = false; ctx.opLabels = ['screws'];
+    ctx.setOpacity(P.bottom, 0.28); ctx.setOpacity(P.top, 0.55); ctx.setOpacity(P.cord, 0.15);
+    await ctx.flyTo([x - 5.5, -6.5, z - 9.5], [x + 1.2, 0.6, z], 1000); if (!alive()) return;
+    driver.visible = true; gauge.classList.remove('hide'); setN(0);
+    var place = function (dy, rot) { s.position.set(x, dy, z); s.rotation.y = rot; driver.position.set(x, dy - 0.02, z); driver.rotation.y = rot; ctx.dirty(); };
+    place(-2.6, 0);
+    ctx.caption('① 나사를 구멍에 «수직»으로 맞춥니다');
+    await ctx.tw(1000, function (k) { place(K3D.lerp(-2.6, -1.7, k), 0); }); if (!alive()) return;
+    ctx.caption('② 돌려서 끝까지 — 멈추는 느낌이 오면 멈춥니다', 'ok');
+    await ctx.tw(2400, function (k) { place(K3D.lerp(-1.7, 0, k), k * Math.PI * 12); setN(0.55 * Math.pow(k, 3)); }, K3D.ease.lin); if (!alive()) return;
+    await ctx.wait(900); if (!alive()) return;
+    ctx.caption('③ 너무 세게 더 돌리면 ✕ 플라스틱 나사산이 뭉개지고 금이 갑니다', 'bad');
+    crack.visible = true;
+    await ctx.tw(1300, function (k) { place(0, Math.PI * 12 + k * Math.PI * 2); setN(0.55 + 0.4 * k); bossMeshes[i].material.emissive.set('#E5484D'); bossMeshes[i].material.emissiveIntensity = 0.8 * k; crack.children[0].material.opacity = k > 0.55 ? 1 : 0; }, K3D.ease.in); if (!alive()) return;
+    await ctx.wait(1600); if (!alive()) return;
+    bossMeshes[i].material.emissive.set('#000000'); crack.visible = false;
+    ctx.caption('④ 덜 조이면 ✕ 틈이 생기고 흔들립니다', 'bad');
+    await ctx.tw(700, function (k) { place(-0.35 * k, Math.PI * 14 - k * Math.PI * 2); setN(0.95 - 0.7 * k); P.bottom.op.y = -0.35 * k; ctx.applyPart(P.bottom); }); if (!alive()) return;
+    await ctx.wait(1700); if (!alive()) return;
+    ctx.caption('알맞게 · 끝까지 · 수직으로 — 전동 드라이버는 정해진 토크 눈금 그대로', 'ok');
+    await ctx.tw(700, function (k) { place(-0.35 * (1 - k), Math.PI * 12 + k * Math.PI * 2); setN(0.25 + 0.3 * k); P.bottom.op.y = -0.35 * (1 - k); ctx.applyPart(P.bottom); }); if (!alive()) return;
+    await ctx.wait(2200); if (!alive()) return;
+    driver.visible = false; gauge.classList.add('hide');
+    ctx.ground.visible = true;
+    var f = ctx.computeFrame(new THREE.Vector3(-5, 15, 23).sub(new THREE.Vector3(-1.5, 1.5, 0.5)).normalize());
+    if (f) { var p = f.center.clone().addScaledVector(f.dir, f.dist); await ctx.flyTo([p.x, p.y, p.z], [f.center.x, f.center.y, f.center.z], 900); }
+  }
+})();
+</script>
+</body>
+</html>

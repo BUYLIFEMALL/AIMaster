@@ -1,0 +1,728 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+
+<!-- 견본 · 기계(엔진) — «흡입·압축·폭발·배기 4단계로 도는 엔진»
+     설치·인터넷 없이 더블클릭으로 열린다(three.js r147 classic script · file://).
+     이해를 돕는 단순화 모형이다. 캠축·밸브 구동 장치·냉각·윤활 장치는 넣지 않았다. 숫자(회전수·온도·압력)는 쓰지 않는다. -->
+<style>
+:root{--navy:#14213D;--yellow:#FCA311;--bg:#F4F6FA;--ink:#1B2333;--muted:#5B6474;--ok:#1E9E5A;--bad:#D6333B;--line:#D5DBE5}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);overflow:hidden;font-family:"Pretendard",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+#lines{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#labels{position:fixed;inset:0;pointer-events:none}
+.lbl{position:absolute;left:0;top:0;white-space:nowrap;font-size:15px;font-weight:700;color:var(--navy);background:rgba(255,255,255,.96);border:1px solid var(--line);border-left:4px solid var(--yellow);border-radius:8px;padding:3px 9px 3px 7px;box-shadow:0 2px 8px rgba(20,33,61,.14);line-height:1.25;transform:translate(0,-50%)}
+.lbl.sel{background:var(--navy);color:#fff;border-color:var(--navy);border-left-color:var(--yellow)}
+.tag{position:absolute;left:0;top:0;white-space:nowrap;font-size:13px;font-weight:700;color:var(--muted);background:rgba(244,246,250,.9);border:1px solid #CBD3DF;border-radius:999px;padding:2px 9px;line-height:1.3;transform:translate(-50%,-50%)}
+.tag i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:0}
+#title{position:fixed;left:16px;top:12px;pointer-events:none;display:flex;flex-direction:column;gap:2px;z-index:2}
+#title b{font-size:21px;font-weight:800;color:var(--navy);letter-spacing:-.3px}
+#title span{font-size:14px;color:var(--muted);font-weight:600}
+#hud{position:fixed;left:50%;top:14px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none;width:max-content;max-width:min(92%,780px)}
+#caption{text-align:center;background:var(--navy);color:#fff;font-size:19px;font-weight:700;padding:9px 20px;border-radius:999px;box-shadow:0 6px 18px rgba(20,33,61,.22);line-height:1.35;transition:background .25s;word-break:keep-all}
+#caption.s0{background:#2C6FB7}#caption.s1{background:var(--navy)}#caption.s2{background:#D9660B}#caption.s3{background:#5E6673}
+#steps{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.92);border:1px solid var(--line);border-radius:999px;padding:4px 6px;box-shadow:0 2px 10px rgba(20,33,61,.1)}
+#steps span{font-size:16px;font-weight:800;color:#8A93A3;padding:4px 12px;border-radius:999px;transition:background .2s,color .2s}
+#steps i{font-style:normal;color:#B5BDCA;font-weight:800;font-size:14px}
+#steps span.on{color:#fff}
+#steps span.on[data-s="0"]{background:#2C6FB7}#steps span.on[data-s="1"]{background:var(--navy)}#steps span.on[data-s="2"]{background:#E8740F}#steps span.on[data-s="3"]{background:#6B7380}
+#sub{font-size:13px;font-weight:700;color:var(--muted);background:rgba(244,246,250,.85);padding:1px 8px;border-radius:6px;margin-top:-3px}
+#card{position:fixed;right:14px;top:150px;width:250px;background:#fff;border-radius:14px;box-shadow:0 10px 30px rgba(20,33,61,.18);padding:12px 14px;border-top:6px solid var(--yellow);font-size:15px;line-height:1.5;display:none}
+#card h3{margin:0 0 4px;font-size:17px;color:var(--navy)}
+#card p{margin:0;color:var(--ink);word-break:keep-all}
+#note{position:fixed;left:14px;bottom:72px;font-size:13px;font-weight:600;color:var(--muted);background:rgba(255,255,255,.8);border:1px solid var(--line);border-radius:8px;padding:4px 9px;pointer-events:none;line-height:1.4}
+#bar{position:fixed;left:0;right:0;bottom:0;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px));background:rgba(244,246,250,.94);border-top:1px solid #DDE2EA;backdrop-filter:blur(6px)}
+#bar button{font-family:inherit;font-size:17px;font-weight:700;color:var(--navy);background:#fff;border:2px solid #CBD3DF;border-radius:10px;padding:7px 11px;cursor:pointer;line-height:1.2;white-space:nowrap}
+#bar button:hover{border-color:var(--navy)}
+#bar button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+#bar button.add{background:#FFF6E3;border-color:var(--yellow)}
+#bar .sep{width:1px;height:28px;background:#CBD3DF;margin:0 4px}
+@media (max-width:760px){
+  #hud{top:58px;gap:6px;max-width:calc(100% - 20px)}
+  #caption{font-size:15px;padding:7px 14px;border-radius:18px}
+  #steps span{font-size:14px;padding:3px 8px}#steps i{font-size:12px}#steps{gap:3px}
+  #sub{font-size:12px}
+  #title b{font-size:18px}#title span{font-size:13px}
+  #bar{gap:5px}#bar button{font-size:15px;padding:6px 8px}#bar .sep{display:none}
+  #card{top:auto;bottom:112px;left:8px;right:8px;width:auto;padding:8px 12px;font-size:14px;border-top-width:4px}
+  #card h3{font-size:15px;margin-bottom:2px}
+  #note{bottom:112px;font-size:12px}
+  .lbl{font-size:13px;padding:2px 7px 2px 6px}.tag{font-size:12px}
+}
+</style>
+<title>4행정 엔진 — 웹 3D 견본과 프롬프트 | 3D 요청 사전</title>
+<meta name="description" content="흡입·압축·폭발·배기를 한 단계씩 보여 주는 엔진 웹 3D 견본과 AI 프롬프트." />
+<link rel="canonical" href="https://class-3d-order.buylife.xyz/engine" />
+<meta name="robots" content="noindex,nofollow" />
+<style id="nd3-css">@font-face{font-family:'Pretendard';font-weight:45 920;font-style:normal;font-display:swap;src:url('/fonts/PretendardVariable.woff2') format('woff2')}#nd3-bar{position:fixed;top:max(10px,env(safe-area-inset-top,0px));right:max(10px,env(safe-area-inset-right,0px));z-index:2147481000;display:flex;gap:6px;align-items:center;font:700 13px/1 "Pretendard",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all}#nd3-bar a,#nd3-bar button{font:inherit;display:inline-flex;align-items:center;gap:4px;height:34px;padding:0 11px;border-radius:999px;border:1.5px solid #D6DCE6;background:rgba(255,255,255,.94);color:#14213D;text-decoration:none;cursor:pointer;box-shadow:0 2px 8px rgba(20,33,61,.12)}#nd3-bar button{background:#FCA311;border-color:#FCA311;color:#1b1200}#nd3-bar a:focus-visible,#nd3-bar button:focus-visible{outline:3px solid #93B4F5;outline-offset:2px}#nd3-toast{position:fixed;top:calc(max(10px,env(safe-area-inset-top,0px)) + 42px);right:max(10px,env(safe-area-inset-right,0px));z-index:2147481001;max-width:min(300px,calc(100vw - 20px));background:#14213D;color:#fff;font:600 14px/1.45 "Pretendard",-apple-system,"Apple SD Gothic Neo",sans-serif;padding:10px 16px;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:opacity .2s}#nd3-toast.on{opacity:1;pointer-events:auto}#nd3-toast a{color:#FCA311;font-weight:800}#nd3-prompt{position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0}#ndfb-btn,#ndst-btn,#ndst-pop{display:none!important}@media (max-width:640px){#nd3-bar a{display:none}#nd3-bar button{height:32px;padding:0 10px;font-size:12.5px}#nd3-bar .nd3-long{display:none}}</style>
+<script type="application/json" id="nd3-src">"# 3D 만들기 — 4행정 엔진 (견본 프롬프트)\n\n> 쓰는 법: 이 글 전체를 그대로 AI 에이전트(클로드 코드 등)에게 붙여 넣으세요. 결과는 더블클릭으로 열리는 파일 하나입니다.\n\n## ① 내 정보\n- 만들 것: 실린더 하나짜리 엔진이 흡입 → 압축 → 폭발 → 배기 4단계로 도는 모습을 보여 주는 3D 모형\n- 어디에 쓸지: 수업 · SNS 홍보 영상(도는 장면을 화면 녹화)\n- 크기: 실제 치수 없음 — 흔한 단기통 엔진의 비율(대략)\n- 색·재질: 금속은 차분한 회색·청회색으로 부품마다 살짝 다르게(피스톤은 밝은 은색, 크랭크축은 짙은 회색, 흡기 밸브는 푸른 강철, 배기 밸브는 구릿빛). 자른 면은 연한 빗금. 바탕은 밝은 회백색(#F4F6FA)\n- 부품(아는 만큼):\n  1. 실린더 — 냉각 핀 달린 둥근 통. 앞쪽 절반을 잘라 낸 단면, 잘린 앞쪽은 반투명 유리처럼 흐리게\n  2. 피스톤 — 실린더 안을 오르내리는 마개(링 2줄, 피스톤 핀)\n  3. 커넥팅 로드 — 피스톤 핀과 크랭크 핀을 잇는 막대\n  4. 크랭크축 — 돌아가는 축 + 팔 2장 + 반달 모양 균형추, 앞쪽에 도는 게 보이는 바퀴(주황 표시)\n  5. 실린더 헤드 — 위 뚜껑. 왼쪽 흡기 통로 · 오른쪽 배기 통로가 굽어 지나감\n  6. 흡기 밸브 · 배기 밸브 — 버섯 모양, 위쪽에 스프링. 밸브 덮개 안에 있음\n  7. 점화 플러그 — 헤드 가운데, 흰 몸통이 덮개 위로 나옴\n  8. 흡기관(왼쪽) · 배기관(오른쪽) · 크랭크실(아래 상자)\n- 보여 주고 싶은 것:\n  [x] 손가락으로 돌려 보기   [x] 작동 모습 — 크랭크축이 돌면 피스톤이 오르내림(크랭크·로드·피스톤이 기하학적으로 맞게, 로드 길이는 늘 같게). 크랭크 두 바퀴 = 한 순환:\n      ① 흡입: 흡기 밸브 열림, 푸른 안개(혼합기)가 흡기관에서 빨려 들어옴, 피스톤 내려감\n      ② 압축: 두 밸브 닫힘, 안개가 작게 눌림, 피스톤 올라감\n      ③ 폭발: 플러그 번쩍, 주황 불꽃이 플러그에서 퍼지며 피스톤이 세게(조금 더 빨리) 내려감\n      ④ 배기: 배기 밸브 열림, 회색 연기가 배기관으로 빠져나감, 피스톤 올라감\n      (다음 순환의 안개는 흡기관에서 기다리다가 흡입 때 들어옴)\n  [x] 돌리기/멈춤   [x] 천천히(단계마다 자막)   [x] 한 단계씩(누를 때마다 다음 단계에서 멈춤 — 밸브가 가장 크게 열린 때·꽉 눌린 때·불꽃이 퍼진 때)\n  [x] 단면 보기/겉모습 보기(자른 면이 앞으로 밀려 나가며 닫힘)   [x] 이름표 끄기   [x] 처음 시점\n  - 화면 위쪽에 «흡입 → 압축 → 폭발 → 배기» 진행 막대(지금 단계만 색칠) + 작은 글씨 «크랭크축 두 바퀴 = 한 순환»\n  - 처음 열면 0.5초 뒤 «천천히» 속도로 한 순환을 보여 주고, 그다음 보통 속도로 계속 돎\n- 자료: 없음(흔한 구조로 단순화 — 캠축·밸브를 미는 장치·냉각·윤활 장치는 넣지 않음)\n- 화면에 꼭 넣을 말: 단계별 자막 한 문장씩(예: «③ 폭발 — 플러그 불꽃에 혼합기가 타며 부풀어, 피스톤을 세게 밀어 내립니다») · 구석에 «이해를 돕는 단순화 모형 — 실제 엔진과 다름»\n- 이름표: 피스톤 · 커넥팅 로드 · 크랭크축 · 흡기 밸브 · 배기 밸브 · 점화 플러그. 관 끝에 작은 표 «흡기관 · 배기관»\n- ⛔ 회전수·온도·압력 같은 숫자는 쓰지 않는다. 겉모습일 때는 속 부품(피스톤·로드·밸브) 이름표를 숨긴다\n\n## ② 숫자 지키는 법\n- [자로 잼] 값과 «꼭 정확해야 하는 것»은 그대로 쓴다. 맞지 않아 보여도 바꾸지 말고 9번에 «서로 맞지 않는 곳»으로 알린다.\n- [대략] 값은 전체 비율이 맞도록 조금 고쳐도 된다. (모름) 값은 흔한 비율로 정하고 «추정»으로 알린다. 치수를 하나도 주지 않았으면 흔한 비율로 만들고 9번 보고에 «추정»으로 알린다.\n- 부품 크기의 합이 전체 크기를 넘으면 [자로 잼] 쪽을 믿고, 나머지를 줄인다.\n\n## ③ 만드는 규칙\n\n너는 내 상품을 웹 3D로 만들어 주는 에이전트다. 아래 순서를 지켜라.\n\n1. **폴더 준비** — 바탕화면에 `3D_\u003c상품이름>` 폴더를 만들고, 안에 `vendor` 폴더를 만든다.\n   three.js **r147** 파일 2개를 받아 `vendor`에 넣는다:\n   - https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js\n   - https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js\n   ⛔ `import`(모듈) 방식은 쓰지 않는다 — `\u003cscript src=\"vendor/...\">` 로만. 그래야 인터넷 없이 더블클릭으로 열린다.\n2. **파일 하나** — `index.html` 한 파일에 모두 넣는다(글꼴·외부 주소 없이). 전체 1MB 아래로.\n3. **모양** — 상자·원통·구·원뿔·튜브 같은 기본 도형으로 부품을 만들고, **내가 준 cm 비율**을 지킨다(1cm = 0.01).\n   부품끼리 박히거나 떠 있지 않게 맞붙인다. 색은 차분하게, 그림자와 은은한 조명.\n   전체 크기만 있고 부품 크기를 모르면, 부품 크기의 합이 전체 크기와 맞게 비율로 나누고 9번 보고에 «추정»으로 알린다.\n   검정·남색처럼 어두운 색은 테두리 빛(가장자리 하이라이트)을 넣어 옆 부품과 구분되게 한다.\n4. **화면** — 한국어. 왼쪽 위 제목 · 끌어서 돌리기 · 휠/두 손가락 확대 · 부품마다 이름표 · 부품을 누르면 설명 카드 ·\n   아래에 «보여 주고 싶은 것»에 맞는 단추(예: 분해 보기 / 조립 보기 / 작동 보기 / 색 / 처음 시점) · 이름표 끄기 단추.\n   **이 상품에 맞지 않는 단추는 만들지 않는다**(예: 움직이는 곳이 없으면 «작동 보기» 없음).\n   이름표는 **지금 눈에 보이는 부품에만** 붙인다(조립 상태에서 속에 숨은 부품은 분해했을 때 이름표를 띄운다).\n   휴대폰 세로 화면에서도 상품 전체가 보이게 카메라 거리를 맞춘다. 설명 카드는 **상품을 가리지 않게** — 휴대폰에서는 화면 아래쪽에 작게.\n5. **원래 떨어지지 않는 부분**(이중벽·용접·한 덩어리로 찍어 낸 부품)은 억지로 떼지 말고 **반으로 잘라 본 단면**으로 보여 주며, 카드에 «실제로는 떨어지지 않음»을 적는다.\n6. **자료 쓰는 법**\n   - 설명서·도면이 있으면: 부품 이름·개수·조립 순서를 **설명서 그대로** 따른다.\n   - 사진만 있으면: 겉모습은 사진대로, **보이지 않는 속 구조는 일반적인 구조로 추정**하고 화면 구석에 «속 구조는 추정입니다»를 적는다.\n   - 아무 자료가 없으면: 흔한 구조로 만들고 같은 문구를 적는다. (다른 안내 문구와 함께 해당되면 한 상자에 여러 줄로)\n7. **하지 말 것** — 사실 확인 안 된 숫자·효능·인증·가격을 화면에 쓰지 않는다. 인체·의료 내용이면 «이해를 돕는 모형 — 실제와 다름»을 적는다.\n8. **스스로 점검(최대 3번 고치기)** — 브라우저로 열어 PC 폭과 휴대폰 폭에서 화면을 찍어 직접 본다\n   (화면 찍는 도구가 없으면 나에게 열어 보라고 하고 무엇이 보이는지 물어본다).\n   - 오류 메시지 0 · 이름표가 서로 겹치지 않음 · 부품이 박히거나 떠 있지 않음 · 단추가 모두 작동 · 휴대폰에서 잘리지 않음 · 설명 카드가 상품을 가리지 않음\n9. **끝나면 알려 줄 것(3줄)** — ① 파일 위치와 여는 법 ② 내가 준 정보 중 쓰지 못한 것·추정한 것 ③ 더 정확하게 하려면 무엇을 주면 되는지(예: 앞·옆 사진, 몇 군데 치수).\n\n(선택) 홍보 영상이 필요하면: «작동 보기 장면을 15초 세로 영상으로 녹화하는 법도 알려 줘»라고 덧붙이세요."</script>
+<script>(function(){function mk(){if(document.getElementById('nd3-bar'))return;var b=document.createElement('nav');b.id='nd3-bar';b.setAttribute('aria-label','3D 요청 사전');b.innerHTML='<a href="/" aria-label="3D 견본 목록으로">← <span class="nd3-long">견본 </span>목록</a>'+'<button type="button" class="copy-btn" id="btn-copy-3d-engine" data-nd-kind="3d:engine">📋 프롬프트<span class="nd3-long"> 복사</span></button>'+'<a href="/order">내 상품<span class="nd3-long">으로</span> →</a>';document.body.appendChild(b);var t=document.createElement('div');t.id='nd3-toast';t.setAttribute('role','status');t.setAttribute('aria-live','polite');document.body.appendChild(t);var tm;function say(m){t.innerHTML='';t.appendChild(document.createTextNode(m));t.insertAdjacentHTML('beforeend','<br><a href="/order">내 상품으로 만들기 →</a> · <a href="/">견본 목록</a>');t.classList.add('on');clearTimeout(tm);tm=setTimeout(function(){t.classList.remove('on')},6000)}var btn=b.querySelector('button');if(!btn)return;btn.addEventListener('click',function(){var s='';try{s=JSON.parse(document.getElementById('nd3-src').textContent)}catch(e){}function fb(){var ta=document.createElement('textarea');ta.id='nd3-prompt';ta.value=s;document.body.appendChild(ta);try{ta.select();document.execCommand('copy');say('복사했습니다 — AI 에이전트(클로드 코드 등)에 붙여 넣으세요')}catch(e){say('자동 복사가 막혔습니다. 다시 눌러 주세요')}ta.remove()}try{navigator.clipboard.writeText(s).then(function(){say('복사했습니다 — AI 에이전트(클로드 코드 등)에 붙여 넣으세요')},fb)}catch(e){fb()}})}if(document.readyState==='complete')mk();else addEventListener('load',mk)})();</script>
+</head>
+<body>
+<canvas id="cv" tabindex="0" aria-label="4행정 엔진 3D 화면 — 끌어서 돌려 봅니다"></canvas>
+<svg id="lines"></svg>
+<div id="labels"></div>
+<div id="title"><b>4행정 엔진</b><span>끌어서 돌려 보기 · 부품을 누르면 설명</span></div>
+<div id="hud">
+  <div id="caption">엔진이 도는 모습을 봅니다</div>
+  <div id="steps"><span data-s="0">흡입</span><i>→</i><span data-s="1">압축</span><i>→</i><span data-s="2">폭발</span><i>→</i><span data-s="3">배기</span></div>
+  <div id="sub">크랭크축 두 바퀴 = 한 순환</div>
+</div>
+<div id="card"><h3 id="cardT"></h3><p id="cardP"></p></div>
+<div id="note">이해를 돕는 단순화 모형 — 실제 엔진과 다름</div>
+<div id="bar">
+  <button id="bRun" class="add">▶ 돌리기</button>
+  <button id="bSlow">천천히</button>
+  <button id="bStep">한 단계씩 ▸</button>
+  <span class="sep"></span>
+  <button id="bCut">겉모습</button>
+  <button id="bLbl">이름표 끄기</button>
+  <span class="sep"></span>
+  <button id="bHome">처음 시점</button>
+</div>
+
+<script src="/vendor/three-r147.min.js"></script>
+<script src="/vendor/OrbitControls-r147.js"></script>
+<script>
+(function () {
+  'use strict';
+  var V = function (x, y, z) { return new THREE.Vector3(x, y, z || 0); };
+  function lin(h) { return new THREE.Color(h).convertSRGBToLinear(); }
+  function clamp(x, a, b) { return Math.max(a, Math.min(b, x)); }
+  function smooth(t) { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }
+
+  // ── 무대 ──
+  var cv = document.getElementById('cv');
+  var renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.localClippingEnabled = true;
+  var scene = new THREE.Scene();
+  scene.background = new THREE.Color(0xF4F6FA);
+  var camera = new THREE.PerspectiveCamera(35, 1, 0.05, 50);
+  var controls = new THREE.OrbitControls(camera, cv);
+  controls.enableDamping = true; controls.enablePan = false; controls.minDistance = 1.5; controls.maxDistance = 12;
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xAEB7C6, 0.75));
+  var sun = new THREE.DirectionalLight(0xffffff, 0.7);
+  sun.position.set(1.6, 3.2, 3.0); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.01;
+  sun.shadow.camera.left = -1.4; sun.shadow.camera.right = 1.4; sun.shadow.camera.top = 2.0; sun.shadow.camera.bottom = -1.0;
+  scene.add(sun);
+  var fill = new THREE.DirectionalLight(0xDCE4F2, 0.35); fill.position.set(-2.4, 0.8, 2.0); scene.add(fill);
+  var fire = new THREE.PointLight(0xFF8A1E, 0, 1.6, 2); fire.position.set(0, 0.86, 0.12); scene.add(fire);
+
+  // 바닥 그림자 받침
+  var ground = new THREE.Mesh(new THREE.CircleGeometry(1.6, 48), new THREE.ShadowMaterial({ opacity: 0.07 }));
+  ground.rotation.x = -Math.PI / 2; ground.position.y = -0.43; ground.receiveShadow = true; scene.add(ground);
+
+  // 자른 면 — 이 평면보다 앞(z가 큰 쪽)의 몸체는 그리지 않는다. 겉모습일 때는 평면을 앞으로 밀어 낸다.
+  var CUT_OUT = 0.75;
+  var clip = new THREE.Plane(V(0, 0, -1), 0);        // z < c 만 그림(몸체)
+  var ghostClip = new THREE.Plane(V(0, 0, 1), 0);    // z > c 만 그림(앞쪽 반투명 벽)
+
+  // ── 치수(모형 단위) — 실제 엔진 치수가 아니라 보기 좋은 비율 ──
+  var R = 0.20, L = 0.60;                 // 크랭크 반지름 · 커넥팅 로드 길이
+  var PIN_TO_TOP = 0.12, PISTON_H = 0.28, BORE = 0.265, PISTON_R = 0.255;
+  var HEAD_Y = 1.0;                       // 연소실 천장(실린더 헤드 아랫면)
+  var VX = 0.14, VR = 0.085, LIFT = 0.06; // 밸브 위치 · 밸브 머리 반지름 · 열리는 깊이
+  var PORT_R = 0.06, PIPE_Y = 1.17;
+
+  // ── 재질 ──
+  var hatch = (function () {
+    var c = document.createElement('canvas'); c.width = c.height = 64; var g = c.getContext('2d');
+    g.fillStyle = '#E3E7ED'; g.fillRect(0, 0, 64, 64); g.strokeStyle = '#B7C0CC'; g.lineWidth = 5;
+    for (var i = -64; i < 128; i += 21) { g.beginPath(); g.moveTo(i, 64); g.lineTo(i + 64, 0); g.stroke(); }
+    var t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(9, 9); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; return t;
+  })();
+  var PARTMATS = {};   // 부품 이름 → 재질들(누르면 빛나게)
+  function M(part, hex, o) {
+    var m = new THREE.MeshStandardMaterial(Object.assign({ color: lin(hex), roughness: 0.48, metalness: 0.35 }, o || {}));
+    (PARTMATS[part] = PARTMATS[part] || []).push(m); return m;
+  }
+  var ghostMat = new THREE.MeshStandardMaterial({ color: lin(0xC9D3E1), roughness: 0.3, metalness: 0, transparent: true, opacity: 0.11, depthWrite: false, clippingPlanes: [ghostClip] });
+  var capMats = {};
+  function capMat(part) {
+    if (!capMats[part]) { capMats[part] = new THREE.MeshStandardMaterial({ color: 0xffffff, map: hatch, roughness: 0.9, metalness: 0, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }); (PARTMATS[part] = PARTMATS[part] || []).push(capMats[part]); }
+    return capMats[part];
+  }
+
+  var engine = new THREE.Group(); scene.add(engine);
+  var hitList = [], caps = [], ghosts = [];
+  function add(mesh, part, opt) {
+    opt = opt || {};
+    mesh.castShadow = opt.shadow !== false; mesh.receiveShadow = true;
+    mesh.userData.part = part; mesh.userData.clipped = !!opt.clipped;
+    (opt.parent || engine).add(mesh); hitList.push(mesh);
+    if (opt.clipped && opt.ghost !== false) {     // 잘린 앞쪽 절반을 반투명 유리처럼
+      var g = new THREE.Mesh(mesh.geometry, ghostMat); g.position.copy(mesh.position); g.rotation.copy(mesh.rotation); g.scale.copy(mesh.scale);
+      g.renderOrder = 5; (opt.parent || engine).add(g); ghosts.push(g);
+    }
+    return mesh;
+  }
+  function addCap(pts, part, parent) {   // 자른 면(빗금) — z=0 평면의 다각형
+    var sh = new THREE.Shape(pts.map(function (p) { return new THREE.Vector2(p[0], p[1]); }));
+    var m = new THREE.Mesh(new THREE.ShapeGeometry(sh), capMat(part)); m.userData.part = part; m.receiveShadow = true;
+    (parent || engine).add(m); caps.push(m); hitList.push(m); return m;
+  }
+  function lathe(profile, mat, segs) {     // 모서리를 날카롭게 — 꼭짓점을 겹쳐 넣고 법선을 다시 계산
+    var pts = [];
+    profile.forEach(function (p, i) { pts.push(new THREE.Vector2(p[0], p[1])); pts.push(new THREE.Vector2(p[0], p[1])); });
+    pts.push(new THREE.Vector2(profile[0][0], profile[0][1]));
+    var g = new THREE.LatheGeometry(pts, segs || 72); g.computeVertexNormals();
+    return new THREE.Mesh(g, mat);
+  }
+  function mirrorPts(pts) { return pts.map(function (p) { return [-p[0], p[1]]; }); }
+
+  // ── 실린더(냉각 핀 달린 통) ──
+  var CYL_Y0 = 0.28;
+  var cylProf = [[BORE, CYL_Y0], [0.36, CYL_Y0], [0.36, CYL_Y0 + 0.03], [0.31, CYL_Y0 + 0.03]];
+  [0.42, 0.54, 0.66, 0.78, 0.90].forEach(function (y) { cylProf.push([0.31, y], [0.40, y], [0.40, y + 0.026], [0.31, y + 0.026]); });
+  cylProf.push([0.31, HEAD_Y], [BORE, HEAD_Y]);
+  var matCyl = M('cyl', 0x9EA8B6, { side: THREE.DoubleSide, clippingPlanes: [clip], clipShadows: true });
+  var cylMesh = add(lathe(cylProf.slice().reverse(), matCyl), 'cyl', { clipped: true });
+  addCap(cylProf, 'cyl'); addCap(mirrorPts(cylProf), 'cyl');
+
+  // ── 실린더 헤드(뚜껑) — 흡기·배기 통로가 지나간다 ──
+  var HEAD_TOP = 1.30, HX = 0.42, HZ = 0.30;
+  var matHead = M('head', 0x8E9AAB, { side: THREE.DoubleSide, clippingPlanes: [clip], clipShadows: true });
+  var headMesh = new THREE.Mesh(new THREE.BoxGeometry(HX * 2, HEAD_TOP - HEAD_Y, HZ * 2), matHead);
+  headMesh.position.set(0, (HEAD_Y + HEAD_TOP) / 2, 0); add(headMesh, 'head', { clipped: true });
+  // 통로 곡선(밸브 자리 → 헤드 옆면) — 흡기는 왼쪽, 배기는 오른쪽
+  function portCurve(side) { return new THREE.QuadraticBezierCurve(new THREE.Vector2(side * VX, HEAD_Y), new THREE.Vector2(side * VX, PIPE_Y), new THREE.Vector2(side * HX, PIPE_Y)); }
+  function offsetEdge(curve, sgn) {   // 곡선 양옆으로 PORT_R 만큼 떨어진 선
+    var out = [];
+    for (var i = 0; i <= 20; i++) { var t = i / 20, p = curve.getPoint(t), d = curve.getTangent(t); out.push([p.x - d.y * PORT_R * sgn, p.y + d.x * PORT_R * sgn]); }
+    return out;
+  }
+  (function () {
+    // 왼쪽(흡기): 곡선이 위로 갔다 왼쪽으로 꺾인다 — 왼쪽 법선(+1)이 안쪽 모서리
+    var ci = portCurve(-1), ce = portCurve(1);
+    var inInner = offsetEdge(ci, 1), inOuter = offsetEdge(ci, -1);
+    var exInner = offsetEdge(ce, -1), exOuter = offsetEdge(ce, 1);
+    var main = [[-HX, HEAD_TOP]].concat(inOuter.slice().reverse(), exOuter, [[HX, HEAD_TOP]]);
+    addCap(main, 'head');
+    addCap([[-HX, HEAD_Y]].concat(inInner), 'head');
+    addCap([[HX, HEAD_Y]].concat(exInner), 'head');
+    // 통로 안쪽 벽(반원 관)
+    var matPort = M('head', 0x6E7A8B, { side: THREE.DoubleSide, clippingPlanes: [clip], clipShadows: true, roughness: 0.7 });
+    [ci, ce].forEach(function (c) {
+      var c3 = new THREE.CurvePath(); var p0 = c.v0, p1 = c.v1, p2 = c.v2;
+      var cc = new THREE.QuadraticBezierCurve3(V(p0.x, p0.y - 0.005, 0), V(p1.x, p1.y, 0), V(p2.x - Math.sign(p2.x) * 0.002, p2.y, 0));
+      var tm = new THREE.Mesh(new THREE.TubeGeometry(cc, 32, PORT_R, 24, false), matPort);
+      add(tm, 'head', { clipped: true, ghost: false });
+    });
+  })();
+
+  // ── 밸브 덮개 ──
+  var COV_Y0 = HEAD_TOP, COV_Y1 = 1.52, CX = 0.36, CZ = 0.26, CW = 0.04;
+  var matCov = M('cover', 0xAFB7C3, { side: THREE.DoubleSide, clippingPlanes: [clip], clipShadows: true });
+  (function () {
+    var U = [[-CX, COV_Y0], [-CX + CW, COV_Y0], [-CX + CW, COV_Y1 - CW], [CX - CW, COV_Y1 - CW], [CX - CW, COV_Y0], [CX, COV_Y0], [CX, COV_Y1], [-CX, COV_Y1]];
+    var sh = new THREE.Shape(U.map(function (p) { return new THREE.Vector2(p[0], p[1]); }));
+    var g = new THREE.ExtrudeGeometry(sh, { depth: CZ * 2 - 2 * CW, bevelEnabled: false }); g.translate(0, 0, -CZ + CW);
+    add(new THREE.Mesh(g, matCov), 'cover', { clipped: true });
+    [-1, 1].forEach(function (s) {
+      var p = new THREE.Mesh(new THREE.BoxGeometry(CX * 2, COV_Y1 - COV_Y0, CW), matCov); p.position.set(0, (COV_Y0 + COV_Y1) / 2, s * (CZ - CW / 2));
+      add(p, 'cover', { clipped: true });
+    });
+    addCap(U, 'cover');
+  })();
+
+  // ── 크랭크실(아래 상자) ──
+  var KX = 0.48, KTOP = 0.28, KBOT = -0.42, KW = 0.05, KZ = 0.34;
+  var matCase = M('case', 0x848FA0, { side: THREE.DoubleSide, clippingPlanes: [clip], clipShadows: true });
+  function arcPts(cx, cy, r, a0, a1, n) { var o = []; for (var i = 0; i <= n; i++) { var a = a0 + (a1 - a0) * i / n; o.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); } return o; }
+  (function () {
+    var ro = 0.16, ri = ro - KW, yIn = KTOP - KW, bIn = KBOT + KW, xIn = KX - KW;
+    function body(withLip) {
+      var p = withLip ? [[-KX, KTOP], [-BORE, KTOP], [-BORE, yIn]] : [[-KX, yIn]];
+      p.push([-xIn, yIn]);
+      p = p.concat(arcPts(-xIn + ri, bIn + ri, ri, Math.PI, 1.5 * Math.PI, 8), arcPts(xIn - ri, bIn + ri, ri, 1.5 * Math.PI, 2 * Math.PI, 8));
+      p.push([xIn, yIn]);
+      p = p.concat(withLip ? [[BORE, yIn], [BORE, KTOP], [KX, KTOP]] : [[KX, yIn]]);
+      p = p.concat(arcPts(KX - ro, KBOT + ro, ro, 0, -0.5 * Math.PI, 8), arcPts(-KX + ro, KBOT + ro, ro, -0.5 * Math.PI, -Math.PI, 8));
+      return p;
+    }
+    var U = body(false);
+    var g = new THREE.ExtrudeGeometry(new THREE.Shape(U.map(function (p) { return new THREE.Vector2(p[0], p[1]); })), { depth: KZ * 2, bevelEnabled: false }); g.translate(0, 0, -KZ);
+    add(new THREE.Mesh(g, matCase), 'case', { clipped: true });
+    // 윗판(실린더 자리에 둥근 구멍)
+    var top = new THREE.Shape([V(-KX, -KZ), V(KX, -KZ), V(KX, KZ), V(-KX, KZ)].map(function (v) { return new THREE.Vector2(v.x, v.y); }));
+    var hole = new THREE.Path(); hole.absarc(0, 0, BORE, 0, Math.PI * 2, true); top.holes.push(hole);
+    var tg = new THREE.ExtrudeGeometry(top, { depth: KW, bevelEnabled: false, curveSegments: 48 }); tg.rotateX(Math.PI / 2); tg.translate(0, KTOP, 0);
+    add(new THREE.Mesh(tg, matCase), 'case', { clipped: true });
+    // 앞판·뒷판
+    var outer = [[-KX, KTOP]].concat([[KX, KTOP]], arcPts(KX - ro, KBOT + ro, ro, 0, -0.5 * Math.PI, 8), arcPts(-KX + ro, KBOT + ro, ro, -0.5 * Math.PI, -Math.PI, 8));
+    var og = new THREE.ExtrudeGeometry(new THREE.Shape(outer.map(function (p) { return new THREE.Vector2(p[0], p[1]); })), { depth: 0.04, bevelEnabled: false });
+    [-1, 1].forEach(function (s) { var m = new THREE.Mesh(og, matCase); m.position.z = s > 0 ? KZ : -KZ - 0.04; add(m, 'case', { clipped: true }); });
+    addCap(body(true), 'case');
+  })();
+
+  // ── 흡기관·배기관 ──
+  (function () {
+    var prof = [[PORT_R, 0], [PORT_R + 0.016, 0], [PORT_R + 0.016, 0.38], [PORT_R + 0.035, 0.38], [PORT_R + 0.035, 0.42], [PORT_R, 0.42]];
+    [['inPipe', -1, 0x8FA6C0], ['exPipe', 1, 0x9C7E68]].forEach(function (d) {
+      var mat = M(d[0], d[2], { side: THREE.DoubleSide, clippingPlanes: [clip], clipShadows: true });
+      var grp = new THREE.Group(); grp.position.set(d[1] * HX, PIPE_Y, 0); grp.rotation.z = -d[1] * Math.PI / 2; engine.add(grp);
+      add(lathe(prof.slice().reverse(), mat, 48), d[0], { clipped: true, parent: grp });
+      addCap(prof, d[0], grp); addCap(mirrorPts(prof), d[0], grp);
+    });
+  })();
+
+  // ── 크랭크축(돌아가는 축 + 균형추) ──
+  var crank = new THREE.Group(); engine.add(crank);
+  var pulMat, markMat;   // 앞쪽 바퀴 — 단면에서는 흐리게(속의 크랭크가 보이게)
+  var matCrank = M('crank', 0x5E6879, { roughness: 0.38, metalness: 0.55 });
+  var matWeight = M('crank', 0x4E5868, { roughness: 0.45, metalness: 0.5 });
+  (function () {
+    var jr = 0.05;
+    var j = new THREE.Mesh(new THREE.CylinderGeometry(jr, jr, 0.92, 28), matCrank); j.rotation.x = Math.PI / 2; j.position.z = 0.03; add(j, 'crank', { parent: crank });
+    var pin = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.2, 24), matCrank); pin.rotation.x = Math.PI / 2; pin.position.set(0, R, 0); add(pin, 'crank', { parent: crank });
+    // 팔(웹) + 반달 균형추
+    var web = new THREE.Shape();
+    web.moveTo(-0.07, R); web.absarc(0, R, 0.07, Math.PI, 0, true); web.lineTo(0.07, 0);
+    web.absarc(0, 0, 0.215, 0, -Math.PI, true); web.lineTo(-0.07, R);
+    var wg = new THREE.ExtrudeGeometry(web, { depth: 0.045, bevelEnabled: true, bevelSize: 0.008, bevelThickness: 0.008, bevelSegments: 2, curveSegments: 24 });
+    [-1, 1].forEach(function (s) { var w = new THREE.Mesh(wg, matWeight); w.position.z = s > 0 ? 0.075 : -0.12; add(w, 'crank', { parent: crank }); });
+    // 앞쪽 바퀴(겉모습에서도 도는 게 보이게)
+    pulMat = M('crank', 0x707B8C, { roughness: 0.4, metalness: 0.5, transparent: true });
+    markMat = M('crank', 0xFCA311, { metalness: 0.1, roughness: 0.6, transparent: true });
+    var pul = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.06, 40), pulMat); pul.rotation.x = Math.PI / 2; pul.position.z = 0.44; add(pul, 'crank', { parent: crank });
+    var mark = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.12, 0.012), markMat); mark.position.set(0, 0.09, 0.476); add(mark, 'crank', { parent: crank, shadow: false });
+  })();
+
+  // ── 커넥팅 로드 ──
+  var rod = new THREE.Group(); engine.add(rod);
+  var matRod = M('rod', 0x71819A, { roughness: 0.4, metalness: 0.5 });
+  (function () {
+    var big = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.022, 12, 32), matRod); add(big, 'rod', { parent: rod });
+    var bigB = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.07, 32, 1, true), matRod); bigB.rotation.x = Math.PI / 2; add(bigB, 'rod', { parent: rod });
+    var small = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.07, 24), matRod); small.rotation.x = Math.PI / 2; small.position.y = L; add(small, 'rod', { parent: rod });
+    var beam = new THREE.Mesh(new THREE.BoxGeometry(0.05, L - 0.12, 0.05), matRod); beam.position.y = L / 2 + 0.01; add(beam, 'rod', { parent: rod });
+  })();
+
+  // ── 피스톤 ──
+  var piston = new THREE.Group(); engine.add(piston);
+  var matPis = M('piston', 0xCDD2D9, { roughness: 0.35, metalness: 0.45 });
+  (function () {
+    var body = new THREE.Mesh(new THREE.CylinderGeometry(PISTON_R, PISTON_R, PISTON_H, 48), matPis); body.position.y = PIN_TO_TOP - PISTON_H / 2; add(body, 'piston', { parent: piston });
+    var ringM = M('piston', 0x59616E, { roughness: 0.5, metalness: 0.5 });
+    [0.035, 0.07].forEach(function (d) { var r = new THREE.Mesh(new THREE.CylinderGeometry(PISTON_R + 0.004, PISTON_R + 0.004, 0.012, 48, 1, true), ringM); r.position.y = PIN_TO_TOP - d; add(r, 'piston', { parent: piston, shadow: false }); });
+    var pp = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, PISTON_R * 2 + 0.004, 16), M('piston', 0x8A929E)); pp.rotation.x = Math.PI / 2; add(pp, 'piston', { parent: piston, shadow: false });
+  })();
+
+  // ── 밸브(버섯 모양) + 스프링 ──
+  function helix(turns) {
+    var pts = []; for (var i = 0; i <= turns * 24; i++) { var a = i / 24 * Math.PI * 2; pts.push(V(Math.cos(a) * 0.04, i / (turns * 24), Math.sin(a) * 0.04)); }
+    return new THREE.CatmullRomCurve3(pts);
+  }
+  var springGeo = new THREE.TubeGeometry(helix(5), 160, 0.007, 6, false);
+  var VAL = [];
+  [['inV', -1, 0x6E92BD], ['exV', 1, 0xB98457]].forEach(function (d) {
+    var g = new THREE.Group(); g.position.x = d[1] * VX; engine.add(g);
+    var mat = M(d[0], d[2], { roughness: 0.35, metalness: 0.55 });
+    var head = new THREE.Mesh(new THREE.CylinderGeometry(0.03, VR, 0.032, 40), mat); head.position.y = HEAD_Y - 0.004; add(head, d[0], { parent: g });
+    var stem = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.45, 12), mat); stem.position.y = HEAD_Y + 0.225; add(stem, d[0], { parent: g });
+    var ret = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.014, 24), mat); ret.position.y = HEAD_Y + 0.44; add(ret, d[0], { parent: g });
+    var sp = new THREE.Mesh(springGeo, M(d[0], 0x9AA3AE, { roughness: 0.5 })); sp.position.set(d[1] * VX, HEAD_TOP, 0); add(sp, d[0], { shadow: false });
+    VAL.push({ g: g, spring: sp, part: d[0] });
+  });
+  function setValve(i, lift) {
+    var v = VAL[i]; v.g.position.y = -lift;
+    var top = HEAD_Y + 0.433 - lift; v.spring.scale.y = top - HEAD_TOP;
+  }
+
+  // ── 점화 플러그 ──
+  (function () {
+    var g = new THREE.Group(); engine.add(g);
+    var white = M('plug', 0xE8DFC8, { roughness: 0.35, metalness: 0.0 }), steel = M('plug', 0x8E97A3, { roughness: 0.4, metalness: 0.6 });
+    var body = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, HEAD_TOP - HEAD_Y, 16), steel); body.position.y = (HEAD_Y + HEAD_TOP) / 2; add(body, 'plug', { parent: g });
+    var hex = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 0.05, 6), steel); hex.position.y = HEAD_TOP + 0.025; add(hex, 'plug', { parent: g });
+    var ins = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.032, 0.33, 20), white); ins.position.y = HEAD_TOP + 0.05 + 0.165; add(ins, 'plug', { parent: g });
+    var term = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.045, 12), M('plug', 0x4A525E, { roughness: 0.5, metalness: 0.5 })); term.position.y = HEAD_TOP + 0.40; add(term, 'plug', { parent: g });
+    var tip = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.02, 8), steel); tip.position.y = HEAD_Y - 0.01; add(tip, 'plug', { parent: g, shadow: false });
+  })();
+  var PLUG_TIP = V(0, HEAD_Y - 0.02, 0);
+
+  // 불꽃(번쩍)
+  var glowTex = (function () {
+    var c = document.createElement('canvas'); c.width = c.height = 128; var g = c.getContext('2d');
+    var gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    gr.addColorStop(0, 'rgba(255,255,240,1)'); gr.addColorStop(0.25, 'rgba(255,214,120,.95)'); gr.addColorStop(0.6, 'rgba(255,140,30,.45)'); gr.addColorStop(1, 'rgba(255,120,20,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 128, 128); var t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; return t;
+  })();
+  var spark = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, transparent: true, depthWrite: false, depthTest: false, opacity: 0 }));
+  spark.position.copy(PLUG_TIP).add(V(0, -0.01, 0.02)); spark.renderOrder = 8; engine.add(spark);
+
+  // ── 크랭크 각도 → 피스톤·로드 위치(기하학 그대로: 로드 길이 L 은 늘 같다) ──
+  function pinY(th) { var s = R * Math.sin(th); return R * Math.cos(th) + Math.sqrt(L * L - s * s); }
+  function pistonTop(th) { return pinY(th) + PIN_TO_TOP; }
+  function setCrank(th) {
+    crank.rotation.z = -th;                                  // 앞에서 볼 때 시계 방향
+    var px = R * Math.sin(th), py = R * Math.cos(th), qy = pinY(th);
+    rod.position.set(px, py, 0); rod.rotation.z = Math.atan2(px, qy - py);   // 크랭크 핀 → 피스톤 핀
+    piston.position.set(0, qy, 0);
+  }
+
+  // ── 가스 알갱이(혼합기 · 불꽃 · 연기) ──
+  // 두 묶음이 한 순환씩 번갈아 쓰인다 — 한 묶음이 도는 동안 다음 묶음은 흡기관에서 기다린다.
+  var N = 230, POOLS = 2;
+  var seed = 20261017;
+  function rnd() { seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }
+  function pathLUT(pts) {   // 꺾은선 → 길이 비율로 위치 찾기
+    var acc = [0]; for (var i = 1; i < pts.length; i++) acc.push(acc[i - 1] + pts[i].distanceTo(pts[i - 1]));
+    var total = acc[acc.length - 1];
+    return function (s, out, tan) {
+      var d = clamp(s, 0, 1) * total, i = 1; while (i < acc.length - 1 && acc[i] < d) i++;
+      var t = (d - acc[i - 1]) / ((acc[i] - acc[i - 1]) || 1); out.copy(pts[i - 1]).lerp(pts[i], t); tan.copy(pts[i]).sub(pts[i - 1]).normalize(); return out;
+    };
+  }
+  function buildPath(side) {   // side -1: 흡기(관 끝 → 밸브), +1: 배기(밸브 → 관 끝)
+    var c = portCurve(side), pts = [];
+    pts.push(V(side * (HX + 0.42), PIPE_Y, 0));
+    for (var i = 20; i >= 0; i--) { var p = c.getPoint(i / 20); pts.push(V(p.x, p.y, 0)); }
+    pts.push(V(side * VX, HEAD_Y - 0.03, 0));
+    if (side > 0) pts.reverse();
+    return pathLUT(pts);
+  }
+  var IN_PATH = buildPath(-1), EX_PATH = buildPath(1);
+  var P = [];
+  for (var k = 0; k < POOLS; k++) {
+    var list = [];
+    for (var i = 0; i < N; i++) {
+      var a = rnd() * Math.PI * 2, rr = Math.sqrt(rnd()), oa = rnd() * Math.PI * 2, orr = Math.sqrt(rnd());
+      list.push({ cx: Math.cos(a) * rr, cz: Math.sin(a) * rr, ch: rnd(), ox: Math.cos(oa) * orr, oz: Math.sin(oa) * orr,
+                  arr: 0.08 + 0.82 * rnd(), dep: 0.02 + 0.5 * rnd(), sz: 0.75 + 0.5 * rnd(), fl: rnd() });
+    }
+    P.push(list);
+  }
+  var gasGeo = new THREE.BufferGeometry();
+  var gPos = new Float32Array(N * POOLS * 3), gCol = new Float32Array(N * POOLS * 3), gA = new Float32Array(N * POOLS), gS = new Float32Array(N * POOLS);
+  gasGeo.setAttribute('position', new THREE.BufferAttribute(gPos, 3));
+  gasGeo.setAttribute('color', new THREE.BufferAttribute(gCol, 3));
+  gasGeo.setAttribute('alpha', new THREE.BufferAttribute(gA, 1));
+  gasGeo.setAttribute('size', new THREE.BufferAttribute(gS, 1));
+  var gasMat = new THREE.ShaderMaterial({
+    uniforms: { uScale: { value: 400 } },
+    vertexShader: 'uniform float uScale; attribute float alpha; attribute float size; varying vec3 vC; varying float vA;' +
+      'void main(){ vC = color; vA = alpha; vec4 mv = modelViewMatrix * vec4(position,1.0); gl_PointSize = size * uScale / -mv.z; gl_Position = projectionMatrix * mv; }',
+    fragmentShader: 'varying vec3 vC; varying float vA;' +
+      'void main(){ vec2 d = gl_PointCoord - 0.5; float r = length(d); if (r > 0.5) discard; float a = vA * smoothstep(0.5, 0.12, r); gl_FragColor = vec4(vC, a); }',
+    transparent: true, depthWrite: false, vertexColors: true
+  });
+  gasMat.uniforms.uScale.value = 400;
+  var gas = new THREE.Points(gasGeo, gasMat); gas.frustumCulled = false; gas.renderOrder = 3; engine.add(gas);
+  var C_MIX = new THREE.Color(0x4F97E3), C_MIX2 = new THREE.Color(0x2F6FC8), C_FIRE = new THREE.Color(0xFF8A1E), C_FIRE2 = new THREE.Color(0xFFC247), C_SMOKE = new THREE.Color(0x5F6672);
+  var tp = V(0, 0, 0), tt = V(0, 0, 0), tq = V(0, 0, 0), tc = new THREE.Color();
+  function chamberPos(d, top, out) {
+    var h = HEAD_Y - top;
+    return out.set(d.cx * (BORE - 0.035), top + 0.012 + d.ch * Math.max(0.0, h - 0.024), d.cz * (BORE - 0.035));
+  }
+  function pathPos(fn, s, d, out) {
+    fn(s, out, tt);
+    var w = PORT_R * 0.75; out.x += -tt.y * d.ox * w; out.y += tt.x * d.ox * w; out.z += d.oz * w; return out;
+  }
+  function valveExit(side, d, lift, out) { return out.set(side * VX + d.ox * 0.06, HEAD_Y - 0.01 - lift * 0.8, d.oz * 0.06); }
+  function updateGas(C, th) {
+    var top = pistonTop(th), base4 = Math.floor(C / 4);
+    for (var k = 0; k < POOLS; k++) {
+      var n = null;
+      for (var m = base4 - 1; m <= base4 + 1; m++) { if (((m % 2) + 2) % 2 === k && C >= 4 * m - 3 && C < 4 * m + 4) n = m; }
+      var list = P[k];
+      for (var i = 0; i < N; i++) {
+        var d = list[i], j = k * N + i, a = 0.78, col = C_MIX, sz = d.sz;
+        if (n === null) { a = 0; tp.set(0, -5, 0); }
+        else {
+          var g = C - 4 * n;
+          if (g < 0) { pathPos(IN_PATH, 1 - d.arr * 1.1, d, tp); }
+          else if (g < 1) {
+            var u = g;
+            if (u < d.arr) pathPos(IN_PATH, 1 - (d.arr - u) * 1.1, d, tp);
+            else {
+              var b = smooth((u - d.arr) / 0.16);
+              valveExit(-1, d, LIFT, tq); chamberPos(d, top, tp); tp.lerpVectors(tq, tp, b);
+            }
+          } else if (g < 2) { chamberPos(d, top, tp); tc.copy(C_MIX).lerp(C_MIX2, smooth(g - 1)); col = tc; }
+          else if (g < 3) {
+            var u2 = g - 2; chamberPos(d, top, tp);
+            var front = 0.55 * smooth(u2 / 0.2), dist = tp.distanceTo(PLUG_TIP);
+            if (dist > front) { col = C_MIX2; }
+            else {
+              tc.copy(C_FIRE2).lerp(C_FIRE, smooth((front - dist) / 0.12 + d.fl * 0.4));
+              if (u2 > 0.55) tc.lerp(C_SMOKE, smooth((u2 - 0.55) / 0.45));
+              col = tc; a = 0.9; sz = d.sz * (1.1 + 0.25 * (1 - smooth(u2 / 0.6)));
+            }
+          } else if (g < 4) {
+            var u3 = g - 3; col = C_SMOKE; a = 0.85;
+            if (u3 < d.dep) chamberPos(d, top, tp);
+            else {
+              var t3 = u3 - d.dep;
+              if (t3 < 0.15) { chamberPos(d, top, tq); valveExit(1, d, LIFT, tp); tp.lerpVectors(tq, tp, smooth(t3 / 0.15)); }
+              else { var s3 = (t3 - 0.15) * 3; pathPos(EX_PATH, s3, d, tp); a = 0.85 * (1 - smooth((s3 - 0.75) / 0.25)); }
+            }
+          } else { a = 0; }
+        }
+        gPos[j * 3] = tp.x; gPos[j * 3 + 1] = tp.y; gPos[j * 3 + 2] = tp.z;
+        gCol[j * 3] = col.r; gCol[j * 3 + 1] = col.g; gCol[j * 3 + 2] = col.b;
+        gA[j] = a; gS[j] = 0.05 * sz;
+      }
+    }
+    gasGeo.attributes.position.needsUpdate = gasGeo.attributes.color.needsUpdate = gasGeo.attributes.alpha.needsUpdate = gasGeo.attributes.size.needsUpdate = true;
+  }
+
+  // ── 이름표 ──
+  var NS = 'http://www.w3.org/2000/svg', svg = document.getElementById('lines'), labelsEl = document.getElementById('labels');
+  var curTh = 0, curLift = [0, 0];
+  var LB = [
+    { key: 'inV', text: '흡기 밸브', home: V(-VX, 1.40, 0), at: function () { return V(-VX, 1.36 - curLift[0], 0.016); }, dx: -150, dy: -42, inner: true },
+    { key: 'exV', text: '배기 밸브', home: V(VX, 1.40, 0), at: function () { return V(VX, 1.36 - curLift[1], 0.016); }, dx: 150, dy: -10, inner: true },
+    { key: 'plug', text: '점화 플러그', home: V(0, 1.66, 0), at: function () { return V(0.02, 1.62, 0.025); }, dx: 120, dy: -40, inner: false },
+    { key: 'piston', text: '피스톤', home: V(0.2, 0.66, 0.1), at: function () { return V(0.17, pistonTop(curTh) - 0.13, 0.17); }, dx: 230, dy: 0, inner: true },
+    { key: 'rod', text: '커넥팅 로드', home: V(-0.05, 0.26, 0.03), at: function () { var px = R * Math.sin(curTh), py = R * Math.cos(curTh), qy = pinY(curTh); return V(px * 0.45, py + (qy - py) * 0.45, 0.03); }, dx: -250, dy: 0, inner: true },
+    { key: 'crank', text: '크랭크축', home: V(0, -0.05, 0.47), at: function () { return clip.constant < 0.3 ? V(-0.12 * Math.cos(curTh) - 0.07 * Math.sin(curTh), 0.12 * Math.sin(curTh) - 0.07 * Math.cos(curTh), 0.13) : V(-0.1, -0.07, 0.47); }, dx: -230, dy: 34, inner: false }
+  ];
+  LB.forEach(function (l) {
+    l.el = document.createElement('div'); l.el.className = 'lbl'; l.el.textContent = l.text; labelsEl.appendChild(l.el);
+    l.ln = document.createElementNS(NS, 'line'); l.ln.setAttribute('stroke', '#FCA311'); l.ln.setAttribute('stroke-width', '1.8'); svg.appendChild(l.ln);
+    l.dot = document.createElementNS(NS, 'circle'); l.dot.setAttribute('r', '3.5'); l.dot.setAttribute('fill', '#fff'); l.dot.setAttribute('stroke', '#FCA311'); l.dot.setAttribute('stroke-width', '1.8'); svg.appendChild(l.dot);
+  });
+  var TAGS = [
+    { html: '<i style="background:#4F97E3"></i>흡기관', at: V(-HX - 0.3, PIPE_Y + 0.13, 0) },
+    { html: '<i style="background:#8C929C"></i>배기관', at: V(HX + 0.3, PIPE_Y + 0.13, 0) }
+  ];
+  TAGS.forEach(function (g) { g.el = document.createElement('div'); g.el.className = 'tag'; g.el.innerHTML = g.html; labelsEl.appendChild(g.el); });
+  var showLabels = true;
+
+  // ── 설명 카드 ──
+  var INFO = {
+    piston: ['피스톤', '실린더 안을 오르내리는 마개입니다. 혼합기를 빨아들이고, 누르고, 타는 가스에 밀려 내려가며 힘을 받습니다.'],
+    rod: ['커넥팅 로드', '피스톤과 크랭크축을 잇는 막대입니다. 피스톤의 위아래 움직임을 크랭크축의 도는 움직임으로 바꿔 줍니다.'],
+    crank: ['크랭크축', '엔진의 힘이 나오는 도는 축입니다. 반대편의 균형추가 흔들림을 줄여 줍니다. 두 바퀴 돌 때 4단계가 한 번 끝납니다.'],
+    inV: ['흡기 밸브', '버섯 모양의 문입니다. 흡입 때만 열려 공기와 연료가 섞인 혼합기를 실린더로 들여보냅니다.'],
+    exV: ['배기 밸브', '버섯 모양의 문입니다. 배기 때만 열려 다 탄 가스를 배기관으로 내보냅니다.'],
+    plug: ['점화 플러그', '전기 불꽃을 튀겨 눌린 혼합기에 불을 붙이는 부품입니다.'],
+    cyl: ['실린더', '피스톤이 오르내리는 통입니다. 바깥의 얇은 판(냉각 핀)은 열을 공기로 내보냅니다. 모형은 앞쪽 절반을 잘라 속을 보여 줍니다.'],
+    head: ['실린더 헤드', '실린더 위를 덮는 뚜껑입니다. 밸브와 점화 플러그가 달려 있고, 혼합기와 가스가 지나는 통로가 있습니다.'],
+    cover: ['밸브 덮개', '밸브 위쪽과 스프링을 덮는 뚜껑입니다. 스프링은 열린 밸브를 다시 닫아 줍니다.'],
+    case: ['크랭크실', '크랭크축이 도는 아래쪽 상자입니다.'],
+    inPipe: ['흡기관', '공기와 연료가 섞인 혼합기가 들어오는 관입니다.'],
+    exPipe: ['배기관', '다 탄 가스가 빠져나가는 관입니다.']
+  };
+  var INNER = ['piston', 'rod', 'inV', 'exV'];
+  var selPart = null, card = document.getElementById('card'), note = document.getElementById('note');
+  function select(part) {
+    selPart = part || null;
+    LB.forEach(function (l) { l.el.classList.toggle('sel', l.key === part); });
+    Object.keys(PARTMATS).forEach(function (k) { PARTMATS[k].forEach(function (m) { if (m.emissive) m.emissive.copy(lin(k === part ? 0x6A4208 : 0x000000)); }); });
+    if (!part) { card.style.display = 'none'; note.style.visibility = ''; return; }
+    document.getElementById('cardT').textContent = INFO[part][0]; document.getElementById('cardP').textContent = INFO[part][1];
+    card.style.display = 'block'; note.style.visibility = window.innerWidth <= 760 ? 'hidden' : '';
+  }
+  var ray = new THREE.Raycaster(), ptr = new THREE.Vector2(), down = null;
+  cv.addEventListener('pointerdown', function (e) { down = { x: e.clientX, y: e.clientY }; });
+  cv.addEventListener('pointerup', function (e) {
+    if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) { down = null; return; }
+    down = null;
+    var r = cv.getBoundingClientRect(); ptr.x = ((e.clientX - r.left) / r.width) * 2 - 1; ptr.y = -((e.clientY - r.top) / r.height) * 2 + 1;
+    ray.setFromCamera(ptr, camera);
+    var c = clip.constant;
+    var hits = ray.intersectObjects(hitList, false).filter(function (h) {
+      if (!h.object.visible) return false;
+      if (h.object.userData.clipped && h.point.z > c + 0.002) return false;
+      return true;
+    });
+    select(hits.length ? hits[0].object.userData.part : null);
+  });
+
+  // ── 자막·진행 막대 ──
+  var capEl = document.getElementById('caption'), capText = '', capCls = '';
+  function caption(t, cls) { if (t !== capText) { capText = t; capEl.textContent = t; } if (cls !== capCls) { capCls = cls; capEl.className = cls || ''; } }
+  var stepEls = Array.prototype.slice.call(document.querySelectorAll('#steps span')), curStepShown = -1;
+  function showStep(s) { if (s === curStepShown) return; curStepShown = s; stepEls.forEach(function (el, i) { el.classList.toggle('on', i === s); }); }
+  var STEP_CAP = [
+    '① 흡입 — 흡기 밸브가 열리고, 피스톤이 내려가며 혼합기를 빨아들입니다',
+    '② 압축 — 두 밸브가 닫히고, 피스톤이 올라가며 혼합기를 꽉 누릅니다',
+    '③ 폭발 — 플러그 불꽃에 혼합기가 타며 부풀어, 피스톤을 세게 밀어 내립니다',
+    '④ 배기 — 배기 밸브가 열리고, 피스톤이 올라가며 탄 가스를 밀어냅니다'
+  ];
+
+  // ── 카메라 맞춤 ──
+  var tan = Math.tan(camera.fov / 2 * Math.PI / 180);
+  function home() {
+    var w = window.innerWidth, h = window.innerHeight, asp = w / h, phone = w <= 760;
+    var useH = phone ? 0.6 : 0.64;
+    var dH = (2.1 / 2) / (tan * useH), dW = (1.95 / 2) / (tan * asp * (phone ? 0.96 : 0.62));
+    var d = Math.max(dH, dW);
+    var ty = phone ? 0.78 : 0.76;
+    camera.position.set(d * 0.22, ty + d * 0.16, d * 0.96);
+    controls.target.set(0, ty, 0); controls.update();
+  }
+  function fit() {
+    var w = window.innerWidth, h = window.innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+    svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+    gasMat.uniforms.uScale.value = h * Math.min(window.devicePixelRatio || 1, 2) / (2 * tan);
+  }
+  window.addEventListener('resize', function () { fit(); home(); });
+
+  // ── 상태·단추 ──
+  var running = false, slow = false, section = true, started = false, intro = false, introEnd = 0;
+  var C = 0;                       // 지금 행정 위치(0=흡입 시작, 1=압축, 2=폭발, 3=배기, 4=다시 흡입…). 크랭크 각 = C × 반 바퀴
+  var stepTo = -1;                 // «한 단계씩» 목표 위치
+  var STOP = [0.5, 0.8, 0.35, 0.5];  // 단계마다 멈춰 보여 줄 때(흡입·배기=밸브 가장 크게 열림, 압축=꽉 눌림, 폭발=불꽃이 퍼짐)
+  var cutFrom = 0, cutTo = 0, cutT0 = -1;
+  var bRun = document.getElementById('bRun'), bSlow = document.getElementById('bSlow'), bStep = document.getElementById('bStep'), bCut = document.getElementById('bCut'), bLbl = document.getElementById('bLbl');
+  function setRun(on) { running = on; started = true; if (on) stepTo = -1; bRun.classList.toggle('on', on); bRun.classList.toggle('add', !on); bRun.textContent = on ? '⏸ 멈춤' : '▶ 돌리기'; }
+  function setSlow(on) { slow = on; bSlow.classList.toggle('on', on); bSlow.textContent = on ? '보통 빠르기' : '천천히'; }
+  function nextStep() {   // 다음 단계의 한가운데(밸브가 가장 크게 열린 때)까지 천천히 가서 멈춘다
+    var base = stepTo >= 0 ? stepTo : C, m = 0;
+    for (var q = Math.floor(base) - 1; q < Math.floor(base) + 3; q++) { m = q + STOP[((q % 4) + 4) % 4]; if (m > base + 0.02) break; }
+    setRun(false); stepTo = m; started = true;
+  }
+  function setSection(on) {
+    if (on === section && cutT0 < 0) return;
+    section = on; cutFrom = clip.constant; cutTo = on ? 0 : CUT_OUT; cutT0 = performance.now();
+    bCut.classList.toggle('on', !on); bCut.textContent = on ? '겉모습' : '단면';
+    if (!on && selPart && INNER.indexOf(selPart) >= 0) select(null);
+  }
+  function setLabels(on) { showLabels = on; bLbl.classList.toggle('on', !on); bLbl.textContent = on ? '이름표 끄기' : '이름표 켜기'; }
+  function goHome() { select(null); home(); }
+  function user() { intro = false; }
+  bRun.addEventListener('click', function () { user(); setRun(!running); });
+  bSlow.addEventListener('click', function () { user(); setSlow(!slow); });
+  bStep.addEventListener('click', function () { user(); nextStep(); });
+  bCut.addEventListener('click', function () { setSection(!section); });
+  bLbl.addEventListener('click', function () { setLabels(!showLabels); });
+  document.getElementById('bHome').addEventListener('click', goHome);
+  // 처음 열면 0.5초 뒤 «천천히» 한 순환 → 그다음 보통 빠르기로 계속
+  setTimeout(function () { if (!started) { setSlow(true); setRun(true); intro = true; introEnd = C + 4; } }, 500);
+
+  // ── 화면 그리기 ──
+  var pv = new THREE.Vector3(), last = performance.now();
+  function toScreen(p) { pv.copy(p).project(camera); return { x: (pv.x + 1) / 2 * window.innerWidth, y: (1 - pv.y) / 2 * window.innerHeight, ok: pv.z < 1 }; }
+  function placeLabels() {
+    var W = window.innerWidth, H = window.innerHeight, phone = W <= 760, k = W < 500 ? 0.5 : 1;
+    var hud = document.getElementById('hud').getBoundingClientRect();
+    var topMin = hud.bottom + 16, botMax = H - (phone ? 120 : 70);
+    var front = camera.position.clone().sub(controls.target).normalize().z > 0.55;
+    var obst = [];
+    TAGS.forEach(function (g) {
+      var s = showLabels && front ? toScreen(g.at) : null;
+      if (!s || !s.ok) { g.el.style.display = 'none'; return; }
+      g.el.style.display = ''; var tw = g.el.offsetWidth, th = g.el.offsetHeight;
+      var x = Math.max(8 + tw / 2, Math.min(W - 8 - tw / 2, s.x)), y = Math.max(topMin, s.y);
+      g.el.style.left = x + 'px'; g.el.style.top = y + 'px';
+      obst.push({ left: x - tw / 2, y: y, w: tw, h: th });
+    });
+    var boxes = [];
+    LB.forEach(function (l) {
+      var vis = showLabels && (!l.inner || (clip.constant < 0.04 && front));
+      var s = vis ? toScreen(l.at()) : null, hs = vis ? toScreen(l.home) : null;
+      if (!vis || !s.ok) { l.el.style.display = 'none'; l.ln.style.display = l.dot.style.display = 'none'; return; }
+      l.el.style.display = ''; l.ln.style.display = l.dot.style.display = '';
+      var ew = l.el.offsetWidth, eh = l.el.offsetHeight;
+      var lx = hs.x + l.dx * k, ly = hs.y + l.dy * k;
+      var left = l.dx < 0 ? lx - ew : lx;
+      left = Math.max(8, Math.min(W - ew - 8, left)); ly = Math.max(topMin, Math.min(botMax, ly));
+      boxes.push({ l: l, s: s, left: left, y: ly, w: ew, h: eh });
+    });
+    boxes.sort(function (a, b) { return a.y - b.y; });
+    for (var it = 0; it < 4; it++) for (var a = 0; a < boxes.length; a++) for (var b = a + 1; b < boxes.length; b++) {
+      var A = boxes[a], B = boxes[b];
+      if (A.left < B.left + B.w + 4 && B.left < A.left + A.w + 4 && Math.abs(A.y - B.y) < (A.h + B.h) / 2 + 3) B.y = A.y + (A.h + B.h) / 2 + 3;
+    }
+    boxes.forEach(function (B) { obst.forEach(function (A) {
+      if (A.left < B.left + B.w + 4 && B.left < A.left + A.w + 4 && Math.abs(A.y - B.y) < (A.h + B.h) / 2 + 3) B.y = A.y + (A.h + B.h) / 2 + 4;
+    }); });
+    boxes.forEach(function (o) {
+      var l = o.l; l.el.style.left = o.left + 'px'; l.el.style.top = o.y + 'px';
+      var ex = (o.s.x < o.left) ? o.left : (o.s.x > o.left + o.w ? o.left + o.w : o.s.x);
+      var ey = (o.s.x >= o.left && o.s.x <= o.left + o.w) ? (o.s.y < o.y ? o.y - o.h / 2 : o.y + o.h / 2) : o.y;
+      l.ln.setAttribute('x1', o.s.x); l.ln.setAttribute('y1', o.s.y); l.ln.setAttribute('x2', ex); l.ln.setAttribute('y2', ey);
+      l.dot.setAttribute('cx', o.s.x); l.dot.setAttribute('cy', o.s.y);
+    });
+  }
+
+  function valveLift(c) {   // 흡기(0~1)·배기(3~4) 행정에서만 열린다
+    var s = Math.floor(c) % 4, u = c - Math.floor(c);
+    var l = LIFT * Math.pow(Math.sin(Math.PI * u), 0.8);
+    return [s === 0 ? l : 0, s === 3 ? l : 0];
+  }
+  function apply() {
+    var th = C * Math.PI; curTh = th;
+    setCrank(th);
+    curLift = valveLift(C); setValve(0, curLift[0]); setValve(1, curLift[1]);
+    var s = ((Math.floor(C) % 4) + 4) % 4, u = C - Math.floor(C);
+    // 폭발 — 플러그 번쩍 · 주황 빛
+    var f = 0;
+    if (s === 2) f = u < 0.05 ? smooth(u / 0.02) : Math.pow(1 - smooth((u - 0.05) / 0.7), 1.6);
+    else if (s === 1 && u > 0.97) f = smooth((u - 0.97) / 0.03) * 0.6;
+    spark.material.opacity = s === 2 ? (u < 0.12 ? 1 - smooth((u - 0.04) / 0.08) * 0.85 : 0.15 * (1 - smooth((u - 0.12) / 0.4))) : (s === 1 && u > 0.97 ? 0.8 : 0);
+    spark.scale.setScalar(s === 2 ? 0.16 + 0.5 * smooth(u / 0.12) : 0.12);
+    fire.intensity = 2.6 * f;
+    updateGas(C, th);
+    return { s: s, u: u };
+  }
+
+  function loop() {
+    requestAnimationFrame(loop);
+    var now = performance.now(), dt = Math.min(0.1, (now - last) / 1000); last = now;
+    controls.update();
+    var s0 = ((Math.floor(C) % 4) + 4) % 4;
+    var per = (slow || stepTo >= 0) ? 2.4 : 0.55;
+    var w = s0 === 2 ? ((slow || stepTo >= 0) ? 0.8 : 0.7) : 1;   // 폭발 때는 더 빨리(세게) 내려간다
+    if (running) C += dt / (per * w);
+    else if (stepTo >= 0) { C = Math.min(stepTo, C + dt / (per * w)); if (C >= stepTo) stepTo = -1; }
+    if (intro && slow && C >= introEnd) { intro = false; setSlow(false); }
+    var st = apply();
+    if (cutT0 >= 0) { var uu = Math.min(1, (now - cutT0) / 900); clip.constant = cutFrom + (cutTo - cutFrom) * smooth(uu); if (uu >= 1) cutT0 = -1; }
+    ghostClip.constant = -clip.constant;
+    var po = 0.22 + 0.78 * smooth(clip.constant / CUT_OUT); pulMat.opacity = po; markMat.opacity = Math.max(0.5, po); pulMat.depthWrite = po > 0.95;
+    var capOn = clip.constant < 0.002; caps.forEach(function (m) { m.visible = capOn; });
+    showStep(started ? st.s : -1);
+    if (!started) caption('4행정 엔진이 도는 모습을 봅니다', '');
+    else if (selPart) caption(INFO[selPart][0] + (window.innerWidth <= 760 ? ' — 아래 설명을 읽어 보세요' : ' — 오른쪽 설명을 읽어 보세요'), '');
+    else if (!section) caption('겉모습 — 속의 피스톤과 밸브는 «단면» 단추로 봅니다', '');
+    else if (slow || stepTo >= 0 || !running) caption(STEP_CAP[st.s] + (!running && stepTo < 0 ? '' : ''), 's' + st.s);
+    else caption('흡입 → 압축 → 폭발 → 배기 — 크랭크축이 두 바퀴 돌 때 한 번 순환합니다', '');
+    placeLabels();
+    renderer.render(scene, camera);
+  }
+  fit(); home(); apply(); loop();
+
+  // ── 녹화용 손잡이 ──
+  function jump(s) { setRun(false); stepTo = -1; C = Math.floor(C / 4) * 4 + s + STOP[s]; started = true; }
+  window.DEMO = {
+    steps: ['돌리기', '멈춤', '천천히', '보통', '다음 단계', '흡입', '압축', '폭발', '배기', '겉모습', '단면', '이름표 끄기', '이름표 켜기', '처음'],
+    go: function (name) {
+      intro = false;
+      switch (name) {
+        case '돌리기': setRun(true); break;
+        case '멈춤': setRun(false); stepTo = -1; break;
+        case '천천히': setSlow(true); break;
+        case '보통': setSlow(false); break;
+        case '다음 단계': nextStep(); break;
+        case '흡입': jump(0); break;
+        case '압축': jump(1); break;
+        case '폭발': jump(2); break;
+        case '배기': jump(3); break;
+        case '겉모습': setSection(false); break;
+        case '단면': setSection(true); break;
+        case '이름표 끄기': setLabels(false); break;
+        case '이름표 켜기': setLabels(true); break;
+        case '처음': setSlow(false); setSection(true); setLabels(true); C = 0; setRun(true); goHome(); break;
+        default: return false;
+      }
+      return true;
+    },
+    select: select,
+    phase: function () { return C; },
+    state: function () { return { stroke: ((Math.floor(C) % 4) + 4) % 4, lift: curLift.slice(), pistonTop: pistonTop(curTh), section: section, running: running, slow: slow }; },
+    setPhase: function (c) { setRun(false); stepTo = -1; started = true; C = c; }
+  };
+})();
+</script>
+</body>
+</html>

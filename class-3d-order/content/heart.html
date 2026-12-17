@@ -1,0 +1,650 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+
+<!-- 견본 · 인체(심장) — «방 4개와 판막이 뛰면서 피가 도는 모습»
+     설치·인터넷 없이 더블클릭으로 열린다(three.js r147 classic script · file://).
+     이해를 돕는 모형이며 실제 심장의 모양·크기·박동과 다르다. 파랑·빨강은 피를 구분하려고 칠한 색이다. -->
+<style>
+:root{--navy:#14213D;--yellow:#FCA311;--bg:#F4F6FA;--ink:#1B2333;--muted:#5B6474;--ok:#1E9E5A;--bad:#D6333B;--line:#D5DBE5}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;font-family:"Pretendard",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased}
+body{background:radial-gradient(ellipse at 50% 42%,#26375E 0%,#18264A 45%,#0D1630 100%)}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+#lines{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#labels{position:fixed;inset:0;pointer-events:none}
+.lbl{position:absolute;left:0;top:0;white-space:nowrap;font-size:15px;font-weight:700;color:var(--navy);background:rgba(255,255,255,.96);border:1px solid var(--line);border-left:4px solid var(--yellow);border-radius:8px;padding:3px 9px 3px 7px;box-shadow:0 2px 8px rgba(0,0,0,.25);line-height:1.25;transform:translate(0,-50%)}
+.lbl.sel{background:var(--yellow);color:var(--navy);border-color:var(--yellow)}
+.tag{position:absolute;left:0;top:0;white-space:nowrap;font-size:13px;font-weight:700;color:#E8EEF9;background:rgba(13,22,48,.72);border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:2px 9px 2px 7px;line-height:1.3;transform:translate(-50%,-50%)}
+.tag i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:0}
+#title{position:fixed;left:16px;top:12px;pointer-events:none;display:flex;flex-direction:column;gap:2px}
+#title b{font-size:21px;font-weight:800;color:#fff;letter-spacing:-.3px}
+#title span{font-size:14px;color:#C9D3E6;font-weight:600}
+#caption{position:fixed;left:50%;top:14px;transform:translateX(-50%);max-width:min(92%,760px);text-align:center;background:var(--navy);color:#fff;font-size:19px;font-weight:700;padding:9px 20px;border-radius:999px;border:1.5px solid rgba(252,163,17,.75);box-shadow:0 6px 18px rgba(0,0,0,.3);line-height:1.35;transition:background .3s}
+#caption.ok{background:var(--ok);border-color:rgba(255,255,255,.4)}
+#card{position:fixed;right:14px;top:70px;width:250px;background:#fff;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.3);padding:12px 14px;border-top:6px solid var(--yellow);font-size:15px;line-height:1.5;display:none}
+#card h3{margin:0 0 4px;font-size:17px;color:var(--navy)}
+#card p{margin:0;color:var(--ink);word-break:keep-all}
+#note{position:fixed;left:14px;bottom:72px;font-size:13px;font-weight:600;color:#C9D3E6;background:rgba(13,22,48,.6);border:1px solid rgba(255,255,255,.18);border-radius:8px;padding:4px 9px;pointer-events:none;line-height:1.4}
+#bar{position:fixed;left:0;right:0;bottom:0;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px));background:rgba(244,246,250,.94);border-top:1px solid #DDE2EA;backdrop-filter:blur(6px)}
+#bar button{font-family:inherit;font-size:17px;font-weight:700;color:var(--navy);background:#fff;border:2px solid #CBD3DF;border-radius:10px;padding:7px 11px;cursor:pointer;line-height:1.2;white-space:nowrap}
+#bar button:hover{border-color:var(--navy)}
+#bar button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+#bar button.add{background:#FFF6E3;border-color:var(--yellow)}
+#bar .sep{width:1px;height:28px;background:#CBD3DF;margin:0 4px}
+@media (max-width:760px){
+  #caption{top:62px;font-size:15px;padding:7px 14px;max-width:calc(100% - 24px);width:max-content}
+  #title b{font-size:18px}#title span{font-size:13px}
+  #bar{gap:5px}#bar button{font-size:15px;padding:6px 8px}#bar .sep{display:none}
+  #card{top:auto;bottom:112px;left:8px;right:8px;width:auto;padding:8px 12px;font-size:14px;border-top-width:4px}
+  #card h3{font-size:15px;margin-bottom:2px}
+  #note{bottom:112px;font-size:12px}
+  .lbl{font-size:14px}.tag{font-size:12px}
+}
+</style>
+<title>뛰는 심장 — 웹 3D 견본과 프롬프트 | 3D 요청 사전</title>
+<meta name="description" content="방 4개가 차례로 조이고 판막이 여닫히는 심장 웹 3D 견본(겉모습·단면)과 AI 프롬프트." />
+<link rel="canonical" href="https://class-3d-order.buylife.xyz/heart" />
+<meta name="robots" content="noindex,nofollow" />
+<style id="nd3-css">@font-face{font-family:'Pretendard';font-weight:45 920;font-style:normal;font-display:swap;src:url('/fonts/PretendardVariable.woff2') format('woff2')}#nd3-bar{position:fixed;top:max(10px,env(safe-area-inset-top,0px));right:max(10px,env(safe-area-inset-right,0px));z-index:2147481000;display:flex;gap:6px;align-items:center;font:700 13px/1 "Pretendard",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all}#nd3-bar a,#nd3-bar button{font:inherit;display:inline-flex;align-items:center;gap:4px;height:34px;padding:0 11px;border-radius:999px;border:1.5px solid #D6DCE6;background:rgba(255,255,255,.94);color:#14213D;text-decoration:none;cursor:pointer;box-shadow:0 2px 8px rgba(20,33,61,.12)}#nd3-bar button{background:#FCA311;border-color:#FCA311;color:#1b1200}#nd3-bar a:focus-visible,#nd3-bar button:focus-visible{outline:3px solid #93B4F5;outline-offset:2px}#nd3-toast{position:fixed;top:calc(max(10px,env(safe-area-inset-top,0px)) + 42px);right:max(10px,env(safe-area-inset-right,0px));z-index:2147481001;max-width:min(300px,calc(100vw - 20px));background:#14213D;color:#fff;font:600 14px/1.45 "Pretendard",-apple-system,"Apple SD Gothic Neo",sans-serif;padding:10px 16px;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:opacity .2s}#nd3-toast.on{opacity:1;pointer-events:auto}#nd3-toast a{color:#FCA311;font-weight:800}#nd3-prompt{position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0}#ndfb-btn,#ndst-btn,#ndst-pop{display:none!important}@media (max-width:640px){#nd3-bar a{display:none}#nd3-bar button{height:32px;padding:0 10px;font-size:12.5px}#nd3-bar .nd3-long{display:none}}</style>
+<script type="application/json" id="nd3-src">"# 3D 만들기 — 뛰는 심장 (견본 프롬프트)\n\n> 쓰는 법: 이 글 전체를 그대로 AI 에이전트(클로드 코드 등)에게 붙여 넣으세요. 결과는 더블클릭으로 열리는 파일 하나입니다.\n\n## ① 내 정보\n- 만들 것: 심장의 방 4개와 판막이 뛰면서 피가 도는 모습을 보여 주는 3D 모형\n- 어디에 쓸지: 수업 · SNS 홍보 영상(뛰는 장면을 화면 녹화)\n- 크기: 실제 치수 없음 — 흔한 심장 모양의 비율(대략)\n- 색·재질: 심장은 짙은 붉은 근육, 자른 면은 근육 단면 색, 방 안쪽은 더 어둡게. 몸에서 돌아오는 피는 파랑, 폐에서 온 피는 빨강. 판막은 밝은 크림색. 바탕은 짙은 남색\n- 부품(아는 만큼):\n  1. 심장 몸통 — 부드러운 덩어리를 이어 붙인 단순한 심장(아래 끝이 뾰족). 앞쪽 절반을 잘라 낸 단면으로 방 4개가 보이게\n  2. 방 4개 — 화면 왼쪽 위 우심방 · 왼쪽 아래 우심실 · 오른쪽 위 좌심방 · 오른쪽 아래 좌심실(좌심실 벽이 가장 두껍게)\n  3. 판막 4곳 — 위·아래 방 사이 2곳, 아래 방에서 큰 혈관으로 나가는 입구 2곳. 얇은 날개 두 장씩\n  4. 큰 혈관 — 대동맥(좌심실에서 위로 올라가 활처럼 휨), 폐동맥(우심실에서 나와 양쪽 폐로 갈라짐), 몸에서 돌아오는 혈관(우심방 위·아래), 폐에서 오는 혈관(좌심방 옆)\n- 보여 주고 싶은 것:\n  [x] 손가락으로 돌려 보기   [x] 작동 모습 — «뛰기»: 위쪽 방이 먼저 조이고 → 아래쪽 방이 조이는 박동이 반복(부드러운 크기 변화). 판막은 박동에 맞춰 열리고 닫힘(아래 방이 조일 때 방 사이 판막은 닫히고 혈관 쪽 판막이 열림). 피 알갱이: 파란 알갱이는 우심방 → 우심실 → 폐동맥, 빨간 알갱이는 좌심방 → 좌심실 → 대동맥으로, 박동에 맞춰 «밀려 나가듯» 흐르고, 판막이 닫힌 동안은 판막 앞에서 기다림\n  [x] 뛰기 시작/멈춤   [x] 천천히(느린 박동으로 판막 보기, 단계마다 자막)   [x] 피 흐름 보기/숨기기   [x] 단면 보기/겉모습 보기(자른 면이 앞으로 밀려 나가며 닫힘)   [x] 이름표 끄기   [x] 처음 시점\n  - 처음 열면 0.5초 뒤 저절로 뛰기 시작\n- 자료: 없음(흔한 구조로 단순화)\n- 화면에 꼭 넣을 말: «파란 피는 폐로, 빨간 피는 온몸으로 — 판막이 거꾸로 흐르지 않게 막습니다» · 구석에 «이해를 돕는 모형 — 실제와 다름» · «파랑·빨강은 피를 구분하려고 칠한 색»\n- 이름표: 우심방 · 우심실 · 좌심방 · 좌심실 · 판막 · 대동맥 · 폐동맥 (일반 이름만). 혈관 끝에 작은 표 «온몸에서 · 폐로 · 폐에서 · 온몸으로»\n- ⛔ 박동 수·혈압 같은 숫자는 쓰지 않는다. 겉모습일 때는 속 방 이름표를 숨긴다\n\n## ② 숫자 지키는 법\n- [자로 잼] 값과 «꼭 정확해야 하는 것»은 그대로 쓴다. 맞지 않아 보여도 바꾸지 말고 9번에 «서로 맞지 않는 곳»으로 알린다.\n- [대략] 값은 전체 비율이 맞도록 조금 고쳐도 된다. (모름) 값은 흔한 비율로 정하고 «추정»으로 알린다. 치수를 하나도 주지 않았으면 흔한 비율로 만들고 9번 보고에 «추정»으로 알린다.\n- 부품 크기의 합이 전체 크기를 넘으면 [자로 잼] 쪽을 믿고, 나머지를 줄인다.\n\n## ③ 만드는 규칙\n\n너는 내 상품을 웹 3D로 만들어 주는 에이전트다. 아래 순서를 지켜라.\n\n1. **폴더 준비** — 바탕화면에 `3D_\u003c상품이름>` 폴더를 만들고, 안에 `vendor` 폴더를 만든다.\n   three.js **r147** 파일 2개를 받아 `vendor`에 넣는다:\n   - https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js\n   - https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js\n   ⛔ `import`(모듈) 방식은 쓰지 않는다 — `\u003cscript src=\"vendor/...\">` 로만. 그래야 인터넷 없이 더블클릭으로 열린다.\n2. **파일 하나** — `index.html` 한 파일에 모두 넣는다(글꼴·외부 주소 없이). 전체 1MB 아래로.\n3. **모양** — 상자·원통·구·원뿔·튜브 같은 기본 도형으로 부품을 만들고, **내가 준 cm 비율**을 지킨다(1cm = 0.01).\n   부품끼리 박히거나 떠 있지 않게 맞붙인다. 색은 차분하게, 그림자와 은은한 조명.\n   전체 크기만 있고 부품 크기를 모르면, 부품 크기의 합이 전체 크기와 맞게 비율로 나누고 9번 보고에 «추정»으로 알린다.\n   검정·남색처럼 어두운 색은 테두리 빛(가장자리 하이라이트)을 넣어 옆 부품과 구분되게 한다.\n4. **화면** — 한국어. 왼쪽 위 제목 · 끌어서 돌리기 · 휠/두 손가락 확대 · 부품마다 이름표 · 부품을 누르면 설명 카드 ·\n   아래에 «보여 주고 싶은 것»에 맞는 단추(예: 분해 보기 / 조립 보기 / 작동 보기 / 색 / 처음 시점) · 이름표 끄기 단추.\n   **이 상품에 맞지 않는 단추는 만들지 않는다**(예: 움직이는 곳이 없으면 «작동 보기» 없음).\n   이름표는 **지금 눈에 보이는 부품에만** 붙인다(조립 상태에서 속에 숨은 부품은 분해했을 때 이름표를 띄운다).\n   휴대폰 세로 화면에서도 상품 전체가 보이게 카메라 거리를 맞춘다. 설명 카드는 **상품을 가리지 않게** — 휴대폰에서는 화면 아래쪽에 작게.\n5. **원래 떨어지지 않는 부분**(이중벽·용접·한 덩어리로 찍어 낸 부품)은 억지로 떼지 말고 **반으로 잘라 본 단면**으로 보여 주며, 카드에 «실제로는 떨어지지 않음»을 적는다.\n6. **자료 쓰는 법**\n   - 설명서·도면이 있으면: 부품 이름·개수·조립 순서를 **설명서 그대로** 따른다.\n   - 사진만 있으면: 겉모습은 사진대로, **보이지 않는 속 구조는 일반적인 구조로 추정**하고 화면 구석에 «속 구조는 추정입니다»를 적는다.\n   - 아무 자료가 없으면: 흔한 구조로 만들고 같은 문구를 적는다. (다른 안내 문구와 함께 해당되면 한 상자에 여러 줄로)\n7. **하지 말 것** — 사실 확인 안 된 숫자·효능·인증·가격을 화면에 쓰지 않는다. 인체·의료 내용이면 «이해를 돕는 모형 — 실제와 다름»을 적는다.\n8. **스스로 점검(최대 3번 고치기)** — 브라우저로 열어 PC 폭과 휴대폰 폭에서 화면을 찍어 직접 본다\n   (화면 찍는 도구가 없으면 나에게 열어 보라고 하고 무엇이 보이는지 물어본다).\n   - 오류 메시지 0 · 이름표가 서로 겹치지 않음 · 부품이 박히거나 떠 있지 않음 · 단추가 모두 작동 · 휴대폰에서 잘리지 않음 · 설명 카드가 상품을 가리지 않음\n9. **끝나면 알려 줄 것(3줄)** — ① 파일 위치와 여는 법 ② 내가 준 정보 중 쓰지 못한 것·추정한 것 ③ 더 정확하게 하려면 무엇을 주면 되는지(예: 앞·옆 사진, 몇 군데 치수).\n\n(선택) 홍보 영상이 필요하면: «작동 보기 장면을 15초 세로 영상으로 녹화하는 법도 알려 줘»라고 덧붙이세요."</script>
+<script>(function(){function mk(){if(document.getElementById('nd3-bar'))return;var b=document.createElement('nav');b.id='nd3-bar';b.setAttribute('aria-label','3D 요청 사전');b.innerHTML='<a href="/" aria-label="3D 견본 목록으로">← <span class="nd3-long">견본 </span>목록</a>'+'<button type="button" class="copy-btn" id="btn-copy-3d-heart" data-nd-kind="3d:heart">📋 프롬프트<span class="nd3-long"> 복사</span></button>'+'<a href="/order">내 상품<span class="nd3-long">으로</span> →</a>';document.body.appendChild(b);var t=document.createElement('div');t.id='nd3-toast';t.setAttribute('role','status');t.setAttribute('aria-live','polite');document.body.appendChild(t);var tm;function say(m){t.innerHTML='';t.appendChild(document.createTextNode(m));t.insertAdjacentHTML('beforeend','<br><a href="/order">내 상품으로 만들기 →</a> · <a href="/">견본 목록</a>');t.classList.add('on');clearTimeout(tm);tm=setTimeout(function(){t.classList.remove('on')},6000)}var btn=b.querySelector('button');if(!btn)return;btn.addEventListener('click',function(){var s='';try{s=JSON.parse(document.getElementById('nd3-src').textContent)}catch(e){}function fb(){var ta=document.createElement('textarea');ta.id='nd3-prompt';ta.value=s;document.body.appendChild(ta);try{ta.select();document.execCommand('copy');say('복사했습니다 — AI 에이전트(클로드 코드 등)에 붙여 넣으세요')}catch(e){say('자동 복사가 막혔습니다. 다시 눌러 주세요')}ta.remove()}try{navigator.clipboard.writeText(s).then(function(){say('복사했습니다 — AI 에이전트(클로드 코드 등)에 붙여 넣으세요')},fb)}catch(e){fb()}})}if(document.readyState==='complete')mk();else addEventListener('load',mk)})();</script>
+</head>
+<body>
+<canvas id="cv" tabindex="0" aria-label="뛰는 심장 3D 화면 — 끌어서 돌려 봅니다"></canvas>
+<svg id="lines"></svg>
+<div id="labels"></div>
+<div id="title"><b>뛰는 심장</b><span>끌어서 돌려 보기 · 방을 누르면 설명</span></div>
+<div id="caption">심장이 뛰는 모습을 봅니다</div>
+<div id="card"><h3 id="cardT"></h3><p id="cardP"></p></div>
+<div id="note">이해를 돕는 모형 — 실제와 다름<br>파랑·빨강은 피를 구분하려고 칠한 색</div>
+<div id="bar">
+  <button id="bRun" class="add">▶ 뛰기</button>
+  <button id="bSlow">천천히</button>
+  <span class="sep"></span>
+  <button id="bFlow">피 흐름 숨기기</button>
+  <button id="bCut">겉모습</button>
+  <button id="bLbl">이름표 끄기</button>
+  <span class="sep"></span>
+  <button id="bHome">처음 시점</button>
+</div>
+
+<script src="/vendor/three-r147.min.js"></script>
+<script src="/vendor/OrbitControls-r147.js"></script>
+<script>
+(function () {
+  'use strict';
+  var V = function (x, y, z) { return new THREE.Vector3(x, y, z || 0); };
+
+  // ── 무대 ──
+  var cv = document.getElementById('cv');
+  var renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setClearColor(0x000000, 0);
+  renderer.shadowMap.enabled = true;
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.localClippingEnabled = true;
+  var scene = new THREE.Scene();
+  var camera = new THREE.PerspectiveCamera(35, 1, 0.05, 50);
+  var controls = new THREE.OrbitControls(camera, cv);
+  controls.enableDamping = true; controls.enablePan = false; controls.minDistance = 1.0; controls.maxDistance = 9;
+  scene.add(new THREE.HemisphereLight(0xE6ECFF, 0x3A2A40, 0.8));
+  var sun = new THREE.DirectionalLight(0xffffff, 0.75);
+  sun.position.set(1.0, 2.6, 2.4); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.bias = -0.001; sun.shadow.normalBias = 0.012;
+  sun.shadow.camera.left = -1.2; sun.shadow.camera.right = 1.2; sun.shadow.camera.top = 1.4; sun.shadow.camera.bottom = -1;
+  scene.add(sun);
+  var fill = new THREE.DirectionalLight(0xBFD0FF, 0.3); fill.position.set(-2, 0.5, 1.5); scene.add(fill);
+
+  // 자른 면 — 이 평면보다 앞(z가 큰 쪽)은 그리지 않는다. 겉모습일 때는 평면을 앞으로 밀어 낸다.
+  var CUT_OUT = 0.3;
+  var clip = new THREE.Plane(V(0, 0, -1), 0);
+
+  // ── 모양을 수식으로 — 심장 몸통(부드럽게 이어 붙인 덩어리)과 방(속 빈 곳) ──
+  // 방향: 화면 왼쪽 = 몸의 오른쪽(우심방·우심실), 화면 오른쪽 = 몸의 왼쪽(좌심방·좌심실)
+  var D2R = Math.PI / 180;
+  function lin(h) { return new THREE.Color(h).convertSRGBToLinear(); }
+  var BODY = [   // c:중심, r:반지름, a:기울기, b:박동 종류(A 위쪽 방 / V 아래쪽 방)
+    { c: V(-0.30, 0.26), r: V(0.21, 0.20, 0.18), a: 0, b: 'A' },
+    { c: V(0.30, 0.28), r: V(0.20, 0.18, 0.17), a: 0, b: 'A' },
+    { c: V(-0.16, -0.07), r: V(0.25, 0.28, 0.21), a: 0, b: 'V' },
+    { c: V(0.14, -0.15), r: V(0.23, 0.36, 0.22), a: 15 * D2R, b: 'V' },
+    { c: V(-0.01, 0.24), r: V(0.17, 0.22, 0.16), a: 0, b: null }
+  ];
+  var CAV = [
+    { key: 'ra', c: V(-0.30, 0.26), r: V(0.15, 0.14, 0.12), a: 0, b: 'A' },
+    { key: 'la', c: V(0.30, 0.28), r: V(0.14, 0.12, 0.11), a: 0, b: 'A' },
+    { key: 'rv', c: V(-0.18, -0.06), r: V(0.16, 0.19, 0.13), a: 0, b: 'V' },
+    { key: 'lv', c: V(0.15, -0.14), r: V(0.12, 0.25, 0.13), a: 15 * D2R, b: 'V' },
+    { key: 'rv', c: V(-0.24, 0.10), r: V(0.07, 0.07, 0.06), a: 0, b: null },     // 우심방↔우심실 사이 판막 자리
+    { key: 'lv', c: V(0.22, 0.10), r: V(0.065, 0.07, 0.06), a: 0, b: null }      // 좌심방↔좌심실 사이 판막 자리
+  ];
+  var CAPS = [   // 심실에서 위로 나가는 길(큰 혈관 입구)
+    { key: 'rv', a: V(-0.11, -0.02), b: V(-0.07, 0.42), r: 0.034 },
+    { key: 'lv', a: V(0.11, -0.06), b: V(0.05, 0.42), r: 0.038 }
+  ];
+  var K_BODY = 0.09;
+  var sA = 1, sV = 1, sAb = 1, sVb = 1;    // 지금 크기 비율(박동)
+  var curB = BODY.map(function (p) { return p.r.clone(); });
+  var curC = CAV.map(function (p) { return p.r.clone(); });
+  function scaleFor(b, body) { return b === 'A' ? (body ? sAb : sA) : b === 'V' ? (body ? sVb : sV) : 1; }
+  function updateRadii() {
+    BODY.forEach(function (p, i) { curB[i].copy(p.r).multiplyScalar(scaleFor(p.b, true)); });
+    CAV.forEach(function (p, i) { curC[i].copy(p.r).multiplyScalar(scaleFor(p.b, false)); });
+  }
+  function sdE(x, y, z, c, r, a) {
+    var qx = x - c.x, qy = y - c.y, qz = z - c.z;
+    if (a) { var cs = Math.cos(a), sn = Math.sin(a), t = cs * qx + sn * qy; qy = -sn * qx + cs * qy; qx = t; }
+    var ax = qx / r.x, ay = qy / r.y, az = qz / r.z;
+    var k0 = Math.sqrt(ax * ax + ay * ay + az * az);
+    var bx = ax / r.x, by = ay / r.y, bz = az / r.z;
+    var k1 = Math.sqrt(bx * bx + by * by + bz * bz) || 1e-6;
+    return k0 * (k0 - 1) / k1;
+  }
+  function smin(a, b, k) { var h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; }
+  function fBody(x, y, z) {
+    var d = 9;
+    for (var i = 0; i < BODY.length; i++) { var e = sdE(x, y, z, BODY[i].c, curB[i], BODY[i].a); d = i ? smin(d, e, K_BODY) : e; }
+    return d;
+  }
+  function sdCap(x, y, z, p) {
+    var bax = p.b.x - p.a.x, bay = p.b.y - p.a.y, pax = x - p.a.x, pay = y - p.a.y;
+    var h = Math.max(0, Math.min(1, (pax * bax + pay * bay) / (bax * bax + bay * bay)));
+    var dx = pax - bax * h, dy = pay - bay * h;
+    return Math.sqrt(dx * dx + dy * dy + z * z) - p.r;
+  }
+  function cavWho(x, y, z) {   // 어느 방 안인가(없으면 null)
+    var best = null, bd = 0;
+    CAV.forEach(function (p, i) { var d = sdE(x, y, z, p.c, curC[i], p.a); if (d < bd) { bd = d; best = p.key; } });
+    CAPS.forEach(function (p) { var d = sdCap(x, y, z, p); if (d < bd) { bd = d; best = p.key; } });
+    return best;
+  }
+
+  // GLSL — 위와 똑같은 수식(자른 면·방 안쪽 벽을 그릴 때 쓴다)
+  var U = {
+    uBc: { value: BODY.map(function (p) { return new THREE.Vector4(p.c.x, p.c.y, p.c.z, p.a); }) },
+    uBr: { value: curB },
+    uCc: { value: CAV.map(function (p) { return new THREE.Vector4(p.c.x, p.c.y, p.c.z, p.a); }) },
+    uCr: { value: curC },
+    uKa: { value: CAPS.map(function (p) { return p.a.clone(); }) },
+    uKb: { value: CAPS.map(function (p) { return new THREE.Vector4(p.b.x, p.b.y, p.b.z, p.r); }) },
+    uCut: { value: 0 }
+  };
+  var GL_FIELD = [
+    'uniform vec4 uBc[5]; uniform vec3 uBr[5]; uniform vec4 uCc[6]; uniform vec3 uCr[6]; uniform vec3 uKa[2]; uniform vec4 uKb[2]; uniform float uCut;',
+    'float sdE(vec3 p, vec4 c, vec3 r){ vec3 q = p - c.xyz; float cs = cos(c.w), sn = sin(c.w); q.xy = vec2(cs*q.x + sn*q.y, -sn*q.x + cs*q.y);',
+    '  float k0 = length(q/r); float k1 = max(length(q/(r*r)), 1e-6); return k0*(k0-1.0)/k1; }',
+    'float smin(float a, float b, float k){ float h = max(k-abs(a-b),0.0)/k; return min(a,b) - h*h*k*0.25; }',
+    'float fBody(vec3 p){ float d = sdE(p, uBc[0], uBr[0]); for (int i = 1; i < 5; i++) d = smin(d, sdE(p, uBc[i], uBr[i]), ' + K_BODY.toFixed(3) + '); return d; }',
+    'float sdCap(vec3 p, vec3 a, vec4 b){ vec3 pa = p - a, ba = b.xyz - a; float h = clamp(dot(pa,ba)/dot(ba,ba), 0.0, 1.0); return length(pa - ba*h) - b.w; }',
+    'float fCav(vec3 p, int skip){ float d = 9.0;',
+    '  for (int i = 0; i < 6; i++) if (i != skip) d = min(d, sdE(p, uCc[i], uCr[i]));',
+    '  for (int j = 0; j < 2; j++) if (j + 6 != skip) d = min(d, sdCap(p, uKa[j], uKb[j]));',
+    '  return d; }'
+  ].join('\n');
+
+  var heart = new THREE.Group(); scene.add(heart);
+  var hitList = [];
+
+  // ── 바깥 몸통(근육 벽) — 구를 수식 표면에 맞춰 매 장면 다시 붙인다 ──
+  var SHELL_C = V(0, 0.03, 0);
+  var shellGeo = new THREE.SphereGeometry(1, 84, 64);
+  var sp = shellGeo.attributes.position, sn = shellGeo.attributes.normal;
+  var DIRS = new Float32Array(sp.count * 3), RAD = new Float32Array(sp.count);
+  for (var i = 0; i < sp.count; i++) { var dv = V(sp.getX(i), sp.getY(i), sp.getZ(i)).normalize(); DIRS[i * 3] = dv.x; DIRS[i * 3 + 1] = dv.y; DIRS[i * 3 + 2] = dv.z; RAD[i] = -1; }
+  function fAlong(i, r) { return fBody(SHELL_C.x + DIRS[i * 3] * r, SHELL_C.y + DIRS[i * 3 + 1] * r, SHELL_C.z + DIRS[i * 3 + 2] * r); }
+  function rebuildShell() {
+    for (var i = 0; i < sp.count; i++) {
+      var r = RAD[i], lo, hi;
+      if (r > 0 && fAlong(i, r - 0.03) < 0 && fAlong(i, r + 0.03) > 0) { lo = r - 0.03; hi = r + 0.03; }
+      else { hi = 1.0; while (hi > 0.02 && fAlong(i, hi - 0.01) > 0) hi -= 0.01; lo = hi - 0.01; }
+      for (var k = 0; k < 9; k++) { var m = (lo + hi) / 2; if (fAlong(i, m) > 0) hi = m; else lo = m; }
+      r = RAD[i] = (lo + hi) / 2;
+      var x = SHELL_C.x + DIRS[i * 3] * r, y = SHELL_C.y + DIRS[i * 3 + 1] * r, z = SHELL_C.z + DIRS[i * 3 + 2] * r;
+      sp.setXYZ(i, x, y, z);
+      var f0 = fBody(x, y, z), e = 0.003;
+      var nx = fBody(x + e, y, z) - f0, ny = fBody(x, y + e, z) - f0, nz = fBody(x, y, z + e) - f0, nl = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
+      sn.setXYZ(i, nx / nl, ny / nl, nz / nl);
+    }
+    sp.needsUpdate = true; sn.needsUpdate = true; shellGeo.computeBoundingSphere();
+  }
+  var shellMat = new THREE.MeshStandardMaterial({ color: lin(0xB23A46), roughness: 0.5, metalness: 0.0, side: THREE.DoubleSide, clippingPlanes: [clip], emissive: 0x000000 });
+  var shell = new THREE.Mesh(shellGeo, shellMat); shell.castShadow = true; shell.receiveShadow = true; shell.userData.part = 'wall';
+  heart.add(shell); hitList.push(shell);
+
+  // ── 자른 면(근육 단면) — 몸통 안이고 방 밖인 곳만 칠한다 ──
+  var capMat = new THREE.ShaderMaterial({
+    uniforms: U, side: THREE.DoubleSide,
+    vertexShader: 'varying vec3 vP; void main(){ vec4 w = modelMatrix*vec4(position,1.0); vP = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }',
+    fragmentShader: GL_FIELD + '\nvarying vec3 vP;\nvoid main(){ vec3 p = vec3(vP.xy, uCut); float fb = fBody(p); if (fb > 0.0) discard; float fc = fCav(p, -1); if (fc < 0.0) discard;\n' +
+      '  vec3 base = vec3(0.40, 0.050, 0.066); float st = 0.5 + 0.5*sin((p.x*0.8 + p.y*0.6)*140.0 + sin(p.y*30.0)*2.0);\n' +
+      '  vec3 c = base * (0.93 + 0.07*st); c = mix(vec3(0.17,0.015,0.024), c, smoothstep(0.0, 0.012, fc)); c = mix(c*0.85, c, smoothstep(0.0, 0.01, -fb));\n' +
+      '  gl_FragColor = vec4(pow(c, vec3(1.0/2.2)), 1.0); }'
+  });
+  var cap = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 1.3), capMat); cap.position.set(0, 0, 0.0004); heart.add(cap);
+
+  // ── 방 안쪽 벽 — 타원 공·관의 안쪽 면, 다른 방과 겹친 곳은 지운다 ──
+  function cavMat(self) {
+    return new THREE.ShaderMaterial({
+      uniforms: Object.assign({ uSelf: { value: self }, uHi: { value: 0 } }, U), side: THREE.BackSide,
+      vertexShader: 'varying vec3 vP; varying vec3 vN; void main(){ vec4 w = modelMatrix*vec4(position,1.0); vP = w.xyz; vN = normalize(normalMatrix*normal); gl_Position = projectionMatrix*viewMatrix*w; }',
+      fragmentShader: GL_FIELD + '\nuniform int uSelf; uniform float uHi; varying vec3 vP; varying vec3 vN;\n' +
+        'void main(){ if (vP.z > uCut) discard; if (fCav(vP, uSelf) < -0.002) discard;\n' +
+        '  vec3 n = -normalize(vN); float l = 0.32 + 0.78*max(dot(n, normalize(vec3(0.25,0.55,0.8))), 0.0);\n' +
+        '  float deep = mix(0.55, 1.0, smoothstep(-0.14, 0.0, vP.z - uCut));\n' +
+        '  vec3 c = mix(vec3(0.22, 0.025, 0.036), vec3(0.95, 0.42, 0.06), uHi*0.6) * l * deep;\n' +
+        '  gl_FragColor = vec4(pow(c, vec3(1.0/2.2)), 1.0); }'
+    });
+  }
+  var cavMeshes = [];
+  var ballGeo = new THREE.SphereGeometry(1, 48, 32);
+  CAV.forEach(function (p, i) {
+    var m = new THREE.Mesh(ballGeo, cavMat(i)); m.position.copy(p.c); m.rotation.z = p.a; m.userData.part = p.key; m.userData.idx = i;
+    heart.add(m); cavMeshes.push(m);
+  });
+  CAPS.forEach(function (p, j) {
+    var len = p.a.distanceTo(p.b), g = new THREE.CapsuleGeometry(p.r, len, 8, 24);
+    var m = new THREE.Mesh(g, cavMat(6 + j)); m.position.copy(p.a).add(p.b).multiplyScalar(0.5);
+    m.quaternion.setFromUnitVectors(V(0, 1, 0), p.b.clone().sub(p.a).normalize()); m.userData.part = p.key;
+    heart.add(m); cavMeshes.push(m);
+  });
+
+  // ── 큰 혈관 ──
+  var vesselMats = {};
+  function vMat(key, col) { var m = new THREE.MeshStandardMaterial({ color: lin(col), roughness: 0.45, side: THREE.DoubleSide, clippingPlanes: [clip] }); vesselMats[key] = vesselMats[key] || []; vesselMats[key].push(m); return m; }
+  function tube(pts, r, key, col) {
+    var c = new THREE.CatmullRomCurve3(pts.map(function (q) { return V(q[0], q[1], q[2] || 0); }), false, 'centripetal');
+    var m = new THREE.Mesh(new THREE.TubeGeometry(c, 64, r, 18, false), vMat(key, col));
+    m.castShadow = true; m.receiveShadow = true; m.userData.part = key; heart.add(m); hitList.push(m);
+    // 열린 끝은 둥근 마개(바깥 끝만)
+    return { curve: c, mesh: m };
+  }
+  var RED = 0xC23440, BLUE = 0x3F64C4;
+  var paAx = function (y) { return -0.11 + 0.04 * (y + 0.02) / 0.44; };
+  var aoAx = function (y) { return 0.11 - 0.06 * (y + 0.06) / 0.48; };
+  var T = {};
+  T.pa = tube([[paAx(0.39), 0.39], [paAx(0.44), 0.44], [-0.07, 0.5], [-0.075, 0.57]], 0.036, 'pa', BLUE);
+  T.paL = tube([[-0.072, 0.53], [-0.08, 0.58], [-0.16, 0.68], [-0.26, 0.78], [-0.36, 0.87]], 0.031, 'pa', BLUE);
+  T.paR = tube([[-0.072, 0.53], [-0.06, 0.585, -0.03], [0.0, 0.6, -0.085], [0.1, 0.61, -0.11], [0.25, 0.64, -0.05], [0.4, 0.68, 0], [0.56, 0.71, 0]], 0.031, 'pa', BLUE);
+  T.ao = tube([[aoAx(0.39), 0.39], [aoAx(0.44), 0.44], [0.045, 0.62], [0.06, 0.78], [0.14, 0.88], [0.26, 0.88, -0.03], [0.36, 0.8, -0.1], [0.42, 0.6, -0.2], [0.43, 0.35, -0.27], [0.43, 0.08, -0.29]], 0.04, 'ao', RED);
+  [[[0.10, 0.84], [0.085, 0.94], [0.08, 1.0]], [[0.175, 0.87], [0.178, 0.96], [0.18, 1.03]], [[0.245, 0.86, -0.02], [0.26, 0.94, -0.02], [0.28, 1.0, -0.02]]].forEach(function (b) { tube(b, 0.018, 'ao', RED); });
+  T.svc = tube([[-0.64, 0.76], [-0.52, 0.58], [-0.43, 0.46], [-0.36, 0.38]], 0.04, 'vc', BLUE);
+  T.ivc = tube([[-0.5, -0.44], [-0.5, -0.16], [-0.47, 0.05], [-0.40, 0.17]], 0.04, 'vc', BLUE);
+  T.pvU = tube([[0.76, 0.44], [0.56, 0.38], [0.4, 0.33]], 0.026, 'pv', RED);
+  T.pvL = tube([[0.76, 0.16], [0.56, 0.2], [0.4, 0.25]], 0.026, 'pv', RED);
+  // 바깥 끝 마개(관 속이 비어 보이지 않게 — 끝을 둥글게 막음)
+  [[T.paL, 1, 0.031, BLUE, 'pa'], [T.paR, 1, 0.031, BLUE, 'pa'], [T.svc, 0, 0.04, BLUE, 'vc'], [T.ivc, 0, 0.04, BLUE, 'vc'], [T.pvU, 0, 0.026, RED, 'pv'], [T.pvL, 0, 0.026, RED, 'pv'], [T.ao, 1, 0.04, RED, 'ao']].forEach(function (e) {
+    var m = new THREE.Mesh(new THREE.SphereGeometry(e[2], 18, 12), vMat(e[4], e[3])); m.position.copy(e[0].curve.getPoint(e[1])); m.userData.part = e[4]; heart.add(m); hitList.push(m);
+  });
+  [[0.08, 1.0], [0.18, 1.03], [0.28, 1.0, -0.02]].forEach(function (q) { var m = new THREE.Mesh(new THREE.SphereGeometry(0.018, 12, 8), vMat('ao', RED)); m.position.set(q[0], q[1], q[2] || 0); m.userData.part = 'ao'; heart.add(m); hitList.push(m); });
+
+  // ── 판막(얇은 날개 두 장씩) ──
+  var valveMat = new THREE.MeshStandardMaterial({ color: lin(0xF6EBD6), roughness: 0.6, emissive: lin(0x2A1E0A), clippingPlanes: [clip] });
+  var VALVES = [   // c:가운데, hw:반폭, up:피가 위로 흐르면 1(혈관 쪽) / 아래로 흐르면 -1(방 사이), kind
+    { key: 'tv', c: V(-0.24, 0.115), hw: 0.068, up: -1, kind: 'av' },
+    { key: 'mv', c: V(0.22, 0.115), hw: 0.063, up: -1, kind: 'av' },
+    { key: 'pv', c: V(paAx(0.36), 0.36), hw: 0.034, up: 1, kind: 'out' },
+    { key: 'aov', c: V(aoAx(0.36), 0.36), hw: 0.038, up: 1, kind: 'out' }
+  ];
+  VALVES.forEach(function (v) {
+    v.flaps = [-1, 1].map(function (side) {
+      var len = v.hw * 1.0;
+      var g = new THREE.BoxGeometry(len, 0.011, 0.075); g.translate(len / 2, 0, -0.0375);
+      var m = new THREE.Mesh(g, valveMat); m.userData.part = 'valve';
+      m.position.set(v.c.x + side * v.hw, v.c.y, 0);
+      heart.add(m); hitList.push(m);
+      return { m: m, side: side };
+    });
+  });
+  function setValve(v, open) {   // open 0(닫힘)~1(열림)
+    var ang = open * 72 * D2R * v.up;
+    v.flaps.forEach(function (f) {
+      // 왼쪽 날개(side -1)는 +x 쪽으로, 오른쪽 날개는 -x 쪽으로 뻗고, 열리면 흐름 방향으로 꺾인다
+      f.m.rotation.z = f.side < 0 ? ang : Math.PI - ang;
+    });
+  }
+
+  // ── 박동 시간표(한 번 뛰는 동안 0~1) ──
+  function bump(c, a, b) { if (c <= a || c >= b) return 0; return 0.5 - 0.5 * Math.cos(2 * Math.PI * (c - a) / (b - a)); }
+  function ramp(c, a, b) { return Math.max(0, Math.min(1, (c - a) / (b - a))); }
+  function aSq(c) { return bump(c, 0, 0.17); }                 // 위쪽 방이 조임
+  function vSq(c) { return bump(c, 0.2, 0.55); }               // 아래쪽 방이 조임
+  function avOpen(c) { return c < 0.17 ? 1 : c < 0.21 ? 1 - ramp(c, 0.17, 0.21) : c < 0.54 ? 0 : ramp(c, 0.54, 0.6); }
+  function outOpen(c) { return c < 0.22 ? 0 : c < 0.26 ? ramp(c, 0.22, 0.26) : c < 0.48 ? 1 : c < 0.53 ? 1 - ramp(c, 0.48, 0.53) : 0; }
+  function ease(x) { return x * x * (3 - 2 * x); }
+
+  // ── 피 알갱이 길 ──
+  function mkPath(nodes) {   // nodes: [x,y,z,w]
+    var c = new THREE.CatmullRomCurve3(nodes.map(function (n) { return V(n[0], n[1], n[2]); }), false, 'centripetal');
+    var M = 360, tab = [], L = 0, prev = null;
+    for (var i = 0; i <= M; i++) {
+      var t = i / M, p = c.getPoint(t);
+      if (prev) L += p.distanceTo(prev);
+      var f = t * (nodes.length - 1), k = Math.min(nodes.length - 2, Math.floor(f)), u = f - k;
+      tab.push({ s: L, p: p, w: nodes[k][3] * (1 - u) + nodes[k + 1][3] * u });
+      prev = p;
+    }
+    return { tab: tab, L: L };
+  }
+  function sNear(path, q) { var b = 0, bd = 9; path.tab.forEach(function (e) { var d = e.p.distanceTo(q); if (d < bd) { bd = d; b = e.s; } }); return b; }
+  function at(path, s, out) {
+    var tab = path.tab, lo = 0, hi = tab.length - 1;
+    while (hi - lo > 1) { var m = (lo + hi) >> 1; if (tab[m].s < s) lo = m; else hi = m; }
+    var a = tab[lo], b = tab[hi], u = b.s > a.s ? (s - a.s) / (b.s - a.s) : 0;
+    out.p.copy(a.p).lerp(b.p, u); out.w = a.w + (b.w - a.w) * u;
+    out.t.copy(b.p).sub(a.p).normalize();
+    return out;
+  }
+  var mid = function (x, y, z, w) { return [x, y, z || 0, w]; };
+  var BL_IN = {
+    svc: [mid(-0.64, 0.76, 0, 0.022), mid(-0.52, 0.58, 0, 0.022), mid(-0.43, 0.46, 0, 0.022), mid(-0.36, 0.37, 0, 0.04)],
+    ivc: [mid(-0.5, -0.44, 0, 0.022), mid(-0.5, -0.16, 0, 0.022), mid(-0.47, 0.05, 0, 0.022), mid(-0.39, 0.19, 0, 0.04)]
+  };
+  var BL_MID = [mid(-0.31, 0.27, 0, 0.085), mid(-0.26, 0.17, 0, 0.06), mid(-0.24, 0.10, 0, 0.035), mid(-0.24, -0.03, 0, 0.07), mid(-0.21, -0.15, 0, 0.06), mid(-0.14, -0.13, 0, 0.05),
+    mid(-0.108, 0.0, 0, 0.022), mid(paAx(0.15), 0.15, 0, 0.018), mid(paAx(0.3), 0.3, 0, 0.018), mid(paAx(0.36), 0.36, 0, 0.016), mid(-0.071, 0.47, 0, 0.018), mid(-0.076, 0.56, 0, 0.018)];
+  var BL_OUT = {
+    L: [mid(-0.16, 0.68, 0, 0.016), mid(-0.26, 0.78, 0, 0.016), mid(-0.36, 0.87, 0, 0.012)],
+    R: [mid(0.0, 0.6, -0.085, 0.014), mid(0.1, 0.61, -0.11, 0.014), mid(0.25, 0.64, -0.05, 0.016), mid(0.4, 0.68, 0, 0.016), mid(0.56, 0.71, 0, 0.012)]
+  };
+  var RD_IN = {
+    U: [mid(0.76, 0.44, 0, 0.012), mid(0.56, 0.38, 0, 0.012), mid(0.4, 0.33, 0, 0.03)],
+    D: [mid(0.76, 0.16, 0, 0.012), mid(0.56, 0.2, 0, 0.012), mid(0.4, 0.25, 0, 0.03)]
+  };
+  var RD_MID = [mid(0.30, 0.285, 0, 0.075), mid(0.24, 0.18, 0, 0.05), mid(0.22, 0.10, 0, 0.032), mid(0.215, -0.04, 0, 0.055), mid(0.2, -0.2, 0, 0.05), mid(0.16, -0.29, 0, 0.035), mid(0.11, -0.2, 0, 0.04),
+    mid(0.095, -0.05, 0, 0.025), mid(aoAx(0.15), 0.15, 0, 0.02), mid(aoAx(0.3), 0.3, 0, 0.02), mid(aoAx(0.36), 0.36, 0, 0.018), mid(0.046, 0.5, 0, 0.022), mid(0.045, 0.62, 0, 0.022),
+    mid(0.06, 0.78, 0, 0.022), mid(0.14, 0.88, 0, 0.02), mid(0.26, 0.88, -0.03, 0.02), mid(0.36, 0.8, -0.1, 0.02), mid(0.42, 0.6, -0.2, 0.02), mid(0.43, 0.35, -0.27, 0.02), mid(0.43, 0.1, -0.29, 0.02)];
+  var PATHS = [];
+  function addPath(nodes, blood, nP, gAV, gOut) {
+    var p = mkPath(nodes); p.blood = blood; p.sAV = sNear(p, gAV); p.sOut = sNear(p, gOut);
+    p.n = nP; PATHS.push(p);
+  }
+  ['svc', 'ivc'].forEach(function (a) { ['L', 'R'].forEach(function (b) { addPath(BL_IN[a].concat(BL_MID, BL_OUT[b]), 'blue', 18, VALVES[0].c, VALVES[2].c); }); });
+  ['U', 'D'].forEach(function (a) { addPath(RD_IN[a].concat(RD_MID), 'red', 36, VALVES[1].c, VALVES[3].c); });
+
+  // 구간별 속도 모양(한 번 뛰는 동안의 합이 1이 되게 맞춘다)
+  function prof1(c) { return 0.55 + 2.0 * aSq(c); }
+  function prof2(c) { return (avOpen(c) > 0.5 ? 0.25 : 0) + 2.0 * aSq(c) + 4.0 * vSq(c); }
+  function prof3(c) { return 0.12 + 4.0 * vSq(c); }
+  var N1 = 0, N2 = 0, N3 = 0; for (var q = 0; q < 1000; q++) { var cq = (q + 0.5) / 1000; N1 += prof1(cq) / 1000; N2 += prof2(cq) / 1000; N3 += prof3(cq) / 1000; }
+  var BEATS = [2.0, 1.3, 1.6];   // 각 구간을 지나는 데 걸리는 박동 수
+
+  var seed = 20261016;
+  function rnd() { seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }
+  var dotGeo = new THREE.SphereGeometry(0.0165, 12, 9);
+  var DOTS = { blue: [], red: [] };
+  PATHS.forEach(function (p) { for (var k = 0; k < p.n; k++) DOTS[p.blood].push({ path: p, s: rnd() * p.L, ox: rnd() * 2 - 1, oz: rnd(), jit: 0.006 + 0.045 * rnd() }); });
+  var inst = {
+    blue: new THREE.InstancedMesh(dotGeo, new THREE.MeshStandardMaterial({ color: lin(0x5B92FF), emissive: lin(0x1A3C9A), roughness: 0.35 }), DOTS.blue.length),
+    red: new THREE.InstancedMesh(dotGeo, new THREE.MeshStandardMaterial({ color: lin(0xFF5A5F), emissive: lin(0x8A1218), roughness: 0.35 }), DOTS.red.length)
+  };
+  inst.blue.renderOrder = inst.red.renderOrder = 1;
+  heart.add(inst.blue); heart.add(inst.red);
+  var tmp = { p: V(0, 0, 0), t: V(0, 0, 0), w: 0 }, mtx = new THREE.Matrix4(), qI = new THREE.Quaternion(), scl = V(1, 1, 1), pos = V(0, 0, 0);
+  function moveDots(dc, c) {
+    var av = avOpen(c) > 0.3, out = outOpen(c) > 0.3;
+    var p1 = prof1(c) / N1, p2 = prof2(c) / N2, p3 = prof3(c) / N3;
+    ['blue', 'red'].forEach(function (k) {
+      var list = DOTS[k];
+      for (var i = 0; i < list.length; i++) {
+        var d = list[i], P = d.path;
+        if (dc > 0) {
+          var v;
+          if (d.s < P.sAV) v = (P.sAV / BEATS[0]) * p1;
+          else if (d.s < P.sOut) v = ((P.sOut - P.sAV) / BEATS[1]) * p2;
+          else v = ((P.L - P.sOut) / BEATS[2]) * p3;
+          var ns = d.s + v * dc;
+          if (d.s < P.sAV && !av) ns = Math.min(ns, Math.max(d.s, P.sAV - d.jit));
+          if (d.s >= P.sAV && d.s < P.sOut && !out) ns = Math.min(ns, Math.max(d.s, P.sOut - d.jit * 0.7));
+          if (ns >= P.L) ns = (ns - P.L) * 0.2;
+          d.s = ns;
+        }
+        at(P, d.s, tmp);
+        var w = tmp.w;
+        if (d.s < P.sAV && d.s > P.sAV - 0.25) w *= (0.6 + 0.4 * sA);
+        else if (d.s >= P.sAV && d.s < P.sOut) w *= (0.5 + 0.5 * sV);
+        pos.set(tmp.p.x - tmp.t.y * d.ox * w, tmp.p.y + tmp.t.x * d.ox * w, tmp.p.z - (0.012 + d.oz * Math.min(w, 0.05)));
+        var f = Math.min(1, d.s / 0.05, (P.L - d.s) / 0.06);
+        scl.setScalar(Math.max(0.001, f));
+        mtx.compose(pos, qI, scl); inst[k].setMatrixAt(i, mtx);
+      }
+      inst[k].instanceMatrix.needsUpdate = true;
+    });
+  }
+
+  // ── 이름표 ──
+  var NS = 'http://www.w3.org/2000/svg', svg = document.getElementById('lines'), labelsEl = document.getElementById('labels');
+  var LB = [
+    { key: 'ra', text: '우심방', at: function () { return V(-0.36, 0.30, -0.06); }, dx: -80, dy: -46, inner: true },
+    { key: 'rv', text: '우심실', at: function () { return V(-0.22, -0.12, -0.06); }, dx: -95, dy: 34, inner: true },
+    { key: 'la', text: '좌심방', at: function () { return V(0.31, 0.33, -0.06); }, dx: 70, dy: -70, inner: true },
+    { key: 'lv', text: '좌심실', at: function () { return V(0.19, -0.22, -0.06); }, dx: 95, dy: 30, inner: true },
+    { key: 'valve', text: '판막', at: function () { return V(VALVES[1].c.x + 0.02, VALVES[1].c.y, -0.03); }, dx: 120, dy: 4, inner: true },
+    { key: 'ao', text: '대동맥', at: function () { return V(0.2, 0.89, -0.02); }, dx: 50, dy: -40, inner: false },
+    { key: 'pa', text: '폐동맥', at: function () { return V(-0.21, 0.73, 0); }, dx: -80, dy: -34, inner: false }
+  ];
+  LB.forEach(function (l) {
+    l.el = document.createElement('div'); l.el.className = 'lbl'; l.el.textContent = l.text; labelsEl.appendChild(l.el);
+    l.ln = document.createElementNS(NS, 'line'); l.ln.setAttribute('stroke', '#FCA311'); l.ln.setAttribute('stroke-width', '1.6'); svg.appendChild(l.ln);
+    l.dot = document.createElementNS(NS, 'circle'); l.dot.setAttribute('r', '3.5'); l.dot.setAttribute('fill', '#fff'); l.dot.setAttribute('stroke', '#FCA311'); l.dot.setAttribute('stroke-width', '1.6'); svg.appendChild(l.dot);
+  });
+  // 흐름 방향 작은 표(어디서 와서 어디로 가나)
+  var TAGS = [
+    { text: '온몸에서', col: '#4C86FF', at: V(-0.64, 0.80), oy: -6, ox: -52 },
+    { text: '온몸에서', col: '#4C86FF', at: V(-0.5, -0.46), oy: 16 },
+    { text: '폐로', col: '#4C86FF', at: V(-0.37, 0.89), oy: -16 },
+    { text: '폐로', col: '#4C86FF', at: V(0.58, 0.72), oy: -16 },
+    { text: '폐에서', col: '#FF4A50', at: V(0.78, 0.30), oy: 0 },
+    { text: '온몸으로', col: '#FF4A50', at: V(0.18, 1.05), oy: -16 }
+  ];
+  TAGS.forEach(function (g) { g.el = document.createElement('div'); g.el.className = 'tag'; g.el.innerHTML = '<i style="background:' + g.col + '"></i>' + g.text; labelsEl.appendChild(g.el); });
+  var showLabels = true;
+
+  // ── 설명 카드 ──
+  var INFO = {
+    ra: ['우심방', '온몸을 돌고 돌아온 피가 처음 들어오는 위쪽 방입니다. 조이면서 아래 우심실로 피를 보냅니다.'],
+    rv: ['우심실', '피를 폐동맥으로 밀어 폐로 보내는 아래쪽 방입니다. 폐에서 피는 산소를 새로 받습니다.'],
+    la: ['좌심방', '폐에서 산소를 받은 피가 들어오는 위쪽 방입니다. 조이면서 아래 좌심실로 피를 보냅니다.'],
+    lv: ['좌심실', '벽이 가장 두꺼운 방입니다. 대동맥으로 피를 힘껏 밀어 온몸으로 보냅니다.'],
+    valve: ['판막', '방과 방 사이, 방과 큰 혈관 사이에 있는 얇은 문입니다. 피가 한쪽으로만 흐르게 열리고 닫혀, 거꾸로 흐르지 않게 막습니다.'],
+    ao: ['대동맥', '좌심실에서 나오는 가장 큰 혈관입니다. 산소를 실은 피를 온몸으로 보냅니다.'],
+    pa: ['폐동맥', '우심실에서 나와 양쪽 폐로 가는 혈관입니다.'],
+    vc: ['몸에서 돌아오는 혈관', '온몸을 돈 피가 우심방으로 돌아오는 길입니다(대정맥).'],
+    pv: ['폐에서 오는 혈관', '폐에서 산소를 받은 피가 좌심방으로 들어오는 길입니다(폐정맥).'],
+    wall: ['심장 벽', '심장은 근육으로 된 주머니입니다. 이 근육이 조였다 풀렸다 하며 피를 밀어 보냅니다.']
+  };
+  var selPart = null, card = document.getElementById('card'), note = document.getElementById('note');
+  function select(part) {
+    selPart = part;
+    LB.forEach(function (l) { l.el.classList.toggle('sel', l.key === part); });
+    cavMeshes.forEach(function (m) { m.material.uniforms.uHi.value = m.userData.part === part ? 1 : 0; });
+    Object.keys(vesselMats).forEach(function (k) { vesselMats[k].forEach(function (m) { m.emissive.copy(lin(k === part ? 0x6A4208 : 0x000000)); }); });
+    valveMat.emissive.copy(lin(part === 'valve' ? 0xFCA311 : 0x2A1E0A));
+    shellMat.emissive.copy(lin(part === 'wall' ? 0x5A3008 : 0x000000));
+    if (!part) { card.style.display = 'none'; note.style.visibility = ''; return; }
+    document.getElementById('cardT').textContent = INFO[part][0]; document.getElementById('cardP').textContent = INFO[part][1];
+    card.style.display = 'block'; note.style.visibility = window.innerWidth <= 760 ? 'hidden' : '';
+  }
+  var ray = new THREE.Raycaster(), ptr = new THREE.Vector2(), down = null;
+  cv.addEventListener('pointerdown', function (e) { down = { x: e.clientX, y: e.clientY }; });
+  cv.addEventListener('pointerup', function (e) {
+    if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) { down = null; return; }
+    down = null;
+    var r = cv.getBoundingClientRect(); ptr.x = ((e.clientX - r.left) / r.width) * 2 - 1; ptr.y = -((e.clientY - r.top) / r.height) * 2 + 1;
+    ray.setFromCamera(ptr, camera);
+    var c = clip.constant, best = null, bestD = 1e9;
+    // 자른 면을 먼저 본다 — 방 안이면 그 방, 벽이면 심장 벽
+    if (c < 0.25 && Math.abs(ray.ray.direction.z) > 1e-4) {
+      var tt = (c - ray.ray.origin.z) / ray.ray.direction.z;
+      if (tt > 0) {
+        var hp = ray.ray.origin.clone().addScaledVector(ray.ray.direction, tt);
+        if (fBody(hp.x, hp.y, c) < 0) {
+          var who = cavWho(hp.x, hp.y, c);
+          if (!who) { best = 'wall'; bestD = tt; }
+          else {   // 방 안 — 그 뒤 판막·알갱이 말고 판막만 먼저 확인
+            var vh = ray.intersectObjects(hitList, false).filter(function (h) { return h.point.z <= c + 0.001 && h.object.userData.part === 'valve'; });
+            best = vh.length ? 'valve' : who; bestD = tt;
+          }
+        }
+      }
+    }
+    var hits = ray.intersectObjects(hitList, false).filter(function (h) { return h.point.z <= c + 0.001; });
+    if (hits.length && hits[0].distance < bestD - 0.002) best = hits[0].object.userData.part;
+    select(best);
+  });
+
+  // ── 자막 ──
+  var capEl = document.getElementById('caption'), capText = '';
+  function caption(t, ok) { if (t !== capText) { capText = t; capEl.textContent = t; } capEl.classList.toggle('ok', !!ok); }
+
+  // ── 카메라 맞춤 ──
+  var tan = Math.tan(camera.fov / 2 * Math.PI / 180), up = V(0, 1, 0);
+  function home() {
+    var w = window.innerWidth, h = window.innerHeight, asp = w / h, phone = w <= 760;
+    var useH = phone ? 0.6 : 0.74;
+    var dH = (1.62 / 2) / (tan * useH), dW = (1.6 / 2) / (tan * asp * (phone ? 0.94 : 0.8));
+    var d = Math.max(dH, dW);
+    var ty = phone ? 0.25 : 0.27;
+    camera.position.set(0.06 + d * 0.2, ty + d * 0.1, d * 0.975);
+    controls.target.set(0.06, ty, 0); controls.update();
+  }
+  function fit() { var w = window.innerWidth, h = window.innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h); }
+  window.addEventListener('resize', function () { fit(); home(); });
+
+  // ── 상태·단추 ──
+  var running = false, slow = false, flowOn = true, section = true;
+  var cyc = 0;                    // 지금 박동 위치(계속 늘어남, 소수 부분이 0~1)
+  var cutFrom = 0, cutTo = 0, cutT0 = -1;
+  var bRun = document.getElementById('bRun'), bSlow = document.getElementById('bSlow'), bFlow = document.getElementById('bFlow'), bCut = document.getElementById('bCut'), bLbl = document.getElementById('bLbl');
+  var started = false;
+  function setRun(on) { running = on; started = true; bRun.classList.toggle('on', on); bRun.classList.toggle('add', !on); bRun.textContent = on ? '⏸ 멈춤' : '▶ 뛰기'; }
+  function setSlow(on) { slow = on; bSlow.classList.toggle('on', on); bSlow.textContent = on ? '보통 빠르기' : '천천히'; }
+  function setFlow(on) { flowOn = on; inst.blue.visible = inst.red.visible = on; bFlow.classList.toggle('on', !on); bFlow.textContent = on ? '피 흐름 숨기기' : '피 흐름 보기'; }
+  function setSection(on) {
+    if (on === section && cutT0 < 0) return;
+    section = on; cutFrom = clip.constant; cutTo = on ? 0 : CUT_OUT; cutT0 = performance.now();
+    bCut.classList.toggle('on', !on); bCut.textContent = on ? '겉모습' : '단면';
+    if (!on && selPart && ['ra', 'rv', 'la', 'lv', 'valve'].indexOf(selPart) >= 0) select(null);
+  }
+  function setLabels(on) { showLabels = on; bLbl.classList.toggle('on', !on); bLbl.textContent = on ? '이름표 끄기' : '이름표 켜기'; }
+  function goHome() { select(null); home(); }
+  bRun.addEventListener('click', function () { setRun(!running); });
+  bSlow.addEventListener('click', function () { setSlow(!slow); });
+  bFlow.addEventListener('click', function () { setFlow(!flowOn); });
+  bCut.addEventListener('click', function () { setSection(!section); });
+  bLbl.addEventListener('click', function () { setLabels(!showLabels); });
+  document.getElementById('bHome').addEventListener('click', goHome);
+  setTimeout(function () { if (!started) setRun(true); }, 500);   // 처음 열면 0.5초 뒤 저절로 뛴다
+
+  // ── 화면 그리기 ──
+  var pv = new THREE.Vector3(), last = performance.now();
+  function toScreen(p) { pv.copy(p).project(camera); return { x: (pv.x + 1) / 2 * window.innerWidth, y: (1 - pv.y) / 2 * window.innerHeight, ok: pv.z < 1 }; }
+  function placeLabels() {
+    var W = window.innerWidth, H = window.innerHeight, phone = W <= 760, k = W < 500 ? 0.62 : 1;
+    var topMin = phone ? 120 : 70, botMax = H - (phone ? 120 : 70);
+    var boxes = [], obst = [];
+    var front = camera.position.clone().sub(controls.target).normalize().z > 0.6;   // 거의 앞에서 볼 때만 속 이름표
+    var tagVis = showLabels && flowOn && clip.constant < 0.04 && front;
+    TAGS.forEach(function (g) {
+      if (!tagVis) { g.el.style.display = 'none'; return; }
+      var s = toScreen(g.at); if (!s.ok) { g.el.style.display = 'none'; return; }
+      g.el.style.display = ''; var tw = g.el.offsetWidth, th = g.el.offsetHeight;
+      var x = Math.max(8 + tw / 2, Math.min(W - 8 - tw / 2, s.x + (g.ox || 0) * k)), y = s.y + g.oy * k;
+      g.el.style.left = x + 'px'; g.el.style.top = y + 'px';
+      obst.push({ left: x - tw / 2, y: y, w: tw, h: th });
+    });
+    LB.forEach(function (l) {
+      var vis = showLabels && (!l.inner || (clip.constant < 0.04 && front));
+      var s = vis ? toScreen(l.at()) : null;
+      if (!vis || !s.ok) { l.el.style.display = 'none'; l.ln.style.display = l.dot.style.display = 'none'; return; }
+      l.el.style.display = ''; l.ln.style.display = l.dot.style.display = '';
+      var ew = l.el.offsetWidth, eh = l.el.offsetHeight;
+      var lx = s.x + l.dx * k, ly = s.y + l.dy * k;
+      var left = l.dx < 0 ? lx - ew : lx;
+      left = Math.max(8, Math.min(W - ew - 8, left)); ly = Math.max(topMin, Math.min(botMax, ly));
+      boxes.push({ l: l, s: s, left: left, y: ly, w: ew, h: eh });
+    });
+    // 겹치면 아래로 밀기(몇 번 반복)
+    for (var it = 0; it < 4; it++) for (var a = 0; a < boxes.length; a++) for (var b = 0; b < boxes.length; b++) {
+      if (a === b) continue; var A = boxes[a], B = boxes[b];
+      if (A.left < B.left + B.w + 4 && B.left < A.left + A.w + 4 && Math.abs(A.y - B.y) < (A.h + B.h) / 2 + 3 && A.y <= B.y) B.y = A.y + (A.h + B.h) / 2 + 3;
+    }
+    // 흐름 표와 겹치면 표 아래로
+    boxes.forEach(function (B) { obst.forEach(function (A) {
+      if (A.left < B.left + B.w + 4 && B.left < A.left + A.w + 4 && Math.abs(A.y - B.y) < (A.h + B.h) / 2 + 3) B.y = A.y + (A.h + B.h) / 2 + 4;
+    }); });
+    boxes.forEach(function (o) {
+      var l = o.l; l.el.style.left = o.left + 'px'; l.el.style.top = o.y + 'px';
+      var ex = l.dx < 0 ? o.left + o.w : o.left;
+      l.ln.setAttribute('x1', o.s.x); l.ln.setAttribute('y1', o.s.y); l.ln.setAttribute('x2', ex); l.ln.setAttribute('y2', o.y);
+      l.dot.setAttribute('cx', o.s.x); l.dot.setAttribute('cy', o.s.y);
+    });
+  }
+
+  updateRadii(); rebuildShell();
+  function loop() {
+    requestAnimationFrame(loop);
+    var now = performance.now(), dt = Math.min(0.1, (now - last) / 1000); last = now;
+    controls.update();
+    var period = slow ? 3.6 : 1.1;
+    var dc = running ? dt / period : 0;
+    cyc += dc;
+    var c = cyc - Math.floor(cyc);
+    // 박동 — 위쪽 방이 먼저, 그다음 아래쪽 방
+    var a = aSq(c), v = vSq(c);
+    sA = 1 - 0.2 * a; sV = 1 - 0.24 * v; sAb = 1 - 0.06 * a; sVb = 1 - 0.075 * v;
+    updateRadii();
+    cavMeshes.forEach(function (m, i) { if (i < CAV.length) m.scale.copy(curC[i]); });
+    rebuildShell();
+    VALVES.forEach(function (vl) { setValve(vl, ease(vl.kind === 'av' ? avOpen(c) : outOpen(c))); });
+    // 단면 ↔ 겉모습(자른 면이 앞으로 밀려 나가며 닫힌다)
+    if (cutT0 >= 0) {
+      var u = Math.min(1, (now - cutT0) / 900); clip.constant = cutFrom + (cutTo - cutFrom) * ease(u); if (u >= 1) cutT0 = -1;
+    }
+    U.uCut.value = clip.constant; cap.position.z = clip.constant + 0.0004; cap.visible = clip.constant < 0.24;
+    if (flowOn) moveDots(dc, c);
+    // 자막
+    if (!started) caption('심장이 뛰는 모습을 봅니다');
+    else if (selPart) caption(INFO[selPart][0] + (window.innerWidth <= 760 ? ' — 아래 설명을 읽어 보세요' : ' — 오른쪽 설명을 읽어 보세요'));
+    else if (!section) caption('겉모습 — 속의 방 4개는 «단면» 단추로 봅니다');
+    else if (!running) caption('멈춤 — 끌어서 돌려 보며 방 4개와 판막을 살펴보세요');
+    else if (slow) {
+      if (c < 0.19) caption('① 위쪽 방(심방)이 조여, 열린 판막으로 아래 방에 피를 보냅니다');
+      else if (c < 0.56) caption('② 아래쪽 방(심실)이 조입니다 — 방 사이 판막은 닫히고 혈관 쪽 판막이 열립니다');
+      else caption('③ 풀리며 다시 피가 차오릅니다 — 혈관 쪽 판막이 닫혀 거꾸로 흐르지 않습니다');
+    }
+    else if (!flowOn) caption('위쪽 방이 먼저, 아래쪽 방이 다음에 조입니다 — 판막이 열리고 닫힙니다');
+    else caption('파란 피는 폐로, 빨간 피는 온몸으로 — 판막이 거꾸로 흐르지 않게 막습니다', true);
+    placeLabels();
+    renderer.render(scene, camera);
+  }
+  setValve(VALVES[0], 1); moveDots(0, 0);
+  fit(); home(); loop();
+
+  // ── 녹화용 손잡이 ──
+  window.DEMO = {
+    steps: ['뛰기', '멈춤', '천천히', '보통', '피 흐름 숨기기', '피 흐름 보기', '겉모습', '단면', '이름표 끄기', '이름표 켜기', '처음'],
+    go: function (name) {
+      switch (name) {
+        case '뛰기': setRun(true); break;
+        case '멈춤': setRun(false); break;
+        case '천천히': setSlow(true); break;
+        case '보통': setSlow(false); break;
+        case '피 흐름 숨기기': setFlow(false); break;
+        case '피 흐름 보기': setFlow(true); break;
+        case '겉모습': setSection(false); break;
+        case '단면': setSection(true); break;
+        case '이름표 끄기': setLabels(false); break;
+        case '이름표 켜기': setLabels(true); break;
+        case '처음': setSlow(false); setFlow(true); setSection(true); setLabels(true); setRun(true); goHome(); break;
+        default: return false;
+      }
+      return true;
+    },
+    select: select,
+    phase: function () { return cyc - Math.floor(cyc); }
+  };
+})();
+</script>
+</body>
+</html>

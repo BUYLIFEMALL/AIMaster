@@ -1,0 +1,496 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+
+<!-- 견본 · 인체(신경) — «뇌에서 척수로, 척수에서 손끝·발끝까지»
+     설치·인터넷 없이 더블클릭으로 열린다(three.js r147 classic script · file://).
+     이해를 돕는 모형이며 실제 신경의 모양·개수·위치와 다르다. -->
+<style>
+:root{--navy:#14213D;--yellow:#FCA311;--bg:#F4F6FA;--ink:#1B2333;--muted:#5B6474;--ok:#1E9E5A;--bad:#D6333B;--line:#D5DBE5}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;font-family:"Pretendard",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased}
+body{background:radial-gradient(ellipse at 50% 42%,#26375E 0%,#18264A 45%,#0D1630 100%)}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+#lines{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#labels{position:fixed;inset:0;pointer-events:none}
+.lbl{position:absolute;left:0;top:0;white-space:nowrap;font-size:15px;font-weight:700;color:var(--navy);background:rgba(255,255,255,.96);border:1px solid var(--line);border-left:4px solid var(--yellow);border-radius:8px;padding:3px 9px 3px 7px;box-shadow:0 2px 8px rgba(0,0,0,.25);line-height:1.25;transform:translate(0,-50%)}
+.lbl.sel{background:var(--yellow);color:var(--navy);border-color:var(--yellow)}
+#title{position:fixed;left:16px;top:12px;pointer-events:none;display:flex;flex-direction:column;gap:2px}
+#title b{font-size:21px;font-weight:800;color:#fff;letter-spacing:-.3px}
+#title span{font-size:14px;color:#C9D3E6;font-weight:600}
+#caption{position:fixed;left:50%;top:14px;transform:translateX(-50%);max-width:min(92%,760px);text-align:center;background:var(--navy);color:#fff;font-size:19px;font-weight:700;padding:9px 20px;border-radius:999px;border:1.5px solid rgba(252,163,17,.75);box-shadow:0 6px 18px rgba(0,0,0,.3);line-height:1.35;transition:background .3s}
+#caption.ok{background:var(--ok);border-color:rgba(255,255,255,.4)}
+#card{position:fixed;right:14px;top:70px;width:250px;background:#fff;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.3);padding:12px 14px;border-top:6px solid var(--yellow);font-size:15px;line-height:1.5;display:none}
+#card h3{margin:0 0 4px;font-size:17px;color:var(--navy)}
+#card p{margin:0;color:var(--ink);word-break:keep-all}
+#note{position:fixed;left:14px;bottom:72px;font-size:13px;font-weight:600;color:#C9D3E6;background:rgba(13,22,48,.6);border:1px solid rgba(255,255,255,.18);border-radius:8px;padding:4px 9px;pointer-events:none}
+#bar{position:fixed;left:0;right:0;bottom:0;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px));background:rgba(244,246,250,.94);border-top:1px solid #DDE2EA;backdrop-filter:blur(6px)}
+#bar button{font-family:inherit;font-size:17px;font-weight:700;color:var(--navy);background:#fff;border:2px solid #CBD3DF;border-radius:10px;padding:7px 11px;cursor:pointer;line-height:1.2;white-space:nowrap}
+#bar button:hover{border-color:var(--navy)}
+#bar button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+#bar button.add{background:#FFF6E3;border-color:var(--yellow)}
+#bar .sep{width:1px;height:28px;background:#CBD3DF;margin:0 4px}
+@media (max-width:760px){
+  #caption{top:62px;font-size:15px;padding:7px 14px;max-width:calc(100% - 24px);width:max-content}
+  #title b{font-size:18px}#title span{font-size:13px}
+  #bar{gap:5px}#bar button{font-size:15px;padding:6px 8px}#bar .sep{display:none}
+  #card{top:auto;bottom:112px;left:8px;right:8px;width:auto;padding:8px 12px;font-size:14px;border-top-width:4px}
+  #card h3{font-size:15px;margin-bottom:2px}
+  #note{bottom:112px;font-size:12px}
+  .lbl{font-size:14px}
+}
+</style>
+<title>신경이 쫙 퍼지는 몸 — 웹 3D 견본과 프롬프트 | 3D 요청 사전</title>
+<meta name="description" content="척수에서 손끝·발끝까지 신경이 나무처럼 갈라지며 퍼지는 웹 3D 견본과, 똑같이 만들어 주는 AI 프롬프트." />
+<link rel="canonical" href="https://class-3d-order.buylife.xyz/nerve" />
+<meta name="robots" content="noindex,nofollow" />
+<style id="nd3-css">@font-face{font-family:'Pretendard';font-weight:45 920;font-style:normal;font-display:swap;src:url('/fonts/PretendardVariable.woff2') format('woff2')}#nd3-bar{position:fixed;top:max(10px,env(safe-area-inset-top,0px));right:max(10px,env(safe-area-inset-right,0px));z-index:2147481000;display:flex;gap:6px;align-items:center;font:700 13px/1 "Pretendard",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all}#nd3-bar a,#nd3-bar button{font:inherit;display:inline-flex;align-items:center;gap:4px;height:34px;padding:0 11px;border-radius:999px;border:1.5px solid #D6DCE6;background:rgba(255,255,255,.94);color:#14213D;text-decoration:none;cursor:pointer;box-shadow:0 2px 8px rgba(20,33,61,.12)}#nd3-bar button{background:#FCA311;border-color:#FCA311;color:#1b1200}#nd3-bar a:focus-visible,#nd3-bar button:focus-visible{outline:3px solid #93B4F5;outline-offset:2px}#nd3-toast{position:fixed;top:calc(max(10px,env(safe-area-inset-top,0px)) + 42px);right:max(10px,env(safe-area-inset-right,0px));z-index:2147481001;max-width:min(300px,calc(100vw - 20px));background:#14213D;color:#fff;font:600 14px/1.45 "Pretendard",-apple-system,"Apple SD Gothic Neo",sans-serif;padding:10px 16px;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:opacity .2s}#nd3-toast.on{opacity:1;pointer-events:auto}#nd3-toast a{color:#FCA311;font-weight:800}#nd3-prompt{position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0}#ndfb-btn,#ndst-btn,#ndst-pop{display:none!important}@media (max-width:640px){#nd3-bar a{display:none}#nd3-bar button{height:32px;padding:0 10px;font-size:12.5px}#nd3-bar .nd3-long{display:none}}</style>
+<script type="application/json" id="nd3-src">"# 3D 만들기 — 온몸으로 퍼지는 신경 (견본 프롬프트)\n\n> 쓰는 법: 이 글 전체를 그대로 AI 에이전트(클로드 코드 등)에게 붙여 넣으세요. 결과는 더블클릭으로 열리는 파일 하나입니다.\n\n## ① 내 정보\n- 만들 것: 사람 몸 속 신경이 뇌 → 척수 → 손끝·발끝까지 나무처럼 갈라지며 퍼지는 3D 모형\n- 어디에 쓸지: 수업 · SNS 홍보 영상(퍼지는 장면을 화면 녹화)\n- 크기: 실제 치수 없음 — 서 있는 어른 몸의 흔한 비율(대략)\n- 색·재질: 몸은 반투명한 유리 윤곽(가장자리만 은은히 빛남), 신경은 주황빛으로 빛나는 관, 바탕은 짙은 남색\n- 부품(아는 만큼):\n  1. 몸 윤곽 — 캡슐·구를 이어 붙인 단순한 사람(서 있는 자세, 팔은 몸 옆으로 조금 벌림, 손가락·발가락 포함)\n  2. 뇌 — 머리 속 빛나는 주름 덩어리\n  3. 척수 — 뇌 아래에서 등을 따라 허리까지 내려오는 빛나는 관\n  4. 팔로 가는 신경 — 목 아래 척수 → 어깨 → 팔 → 손가락 끝(가지가 갈라지며 점점 가늘어짐)\n  5. 다리로 가는 신경 — 허리 척수 → 엉덩이 → 다리 → 발가락 끝\n  6. 몸통으로 가는 작은 가지 — 척수 양옆으로 짧게\n- 보여 주고 싶은 것:\n  [x] 손가락으로 돌려 보기   [x] 작동 모습 — «퍼지기»: 뇌가 먼저 켜지고, 척수를 따라 내려온 신경이 4~5초 동안 손끝·발끝까지 나무처럼 갈라지며 자란다(가지 끝이 빛나며 뻗어 나감, 끝에 닿으면 반짝, 무작위 모양은 고정해서 매번 같게)\n  [x] 천천히 돌리기(켜기/끄기)   [x] 몸 윤곽 보기/숨기기   [x] 이름표 끄기   [x] 처음 시점\n- 자료: 없음(흔한 구조로 단순화)\n- 화면에 꼭 넣을 말: «뇌에서 척수를 따라 내려와, 온몸으로 신경이 갈라집니다» · 구석에 «이해를 돕는 모형 — 실제와 다름»\n- 이름표: 뇌 · 척수 · 팔로 가는 신경 · 다리로 가는 신경 (일반 이름만, 숫자·진단·효능 없이)\n- ⛔ 신경이 몸 밖으로 튀어나오지 않게 — 가지 끝이 몸 윤곽 안에 있는지 검사할 것\n\n## ② 숫자 지키는 법\n- [자로 잼] 값과 «꼭 정확해야 하는 것»은 그대로 쓴다. 맞지 않아 보여도 바꾸지 말고 9번에 «서로 맞지 않는 곳»으로 알린다.\n- [대략] 값은 전체 비율이 맞도록 조금 고쳐도 된다. (모름) 값은 흔한 비율로 정하고 «추정»으로 알린다. 치수를 하나도 주지 않았으면 흔한 비율로 만들고 9번 보고에 «추정»으로 알린다.\n- 부품 크기의 합이 전체 크기를 넘으면 [자로 잼] 쪽을 믿고, 나머지를 줄인다.\n\n## ③ 만드는 규칙\n\n너는 내 상품을 웹 3D로 만들어 주는 에이전트다. 아래 순서를 지켜라.\n\n1. **폴더 준비** — 바탕화면에 `3D_\u003c상품이름>` 폴더를 만들고, 안에 `vendor` 폴더를 만든다.\n   three.js **r147** 파일 2개를 받아 `vendor`에 넣는다:\n   - https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js\n   - https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js\n   ⛔ `import`(모듈) 방식은 쓰지 않는다 — `\u003cscript src=\"vendor/...\">` 로만. 그래야 인터넷 없이 더블클릭으로 열린다.\n2. **파일 하나** — `index.html` 한 파일에 모두 넣는다(글꼴·외부 주소 없이). 전체 1MB 아래로.\n3. **모양** — 상자·원통·구·원뿔·튜브 같은 기본 도형으로 부품을 만들고, **내가 준 cm 비율**을 지킨다(1cm = 0.01).\n   부품끼리 박히거나 떠 있지 않게 맞붙인다. 색은 차분하게, 그림자와 은은한 조명.\n   전체 크기만 있고 부품 크기를 모르면, 부품 크기의 합이 전체 크기와 맞게 비율로 나누고 9번 보고에 «추정»으로 알린다.\n   검정·남색처럼 어두운 색은 테두리 빛(가장자리 하이라이트)을 넣어 옆 부품과 구분되게 한다.\n4. **화면** — 한국어. 왼쪽 위 제목 · 끌어서 돌리기 · 휠/두 손가락 확대 · 부품마다 이름표 · 부품을 누르면 설명 카드 ·\n   아래에 «보여 주고 싶은 것»에 맞는 단추(예: 분해 보기 / 조립 보기 / 작동 보기 / 색 / 처음 시점) · 이름표 끄기 단추.\n   **이 상품에 맞지 않는 단추는 만들지 않는다**(예: 움직이는 곳이 없으면 «작동 보기» 없음).\n   이름표는 **지금 눈에 보이는 부품에만** 붙인다(조립 상태에서 속에 숨은 부품은 분해했을 때 이름표를 띄운다).\n   휴대폰 세로 화면에서도 상품 전체가 보이게 카메라 거리를 맞춘다. 설명 카드는 **상품을 가리지 않게** — 휴대폰에서는 화면 아래쪽에 작게.\n5. **원래 떨어지지 않는 부분**(이중벽·용접·한 덩어리로 찍어 낸 부품)은 억지로 떼지 말고 **반으로 잘라 본 단면**으로 보여 주며, 카드에 «실제로는 떨어지지 않음»을 적는다.\n6. **자료 쓰는 법**\n   - 설명서·도면이 있으면: 부품 이름·개수·조립 순서를 **설명서 그대로** 따른다.\n   - 사진만 있으면: 겉모습은 사진대로, **보이지 않는 속 구조는 일반적인 구조로 추정**하고 화면 구석에 «속 구조는 추정입니다»를 적는다.\n   - 아무 자료가 없으면: 흔한 구조로 만들고 같은 문구를 적는다. (다른 안내 문구와 함께 해당되면 한 상자에 여러 줄로)\n7. **하지 말 것** — 사실 확인 안 된 숫자·효능·인증·가격을 화면에 쓰지 않는다. 인체·의료 내용이면 «이해를 돕는 모형 — 실제와 다름»을 적는다.\n8. **스스로 점검(최대 3번 고치기)** — 브라우저로 열어 PC 폭과 휴대폰 폭에서 화면을 찍어 직접 본다\n   (화면 찍는 도구가 없으면 나에게 열어 보라고 하고 무엇이 보이는지 물어본다).\n   - 오류 메시지 0 · 이름표가 서로 겹치지 않음 · 부품이 박히거나 떠 있지 않음 · 단추가 모두 작동 · 휴대폰에서 잘리지 않음 · 설명 카드가 상품을 가리지 않음\n9. **끝나면 알려 줄 것(3줄)** — ① 파일 위치와 여는 법 ② 내가 준 정보 중 쓰지 못한 것·추정한 것 ③ 더 정확하게 하려면 무엇을 주면 되는지(예: 앞·옆 사진, 몇 군데 치수).\n\n(선택) 홍보 영상이 필요하면: «작동 보기 장면을 15초 세로 영상으로 녹화하는 법도 알려 줘»라고 덧붙이세요."</script>
+<script>(function(){function mk(){if(document.getElementById('nd3-bar'))return;var b=document.createElement('nav');b.id='nd3-bar';b.setAttribute('aria-label','3D 요청 사전');b.innerHTML='<a href="/" aria-label="3D 견본 목록으로">← <span class="nd3-long">견본 </span>목록</a>'+'<button type="button" class="copy-btn" id="btn-copy-3d-nerve" data-nd-kind="3d:nerve">📋 프롬프트<span class="nd3-long"> 복사</span></button>'+'<a href="/order">내 상품<span class="nd3-long">으로</span> →</a>';document.body.appendChild(b);var t=document.createElement('div');t.id='nd3-toast';t.setAttribute('role','status');t.setAttribute('aria-live','polite');document.body.appendChild(t);var tm;function say(m){t.innerHTML='';t.appendChild(document.createTextNode(m));t.insertAdjacentHTML('beforeend','<br><a href="/order">내 상품으로 만들기 →</a> · <a href="/">견본 목록</a>');t.classList.add('on');clearTimeout(tm);tm=setTimeout(function(){t.classList.remove('on')},6000)}var btn=b.querySelector('button');if(!btn)return;btn.addEventListener('click',function(){var s='';try{s=JSON.parse(document.getElementById('nd3-src').textContent)}catch(e){}function fb(){var ta=document.createElement('textarea');ta.id='nd3-prompt';ta.value=s;document.body.appendChild(ta);try{ta.select();document.execCommand('copy');say('복사했습니다 — AI 에이전트(클로드 코드 등)에 붙여 넣으세요')}catch(e){say('자동 복사가 막혔습니다. 다시 눌러 주세요')}ta.remove()}try{navigator.clipboard.writeText(s).then(function(){say('복사했습니다 — AI 에이전트(클로드 코드 등)에 붙여 넣으세요')},fb)}catch(e){fb()}})}if(document.readyState==='complete')mk();else addEventListener('load',mk)})();</script>
+</head>
+<body>
+<canvas id="cv" tabindex="0" aria-label="사람 몸 속 신경 3D 화면 — 끌어서 돌려 봅니다"></canvas>
+<svg id="lines"></svg>
+<div id="labels"></div>
+<div id="title"><b>온몸으로 퍼지는 신경</b><span>끌어서 돌려 보기 · 신경을 누르면 설명</span></div>
+<div id="caption">끌어서 돌려 보고, 신경을 누르면 설명이 나옵니다</div>
+<div id="card"><h3 id="cardT"></h3><p id="cardP"></p></div>
+<div id="note">이해를 돕는 모형 — 실제와 다름</div>
+<div id="bar">
+  <button id="bGrow" class="add">⚡ 퍼지기</button>
+  <span class="sep"></span>
+  <button id="bSpin">천천히 돌리기</button>
+  <button id="bBody">윤곽 숨기기</button>
+  <button id="bLbl">이름표 끄기</button>
+  <span class="sep"></span>
+  <button id="bHome">처음 시점</button>
+</div>
+
+<script src="/vendor/three-r147.min.js"></script>
+<script src="/vendor/OrbitControls-r147.js"></script>
+<script>
+(function () {
+  'use strict';
+  var V = function (x, y, z) { return new THREE.Vector3(x, y, z); };
+
+  // ── 무대 ──
+  var cv = document.getElementById('cv');
+  var renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setClearColor(0x000000, 0);
+  renderer.shadowMap.enabled = true;
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  var scene = new THREE.Scene();
+  var camera = new THREE.PerspectiveCamera(35, 1, 0.05, 50);
+  var controls = new THREE.OrbitControls(camera, cv);
+  controls.enableDamping = true; controls.enablePan = false; controls.minDistance = 1.2; controls.maxDistance = 9;
+  controls.maxPolarAngle = Math.PI * 0.62;
+  scene.add(new THREE.HemisphereLight(0xDDE6FF, 0x2A3550, 0.75));
+  var sun = new THREE.DirectionalLight(0xffffff, 0.6);
+  sun.position.set(1.5, 4, 2.5); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
+  sun.shadow.camera.left = -1.5; sun.shadow.camera.right = 1.5; sun.shadow.camera.top = 2.5; sun.shadow.camera.bottom = -1;
+  scene.add(sun);
+
+  // 받침(은은한 원판) + 발밑 그림자 얼룩
+  var base = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.66, 0.04, 64), new THREE.MeshStandardMaterial({ color: 0x111B36, roughness: 1 }));
+  base.position.y = -0.02; base.receiveShadow = true; scene.add(base);
+  function radialTex(stops) {
+    var c = document.createElement('canvas'); c.width = c.height = 128; var g = c.getContext('2d');
+    var gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    stops.forEach(function (s) { gr.addColorStop(s[0], s[1]); });
+    g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+    var t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; return t;
+  }
+  var blob = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.5), new THREE.MeshBasicMaterial({ map: radialTex([[0, 'rgba(5,10,25,.55)'], [1, 'rgba(5,10,25,0)']]), transparent: true, depthWrite: false }));
+  blob.rotation.x = -Math.PI / 2; blob.position.y = 0.002; scene.add(blob);
+
+  // ── 몸(캡슐 이어 붙이기) — 같은 목록으로 «몸 안인가» 검사도 한다 ──
+  var CAPS = [];   // {a, b, r, part}
+  var FINGERS = {}, TOES = {}, LIMB = {};
+  function cap(a, b, r, part) { CAPS.push({ a: a, b: b, r: r, part: part }); }
+  cap(V(0, 1.63, 0.005), V(0, 1.71, 0.005), 0.105, 'brain');         // 머리
+  cap(V(0, 1.48, -0.01), V(0, 1.58, -0.005), 0.052, 'cord');          // 목
+  [-1, 1].forEach(function (s) {
+    cap(V(s * 0.075, 1.08, 0), V(s * 0.075, 1.38, -0.005), 0.13, 'cord');   // 몸통
+    cap(V(s * 0.085, 0.9, 0), V(s * 0.085, 1.0, 0), 0.115, 'leg');          // 골반
+    // 팔(조금 벌림)
+    var S0 = V(s * 0.215, 1.405, -0.01), E = V(s * 0.3, 1.125, -0.015), W = V(s * 0.355, 0.875, 0.015), P = V(s * 0.375, 0.79, 0.025);
+    cap(S0, E, 0.05, 'arm'); cap(E, W, 0.041, 'arm'); cap(W, P, 0.032, 'arm');
+    // 손가락(손바닥이 허벅지 쪽, 손가락은 앞뒤로 나란히)
+    FINGERS[s] = [];
+    [[-0.024, 0.07], [-0.008, 0.08], [0.008, 0.078], [0.022, 0.068]].forEach(function (f) {
+      var b0 = V(s * 0.377, 0.785, 0.025 + f[0]), dir = V(s * 0.22, -1, 0.02).normalize();
+      var tip = b0.clone().addScaledVector(dir, f[1]);
+      cap(b0, tip, 0.0105, 'arm'); FINGERS[s].push({ b: b0, t: tip });
+    });
+    var tb = V(s * 0.365, 0.83, 0.05), tt = V(s * 0.385, 0.775, 0.075);
+    cap(tb, tt, 0.012, 'arm'); FINGERS[s].push({ b: tb, t: tt });
+    // 다리
+    var H = V(s * 0.095, 0.88, 0), K = V(s * 0.112, 0.5, 0.01), A = V(s * 0.12, 0.085, -0.01);
+    cap(H, K, 0.068, 'leg'); cap(K, A, 0.05, 'leg');
+    cap(V(s * 0.12, 0.04, -0.035), V(s * 0.13, 0.038, 0.11), 0.035, 'leg');   // 발
+    TOES[s] = [];
+    [-0.028, -0.012, 0.003, 0.017, 0.03].forEach(function (o, i) {
+      var b0 = V(s * (0.13 + o * 1.0), 0.03, 0.115), t = V(s * (0.13 + o * 1.1), 0.026, 0.155 - i * 0.006);
+      cap(b0, t, i === 0 ? 0.0125 : 0.0095, 'leg'); TOES[s].push({ b: b0, t: t });
+    });
+    LIMB[s] = { S: S0, E: E, W: W, P: P, H: H, K: K, A: A };
+  });
+  function inside(p, k) {
+    k = k || 0.8; var ab = new THREE.Vector3(), ap = new THREE.Vector3();
+    for (var i = 0; i < CAPS.length; i++) {
+      var c = CAPS[i]; ab.subVectors(c.b, c.a); ap.subVectors(p, c.a);
+      var t = Math.max(0, Math.min(1, ap.dot(ab) / ab.lengthSq()));
+      if (ap.sub(ab.multiplyScalar(t)).length() < c.r * k) return true;
+    }
+    return false;
+  }
+
+  // 몸 윤곽 재질 — 가장자리만 은은하게 빛나는 유리 느낌(앞면만 한 번 그려지게 깊이 먼저)
+  var bodyGroup = new THREE.Group(), hitList = [];
+  scene.add(bodyGroup);
+  var depthMat = new THREE.MeshBasicMaterial({ colorWrite: false, transparent: true });
+  var shellMat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false,
+    uniforms: { uCol: { value: new THREE.Color(0xA9C8FF) }, uOp: { value: 1 } },
+    vertexShader: 'varying vec3 vN; varying vec3 vV; void main(){ vec4 mv = modelViewMatrix*vec4(position,1.0); vN = normalize(normalMatrix*normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix*mv; }',
+    fragmentShader: 'uniform vec3 uCol; uniform float uOp; varying vec3 vN; varying vec3 vV; void main(){ float r = 1.0-abs(dot(normalize(vN),normalize(vV))); r = pow(r,2.2); gl_FragColor = vec4(uCol*(0.6+0.6*r), (0.06+0.55*r)*uOp); }'
+  });
+  var up = V(0, 1, 0);
+  CAPS.forEach(function (c) {
+    var len = c.a.distanceTo(c.b);
+    var g = new THREE.CapsuleGeometry(c.r, len, 8, 20);
+    var q = new THREE.Quaternion().setFromUnitVectors(up, c.b.clone().sub(c.a).normalize());
+    var mid = c.a.clone().add(c.b).multiplyScalar(0.5);
+    var d = new THREE.Mesh(g, depthMat); d.position.copy(mid); d.quaternion.copy(q); d.renderOrder = 2; bodyGroup.add(d);
+    var m = new THREE.Mesh(g, shellMat); m.position.copy(mid); m.quaternion.copy(q); m.renderOrder = 3; bodyGroup.add(m);
+    m.userData.part = c.part; hitList.push(m);
+  });
+
+  // ── 신경 나무 만들기 ──
+  var seed = 20261016;
+  function rnd() { seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }
+  function rr(a, b) { return a + (b - a) * rnd(); }
+  var BR = [];   // 가지: {curve, len, d0, r0, r1, part, tip}
+  function branch(pts, d0, r0, r1, part, tip) {
+    var c = new THREE.CatmullRomCurve3(pts, false, 'centripetal');
+    var b = { curve: c, len: c.getLength(), d0: d0, r0: r0, r1: r1, part: part, tip: !!tip };
+    BR.push(b); return b;
+  }
+  function distAt(b, u) { return b.d0 + b.len * u; }
+
+  var BRAIN = V(0, 1.675, 0.0);
+  // 척수 — 뇌 아래에서 등을 따라 허리까지
+  var cord = branch([V(0, 1.62, -0.02), V(0, 1.53, -0.035), V(0, 1.42, -0.07), V(0, 1.26, -0.085), V(0, 1.1, -0.075), V(0, 0.97, -0.055)], 0.06, 0.017, 0.012, 'cord');
+  function cordU(y) { // 척수에서 높이 y 인 곳의 u
+    var best = 0, bd = 9; for (var i = 0; i <= 100; i++) { var p = cord.curve.getPointAt(i / 100), d = Math.abs(p.y - y); if (d < bd) { bd = d; best = i / 100; } } return best;
+  }
+
+  function twigs(par, n, lmin, lmax, rad, depth) {
+    for (var k = 0; k < n; k++) {
+      var u = 0.1 + 0.8 * (k + rr(0.15, 0.85)) / n, P = par.curve.getPointAt(u), T = par.curve.getTangentAt(u);
+      for (var tries = 0; tries < 14; tries++) {
+        var rv = V(rr(-1, 1), rr(-1, 1), rr(-1, 1)); rv.addScaledVector(T, -rv.dot(T)); if (rv.lengthSq() < 0.01) continue;
+        var dir = rv.normalize().multiplyScalar(0.75).addScaledVector(T, 0.65).normalize();
+        var L = rr(lmin, lmax) * (1 - tries / 18);
+        var mid = P.clone().addScaledVector(dir, L * 0.5).add(V(rr(-1, 1), rr(-1, 1), rr(-1, 1)).multiplyScalar(L * 0.15));
+        var end = P.clone().addScaledVector(dir, L);
+        var tc = new THREE.CatmullRomCurve3([P, mid, end], false, 'centripetal'), okk = true;
+        for (var q = 1; q <= 8; q++) if (!inside(tc.getPointAt(q / 8), 0.72)) { okk = false; break; }
+        if (okk) {
+          var b = branch([P, mid, end], distAt(par, u), rad, rad * 0.35, par.part, false);
+          if (depth > 0) twigs(b, rnd() < 0.6 ? 2 : 1, lmin * 0.45, lmax * 0.5, rad * 0.6, depth - 1);
+          break;
+        }
+      }
+    }
+  }
+
+  [-1, 1].forEach(function (s) {
+    var L = LIMB[s];
+    // 팔로 가는 신경: 목 아래 척수 → 어깨 → 팔꿈치 → 손목 → 손바닥
+    var ua = cordU(1.43), pa = cord.curve.getPointAt(ua);
+    var arm = branch([pa, V(s * 0.08, 1.425, -0.05), V(s * 0.16, 1.41, -0.025), L.S.clone().add(V(0, -0.01, 0)), L.S.clone().lerp(L.E, 0.5).add(V(-s * 0.012, 0, 0.01)), L.E, L.E.clone().lerp(L.W, 0.5), L.W, L.W.clone().lerp(L.P, 0.6)], distAt(cord, ua), 0.0095, 0.0055, 'arm');
+    twigs(arm, 20, 0.06, 0.13, 0.005, 2);
+    var palm = arm.curve.getPointAt(1), dPalm = distAt(arm, 1);
+    FINGERS[s].forEach(function (f) {
+      var t = f.t.clone().lerp(f.b, 0.1);
+      var b = branch([palm, f.b.clone().lerp(palm, 0.3), f.b, f.b.clone().lerp(t, 0.55), t], dPalm, 0.0042, 0.0018, 'arm', true);
+    });
+    // 다리로 가는 신경: 허리 척수 → 엉덩이 → 허벅지 뒤 → 무릎 → 발목 → 발
+    var dEnd = distAt(cord, 1), pe = cord.curve.getPointAt(1);
+    var leg = branch([pe, V(s * 0.05, 0.93, -0.055), V(s * 0.085, 0.86, -0.04), L.H.clone().lerp(L.K, 0.3).add(V(0, 0, -0.03)), L.H.clone().lerp(L.K, 0.7).add(V(0, 0, -0.025)), L.K.clone().add(V(0, 0, -0.02)), L.K.clone().lerp(L.A, 0.5).add(V(0, 0, -0.012)), L.A, V(s * 0.125, 0.045, 0.04)], dEnd, 0.011, 0.006, 'leg');
+    twigs(leg, 26, 0.07, 0.16, 0.0055, 2);
+    var foot = leg.curve.getPointAt(1), dFoot = distAt(leg, 1);
+    TOES[s].forEach(function (f) {
+      var t = f.t.clone().lerp(f.b, 0.12);
+      branch([foot, foot.clone().lerp(f.b, 0.6), f.b, t], dFoot, 0.0042, 0.0018, 'leg', true);
+    });
+    // 몸통으로 가는 작은 가지(갈비뼈를 따라 앞으로)
+    [1.33, 1.21, 1.09].forEach(function (y) {
+      var u = cordU(y), p = cord.curve.getPointAt(u);
+      var b = branch([p, V(s * 0.08, y - 0.015, -0.075), V(s * 0.15, y - 0.04, -0.035), V(s * 0.17, y - 0.06, 0.02)], distAt(cord, u), 0.0045, 0.002, 'cord');
+      twigs(b, 2, 0.03, 0.06, 0.003, 0);
+    });
+    // 목·어깨로 가는 짧은 가지
+    var un = cordU(1.53), pn = cord.curve.getPointAt(un);
+    branch([pn, V(s * 0.03, 1.5, -0.02), V(s * 0.06, 1.47, 0.0)], distAt(cord, un), 0.004, 0.002, 'cord');
+  });
+  var DMAX = 0; BR.forEach(function (b) { DMAX = Math.max(DMAX, b.d0 + b.len); });
+
+  // 가지들을 부위별로 한 덩어리로 합친다(심 + 바깥 빛)
+  var PARTS = ['cord', 'arm', 'leg'];
+  var nerveU = { uFront: { value: 0 }, uWave: { value: 0 }, uPulse: { value: 0 } };
+  var groupMats = {};
+  var VS = 'attribute float aDist; varying float vDist; void main(){ vDist = aDist; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }';
+  var FS = [
+    'uniform float uFront; uniform float uWave; uniform float uPulse; uniform vec3 uCol; uniform float uAlpha; uniform float uDim;',
+    'varying float vDist;',
+    'void main(){',
+    '  if (vDist > uFront) discard;',
+    '  float tip = smoothstep(0.09, 0.0, uFront - vDist);',
+    '  float w = fract((vDist - uWave) / 0.55); float pulse = uPulse * smoothstep(0.9, 0.97, w) * smoothstep(1.0, 0.97, w) * 0.8;',
+    '  vec3 c = mix(uCol, vec3(1.0,0.97,0.88), clamp(tip*0.9 + pulse, 0.0, 1.0));',
+    '  gl_FragColor = vec4(c * uDim, uAlpha * (1.0 + tip*1.6 + pulse) * uDim);',
+    '}'].join('\n');
+  function makeMat(core) {
+    return new THREE.ShaderMaterial({
+      uniforms: { uFront: nerveU.uFront, uWave: nerveU.uWave, uPulse: nerveU.uPulse, uCol: { value: new THREE.Color(core ? 0xFFC04D : 0xFCA311) }, uAlpha: { value: core ? 1 : 0.22 }, uDim: { value: 1 } },
+      vertexShader: VS, fragmentShader: FS,
+      transparent: !core, depthWrite: core, blending: core ? THREE.NormalBlending : THREE.AdditiveBlending
+    });
+  }
+  function buildGeo(list, scale, radial) {
+    var pos = [], dist = [], idx = [], base = 0;
+    list.forEach(function (b) {
+      var N = Math.max(6, Math.ceil(b.len / 0.008));
+      var fr = b.curve.computeFrenetFrames(N, false);
+      for (var i = 0; i <= N; i++) {
+        var u = i / N, p = b.curve.getPointAt(u), r = (b.r0 + (b.r1 - b.r0) * u) * scale, n = fr.normals[i], bn = fr.binormals[i];
+        for (var j = 0; j < radial; j++) {
+          var a = j / radial * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a);
+          pos.push(p.x + r * (ca * n.x + sa * bn.x), p.y + r * (ca * n.y + sa * bn.y), p.z + r * (ca * n.z + sa * bn.z));
+          dist.push(distAt(b, u));
+        }
+      }
+      for (i = 0; i < N; i++) for (j = 0; j < radial; j++) {
+        var a0 = base + i * radial + j, a1 = base + i * radial + (j + 1) % radial, b0 = a0 + radial, b1 = a1 + radial;
+        idx.push(a0, b0, a1, a1, b0, b1);
+      }
+      base += (N + 1) * radial;
+    });
+    var g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('aDist', new THREE.Float32BufferAttribute(dist, 1));
+    g.setIndex(idx); g.computeBoundingSphere();
+    return g;
+  }
+  var nerveMeshes = [];
+  PARTS.forEach(function (part) {
+    var list = BR.filter(function (b) { return b.part === part; });
+    var mc = makeMat(true), mh = makeMat(false);
+    groupMats[part] = [mc, mh];
+    var core = new THREE.Mesh(buildGeo(list, 1, 8), mc); core.castShadow = true; scene.add(core);
+    var halo = new THREE.Mesh(buildGeo(list, 3.2, 8), mh); halo.renderOrder = 1; scene.add(halo);
+    core.userData.part = halo.userData.part = part; nerveMeshes.push(core);
+  });
+
+  // 뇌 — 주름진 빛 덩어리
+  var bg = new THREE.IcosahedronGeometry(0.075, 5), bp = bg.attributes.position, tv = new THREE.Vector3();
+  for (var i = 0; i < bp.count; i++) {
+    tv.fromBufferAttribute(bp, i); var n = tv.clone().normalize();
+    var f = 1 + 0.045 * Math.sin(n.x * 22 + Math.sin(n.y * 13) * 2) * Math.cos(n.z * 19 + n.y * 7) - (Math.abs(n.x) < 0.06 ? 0.05 : 0);
+    tv.copy(n).multiplyScalar(0.075 * f); bp.setXYZ(i, tv.x * 0.92, tv.y * 0.82, tv.z * 1.12);
+  }
+  bg.computeVertexNormals();
+  var brainMat = new THREE.MeshStandardMaterial({ color: 0xFFB866, emissive: 0xFF8A1F, emissiveIntensity: 0, roughness: 0.55 });
+  var brain = new THREE.Mesh(bg, brainMat); brain.position.copy(BRAIN); brain.castShadow = true; brain.userData.part = 'brain'; scene.add(brain);
+
+  // 빛 점(가지 끝·손끝 반짝)
+  var glowTex = radialTex([[0, 'rgba(255,250,230,1)'], [0.18, 'rgba(255,214,120,.85)'], [0.45, 'rgba(252,163,17,.25)'], [1, 'rgba(252,163,17,0)']]);
+  function glowSprite() { var s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending })); s.renderOrder = 4; scene.add(s); return s; }
+  var brainGlow = glowSprite();  brainGlow.position.copy(BRAIN);
+  BR.forEach(function (b) {
+    b.spr = glowSprite(); b.spr.visible = false;
+    b.main = b.r0 >= 0.009 || b.tip;
+    // 길이 표(거리 → 위치) — 빛 점이 가지 끝을 따라가게
+    b.tab = []; for (var k = 0; k <= 24; k++) b.tab.push(b.curve.getPointAt(k / 24));
+  });
+
+  // ── 자라기 시간표 — 뇌에서 먼 곳일수록 늦게, 갈수록 빨라져 «쫙» 퍼진다 ──
+  var GROW = 4.6, PRE = 0.45;              // 초
+  function frontAt(t) { if (t <= PRE) return 0; var p = Math.min(1, (t - PRE) / (GROW - PRE)); return DMAX * 1.02 * Math.pow(p, 1.35); }
+  function timeAt(d) { return PRE + (GROW - PRE) * Math.pow(Math.min(1, d / (DMAX * 1.02)), 1 / 1.35); }
+  var growStart = performance.now() + 500, growing = true;
+
+  // ── 이름표(선 달린 이름표) ──
+  var NS = 'http://www.w3.org/2000/svg', svg = document.getElementById('lines'), labelsEl = document.getElementById('labels');
+  var LB = [
+    { key: 'brain', text: '뇌', at: function () { return BRAIN.clone().add(V(0.05, 0.02, 0)); }, dx: 70, dy: -40, d: 0 },
+    { key: 'cord', text: '척수', at: function () { return cord.curve.getPointAt(0.45); }, dx: -95, dy: -30, d: distAt(cord, 0.45) },
+    { key: 'arm', text: '팔로 가는 신경', at: function () { return LIMB[1].E.clone(); }, dx: 60, dy: -10, d: 0 },
+    { key: 'leg', text: '다리로 가는 신경', at: function () { return LIMB[-1].K.clone(); }, dx: -70, dy: 0, d: 0 }
+  ];
+  // 팔·다리 이름표는 신경이 그 자리(팔꿈치·무릎)에 닿은 뒤에 나온다
+  LB[2].d = (function () { var b = BR.filter(function (x) { return x.part === 'arm'; })[0]; return b.d0 + b.len * 0.5; })();
+  LB[3].d = (function () { var b = BR.filter(function (x) { return x.part === 'leg' && x.r0 >= 0.011; })[0]; return b.d0 + b.len * 0.6; })();
+  LB.forEach(function (l) {
+    l.el = document.createElement('div'); l.el.className = 'lbl'; l.el.textContent = l.text; labelsEl.appendChild(l.el);
+    l.ln = document.createElementNS(NS, 'line'); l.ln.setAttribute('stroke', '#FCA311'); l.ln.setAttribute('stroke-width', '1.6'); svg.appendChild(l.ln);
+    l.dot = document.createElementNS(NS, 'circle'); l.dot.setAttribute('r', '3.5'); l.dot.setAttribute('fill', '#fff'); l.dot.setAttribute('stroke', '#FCA311'); l.dot.setAttribute('stroke-width', '1.6'); svg.appendChild(l.dot);
+  });
+  var showLabels = true;
+
+  // ── 설명 카드 ──
+  var INFO = {
+    brain: ['뇌', '몸 곳곳으로 보낼 신호를 만들고, 몸에서 올라온 느낌을 받아들이는 곳입니다.'],
+    cord: ['척수', '뇌와 몸을 잇는 큰 길입니다. 등뼈 안쪽을 따라 내려가며 양옆으로 신경 가지를 냅니다.'],
+    arm: ['팔로 가는 신경', '척수에서 나와 어깨와 팔을 지나 손가락 끝까지 이어집니다. 움직이라는 신호와 만진 느낌이 이 길로 오갑니다.'],
+    leg: ['다리로 가는 신경', '허리 쪽 척수에서 나와 엉덩이와 다리를 지나 발가락 끝까지 이어집니다.']
+  };
+  var selPart = null, card = document.getElementById('card'), note = document.getElementById('note');
+  function select(part) {
+    selPart = part;
+    LB.forEach(function (l) { l.el.classList.toggle('sel', l.key === part); });
+    PARTS.forEach(function (p) { groupMats[p].forEach(function (m) { m.uniforms.uDim.value = !part || part === p ? 1 : 0.35; }); });
+    brainMat.opacity = 1;
+    if (!part) { card.style.display = 'none'; note.style.visibility = ''; return; }
+    document.getElementById('cardT').textContent = INFO[part][0]; document.getElementById('cardP').textContent = INFO[part][1];
+    card.style.display = 'block'; note.style.visibility = window.innerWidth <= 760 ? 'hidden' : '';
+  }
+  var ray = new THREE.Raycaster(), ptr = new THREE.Vector2(), down = null;
+  cv.addEventListener('pointerdown', function (e) { down = { x: e.clientX, y: e.clientY }; });
+  cv.addEventListener('pointerup', function (e) {
+    if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) { down = null; return; }
+    down = null;
+    var r = cv.getBoundingClientRect(); ptr.x = ((e.clientX - r.left) / r.width) * 2 - 1; ptr.y = -((e.clientY - r.top) / r.height) * 2 + 1;
+    ray.setFromCamera(ptr, camera);
+    var hits = ray.intersectObjects([brain].concat(hitList), false);
+    select(hits.length ? hits[0].object.userData.part : null);
+  });
+
+  // ── 캡션 ──
+  var capEl = document.getElementById('caption'), capText = '';
+  function caption(t, ok) { if (t !== capText) { capText = t; capEl.textContent = t; } capEl.classList.toggle('ok', !!ok); }
+
+  // ── 카메라 맞춤 ──
+  var TARGET = V(0, 0.92, 0);
+  function home() {
+    var w = window.innerWidth, h = window.innerHeight, asp = w / h, tan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    var phone = w <= 760;
+    var useH = phone ? 0.66 : 0.8;                  // 위 제목·자막과 아래 단추를 빼고 남는 높이 비율
+    var dH = (2.0 / 2) / (tan * useH), dW = (1.05 / 2) / (tan * asp * 0.92);
+    var d = Math.max(dH, dW);
+    var ty = phone ? 0.86 : 0.9;
+    camera.position.set(d * 0.32, ty + d * 0.12, d * 0.95);
+    controls.target.set(0, ty, 0); controls.update();
+  }
+  function fit() { var w = window.innerWidth, h = window.innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h); }
+  window.addEventListener('resize', function () { fit(); home(); });
+
+  // ── 단추 ──
+  var spin = false, bodyOn = true;
+  var bSpin = document.getElementById('bSpin'), bBody = document.getElementById('bBody'), bLbl = document.getElementById('bLbl');
+  function grow() { growStart = performance.now(); growing = true; select(null); }
+  function setSpin(on) { spin = on; bSpin.classList.toggle('on', on); bSpin.textContent = on ? '돌리기 멈춤' : '천천히 돌리기'; }
+  function setBody(on) { bodyOn = on; bodyGroup.visible = on; bBody.classList.toggle('on', !on); bBody.textContent = on ? '윤곽 숨기기' : '윤곽 보기'; }
+  function setLabels(on) { showLabels = on; bLbl.classList.toggle('on', !on); bLbl.textContent = on ? '이름표 끄기' : '이름표 켜기'; }
+  function goHome() { setSpin(false); select(null); home(); }
+  document.getElementById('bGrow').addEventListener('click', grow);
+  bSpin.addEventListener('click', function () { setSpin(!spin); });
+  bBody.addEventListener('click', function () { setBody(!bodyOn); });
+  bLbl.addEventListener('click', function () { setLabels(!showLabels); });
+  document.getElementById('bHome').addEventListener('click', goHome);
+
+  // ── 화면 그리기 ──
+  var pv = new THREE.Vector3(), last = performance.now();
+  function toScreen(p) { pv.copy(p).project(camera); return { x: (pv.x + 1) / 2 * window.innerWidth, y: (1 - pv.y) / 2 * window.innerHeight, ok: pv.z < 1 }; }
+  function placeLabels(front) {
+    var W = window.innerWidth, H = window.innerHeight;
+    LB.forEach(function (l) {
+      var vis = showLabels && front >= l.d && (l.key !== 'brain' || front > 0 || !growing);
+      if (!vis) { l.el.style.display = 'none'; l.ln.style.display = l.dot.style.display = 'none'; return; }
+      var s = toScreen(l.at()); if (!s.ok) { l.el.style.display = 'none'; l.ln.style.display = l.dot.style.display = 'none'; return; }
+      l.el.style.display = ''; l.ln.style.display = l.dot.style.display = '';
+      var ew = l.el.offsetWidth, k = W < 500 ? 0.7 : 1;
+      var lx = s.x + l.dx * k, ly = s.y + l.dy * k;
+      var left = l.dx < 0 ? lx - ew : lx;
+      left = Math.max(8, Math.min(W - ew - 8, left)); ly = Math.max(110, Math.min(H - 130, ly));
+      l.el.style.left = left + 'px'; l.el.style.top = ly + 'px';
+      var ex = l.dx < 0 ? left + ew : left;
+      l.ln.setAttribute('x1', s.x); l.ln.setAttribute('y1', s.y); l.ln.setAttribute('x2', ex); l.ln.setAttribute('y2', ly);
+      l.dot.setAttribute('cx', s.x); l.dot.setAttribute('cy', s.y);
+    });
+  }
+  function tipPos(b, u) { var f = u * 24, i = Math.floor(f), t = f - i; if (i >= 24) return b.tab[24]; return b.tab[i].clone().lerp(b.tab[i + 1], t); }
+
+  function loop() {
+    requestAnimationFrame(loop);
+    var now = performance.now(), dt = Math.min(0.1, (now - last) / 1000); last = now;
+    if (spin) {   // 시간으로만 돌린다(녹화 시계와 맞음)
+      var off = camera.position.clone().sub(controls.target); off.applyAxisAngle(up, dt * 0.35); camera.position.copy(controls.target).add(off);
+    }
+    controls.update();
+    var t = (now - growStart) / 1000;
+    var front = t < 0 ? 0 : frontAt(t), done = t >= GROW;
+    if (done) front = DMAX + 1;
+    nerveU.uFront.value = done ? 99 : front;
+    nerveU.uWave.value = t * 0.5;
+    nerveU.uPulse.value = Math.min(1, Math.max(0, (t - GROW - 0.3) / 1.0));
+    // 뇌가 먼저 켜진다
+    var bOn = Math.min(1, Math.max(0, t / PRE));
+    brainMat.emissiveIntensity = 0.15 + 0.85 * bOn + (done ? 0.12 * Math.sin(now / 500) : 0);
+    brainGlow.material.opacity = 0.25 + 0.6 * bOn; brainGlow.scale.setScalar(0.28 + 0.06 * bOn);
+    // 가지 끝 빛 점 + 손끝·발끝 반짝
+    BR.forEach(function (b) {
+      var u = (front - b.d0) / b.len, s = b.spr;
+      if (!done && u > 0 && u < 1) {
+        s.visible = true; s.position.copy(tipPos(b, u)); s.material.opacity = b.main ? 0.95 : 0.6; s.scale.setScalar(b.main ? 0.075 : 0.04);
+      } else if (b.tip) {
+        var te = t - timeAt(b.d0 + b.len);      // 끝에 닿은 뒤 지난 시간
+        if (te >= 0 && te < 0.9) { s.visible = true; s.position.copy(b.tab[24]); var k = 1 - te / 0.9; s.material.opacity = k; s.scale.setScalar(0.05 + 0.07 * Math.sin(Math.min(1, te / 0.25) * Math.PI / 2) * k + 0.02); }
+        else s.visible = false;
+      } else s.visible = false;
+    });
+    // 자막
+    if (growing && !done) {
+      if (t < 0) caption('신경이 자라는 모습을 봅니다');
+      else caption('뇌에서 척수를 따라 내려와, 온몸으로 신경이 갈라집니다');
+    } else {
+      if (growing) { growing = false; }
+      if (selPart) caption(INFO[selPart][0] + ' — 아래 설명을 읽어 보세요'.replace('아래', window.innerWidth <= 760 ? '아래' : '오른쪽'));
+      else if (!bodyOn) caption('몸 윤곽을 숨기면 신경 길만 보입니다');
+      else if (spin) caption('천천히 돌려 보며 신경 길을 살펴봅니다');
+      else caption('손끝·발끝까지 신경이 닿았습니다', true);
+    }
+    placeLabels(done ? 99 : front);
+    renderer.render(scene, camera);
+  }
+  fit(); home(); loop();
+
+  // ── 녹화용 손잡이 ──
+  window.DEMO = {
+    steps: ['퍼지기', '돌리기', '멈춤', '윤곽 숨기기', '윤곽 보기', '이름표 끄기', '이름표 켜기', '처음'],
+    go: function (name) {
+      switch (name) {
+        case '퍼지기': grow(); break;
+        case '돌리기': setSpin(true); break;
+        case '멈춤': setSpin(false); break;
+        case '윤곽 숨기기': setBody(false); break;
+        case '윤곽 보기': setBody(true); break;
+        case '이름표 끄기': setLabels(false); break;
+        case '이름표 켜기': setLabels(true); break;
+        case '처음': setBody(true); setLabels(true); goHome(); break;
+        default: return false;
+      }
+      return true;
+    },
+    select: select, branches: function () { return BR.length; },
+    outside: function () { var o = []; BR.forEach(function (b, i) { for (var k = 0; k <= 24; k++) if (!inside(b.tab[k], 1.0)) { o.push(i + ':' + b.part + ':' + k + ':' + b.tab[k].toArray().map(function (x) { return x.toFixed(3); }).join(',')); } }); return o; }
+  };
+})();
+</script>
+</body>
+</html>
