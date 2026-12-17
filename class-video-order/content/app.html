@@ -1,13 +1,13 @@
 <!doctype html>
-<!-- © BUYLIFE AIMaster AI Class — 영상 편집 사전. 원본 공개판을 scripts/port-original.mjs 로 옮긴 화면 -->
+<!-- © BUYLIFE AIMaster AI Class — 바이브코딩 영상편집 프롬프트. 원본 공개판을 scripts/port-original.mjs 로 옮긴 화면 -->
 <html lang="ko" data-public>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script>if (location.pathname.replace(/\/$/, "") === "/effects") document.documentElement.dataset.effectPage = "";</script>
-<title>영상 편집 사전 — 내 영상에 넣을 효과를 시간마다 골라 AI에게 요청 | AIMaster AI Class</title>
+<title>바이브코딩 영상편집 프롬프트 — 내 영상에 넣을 효과를 시간마다 골라 AI에게 요청 | AIMaster AI Class</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🎬%3C/text%3E%3C/svg%3E" />
-<meta name="description" content="내 영상과 자막을 넣고 시간을 찍어 방송 틀·예능 자막 67가지 중 고르면, 내 영상 장면 위에 내가 적은 글자로 바로 미리 보고 AI에게 줄 사전이 완성돼요. 모션그래픽 88가지와 편집 효과 196가지(컷·줌·전환·색·소리)도 같은 창에서, 자막을 읽고 «여기엔 이런 효과»도 추천해 줘요. AIMaster 회원 무료, 영상은 내 컴퓨터 밖으로 나가지 않아요." />
+<meta name="description" content="내 영상과 자막을 넣고 시간을 찍어 방송 틀·예능 자막 67가지 중 고르면, 내 영상 장면 위에 내가 적은 글자로 바로 미리 보고 AI에게 줄 프롬프트가 완성돼요. 모션그래픽 88가지와 편집 효과 196가지(컷·줌·전환·색·소리)도 같은 창에서, 자막을 읽고 «여기엔 이런 효과»도 추천해 줘요. AIMaster 회원 무료, 영상은 내 컴퓨터 밖으로 나가지 않아요." />
 <link rel="canonical" href="https://class-video-order.buylife.xyz/" />
 <meta name="robots" content="noindex,nofollow" />
 <style>
@@ -477,12 +477,12 @@ html[data-effect-page] .effect-detail .tx{padding:12px 16px}
 </style>
 </head>
 <body>
-<div class="bl-mbar"><span class="bl-mbar-t">🎬 영상 편집 사전 <span class="bl-sb-ver">{{version}}</span></span><button type="button" class="bl-mopen" id="blMopen" aria-label="메뉴 열기" aria-expanded="false" aria-controls="blSb">☰</button></div>
+<div class="bl-mbar"><span class="bl-mbar-t">🎬 바이브코딩 영상편집 프롬프트 <span class="bl-sb-ver">{{version}}</span></span><button type="button" class="bl-mopen" id="blMopen" aria-label="메뉴 열기" aria-expanded="false" aria-controls="blSb">☰</button></div>
 <button type="button" class="bl-dim" id="blDim" aria-label="메뉴 닫기" tabindex="-1"></button>
-<aside class="bl-sb" id="blSb" aria-label="영상 편집 사전 메뉴">
+<aside class="bl-sb" id="blSb" aria-label="바이브코딩 영상편집 프롬프트 메뉴">
   <button type="button" class="bl-sb-x" id="blMclose" aria-label="메뉴 닫기">✕</button>
   <div class="bl-sb-head">
-    <p class="bl-sb-title"><span>영상 편집 사전</span><span class="bl-sb-ver">{{version}}</span></p>
+    <p class="bl-sb-title"><span>바이브코딩 영상편집 프롬프트</span><span class="bl-sb-ver">{{version}}</span></p>
     <a class="bl-sb-link" href="https://www.buylife.xyz/class">← AI Class 보기</a>
     <a class="bl-sb-link sub" href="https://www.buylife.xyz/programs">← 다른 프로그램 보기</a>
   </div>
@@ -499,16 +499,16 @@ html[data-effect-page] .effect-detail .tx{padding:12px 16px}
 </aside>
 <div class="wrap">
   <header class="top">
-    <h1><span data-local-only>🎬 인서트 사전</span><span data-pub-only>🎬 영상 편집 사전</span></h1>
-    <span class="tag" data-local-only>영상 + SRT 넣고 → 시간·디렉션·옵션 적고 → 「사전 복사하기」 → 클로드 채팅에 붙여 넣기</span>
-    <span class="tag" data-pub-only>내 영상에 넣을 효과를 시간마다 골라, AI에게 줄 사전을 만들어요 · AIMaster 회원 무료 · 영상은 내 컴퓨터 밖으로 나가지 않아요</span>
+    <h1><span data-local-only>🎬 인서트 프롬프트</span><span data-pub-only>🎬 바이브코딩 영상편집 프롬프트</span></h1>
+    <span class="tag" data-local-only>영상 + SRT 넣고 → 시간·디렉션·옵션 적고 → 「프롬프트 복사하기」 → 클로드 채팅에 붙여 넣기</span>
+    <span class="tag" data-pub-only>내 영상에 넣을 효과를 시간마다 골라, AI에게 줄 프롬프트를 만들어요 · AIMaster 회원 무료 · 영상은 내 컴퓨터 밖으로 나가지 않아요</span>
   </header>
 
   <section class="guide" data-pub-only aria-label="쓰는 순서">
     <ol class="steps3" id="steps3">
       <li data-s="1"><b>1</b><span><strong>영상·자막 넣기</strong><small>내 영상(mp4)과 자막(SRT) — 업로드 없이 이 브라우저에서만 열려요</small></span></li>
       <li data-s="2"><b>2</b><span><strong>시간 찍고 효과 고르기</strong><small>자막 줄 [+요청]이나 ✨ 효과 추천 → 효과 고르기(방송 틀·모션·편집 효과) → 내 장면 위에서 미리 보기</small></span></li>
-      <li data-s="3"><b>3</b><span><strong>사전 복사해 내 AI에게</strong><small>클로드 코드·코덱스 같은 AI에 붙여 넣으면 한 건씩 만들어 줘요</small></span></li>
+      <li data-s="3"><b>3</b><span><strong>프롬프트 복사해 내 AI에게</strong><small>클로드 코드·코덱스 같은 AI에 붙여 넣으면 한 건씩 만들어 줘요</small></span></li>
     </ol>
     <div class="gd-row">
       <details class="manual" id="manual"><summary>📖 처음이세요? <small>5단계 설명 · 자주 묻는 것</small></summary>
@@ -518,13 +518,13 @@ html[data-effect-page] .effect-detail .tx{padding:12px 16px}
             <li><b>시간 찍기</b> — 오른쪽 자막 줄의 <b>[+요청]</b>을 누르거나, 재생하며 <kbd>I</kbd>(시작) → <kbd>O</kbd>(끝). 여러 줄은 줄 왼쪽 <b>○</b>를 시작 줄·끝 줄 순서로. 줄 옆 <b>✨</b>는 그 대사에 어울리는 효과 추천, 위쪽 <b>✨ 효과 추천</b>은 영상 전체를 한 번에 봐 줘요(말 없는 곳 자르기까지).</li>
             <li><b>효과 고르기</b> — 요청 카드의 <b>«무엇을 할까요?»</b>(자막·글자 / 그래픽 / 사진·화면 / ✂️ 편집 효과 / 구간)를 고른 뒤 «샘플 고르기». 고른 효과에 맞는 칸만 나와요. 방송 틀·예능 자막은 <b>내 영상 그 장면 위에, 내가 적은 글자로</b> 바로 움직여요.</li>
             <li><b>전체 설정</b> — «내 AI 도구»(공통·클로드 코드·코덱스)와 «결과물»(투명 겹치기 영상 / 편집 지시 목록)을 고르세요. 채널 이름·끝 안내는 필요할 때만.</li>
-            <li><b>사전 복사 → 내 AI에 붙여 넣기</b> — AI가 한 건씩 만들어 보여 줘요. 처음이라면 <a href="/effects?guide=install" target="_blank" rel="noopener">AIMaster 설치 안내</a>부터.</li>
+            <li><b>프롬프트 복사 → 내 AI에 붙여 넣기</b> — AI가 한 건씩 만들어 보여 줘요. 처음이라면 <a href="/effects?guide=install" target="_blank" rel="noopener">AIMaster 설치 안내</a>부터.</li>
           </ol>
           <details><summary>영상이 인터넷으로 올라가나요?</summary><p>아니요. 영상·자막은 이 브라우저 안에서만 열리고 어디에도 보내지 않아요. 적은 요청은 이 브라우저에 자동 저장돼요.</p></details>
-          <details><summary>돈이 드나요?</summary><p>AIMaster에 가입·로그인한 회원이면 무료로 쓸 수 있어요. 사전을 붙여 넣는 AI는 각자 쓰는 서비스의 요금제를 따라요.</p></details>
+          <details><summary>돈이 드나요?</summary><p>AIMaster에 가입·로그인한 회원이면 무료로 쓸 수 있어요. 프롬프트를 붙여 넣는 AI는 각자 쓰는 서비스의 요금제를 따라요.</p></details>
           <details><summary>AI가 효과를 못 만들면요?</summary><p>전체 설정의 «결과물»을 «편집 지시 목록만»으로 바꿔 다시 복사하세요. 몇 초에 무엇을 어디에 넣을지 목록을 받아 내 편집 프로그램에서 직접 넣을 수 있어요.</p></details>
           <details><summary>휴대폰에서도 되나요?</summary><p>볼 수는 있지만 영상 작업은 PC(크롬 브라우저)를 권해요. 휴대폰에선 «영상 고르기»·«자막 고르기» 버튼으로 하나씩 넣으세요.</p></details>
-          <details><summary>다른 컴퓨터에서 이어 할 수 있나요?</summary><p>자동 저장은 이 컴퓨터 이 브라우저에만 돼요. 아래 «파일로 저장»으로 받은 파일을 다른 컴퓨터에서 «저장한 사전 불러오기»로 열면 이어서 쓸 수 있어요.</p></details>
+          <details><summary>다른 컴퓨터에서 이어 할 수 있나요?</summary><p>자동 저장은 이 컴퓨터 이 브라우저에만 돼요. 아래 «파일로 저장»으로 받은 파일을 다른 컴퓨터에서 «저장한 프롬프트 불러오기»로 열면 이어서 쓸 수 있어요.</p></details>
         </div>
       </details>
       <button class="btn pri" id="demoBtn" type="button">▶ 예시 영상으로 해 보기</button>
@@ -540,7 +540,7 @@ html[data-effect-page] .effect-detail .tx{padding:12px 16px}
         또는 재생하면서 <kbd>I</kbd>(시작) → <kbd>O</kbd>(끝)로 찍어도 됩니다.</li>
       <li>요청마다 <b>종류 · 샘플 · 위치 · 화면 글자 · 디렉션 · 소재</b>를 적고, 필요하면 «추가 옵션»을 엽니다. 비워 둔 칸은 클로드가 알아서 채웁니다.</li>
       <li>위쪽 <b>전체 설정</b>에서 영상 종류·채널 버그·중간 CTA·끝 안내를 한 번만 정합니다.</li>
-      <li>아래 <b>「사전 복사하기」</b> → 클로드 채팅에 붙여 넣으면 됩니다. 제작 후엔 번호 붙은 검수표로 먼저 보여 드리고, 승인 뒤 최종 렌더합니다.</li>
+      <li>아래 <b>「프롬프트 복사하기」</b> → 클로드 채팅에 붙여 넣으면 됩니다. 제작 후엔 번호 붙은 검수표로 먼저 보여 드리고, 승인 뒤 최종 렌더합니다.</li>
     </ol>
     단축키: <kbd>Space</kbd> 재생/정지 · <kbd>I</kbd> 시작 찍기 · <kbd>O</kbd> 끝 찍고 요청 · <kbd>←</kbd><kbd>→</kbd> 1초 · <kbd>Shift</kbd>+<kbd>←</kbd><kbd>→</kbd> 0.1초 · <kbd>Esc</kbd> 취소/닫기
   </div>
@@ -557,7 +557,7 @@ html[data-effect-page] .effect-detail .tx{padding:12px 16px}
       <input id="subIn" type="file" accept=".srt,.vtt" hidden>
       <label class="btn" for="fileIn">두 파일 한꺼번에</label>
       <input id="fileIn" type="file" multiple accept="video/*,.mp4,.mov,.m4v,.webm,.srt,.vtt" hidden>
-      <label class="btn" for="loadIn">저장한 사전(.json) 불러오기</label>
+      <label class="btn" for="loadIn">저장한 프롬프트(.json) 불러오기</label>
       <input id="loadIn" type="file" accept=".json,application/json" hidden>
       <button class="btn" type="button" id="demoBtn2" data-pub-only>▶ 예시 영상으로 해 보기</button>
     </div>
@@ -612,7 +612,7 @@ html[data-effect-page] .effect-detail .tx{padding:12px 16px}
 
   <details class="card blk cref" id="crefSec" open>
     <summary class="blkhead">📺 레퍼런스 자막 자료 <span class="badge" id="crefSum">방송 6가지 느낌</span><span class="sp"></span></summary>
-    <div class="cnote">방송 자막의 모양과 움직임을 참고해 새로 만든 견본이에요(같은 13.6초 무음 견본 화면에 느낌만 바꿔 얹음). 글꼴·로고·화면은 원본과 다르고, 해당 방송사와는 관계없어요. 하나를 고르면 사전에 «자막 느낌»으로 함께 적혀요 — 다시 누르면 취소.</div>
+    <div class="cnote">방송 자막의 모양과 움직임을 참고해 새로 만든 견본이에요(같은 13.6초 무음 견본 화면에 느낌만 바꿔 얹음). 글꼴·로고·화면은 원본과 다르고, 해당 방송사와는 관계없어요. 하나를 고르면 프롬프트에 «자막 느낌»으로 함께 적혀요 — 다시 누르면 취소.</div>
     <div class="cgrid" id="crefGrid"></div>
   </details>
 </div>
@@ -627,7 +627,7 @@ html[data-effect-page] .effect-detail .tx{padding:12px 16px}
     <span class="cnt" id="saved"></span><span class="saveinfo" title="자동 저장은 이 컴퓨터 이 브라우저에만 됩니다">이 브라우저에만 자동 저장 · 다른 곳에서 이어 하려면 «파일로 저장»</span>
     <button class="btn" id="bNew" type="button">새로 시작</button>
     <button class="btn" id="bSave" type="button">파일로 저장</button>
-    <button class="btn pri" id="bCopy" type="button">사전 복사하기</button>
+    <button class="btn pri" id="bCopy" type="button">프롬프트 복사하기</button>
     
   </div>
   <div class="in" style="padding-top:0"><textarea id="fallback" readonly></textarea></div>
@@ -642,7 +642,7 @@ html[data-effect-page] .effect-detail .tx{padding:12px 16px}
       <div class="hint">글자는 요청 칸(비어 있으면 그 시각 자막)에서 가져왔어요 — 사진·숫자 같은 나머지는 예시예요. 실제로 만들 땐 요청 내용대로 바뀝니다.</div></div></div></div>
 
 <div class="modal" id="nx" role="dialog" aria-modal="true" aria-label="다음 할 일">
-  <div class="mbox"><div class="mhead"><div class="mrow"><b>✅ 사전을 복사했어요 — 이제 이렇게 하세요</b><span class="sp"></span><button class="btn" id="nxClose" type="button">닫기 (Esc)</button></div></div>
+  <div class="mbox"><div class="mhead"><div class="mrow"><b>✅ 프롬프트를 복사했어요 — 이제 이렇게 하세요</b><span class="sp"></span><button class="btn" id="nxClose" type="button">닫기 (Esc)</button></div></div>
     <div class="nxb">
       <ol>
         <li><b>내 AI 대화창에 붙여 넣기</b> — 클로드 코드·코덱스 같은 AI 코딩 도구 대화창에 <kbd>⌘</kbd><kbd>V</kbd>(윈도는 <kbd>Ctrl</kbd><kbd>V</kbd>).</li>
@@ -673,7 +673,7 @@ html[data-effect-page] .effect-detail .tx{padding:12px 16px}
         <span class="sp"></span>
         <input type="search" id="pkQ" placeholder="찾기 — 예: 줌, 전환, 숫자, 자막, zoom">
         <button class="btn" id="pkClose" type="button">닫기 (Esc)</button>
-        <a class="btn effect-home" href="/">영상 편집 사전</a><a class="btn effect-home" href="/effects">전체 사전</a>
+        <a class="btn effect-home" href="/">바이브코딩 영상편집 프롬프트</a><a class="btn effect-home" href="/effects">전체 효과 목록</a>
       </div>
       <div class="gchips" id="pkG"></div>
       <div class="cats" id="pkS"></div>
@@ -1140,11 +1140,11 @@ const LIBN = { frames: '방송 틀', motion: '모션', edit: '편집 효과', pa
 const effectHref = (key) => "/effects?effect=" + encodeURIComponent(key);
 function effectBox(o) {   // I4: ✂️ 편집 효과 — 고른 효과(편집 효과 사전 카드)
   const it = o.sample && o.sample.tab === 'edit' ? findSample('edit', o.sample.code) : null;
-  if (!it) return `<div class="efx"><div class="ph0"></div><div><button class="btn sm pri" type="button" data-act="pick">효과 고르기</button><div class="hint" style="margin-top:3px">편집 효과 사전 ${CAT.edit.length}가지 중 «${esc((KMAP[o.kind] || {}).l || '')}» — 고르면 그 효과에 맞는 칸이 나와요</div></div></div>`;
-  const need = it.hf === 'X' && it.ff === 'X' ? '🤖 하이퍼프레임·ffmpeg 혼자서는 안 돼요 — 사전 카드의 «필요한 AI»를 확인하세요' : '';
+  if (!it) return `<div class="efx"><div class="ph0"></div><div><button class="btn sm pri" type="button" data-act="pick">효과 고르기</button><div class="hint" style="margin-top:3px">편집 효과 목록 ${CAT.edit.length}가지 중 «${esc((KMAP[o.kind] || {}).l || '')}» — 고르면 그 효과에 맞는 칸이 나와요</div></div></div>`;
+  const need = it.hf === 'X' && it.ff === 'X' ? '🤖 하이퍼프레임·ffmpeg 혼자서는 안 돼요 — 효과 카드의 «필요한 AI»를 확인하세요' : '';
   return `<div class="efx">${it.poster ? `<img src="${esc(it.poster)}" alt="">` : '<div class="ph0"></div>'}<div><div class="nm">${esc(it.code)} ${esc(it.name)}<small>${esc(it.en || '')}${it.plain ? ' · ' + esc(it.plain) : ''}</small></div>
     ${need ? `<div class="need">${need}</div>` : ''}
-    <span style="display:flex;gap:4px;margin-top:4px;flex-wrap:wrap"><button class="btn sm" type="button" data-act="pick">바꾸기</button><button class="btn sm" type="button" data-act="unpick">빼기</button>${it.site ? `<a class="btn sm" href="${esc(effectHref("edit:" + it.code))}" target="_blank" rel="noopener" title="새 탭으로 — 넣어 둔 영상은 그대로">↗ 사전에서 견본 보기</a>` : ''}</span></div></div>`;
+    <span style="display:flex;gap:4px;margin-top:4px;flex-wrap:wrap"><button class="btn sm" type="button" data-act="pick">바꾸기</button><button class="btn sm" type="button" data-act="unpick">빼기</button>${it.site ? `<a class="btn sm" href="${esc(effectHref("edit:" + it.code))}" target="_blank" rel="noopener" title="새 탭으로 — 넣어 둔 영상은 그대로">↗ 효과 목록에서 견본 보기</a>` : ''}</span></div></div>`;
 }
 // I6 디렉션 «자주 쓰는 말» — 누르면 정식 용어(영어)로 디렉션에 들어감
 const QUICK = {
@@ -1214,7 +1214,7 @@ function sampleBox(o) {
   if (!o.sample) return `<div class="smp"><div class="ph0"></div><div><button class="btn sm" type="button" data-act="pick">샘플 고르기</button><div class="hint" style="font-size:12px;color:var(--mute);margin-top:3px">안 골라도 됩니다(${AI}가 알아서)</div></div></div>`;
   const it = findSample(o.sample.tab, o.sample.code);
   const img = it && it.poster ? `<img src="${esc(it.poster)}" alt="">` : '<div class="ph0"></div>';
-  return `<div class="smp">${img}<div class="nm">${esc(o.sample.code)} ${esc(o.sample.name)}<small><span class="lib ${esc(o.sample.tab)}">${esc(LIBN[o.sample.tab] || '')}</span> «이 느낌으로»${it && it.site ? ` · <a href="${esc(effectHref(o.sample.tab + ":" + it.code))}" target="_blank" rel="noopener">↗ 사전</a>` : ''}</small>
+  return `<div class="smp">${img}<div class="nm">${esc(o.sample.code)} ${esc(o.sample.name)}<small><span class="lib ${esc(o.sample.tab)}">${esc(LIBN[o.sample.tab] || '')}</span> «이 느낌으로»${it && it.site ? ` · <a href="${esc(effectHref(o.sample.tab + ":" + it.code))}" target="_blank" rel="noopener">↗ 효과 목록</a>` : ''}</small>
     <span style="display:flex;gap:4px;margin-top:4px;flex-wrap:wrap"><button class="btn sm" type="button" data-act="pick">바꾸기</button><button class="btn sm" type="button" data-act="unpick">빼기</button>${o.sample.tab === 'frames' ? '<button class="btn sm pri" type="button" data-act="preview" title="지금 영상의 이 요청 시각 장면 위에, 색을 맞춰 재생해 봅니다">▶ 이 장면에 얹어 보기</button>' : ''}</span></div></div>`;
 }
 const swatch = (c, l) => `<span class="sw"><i style="background:${esc(c)}"></i>${esc(l)} <code>${esc(c)}</code></span>`;
@@ -1605,7 +1605,7 @@ function renderG() {
   const ctaSel = (m, i) => `<select data-g="mid.${i}.type">${Object.entries(CTA_T).map(([k, [l]]) => `<option value="${k}" ${m.type === k ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
   fixG();
   $('#gbody').innerHTML = `
-    <div class="f"><label>내 AI 도구 <span style="font-weight:500;color:var(--mute)">— 사전 첫머리가 이 도구 말투로</span></label>${segG('g-ai', g.ai, Object.entries(AI_T).map(([k, [l]]) => [k, l]))}</div>
+    <div class="f"><label>내 AI 도구 <span style="font-weight:500;color:var(--mute)">— 프롬프트 첫머리가 이 도구 말투로</span></label>${segG('g-ai', g.ai, Object.entries(AI_T).map(([k, [l]]) => [k, l]))}</div>
     <div class="f"><label>결과물</label>${segG('g-out', g.out, Object.entries(OUT_T).map(([k, [l]]) => [k, l]))}<span class="hint">${g.out === 'list' ? '효과 파일 없이 «몇 초에 무엇을 어디에» 목록만 받아 직접 편집해요' : g.out === 'full' ? 'AI가 효과를 다 넣은 새 영상 한 편을 만들어 줘요 — 원본은 그대로' : 'AI가 효과를 투명 배경 영상으로 만들어 줘요 — 편집 프로그램에서 영상 위에 얹기만'}${edCount() && g.out === 'video' ? ` · <b>✂️ 편집 효과 ${edCount()}건</b>은 겹치기로 못 만들어 «새 영상 파일»로 받아요` : ''}</span></div>
     <div class="f"><label>영상 종류</label>${segG('g-vtype', g.vtype, vt)}<span class="hint">${esc(VTYPES[g.vtype][1])}</span></div>
     <div class="f"><label>인서트 스타일</label><select data-g="style">${Object.entries(STYLES).map(([k, l]) => `<option value="${k}" ${g.style === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
@@ -1642,7 +1642,7 @@ function renderG() {
         return `<div class="ei ${dis ? 'dis' : ''}"><input type="checkbox" data-g="end.items.${i}.on" ${it.on && !dis ? 'checked' : ''} ${dis ? 'disabled' : ''}>
           <span>${esc(it.l)} ${it.rec ? '<span class="badge rec">추천</span>' : ''}${it.self ? ` <span class="badge self">${PUB ? '내 홍보' : '자사'}</span>` : ''}</span>
           <input type="text" data-g="end.items.${i}.t" value="${esc(it.t)}" ${dis ? 'disabled' : ''}></div>`; }).join('')}</div>
-      <span class="hint">${PUB ? '내 사이트·연락처는 직접 적어 주세요. 체크한 항목만 사전에 들어가요.' : '연락처·주소는 처음 한 번 확인해 주세요. 콘텐츠 유료화 문구는 넣지 않습니다(무료 공개 원칙).'}</span></div>
+      <span class="hint">${PUB ? '내 사이트·연락처는 직접 적어 주세요. 체크한 항목만 프롬프트에 들어가요.' : '연락처·주소는 처음 한 번 확인해 주세요. 콘텐츠 유료화 문구는 넣지 않습니다(무료 공개 원칙).'}</span></div>
     ${PUB ? '' : openBlock(g)}
     <div class="f full"><label>전체 메모 (영상 전체에 대한 기타 의견)</label><textarea data-g="memo" rows="2" placeholder="예: 전체적으로 차분하게, 3분 지점 이후는 인서트 적게">${esc(g.memo)}</textarea></div>`;
   $('#gsum').textContent = `${AI_T[g.ai][0]} · ${VTYPES[g.vtype][0]} · ${STYLES[g.style]}${ext ? (PUB ? ' · 납품용' : ' · 외부 발주') : ''}`;
@@ -1832,7 +1832,7 @@ function recMid() {
 
 // ───────────────────────── 효과 고르기 창(I2 — 세 사전을 «무엇을 할까요?» 묶음으로 한 창에서) ─────────────────────────
 const FNAME = PUB ? '방송 틀·예능 자막' : '공중파식 틀';
-const tabName = (t) => ({ motion: '모션그래픽', frames: FNAME, past: '지난 작업', edit: '편집 효과 사전' }[t] || t);
+const tabName = (t) => ({ motion: '모션그래픽', frames: FNAME, past: '지난 작업', edit: '편집 효과' }[t] || t);
 function findSample(tab, code) { return (CAT[tab] || []).find((x) => x.code === code); }
 const GORD = { txt: 0, gfx: 1, pic: 2, edit: 3, zone: 4 };
 const ALLI = [];   // { tab, it, kind, g } — 방송 틀·모션·편집 효과(+ 로컬판 지난 작업)
@@ -1873,7 +1873,7 @@ function renderPicker() {
     + (CAT.past.length ? `<button type="button" data-g="past" class="${pk.g === 'past' ? 'on' : ''}">📁 지난 작업<span class="c">${CAT.past.length}</span></button>` : '');
   const G = GMAP[pk.g];
   $('#pkS').innerHTML = G ? [['', '전체'], ...G.sub].map(([k, l]) => { const n = k ? ALLI.filter((x) => x.tab !== 'past' && x.kind === k).length : 1; return n ? `<button type="button" data-s="${k}" class="${pk.s === k ? 'on' : ''}">${esc(l)}${k ? ` <span style="opacity:.6">${n}</span>` : ''}</button>` : ''; }).join('')
-    : '<span class="hint">묶음을 고르면 작은 칸이 나와요 · 찾기는 세 사전을 한꺼번에 찾아요</span>';
+    : '<span class="hint">묶음을 고르면 작은 칸이 나와요 · 찾기는 세 효과 목록을 한꺼번에 찾아요</span>';
   const q = pk.q.trim().toLowerCase().replace(/\s+/g, '');
   // 찾기는 묶음·칸과 상관없이 세 사전 전체에서(묶음 안에서만 찾으면 «없다»로 보여 헷갈림)
   let list = q ? ALLI.filter((x) => pk.g === 'past' ? x.tab === 'past' : x.tab !== 'past') : ALLI.filter((x) => pk.g === 'past' ? x.tab === 'past' : x.tab !== 'past' && (pk.g === 'all' || x.g === pk.g) && (!pk.s || x.kind === pk.s));
@@ -1883,17 +1883,17 @@ function renderPicker() {
   if (exact) list = ALLI.filter((x) => x.tab !== 'past' && keyOfX(x) === effectParams.get('effect'));
   if (exact) {
     $('#pkTitle').textContent = list[0] ? (list[0].it.card_name || list[0].it.name) : '효과를 찾을 수 없습니다';
-    document.title = $('#pkTitle').textContent + ' | AIMaster 효과 사전';
+    document.title = $('#pkTitle').textContent + ' | 효과 목록 · 바이브코딩 영상편집 프롬프트';
   }
   const first = !q && pk.g === 'all';
   if (first) list = [...FIRST.map((k) => list.find((x) => keyOfX(x) === k)).filter(Boolean), ...list.filter((x) => !FIRST.includes(keyOfX(x)))];
   const o = pickFor && byId(pickFor), cur = o && o.sample;
   const grid = $('#pkGrid');
-  if (!list.length) { grid.innerHTML = exact ? '<div class="mnote">해당 효과가 없습니다. <a href="/effects">전체 사전에서 찾기</a></div>' : '<div class="mnote">찾는 효과가 없어요 — 다른 말로 찾거나 «전체»를 눌러 보세요.</div>'; return; }
+  if (!list.length) { grid.innerHTML = exact ? '<div class="mnote">해당 효과가 없습니다. <a href="/effects">전체 효과 목록에서 찾기</a></div>' : '<div class="mnote">찾는 효과가 없어요 — 다른 말로 찾거나 «전체»를 눌러 보세요.</div>'; return; }
   const live = !!window.NDFRAMES && pkLive;
-  const head = `<div class="mhint">${q ? `🔎 «${esc(pk.q.trim())}» — <b>세 사전 전체</b>에서 ${list.length}개 · ` : ''}${first ? '⭐ <b>처음이라면 이것부터</b> — 이름 자막·요점 한 줄 띠·큰 숫자 + 무음 구간 삭제·점프 컷·펀치 인 · ' : ''}`
+  const head = `<div class="mhint">${q ? `🔎 «${esc(pk.q.trim())}» — <b>세 효과 목록 전체</b>에서 ${list.length}개 · ` : ''}${first ? '⭐ <b>처음이라면 이것부터</b> — 이름 자막·요점 한 줄 띠·큰 숫자 + 무음 구간 삭제·점프 컷·펀치 인 · ' : ''}`
     + (pickFor ? `<b>이걸로</b> = 이 요청에(종류도 저절로 맞춰져요)` : `<b>＋ 넣기</b> = 지금 재생 위치${S.v ? `(${fmt(now())})` : ''}에 요청으로`)
-    + ` · <b>📋 복사</b> = 요청 문장을 바로 내 AI에 · <b>↗</b> = 사전을 새 탭으로(넣어 둔 영상은 그대로)${pkLive && pkLive.mine ? ' · 방송 틀은 <b>내 영상 이 요청 장면 위에, 내 글자로</b> 움직여요' : ''}</div>`;
+    + ` · <b>📋 복사</b> = 요청 문장을 바로 내 AI에 · <b>↗</b> = 효과 목록을 새 탭으로(넣어 둔 영상은 그대로)${pkLive && pkLive.mine ? ' · 방송 틀은 <b>내 영상 이 요청 장면 위에, 내 글자로</b> 움직여요' : ''}</div>`;
   grid.innerHTML = (exact ? '' : head) + list.map((x) => {
     const it = x.it, tab = x.tab, key = keyOfX(x), sel = cur && cur.tab === tab && cur.code === it.code;
     const isF = tab === 'frames' && live && NDFRAMES.FR[it.code];
@@ -1909,7 +1909,7 @@ function renderPicker() {
       ${exact && it.tpl ? `<section class="effect-request"><h2>AI에게 이렇게 요청하세요</h2><p>${esc(promptFor(tab, it.code, null))}</p></section>` : ''}
       <div class="act">${effectPage ? '' : pickFor ? `<button class="btn sm pri" type="button" data-choose="${esc(key)}">이걸로</button>` : `<button class="btn sm add" type="button" data-add2="${esc(key)}" title="${S.v ? '지금 재생 위치에 이 효과로 요청을 넣어요' : '영상을 넣으면 지금 시각에 바로 넣을 수 있어요'}">＋ 넣기</button>`}
       ${it.tpl ? `<button class="btn sm copy-btn" type="button" data-copy="${esc(key)}" data-nd-kind="${esc(nk)}" title="이 효과의 요청 문장을 복사 — 내 AI에 붙여 넣으면 바로 만들어 줘요${pickFor ? ' (이 요청의 글자·시각이 들어감)' : ''}">📋 복사</button>` : ''}
-      ${it.site && !exact ? `<a class="btn sm" href="${esc(effectHref(key))}" target="_blank" rel="noopener" title="새 탭으로 — 넣어 둔 영상은 그대로">↗ ${tab === 'edit' ? '편집 효과 사전' : '모션 사전'}</a>` : ''}</div></div></div>`;
+      ${it.site && !exact ? `<a class="btn sm" href="${esc(effectHref(key))}" target="_blank" rel="noopener" title="새 탭으로 — 넣어 둔 영상은 그대로">↗ ${tab === 'edit' ? '편집 효과 목록' : '모션 목록'}</a>` : ''}</div></div></div>`;
   }).join('');
   if (liveIO) liveIO.disconnect();
   if (window.NDFRAMES) {
@@ -1993,10 +1993,10 @@ function orderText() {
   const g = S.g, L = [];
   const v = S.v ? `${S.v.name} (${fmt(S.v.dur)} · ${S.v.w}×${S.v.h} · ${fsize(S.v.size)})` : '(영상 없음)';
   const s = S.srt ? `${S.srt.name} (${S.srt.n}줄)` : '(자막 없음)';
-  L.push(`[인서트 사전 v1] ${new Date().toLocaleString('ko-KR')}`);
+  L.push(`[인서트 프롬프트 v1] ${new Date().toLocaleString('ko-KR')}`);
   const edN = edCount();
-  L.push(edN ? `이 글은 «영상 편집 사전»입니다. 정한 시각마다 ① 그래픽·자막은 영상 위에 얹고 ② ✂️ 편집 효과(컷·줌·전환·색·소리) ${edN}건은 영상 자체에 넣어 주세요 — 원본은 그대로 두고 새 파일로.`
-    : '이 글은 «영상 편집 사전»입니다. 아래 영상의 정한 시각마다 적힌 효과를 만들어 영상 위에 얹어 주세요.');
+  L.push(edN ? `이 글은 «영상편집 프롬프트»입니다. 정한 시각마다 ① 그래픽·자막은 영상 위에 얹고 ② ✂️ 편집 효과(컷·줌·전환·색·소리) ${edN}건은 영상 자체에 넣어 주세요 — 원본은 그대로 두고 새 파일로.`
+    : '이 글은 «영상편집 프롬프트»입니다. 아래 영상의 정한 시각마다 적힌 효과를 만들어 영상 위에 얹어 주세요.');
   L.push(`만드는 도구: ${AI_T[g.ai || 'common'][1]}`);
   L.push(`결과물: ${OUT_T[g.out || 'video'][1]}${edN && g.out === 'video' ? ` · ✂️ 편집 효과 ${edN}건은 겹치기로 못 만드니 그 효과를 넣은 새 영상 파일로(원본 그대로)` : ''}`);
   L.push('진행: 한 건씩 만들고 확인받은 뒤 다음 건 · 「」 안 글자·숫자는 적은 그대로 · 효과는 등장 1회 후 정지 · 화면 아래 자막 자리는 비움 · 비워 둔 칸·«(알아서)»는 그 시각 대사를 보고 채우되 숫자·출처·이름은 지어내지 말 것 · 색은 영상 배경·옷 색에 맞춤');
@@ -2103,14 +2103,14 @@ $('#loadIn').addEventListener('change', (e) => {
   rd.onload = () => {
     try {
       const o = JSON.parse(rd.result);
-      if (o.schema !== 'insert-order/1') throw new Error('사전 파일이 아닙니다');
+      if (o.schema !== 'insert-order/1') throw new Error('프롬프트 파일이 아닙니다');
       S.g = { ...defG(), ...o.global }; fixG();
       S.orders = o.orders.map(({ no, ...r }) => normOrder(r));
       S.seq = Math.max(0, ...S.orders.map((x) => +String(x.id).slice(1) || 0));
       if (!S.v && o.video) S.v = { ...o.video };
       if (!S.srt && o.srt) S.srt = o.srt;
       renderAll(); save();
-      msg(`사전을 불러왔습니다 (요청 ${S.orders.length}건)${o.video ? ` — 영상 «${o.video.name}»을 넣으면 화면에서 볼 수 있어요` : ''}`, 7000);
+      msg(`프롬프트를 불러왔습니다 (요청 ${S.orders.length}건)${o.video ? ` — 영상 «${o.video.name}»을 넣으면 화면에서 볼 수 있어요` : ''}`, 7000);
     } catch (err) { msg('불러오기 실패: ' + err.message, 6000); }
   };
   rd.readAsText(f, 'utf-8');
@@ -2410,13 +2410,13 @@ window.addEventListener('keydown', (e) => {
 $('#bCopy').addEventListener('click', async () => {
   if (!S.v && !S.orders.length) { msg('아직 적은 내용이 없습니다'); return; }
   const t = orderText(), fb = $('#fallback');
-  try { await navigator.clipboard.writeText(t); fb.classList.remove('on'); msg(`사전을 복사했습니다 (요청 ${S.orders.length}건) — ${PUB ? '내 AI 대화창에' : '클로드 채팅에'} 붙여 넣어 주세요`, 7000); if (PUB) openNext(); }
+  try { await navigator.clipboard.writeText(t); fb.classList.remove('on'); msg(`프롬프트를 복사했습니다 (요청 ${S.orders.length}건) — ${PUB ? '내 AI 대화창에' : '클로드 채팅에'} 붙여 넣어 주세요`, 7000); if (PUB) openNext(); }
   catch (err) { fb.value = t; fb.classList.add('on'); fb.focus(); fb.select(); msg('자동 복사가 막혔습니다 — 아래 글상자가 선택돼 있으니 ⌘C 로 복사해 주세요', 9000); }
 });
 $('#bSave').addEventListener('click', () => {
   if (!S.v && !S.orders.length) { msg('아직 적은 내용이 없습니다'); return; }
   const d = new Date(), p = (n) => String(n).padStart(2, '0');
-  const nm = `영상편집사전_${(S.v ? S.v.name.replace(/\.[^.]+$/, '') : '영상없음')}_${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.json`;
+  const nm = `영상편집프롬프트_${(S.v ? S.v.name.replace(/\.[^.]+$/, '') : '영상없음')}_${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.json`;
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([JSON.stringify(snapshot(), null, 1)], { type: 'application/json' }));
   a.download = nm; document.body.appendChild(a); a.click(); a.remove();
@@ -2454,7 +2454,7 @@ $('#crefGrid').addEventListener('click', (e) => {
   S.g.capref = S.g.capref === b.dataset.cref ? '' : b.dataset.cref;
   markCref(); save();
   const c = CAPREF.find((x) => x.k === S.g.capref);
-  msg(c ? `자막 느낌 «${c.name}»을 사전에 넣었어요 — 다시 누르면 취소` : '자막 느낌을 뺐어요(평소 방식)');
+  msg(c ? `자막 느낌 «${c.name}»을 프롬프트에 넣었어요 — 다시 누르면 취소` : '자막 느낌을 뺐어요(평소 방식)');
 });
 renderCref();
 
@@ -2466,14 +2466,14 @@ if (effectPage) {
   picker.setAttribute('role', 'main');
   $('#pkTitle').setAttribute('role', 'heading');
   $('#pkTitle').setAttribute('aria-level', '1');
-  document.title = 'AIMaster 효과 사전 | 영상 편집 사전';
+  document.title = '효과 목록 | 바이브코딩 영상편집 프롬프트';
   picker.removeAttribute('aria-modal');
   const isGuide = effectParams.get('guide') === 'install';
   if (isGuide || effectParams.has('effect')) picker.classList.add('effect-detail');
   if (isGuide) {
     $('#pkTitle').textContent = '영상 편집 준비';
     document.title = 'AIMaster 영상 편집 준비';
-    $('#pkGrid').innerHTML = '<section class="effect-guide"><h1>영상 편집 준비</h1><ol><li>사용 중인 AI 대화창에 영상 편집 사전을 붙여 넣습니다.</li><li>영상 도구가 설치돼 있는지 먼저 확인해 달라고 요청합니다. 설치가 필요하면 도구와 이유를 확인한 다음 진행합니다.</li><li>프로그램이 영상 파일을 만들 수 없으면 결과물을 편집 지시 목록으로 바꿔 사전을 다시 복사합니다.</li></ol><a class="btn" href="/">영상 편집 사전 열기</a></section>';
+    $('#pkGrid').innerHTML = '<section class="effect-guide"><h1>영상 편집 준비</h1><ol><li>사용 중인 AI 대화창에 영상편집 프롬프트를 붙여 넣습니다.</li><li>영상 도구가 설치돼 있는지 먼저 확인해 달라고 요청합니다. 설치가 필요하면 도구와 이유를 확인한 다음 진행합니다.</li><li>프로그램이 영상 파일을 만들 수 없으면 결과물을 편집 지시 목록으로 바꿔 프롬프트를 다시 복사합니다.</li></ol><a class="btn" href="/">바이브코딩 영상편집 프롬프트 열기</a></section>';
     picker.classList.add('on');
   } else {
     openPicker(null);
