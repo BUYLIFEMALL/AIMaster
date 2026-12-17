@@ -20,24 +20,24 @@ declare global {
 
 const OTHER_CLASS_PROGRAMS = [
   { label: "AI Class 전체 목록", href: CLASS_URL, isBack: true },
-  { label: "바이브코딩 프로그램 프롬프트", href: "https://class-feature-dict.buylife.xyz" },
-  { label: "바이브코딩 디자인/UI 프롬프트", href: "https://class-ui-dict.buylife.xyz" },
-  { label: "바이브코딩 영상편집 프롬프트", href: "https://class-video-order.buylife.xyz" },
-  { label: "바이브코딩 디자인 스타일 프롬프트", href: "https://class-design-style.buylife.xyz" },
+  { label: "🧩 바이브코딩 프로그램 바이블", href: "https://class-feature-dict.buylife.xyz" },
+  { label: "🎨 바이브코딩 디자인/UI 바이블", href: "https://class-ui-dict.buylife.xyz" },
+  { label: "🎞️ 바이브코딩 영상편집 바이블", href: "https://class-video-order.buylife.xyz" },
+  { label: "🖌️ 바이브코딩 디자인 스타일 바이블", href: "https://class-design-style.buylife.xyz" },
 ];
 
 const WORKFLOW_CATEGORIES = [
-  { id: 0, label: "전체", count: 100 },
-  { id: 1, label: "신청 접수·참가자 관리", count: 10 },
-  { id: 2, label: "일정·현장 준비", count: 10 },
-  { id: 3, label: "문서·업무 보고", count: 10 },
-  { id: 4, label: "행사·참여자 운영", count: 10 },
-  { id: 5, label: "영업·견적", count: 10 },
-  { id: 6, label: "고객 지원", count: 10 },
-  { id: 7, label: "주문·재고·배송", count: 10 },
-  { id: 8, label: "맞춤 제작·생산", count: 10 },
-  { id: 9, label: "콘텐츠 제작·홍보", count: 10 },
-  { id: 10, label: "경비·정산", count: 10 },
+  { id: 0, label: "📚 전체", count: 100 },
+  { id: 1, label: "📝 신청 접수·참가자 관리", count: 10 },
+  { id: 2, label: "📅 일정·현장 준비", count: 10 },
+  { id: 3, label: "📄 문서·업무 보고", count: 10 },
+  { id: 4, label: "🎪 행사·참여자 운영", count: 10 },
+  { id: 5, label: "💼 영업·견적", count: 10 },
+  { id: 6, label: "💬 고객 지원", count: 10 },
+  { id: 7, label: "📦 주문·재고·배송", count: 10 },
+  { id: 8, label: "🛠️ 맞춤 제작·생산", count: 10 },
+  { id: 9, label: "📣 콘텐츠 제작·홍보", count: 10 },
+  { id: 10, label: "💰 경비·정산", count: 10 },
 ];
 
 const FOCUSABLE_SELECTOR =
@@ -368,7 +368,7 @@ export default function WorkflowShell({ fragment, page, ai, inqmode, userEmail }
           <span aria-hidden="true">☰</span> 메뉴
         </button>
         <div className="aim-mobtitle">
-          <strong>바이브코딩 업무 자동화 프롬프트</strong>
+          <strong>⚙️ 바이브코딩 업무자동화 바이블</strong>
           <span className="aim-ver">{APP_VERSION}</span>
         </div>
         <a className="aim-mobback" href={CLASS_URL}>
@@ -394,7 +394,13 @@ export default function WorkflowShell({ fragment, page, ai, inqmode, userEmail }
       >
         <div className="aim-sb-top">
           <div className="aim-brand-row">
-            <span className="aim-badge">AIMaster · AI Class</span>
+            <div className="aim-brand-left">
+              <span className="aim-brand-ico" aria-hidden="true">⚙️</span>
+              <a href="/" className="aim-title-link">
+                <span className="aim-title-line">바이브코딩</span>
+                <span className="aim-title-line">업무자동화 바이블</span>
+              </a>
+            </div>
             <div className="aim-brand-right">
               <span className="aim-ver">{APP_VERSION}</span>
               <button
@@ -408,14 +414,11 @@ export default function WorkflowShell({ fragment, page, ai, inqmode, userEmail }
               </button>
             </div>
           </div>
-          <a href="/" className="aim-title-link">
-            바이브코딩 업무 자동화 프롬프트
-          </a>
           <p className="aim-sub">반복 업무 100가지 사례 · 가상 체험 · AI 프롬프트</p>
         </div>
 
         <nav className="aim-sb-nav" aria-label="다른 AI Class 프로그램">
-          <div className="aim-sb-sec">다른 프로그램</div>
+          <div className="aim-sb-sec">다른 AI Class 프로그램</div>
           <ul className="aim-sb-list">
             {OTHER_CLASS_PROGRAMS.map((item, idx) => (
               <li key={item.href}>
@@ -454,18 +457,17 @@ export default function WorkflowShell({ fragment, page, ai, inqmode, userEmail }
         </nav>
 
         <div className="aim-sb-foot">
-          {userEmail ? (
-            <span className="aim-acc" title={userEmail}>
-              {userEmail}
+          <div className="aim-acct-card">
+            <span className="aim-acct-lbl">로그인 계정</span>
+            <span className="aim-acc" title={userEmail || "AIMaster 회원"}>
+              {userEmail || "AIMaster 회원"}
             </span>
-          ) : (
-            <span className="aim-acc">AIMaster 회원</span>
-          )}
-          <form method="post" action="/logout" className="aim-out-form">
-            <button type="submit" className="aim-out">
-              로그아웃
-            </button>
-          </form>
+            <form method="post" action="/logout" className="aim-out-form">
+              <button type="submit" className="aim-out">
+                ↪ 로그아웃
+              </button>
+            </form>
+          </div>
         </div>
       </aside>
 
