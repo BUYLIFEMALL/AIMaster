@@ -3,7 +3,7 @@ import Script from "next/script";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "바이브코딩 코덱스 정석",
+  title: "Codex(코덱스) 바이블",
   description: "OpenAI 코덱스(Codex)를 비개발자 눈높이로 정리한 공부자료입니다. 설치·모델과 추론 깊이·권한과 샌드박스·AGENTS.md·슬래시 명령·확장·비용, 클로드 코드와의 비교와 치트시트·자주 묻는 질문을 공식 문서 출처와 함께 담았습니다.",
   authors: [{ name: "BUYLIFE" }],
 };

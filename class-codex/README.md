@@ -1,4 +1,4 @@
-# class-codex — 바이브코딩 코덱스 정석 (AIMaster AI Class)
+# class-codex — Codex(코덱스) 바이블 (AIMaster AI Class)
 
 > © BUYLIFE. 0번 규칙 고지: `NOTICE`, `public/ai.txt`, `public/robots.txt`.
 
@@ -17,6 +17,7 @@ Next.js 14 App Router(화면은 `content/index.html`을 로그인 뒤 그대로 
 
 ## 4. 버전
 - v1.01 (2026-12-18) 원본 「코덱스 정석」(s2/codex) 복원, 이름 「바이브코딩 코덱스 정석」, AI Class 「바이브코딩 기본」 칸. 작성 Claude-dev.
+- v1.02 (2026-12-18) 화면 이름(로그인·상단 메뉴·브라우저 제목·본문 큰 제목)을 DB 이름 「Codex(코덱스) 바이블」로 통일 — 자매편 class-claude-code v1.02의 「Claude Code(클로드 코드) 바이블」과 맞춤.
 
 ## 5. 대기 작업
 없음.

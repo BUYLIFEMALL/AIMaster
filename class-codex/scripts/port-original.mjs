@@ -1,9 +1,9 @@
-// © BUYLIFE (buylife.xyz). 원본 공개 공부자료 「코덱스 정석」(s2/codex)을 AI Class 화면(바이브코딩 코덱스 정석)으로 옮기는 변환 스크립트.
+// © BUYLIFE (buylife.xyz). 원본 공개 공부자료 「코덱스 정석」(s2/codex)을 AI Class 화면(Codex(코덱스) 바이블)으로 옮기는 변환 스크립트.
 // 사용: node scripts/port-original.mjs <원본 s2-codex.html 경로>
 // 결과: content/index.html(로그인 뒤 내보낼 한 화면). 글꼴은 public/fonts 에 이미 있음.
 // 원본 스크립트는 실행하지 않고 글자로만 바꾼다. 바꿀 곳을 정해진 횟수만큼 못 찾거나 원본 흔적이 남으면 멈춘다.
 // 지시(2026-12-18 주인님 채팅): 「https://edu.aiacademykim.co.kr/s2/codex/」「클로드 코드 처럼 똑같이 작업 진행해」(class-claude-code와 같은 방식).
-// 이름 「바이브코딩 코덱스 정석」(DB 이름 「Codex(코덱스) 바이블」), AI Class 「바이브코딩 기본」 칸(클로드 코드 바이블과 같은 칸).
+// 이름 「Codex(코덱스) 바이블」(v1.02부터 화면·DB 같은 이름, 자매편 Claude Code(클로드 코드) 바이블과 맞춤), AI Class 「바이브코딩 기본」 칸(클로드 코드 바이블과 같은 칸).
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -14,7 +14,7 @@ if (!srcFile || !existsSync(srcFile)) {
   console.error("사용: node scripts/port-original.mjs <원본 s2-codex.html>");
   process.exit(1);
 }
-const NAME = "바이브코딩 코덱스 정석";
+const NAME = "Codex(코덱스) 바이블";
 const SELF = "https://class-codex.buylife.xyz";
 const CLAUDE = "https://class-claude-code.buylife.xyz";
 const CLASS_HOME = "https://www.buylife.xyz/class";
