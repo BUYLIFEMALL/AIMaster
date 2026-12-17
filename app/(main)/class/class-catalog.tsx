@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { GraduationCap, Search, Settings2 } from "lucide-react";
 import ProgramCard from "@/components/programs/ProgramCard";
 import { FAVORITES_EVENT, readFavorites } from "@/lib/favorites/client";
 import type { ClassLayout } from "@/lib/class/catalog";
+import { sortClassItems } from "@/lib/class/sortItems";
 import type { Program } from "@/types/database.types";
 
 // 정렬 — 메인 프로그램(/programs) 목록과 같은 이름(2026-12-16 주인님 지시)
@@ -38,6 +39,8 @@ export default function ClassCatalog({
   loggedIn,
 }: ClassCatalogProps) {
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
+  const categoryButtonRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const pendingFocusCategoryRef = useRef<string | null>(null);
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<SortKey>("default");
   // 북마크(즐겨찾기 ☆)는 카드와 같은 공용 저장소를 읽는다 — 카드에서 누르면 바로 다시 정렬
@@ -48,6 +51,23 @@ export default function ClassCatalog({
     window.addEventListener(FAVORITES_EVENT, sync);
     return () => window.removeEventListener(FAVORITES_EVENT, sync);
   }, []);
+  // 추천(♥) 저장이 성공한 뒤의 최종 수 — 좋아요순이 새로고침 없이 바로 다시 정렬되게 한다(12-16 IT12 지적)
+  const [likeCounts, setLikeCounts] = useState<Record<string, number>>({});
+  const onLikeCountChange = useCallback((programId: string, count: number) => {
+    setLikeCounts((prev) => (prev[programId] === count ? prev : { ...prev, [programId]: count }));
+  }, []);
+
+  const handleViewCategoryAll = useCallback((categoryId: string) => {
+    pendingFocusCategoryRef.current = categoryId;
+    setSelectedCategory(categoryId);
+  }, []);
+
+  useEffect(() => {
+    const targetId = pendingFocusCategoryRef.current;
+    if (!targetId || targetId !== selectedCategory) return;
+    pendingFocusCategoryRef.current = null;
+    categoryButtonRefs.current[targetId]?.focus();
+  }, [selectedCategory]);
 
   const categoryCounts = useMemo(() => {
     const counts = new Map<string, number>();
@@ -75,17 +95,29 @@ export default function ClassCatalog({
       return haystack.includes(q);
     });
     if (sort === "default") return filtered; // 관리자가 정한 카드 순서
-    const order = new Map(items.map((item, i) => [item.program.id, i]));
-    const byDefault = (a: ClassCatalogItem, b: ClassCatalogItem) =>
-      (order.get(a.program.id) ?? 0) - (order.get(b.program.id) ?? 0);
-    const time = (item: ClassCatalogItem) => new Date(item.program.created_at).getTime() || 0;
-    const fav = new Set(favorites);
-    return [...filtered].sort((a, b) => {
-      if (sort === "newest") return time(b) - time(a) || byDefault(a, b);
-      if (sort === "likes") return (b.program.like_count ?? 0) - (a.program.like_count ?? 0) || byDefault(a, b);
-      return Number(fav.has(b.program.id)) - Number(fav.has(a.program.id)) || byDefault(a, b);
-    });
-  }, [items, selectedCategory, query, sort, favorites]);
+    return sortClassItems(items, filtered, sort, { favorites, likeCounts });
+  }, [items, selectedCategory, query, sort, favorites, likeCounts]);
+
+  const showBlocks =
+    selectedCategory === "all" && !query.trim() && filteredItems.length > 0;
+
+  const categoryBlocks = useMemo(() => {
+    if (!showBlocks) return [];
+    const blocks: { id: string; name: string; isUncategorized: boolean; items: ClassCatalogItem[] }[] = [];
+    for (const cat of visibleCategories) {
+      const catItems = filteredItems.filter((item) => item.categoryId === cat.id);
+      if (catItems.length > 0) {
+        blocks.push({ id: cat.id, name: cat.name, isUncategorized: false, items: catItems });
+      }
+    }
+    const uncategorized = filteredItems.filter(
+      (item) => !item.categoryId || !visibleCategories.some((c) => c.id === item.categoryId)
+    );
+    if (uncategorized.length > 0) {
+      blocks.push({ id: "__uncategorized__", name: "기타", isUncategorized: true, items: uncategorized });
+    }
+    return blocks;
+  }, [showBlocks, visibleCategories, filteredItems]);
 
   return (
     <div className="min-h-screen py-12">
@@ -168,7 +200,11 @@ export default function ClassCatalog({
               {visibleCategories.map((cat) => (
                 <button
                   key={cat.id}
+                  ref={(el) => {
+                    categoryButtonRefs.current[cat.id] = el;
+                  }}
                   type="button"
+                  aria-pressed={selectedCategory === cat.id}
                   onClick={() => setSelectedCategory(cat.id)}
                   className={`rounded-full px-4 py-1.5 text-sm font-medium transition-all ${
                     selectedCategory === cat.id
@@ -183,20 +219,57 @@ export default function ClassCatalog({
           )}
         </section>
 
-        {/* Program Grid */}
+        {/* Program Grid (메인 /programs와 동일한 카테고리 섹션 블록 표시) */}
         {filteredItems.length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {filteredItems.map((item) => (
-              <ProgramCard
-                key={item.program.id}
-                program={item.program}
-                hasAccess={item.hasAccess}
-                isAdmin={isAdmin}
-                liked={item.liked}
-                loggedIn={loggedIn}
-              />
-            ))}
-          </div>
+          showBlocks ? (
+            <div className="space-y-16">
+              {categoryBlocks.map((block) => (
+                <section key={block.id} aria-labelledby={`class-cat-${block.id}`}>
+                  <div className="flex items-end justify-between mb-6">
+                    <h2 id={`class-cat-${block.id}`} className="text-2xl font-bold text-white">
+                      {block.name}
+                    </h2>
+                    {!block.isUncategorized && (
+                      <button
+                        type="button"
+                        onClick={() => handleViewCategoryAll(block.id)}
+                        className="text-sm text-gold hover:underline flex-shrink-0"
+                      >
+                        전체 보기 →
+                      </button>
+                    )}
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    {block.items.map((item) => (
+                      <ProgramCard
+                        key={item.program.id}
+                        program={item.program}
+                        hasAccess={item.hasAccess}
+                        isAdmin={isAdmin}
+                        liked={item.liked}
+                        loggedIn={loggedIn}
+                        onLikeCountChange={onLikeCountChange}
+                      />
+                    ))}
+                  </div>
+                </section>
+              ))}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {filteredItems.map((item) => (
+                <ProgramCard
+                  key={item.program.id}
+                  program={item.program}
+                  hasAccess={item.hasAccess}
+                  isAdmin={isAdmin}
+                  liked={item.liked}
+                  loggedIn={loggedIn}
+                  onLikeCountChange={onLikeCountChange}
+                />
+              ))}
+            </div>
+          )
         ) : (
           <div className="rounded-2xl border border-white/10 bg-white/[0.02] py-16 text-center space-y-2">
             <p className="text-base font-medium text-gray-300">

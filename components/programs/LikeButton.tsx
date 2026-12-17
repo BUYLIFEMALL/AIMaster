@@ -11,9 +11,10 @@ interface LikeButtonProps {
   initialCount: number;
   initialLiked: boolean;
   loggedIn: boolean;
+  onCountChange?: (count: number) => void;
 }
 
-export default function LikeButton({ programId, initialCount, initialLiked, loggedIn }: LikeButtonProps) {
+export default function LikeButton({ programId, initialCount, initialLiked, loggedIn, onCountChange }: LikeButtonProps) {
   const router = useRouter();
   const pathname = usePathname();
   const [liked, setLiked] = useState(initialLiked);
@@ -35,7 +36,10 @@ export default function LikeButton({ programId, initialCount, initialLiked, logg
       const data = (await res.json().catch(() => null)) as { liked?: boolean; count?: number } | null;
       if (!res.ok || typeof data?.liked !== "boolean") throw new Error("like failed");
       setLiked(data.liked);
-      if (typeof data.count === "number") setCount(data.count);
+      if (typeof data.count === "number") {
+        setCount(data.count);
+        onCountChange?.(data.count);
+      }
     } catch {
       setLiked(prev.liked);
       setCount(prev.count);

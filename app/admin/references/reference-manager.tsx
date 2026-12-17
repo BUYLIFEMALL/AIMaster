@@ -212,11 +212,67 @@ export default function ReferenceManager({
   }
 
   // 일괄 적용 핸들러
-  function applyBulkCategory() {
+  async function persistNextLayout(next: ReferenceLayout, successMsg: string) {
+    const normalized = parseReferenceLayout(next);
+    if (!normalized) {
+      setError("서로 다른 카테고리 이름을 50자 이내로 입력해 주세요. 전체와 미분류는 기본 분류입니다.");
+      return false;
+    }
+    if (busy) return false;
+    const prev = layout;
+    setLayout(normalized);
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const result = await saveReferenceLayout(normalized, revision);
+      if (!result.ok) {
+        setLayout(prev);
+        setError(result.message);
+        return false;
+      }
+      setLayout(normalized);
+      setRevision(result.revision);
+      setSaved(JSON.stringify(normalized));
+      setNotice(successMsg);
+      return true;
+    } catch {
+      setLayout(prev);
+      setError("저장하지 못했습니다. 잠시 후 다시 시도해 주세요.");
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleCardCategory(slug: string, nextCategoryId: string) {
+    const normalizedId = nextCategoryId || null;
+    const current = layout.cards.find((c) => c.slug === slug);
+    if (!current || current.categoryId === normalizedId) return;
+    const next: ReferenceLayout = {
+      ...layout,
+      cards: layout.cards.map((item) =>
+        item.slug === slug ? { ...item, categoryId: normalizedId } : item,
+      ),
+    };
+    await persistNextLayout(next, "카테고리를 이동하고 저장했습니다.");
+  }
+
+  async function applyBulkCategory() {
     if (selectedSlugs.size === 0 || !bulkCategory) return;
     const nextCatId = bulkCategory === "_uncategorized" ? null : bulkCategory;
-    updateCards(selectedSlugs, (card) => ({ ...card, categoryId: nextCatId }), `${selectedSlugs.size}개 카드의 카테고리를 변경했습니다. 저장을 눌러 반영하세요.`);
-    setBulkCategory("");
+    const count = selectedSlugs.size;
+    const next: ReferenceLayout = {
+      ...layout,
+      cards: layout.cards.map((card) =>
+        selectedSlugs.has(card.slug) ? { ...card, categoryId: nextCatId } : card,
+      ),
+    };
+    const ok = await persistNextLayout(next, `${count}개 카드의 카테고리를 이동하고 저장했습니다.`);
+    if (ok) {
+      setSelectedSlugs(new Set());
+      setBulkCategory("");
+    }
   }
 
   function applyBulkVisibility() {
@@ -466,12 +522,27 @@ export default function ReferenceManager({
                   </div>
                 </div>
 
-                {/* 우측 빠른 액션 + 기존 카테고리/주소 수정 */}
-                <div className="flex flex-wrap items-center gap-1.5">
+                {/* 우측 카테고리 직접 이동 + 빠른 액션 + 주소 수정 (프로그램 관리·AI Class 관리와 동일 순서·정렬) */}
+                <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                  <select
+                    className="min-h-8 w-[152px] rounded-lg border border-white/15 bg-dark px-2.5 text-xs text-white focus:border-gold focus:outline-none disabled:opacity-40"
+                    aria-label={title + " 카테고리"}
+                    value={card.categoryId ?? ""}
+                    disabled={busy}
+                    onChange={(event) => void handleCardCategory(card.slug, event.target.value)}
+                  >
+                    <option value="">미분류</option>
+                    {layout.categories.map((category) => (
+                      <option key={category.id} value={category.id}>
+                        {category.name}
+                      </option>
+                    ))}
+                  </select>
+
                   <button
                     type="button"
                     onClick={() => toggleVisibility(card.slug)}
-                    className={`inline-flex min-h-8 items-center gap-1 rounded-full border px-2.5 text-xs font-semibold transition ${
+                    className={`inline-flex min-h-8 min-w-[66px] items-center justify-center gap-1 rounded-full border px-2.5 text-xs font-semibold transition ${
                       card.hidden
                         ? "border-white/15 bg-white/5 text-gray-400 hover:border-white/30"
                         : "border-gold/40 bg-gold/15 text-gold-light hover:bg-gold/25"
@@ -484,7 +555,7 @@ export default function ReferenceManager({
                   <button
                     type="button"
                     onClick={() => toggleCardBadge(card.slug, "premium")}
-                    className={`inline-flex min-h-8 items-center gap-1 rounded-lg border px-2.5 text-xs font-medium transition ${
+                    className={`inline-flex min-h-8 min-w-[92px] items-center justify-center gap-1 rounded-lg border px-2.5 text-xs font-medium transition ${
                       isPremium
                         ? "border-amber-400/50 bg-amber-400/15 text-amber-200 hover:bg-amber-400/25"
                         : "border-white/10 bg-white/[0.03] text-gray-300 hover:border-white/25 hover:text-white"
@@ -497,7 +568,7 @@ export default function ReferenceManager({
                   <button
                     type="button"
                     onClick={() => toggleCardBadge(card.slug, "new")}
-                    className={`inline-flex min-h-8 items-center gap-1 rounded-lg border px-2.5 text-xs font-medium transition ${
+                    className={`inline-flex min-h-8 min-w-[78px] items-center justify-center gap-1 rounded-lg border px-2.5 text-xs font-medium transition ${
                       isNew
                         ? "border-rose-400/50 bg-rose-400/15 text-rose-200 hover:bg-rose-400/25"
                         : "border-white/10 bg-white/[0.03] text-gray-300 hover:border-white/25 hover:text-white"
@@ -506,29 +577,6 @@ export default function ReferenceManager({
                     <Sparkles size={12} aria-hidden="true" />
                     {isNew ? "최신 해제" : "최신 등록"}
                   </button>
-
-                  <select
-                    className="min-h-8 rounded-lg border border-white/15 bg-dark px-2.5 text-xs text-white focus:border-gold focus:outline-none"
-                    aria-label={title + " 카테고리"}
-                    value={card.categoryId ?? ""}
-                    onChange={(event) =>
-                      update({
-                        ...layout,
-                        cards: layout.cards.map((item) =>
-                          item.slug === card.slug
-                            ? { ...item, categoryId: event.target.value || null }
-                            : item,
-                        ),
-                      })
-                    }
-                  >
-                    <option value="">미분류</option>
-                    {layout.categories.map((category) => (
-                      <option key={category.id} value={category.id}>
-                        {category.name}
-                      </option>
-                    ))}
-                  </select>
 
                   {site && !urlDraft && (
                     <button

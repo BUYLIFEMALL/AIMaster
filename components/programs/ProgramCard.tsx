@@ -24,9 +24,10 @@ interface ProgramCardProps {
   isAdmin?: boolean;
   liked?: boolean;
   loggedIn?: boolean;
+  onLikeCountChange?: (programId: string, count: number) => void;
 }
 
-export default function ProgramCard({ program, badge, hasAccess = false, isAdmin = false, liked = false, loggedIn = false }: ProgramCardProps) {
+export default function ProgramCard({ program, badge, hasAccess = false, isAdmin = false, liked = false, loggedIn = false, onLikeCountChange }: ProgramCardProps) {
   const [isFav, setIsFav] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
   const [isQuickPreviewOpen, setIsQuickPreviewOpen] = useState(false);
@@ -159,41 +160,52 @@ export default function ProgramCard({ program, badge, hasAccess = false, isAdmin
                 <div className="w-full h-0.5 bg-gradient-to-r from-transparent via-amber-400/70 to-transparent animate-pulse" />
               </div>
 
-              {resolvedBadges.length > 0 && (
-                <div className="absolute top-3 left-3 flex flex-wrap gap-1.5 z-10">
-                  {resolvedBadges.map((b) => (
-                    <Badge key={b} variant={b} />
-                  ))}
+              {/* 🏷️ 좌측 배지 + ♥ 좋아요 · ⭐ 즐겨찾기 · 관리자 편집: 단일 상단 flex-wrap 바로 묶어 좁은 폭(220px)·긴 추천수(341px)에서도 영역 침범/겹침 0 보장(2026-12-17) */}
+              <div className="absolute top-3 inset-x-3 z-10 flex flex-wrap items-start justify-between gap-2 pointer-events-none">
+                {resolvedBadges.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-1.5 min-w-0 max-w-full pointer-events-auto">
+                    {resolvedBadges.map((b) => (
+                      <Badge key={b} variant={b} />
+                    ))}
+                  </div>
+                )}
+
+                <div className="ml-auto flex shrink-0 items-center gap-2 pointer-events-auto">
+                  <div className="mr-1">
+                    <LikeButton
+                      programId={program.id}
+                      initialCount={program.like_count ?? 0}
+                      initialLiked={liked}
+                      loggedIn={loggedIn}
+                      onCountChange={onLikeCountChange ? (count) => onLikeCountChange(program.id, count) : undefined}
+                    />
+                  </div>
+
+                  {/* ⭐ 즐겨찾기 핀 토글 버튼 */}
+                  <button
+                    type="button"
+                    onClick={toggleFavorite}
+                    title={isFav ? "즐겨찾기 해제" : "내 작업대에 즐겨찾기 고정"}
+                    className={`p-1.5 rounded-lg backdrop-blur-md border transition-all cursor-pointer ${
+                      isFav
+                        ? "bg-amber-400 text-slate-950 border-amber-300 shadow-md shadow-amber-400/30 scale-105"
+                        : "bg-black/60 text-white/70 hover:text-white border-white/20 hover:border-gold/40 hover:bg-black/80"
+                    }`}
+                  >
+                    <Star size={13} className={isFav ? "fill-slate-950 text-slate-950" : ""} />
+                  </button>
+
+                  {isAdmin && (
+                    <Link
+                      href={`/admin/programs/${program.id}/edit`}
+                      title="관리자: 이 프로그램 편집"
+                      className="px-3 py-1.5 rounded-lg bg-black/70 backdrop-blur-sm border border-gold/50 text-gold text-xs font-bold hover:bg-gold hover:text-black transition-colors whitespace-nowrap"
+                    >
+                      편집
+                    </Link>
+                  )}
                 </div>
-              )}
-              {/* ♥ 추천 수 — 좌측 배지와 겹치지 않게 우측 즐겨찾기(★) 왼쪽에 둔다(2026-10-29 주인님 지시) */}
-              <div className={`absolute top-3 ${isAdmin ? "right-24" : "right-12"} z-10`}>
-                <LikeButton programId={program.id} initialCount={program.like_count ?? 0} initialLiked={liked} loggedIn={loggedIn} />
               </div>
-
-              {/* ⭐ 즐겨찾기 핀 토글 버튼 */}
-              <button
-                type="button"
-                onClick={toggleFavorite}
-                title={isFav ? "즐겨찾기 해제" : "내 작업대에 즐겨찾기 고정"}
-                className={`absolute top-3 ${isAdmin ? "right-14" : "right-3"} z-10 p-1.5 rounded-lg backdrop-blur-md border transition-all cursor-pointer ${
-                  isFav
-                    ? "bg-amber-400 text-slate-950 border-amber-300 shadow-md shadow-amber-400/30 scale-105"
-                    : "bg-black/60 text-white/70 hover:text-white border-white/20 hover:border-gold/40 hover:bg-black/80"
-                }`}
-              >
-                <Star size={13} className={isFav ? "fill-slate-950 text-slate-950" : ""} />
-              </button>
-
-              {isAdmin && (
-                <Link
-                  href={`/admin/programs/${program.id}/edit`}
-                  title="관리자: 이 프로그램 편집"
-                  className="absolute top-3 right-3 z-10 px-3 py-1.5 rounded-lg bg-black/70 backdrop-blur-sm border border-gold/50 text-gold text-xs font-bold hover:bg-gold hover:text-black transition-colors whitespace-nowrap"
-                >
-                  편집
-                </Link>
-              )}
               {program.video_url && (
                 <div className="absolute bottom-3 right-3 z-10">
                   <span className="flex items-center gap-1 bg-black/60 backdrop-blur-sm px-2 py-1 rounded-full text-xs text-white">
