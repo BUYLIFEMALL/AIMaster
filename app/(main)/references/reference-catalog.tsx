@@ -3,10 +3,11 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { Search } from "lucide-react";
+import { Lock, Search } from "lucide-react";
 
-import { defaultReferenceLayout, referenceSites, type ReferenceLayout } from "@/lib/references/catalog";
-import { DREAM_DEMO_ENTRY, EDWARD_DEMO_ENTRY, SHINHWA_DEMO_ENTRY } from "@/lib/references/demoAccess";
+import Badge, { sortBadges } from "@/components/ui/Badge";
+import { DEFAULT_REFERENCE_HERO, defaultReferenceLayout, referenceSites, type ReferenceBadgeKey, type ReferenceLayout } from "@/lib/references/catalog";
+import { DREAM_DEMO_HOME, EDWARD_DEMO_ENTRY, EDWARD_DEMO_HOME, SHINHWA_DEMO_HOME } from "@/lib/references/demoAccess";
 
 const sitesBySlug = new Map(referenceSites.map((item) => [item.slug, item]));
 
@@ -18,50 +19,84 @@ const DEMO_CARD_SLUGS = new Set(["shinhwa-ai", "dream-ai-studio", "edward-parts-
 const DEMO_INQUIRY_HREF = "/custom";
 
 // 카드별 체험 주소: 권한 판정이 true인 체험만(주소는 고정값, 요청값으로 만들지 않음).
-function demoHref(slug: string, shinhwa: boolean, dream: boolean, edward: boolean): string | null {
-  if (shinhwa === true && slug === "shinhwa-ai") return SHINHWA_DEMO_ENTRY;
-  if (dream === true && slug === "dream-ai-studio") return DREAM_DEMO_ENTRY;
-  if (edward === true && slug === "edward-parts-platform") return EDWARD_DEMO_ENTRY;
+// 복원된 사이트 첫 화면으로 연다 — 관리 화면은 그 사이트의 관리 버튼으로 들어간다(2026-12-14 주인님 지시).
+// 예외: 에드워드는 AIMaster 관리자면 「처리할 일」(/admin)로 바로 연다(같은 날 주인님 B안, 판정은 서버 profiles.is_admin).
+function demoHref(slug: string, shinhwa: boolean, dream: boolean, edward: boolean, edwardAdmin = false): string | null {
+  if (shinhwa === true && slug === "shinhwa-ai") return SHINHWA_DEMO_HOME;
+  if (dream === true && slug === "dream-ai-studio") return DREAM_DEMO_HOME;
+  if (edward === true && slug === "edward-parts-platform") return edwardAdmin === true ? EDWARD_DEMO_ENTRY : EDWARD_DEMO_HOME;
   return null;
 }
 
-export default function ReferenceCatalog({ canOpenDemo = false, canOpenDreamDemo = false, canOpenEdwardDemo = false, layout = defaultReferenceLayout }: {
+export interface ReferencePublicGrade {
+  id: string;
+  name: string;
+  color: string;
+}
+
+export default function ReferenceCatalog({
+  canOpenDemo = false,
+  canOpenDreamDemo = false,
+  canOpenEdwardDemo = false,
+  edwardAdmin = false,
+  layout = defaultReferenceLayout,
+  grades = [],
+  gradeAllowedBySlug,
+}: {
   canOpenDemo?: boolean;
   canOpenDreamDemo?: boolean;
   canOpenEdwardDemo?: boolean;
+  edwardAdmin?: boolean;
   layout?: ReferenceLayout;
+  grades?: ReferencePublicGrade[];
+  gradeAllowedBySlug?: Record<string, boolean>;
 }) {
+  const gradeMap = useMemo(() => new Map(grades.map((g) => [g.id, g])), [grades]);
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("");
+  const visibleCards = useMemo(
+    () => layout.cards.filter((card) => !card.hidden),
+    [layout.cards],
+  );
   const categories = [
     { id: "", name: "전체" },
     ...layout.categories,
-    ...(layout.cards.some((card) => card.categoryId === null) ? [{ id: "_uncategorized", name: "미분류" }] : []),
+    ...(visibleCards.some((card) => card.categoryId === null) ? [{ id: "_uncategorized", name: "미분류" }] : []),
   ];
   const selectedCategory = categories.some((item) => item.id === category) ? category : "";
   const filtered = useMemo(() => {
     const names = new Map(layout.categories.map((item) => [item.id, item.name]));
     const normalized = query.trim().toLocaleLowerCase();
-    return layout.cards.flatMap(({ slug, categoryId, href }) => {
+    return visibleCards.flatMap(({ slug, categoryId, href, badges, requiredGradeId }) => {
       const item = sitesBySlug.get(slug);
       const categoryFilter = categoryId ?? "_uncategorized";
       if (!item || (selectedCategory && selectedCategory !== categoryFilter)) return [];
       const categoryName = (categoryId && names.get(categoryId)) || "미분류";
       const search = `${item.name} ${categoryName} ${item.keywords} ${item.description}`.toLocaleLowerCase();
-      return !normalized || search.includes(normalized) ? [{ ...item, href: href ?? item.href, categoryName }] : [];
+      return !normalized || search.includes(normalized)
+        ? [{
+            ...item,
+            href: href ?? item.href,
+            categoryName,
+            badges: badges ?? [],
+            grade: requiredGradeId ? gradeMap.get(requiredGradeId) ?? null : null,
+          }]
+        : [];
     });
-  }, [layout, selectedCategory, query]);
+  }, [layout.categories, visibleCards, selectedCategory, query, gradeMap]);
 
   return (
     <div className="min-h-[calc(100vh-5rem)] bg-dark text-white">
       <section className="mx-auto max-w-6xl px-4 pt-14 sm:px-6 md:pt-20">
         <div className="mx-auto max-w-4xl text-center">
-          <p className="mb-4 text-sm font-semibold text-gold-light">레퍼런스</p>
+          <p className="mb-4 text-sm font-semibold text-gold-light">
+            {layout.heroBadge || DEFAULT_REFERENCE_HERO.heroBadge}
+          </p>
           <h1 className="break-keep text-4xl font-black leading-tight tracking-tight sm:text-5xl md:text-6xl">
-            AI 자동화로 구축되는 나만의 비즈니스 사이트를 경험해 보세요
+            {layout.heroTitle || DEFAULT_REFERENCE_HERO.heroTitle}
           </h1>
           <p className="mx-auto mt-4 max-w-2xl break-keep text-base leading-7 text-gray-300">
-            기획부터 디자인·운영 자동화까지, 실제 구축되어 운영 중인 레퍼런스 사이트를 직접 둘러보세요.
+            {layout.heroDescription || DEFAULT_REFERENCE_HERO.heroDescription}
           </p>
           <Link href="/custom" className="mt-6 inline-flex min-h-11 max-w-full items-center justify-center gap-2 rounded-lg border border-gold/40 px-4 py-2 text-sm font-semibold text-gold-light transition hover:bg-gold/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-light">
             내 사이트 제작 의뢰하기 <span aria-hidden="true">→</span>
@@ -102,41 +137,86 @@ export default function ReferenceCatalog({ canOpenDemo = false, canOpenDreamDemo
                     sizes="(min-width: 1152px) 352px, (min-width: 1024px) 31vw, (min-width: 640px) 46vw, calc(100vw - 2rem)"
                     className="object-cover"
                   />
+                  {item.badges.length > 0 && (
+                    <div className="absolute left-3 top-3 z-10 flex flex-wrap gap-1.5">
+                      {sortBadges(item.badges).map((b) => (
+                        <Badge key={b} variant={b as ReferenceBadgeKey} />
+                      ))}
+                    </div>
+                  )}
                 </div>
                 <div className="flex flex-1 flex-col items-start px-5 pb-5 pt-4">
-                  <p className="text-xs font-semibold text-gold-light">{item.categoryName}</p>
-                  <h3 className="mt-1 text-lg font-bold sm:text-xl">{item.name}</h3>
-                  <p className="mb-4 mt-2 flex-1 text-sm leading-6 text-gray-300">{item.description}</p>
-                  <div className={`grid w-full gap-2 ${DEMO_CARD_SLUGS.has(item.slug) ? "grid-cols-2" : "grid-cols-1"}`}>
-                    <a
-                      href={item.href}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label={`${item.name} 운영 사이트`}
-                      className={`${siteActionClass} border-gold/50 text-gold-light hover:bg-gold/10`}
-                    >
-                      <span>운영 사이트</span><span aria-hidden="true">↗</span>
-                    </a>
-                    {demoHref(item.slug, canOpenDemo, canOpenDreamDemo, canOpenEdwardDemo) ? (
-                      <a
-                        href={demoHref(item.slug, canOpenDemo, canOpenDreamDemo, canOpenEdwardDemo)!}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        aria-label={`${item.name} 체험 사이트`}
-                        className={`${siteActionClass} border-gold bg-gold text-dark hover:bg-gold-light`}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="text-xs font-semibold text-gold-light">{item.categoryName}</p>
+                    {item.grade && (
+                      <span
+                        className="inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11px] font-medium"
+                        style={{
+                          borderColor: `${item.grade.color}66`,
+                          backgroundColor: `${item.grade.color}22`,
+                          color: "#ffffff",
+                        }}
                       >
-                        <span>체험 사이트</span><span aria-hidden="true">↗</span>
-                      </a>
-                    ) : DEMO_CARD_SLUGS.has(item.slug) ? (
-                      <Link
-                        href={DEMO_INQUIRY_HREF}
-                        aria-label={`${item.name} 체험 문의`}
-                        className={`${siteActionClass} border-white/20 text-gray-200 hover:bg-white/10`}
-                      >
-                        <span>체험 문의</span>
-                      </Link>
-                    ) : null}
+                        <Lock size={10} aria-hidden="true" />
+                        {item.grade.name}
+                      </span>
+                    )}
                   </div>
+                  <h3 className="mt-1 text-lg font-bold sm:text-xl">
+                    <Link href={`/references/${item.slug}`} className="hover:text-gold-light">
+                      {item.name}
+                    </Link>
+                  </h3>
+                  <p className="mb-4 mt-2 flex-1 text-sm leading-6 text-gray-300">{item.description}</p>
+                  {(() => {
+                    const gradeAllowed = gradeAllowedBySlug ? gradeAllowedBySlug[item.slug] !== false : true;
+                    const hasDemoAccess =
+                      gradeAllowed &&
+                      demoHref(item.slug, canOpenDemo, canOpenDreamDemo, canOpenEdwardDemo, edwardAdmin) !== null;
+                    return (
+                      <div className={`grid w-full gap-2 ${DEMO_CARD_SLUGS.has(item.slug) ? "grid-cols-2" : "grid-cols-1"}`}>
+                        {gradeAllowed ? (
+                          <a
+                            href={item.href}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            aria-label={`${item.name} 운영 사이트`}
+                            className={`${siteActionClass} border-gold/50 text-gold-light hover:bg-gold/10`}
+                          >
+                            <span>운영 사이트</span><span aria-hidden="true">↗</span>
+                          </a>
+                        ) : (
+                          <Link
+                            href={`/references/${item.slug}`}
+                            aria-label={`${item.name} 등급 안내`}
+                            className={`${siteActionClass} border-white/20 text-gray-200 hover:bg-white/10`}
+                          >
+                            <Lock size={14} aria-hidden="true" />
+                            <span>등급 안내</span>
+                          </Link>
+                        )}
+                        {hasDemoAccess ? (
+                          <a
+                            href={`/references/${item.slug}/demo`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            aria-label={`${item.name} 체험 사이트`}
+                            className={`${siteActionClass} border-gold bg-gold text-dark hover:bg-gold-light`}
+                          >
+                            <span>체험 사이트</span><span aria-hidden="true">↗</span>
+                          </a>
+                        ) : DEMO_CARD_SLUGS.has(item.slug) ? (
+                          <Link
+                            href={DEMO_INQUIRY_HREF}
+                            aria-label={`${item.name} 체험 문의`}
+                            className={`${siteActionClass} border-white/20 text-gray-200 hover:bg-white/10`}
+                          >
+                            <span>체험 문의</span>
+                          </Link>
+                        ) : null}
+                      </div>
+                    );
+                  })()}
                 </div>
               </article>
             ))}

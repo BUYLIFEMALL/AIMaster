@@ -1,15 +1,5 @@
 export const referenceSites = [
   {
-    slug: "aimaster-class",
-    name: "프로그램 기능 주문 사전",
-    categoryId: "aimaster-class",
-    keywords: "AIMaster Class 프로그램 기능 주문 사전 150 기능 사전 문제 검색 주문서 복사 BUYLIFE",
-    description: "일상어로 기능을 찾고 적용 전후를 비교한 뒤, 내 프로그램에 맞는 주문서를 복사하는 150종 기능 사전입니다.",
-    href: "/references/aimaster-class",
-    image: "/references/aimaster-class.png",
-    imageAlt: "AIMaster Class 프로그램 기능 주문 사전 표지",
-  },
-  {
     slug: "shinhwa-ai",
     name: "신화AI 중개실무",
     categoryId: "education-real-estate",
@@ -41,13 +31,46 @@ export const referenceSites = [
   },
 ];
 
+export const ALLOWED_REFERENCE_BADGES = [
+  "free",
+  "new",
+  "best",
+  "sale",
+  "recommended",
+  "premium",
+  "coming",
+] as const;
+
+export type ReferenceBadgeKey = (typeof ALLOWED_REFERENCE_BADGES)[number];
+const ALLOWED_BADGE_SET = new Set<string>(ALLOWED_REFERENCE_BADGES);
+
 export type ReferenceCategory = { id: string; name: string };
-export type ReferenceCardPosition = { slug: string; categoryId: string | null; href?: string };
-export type ReferenceLayout = { categories: ReferenceCategory[]; cards: ReferenceCardPosition[] };
+export type ReferenceCardPosition = {
+  slug: string;
+  categoryId: string | null;
+  href?: string;
+  hidden?: boolean;
+  requiredGradeId?: string | null;
+  badges?: string[];
+};
+export type ReferenceLayout = {
+  heroBadge?: string;
+  heroTitle?: string;
+  heroDescription?: string;
+  categories: ReferenceCategory[];
+  cards: ReferenceCardPosition[];
+};
+
+export const DEFAULT_REFERENCE_HERO = {
+  heroBadge: "레퍼런스",
+  heroTitle: "AI 자동화로 구축되는 나만의 비즈니스 사이트를 경험해 보세요",
+  heroDescription:
+    "기획부터 디자인·운영 자동화까지, 실제 구축되어 운영 중인 레퍼런스 사이트를 직접 둘러보세요.",
+} as const;
 
 export const defaultReferenceLayout: ReferenceLayout = {
+  ...DEFAULT_REFERENCE_HERO,
   categories: [
-    { id: "aimaster-class", name: "AIMaster Class" },
     { id: "education-real-estate", name: "교육 · 부동산" },
     { id: "content-video", name: "콘텐츠 · 영상" },
     { id: "industrial-parts", name: "제조 · 산업부품" },
@@ -77,9 +100,22 @@ export function normalizeReferenceUrl(input: string): string | null {
   }
 }
 
+function parseHeroText(value: unknown, fallback: string, maxLen: number): string | null {
+  if (value === undefined) return fallback;
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  if (!trimmed) return fallback;
+  return trimmed.slice(0, maxLen);
+}
+
 export function parseReferenceLayout(input: unknown): ReferenceLayout | null {
   if (!isRecord(input) || !Array.isArray(input.categories) || input.categories.length > 100 ||
       !Array.isArray(input.cards) || input.cards.length > 250) return null;
+
+  const heroBadge = parseHeroText(input.heroBadge, DEFAULT_REFERENCE_HERO.heroBadge, 80);
+  const heroTitle = parseHeroText(input.heroTitle, DEFAULT_REFERENCE_HERO.heroTitle, 140);
+  const heroDescription = parseHeroText(input.heroDescription, DEFAULT_REFERENCE_HERO.heroDescription, 400);
+  if (heroBadge === null || heroTitle === null || heroDescription === null) return null;
 
   const categories: ReferenceCategory[] = [];
   const cards: ReferenceCardPosition[] = [];
@@ -100,22 +136,50 @@ export function parseReferenceLayout(input: unknown): ReferenceLayout | null {
     if (!isRecord(card) || typeof card.slug !== "string" || !idPattern.test(card.slug) || slugs.has(card.slug) ||
         (card.categoryId !== null && (typeof card.categoryId !== "string" || !ids.has(card.categoryId)))) return null;
     slugs.add(card.slug);
-    const position = { slug: card.slug, categoryId: card.categoryId };
-    if (card.href === undefined) {
-      cards.push(position);
-    } else {
+    const position: ReferenceCardPosition = { slug: card.slug, categoryId: card.categoryId };
+    if (card.href !== undefined) {
       const href = typeof card.href === "string" ? normalizeReferenceUrl(card.href) : null;
       if (!href) return null;
-      cards.push({ ...position, href });
+      position.href = href;
     }
+    if (card.hidden !== undefined) {
+      if (typeof card.hidden !== "boolean") return null;
+      if (card.hidden) position.hidden = true;
+    }
+    if (card.requiredGradeId !== undefined && card.requiredGradeId !== null) {
+      if (typeof card.requiredGradeId !== "string" || card.requiredGradeId.length > 100) return null;
+      const trimmedGrade = card.requiredGradeId.trim();
+      if (trimmedGrade) position.requiredGradeId = trimmedGrade;
+    }
+    if (card.badges !== undefined) {
+      if (!Array.isArray(card.badges) || card.badges.length > 20) return null;
+      const validBadges: string[] = [];
+      const seenBadges = new Set<string>();
+      for (const b of card.badges) {
+        if (typeof b !== "string") return null;
+        if (ALLOWED_BADGE_SET.has(b) && !seenBadges.has(b)) {
+          seenBadges.add(b);
+          validBadges.push(b);
+        }
+      }
+      if (validBadges.length > 0) position.badges = validBadges;
+    }
+    cards.push(position);
   }
-  return { categories, cards };
+  return { heroBadge, heroTitle, heroDescription, categories, cards };
 }
+
+// 레퍼런스에서 빠진 AI Class 전용 분류(12-16 기능 사전 카드 제거). 옛 저장본에 남아 있어도
+// 그 분류에 남은 카드가 없으면 화면에서 숨긴다 — 저장값(DB)은 바꾸지 않는다.
+const RETIRED_CATEGORY_IDS = new Set(["aimaster-class"]);
 
 export function mergeReferenceLayout(layout: ReferenceLayout): ReferenceLayout {
   const currentSlugs = new Set(referenceSites.map(({ slug }) => slug));
-  const categories = [...layout.categories];
   const cards = layout.cards.filter(({ slug }) => currentSlugs.has(slug));
+  const usedCategoryIds = new Set(cards.map(({ categoryId }) => categoryId));
+  const categories = layout.categories.filter(
+    ({ id }) => !RETIRED_CATEGORY_IDS.has(id) || usedCategoryIds.has(id)
+  );
   const saved = new Set(cards.map(({ slug }) => slug));
 
   for (const site of referenceSites) {
@@ -134,7 +198,13 @@ export function mergeReferenceLayout(layout: ReferenceLayout): ReferenceLayout {
     }
     cards.push({ slug: site.slug, categoryId: category?.id ?? null });
   }
-  return { categories, cards };
+  return {
+    heroBadge: layout.heroBadge?.trim() || DEFAULT_REFERENCE_HERO.heroBadge,
+    heroTitle: layout.heroTitle?.trim() || DEFAULT_REFERENCE_HERO.heroTitle,
+    heroDescription: layout.heroDescription?.trim() || DEFAULT_REFERENCE_HERO.heroDescription,
+    categories,
+    cards,
+  };
 }
 
 export function hasEveryReferenceCard(layout: ReferenceLayout) {

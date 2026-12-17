@@ -60,6 +60,7 @@ export default function ProgramsAdminBoard({ programs: initialPrograms, categori
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [pendingIds, setPendingIds] = useState<Set<string>>(new Set());
   const [bulkLoading, setBulkLoading] = useState(false);
+  const [bulkCategoryValue, setBulkCategoryValue] = useState("");
   const [bulkStatusValue, setBulkStatusValue] = useState("");
   const [bulkGradeValue, setBulkGradeValue] = useState("");
   const [bulkBadgeValues, setBulkBadgeValues] = useState<Set<BadgeValue>>(new Set());
@@ -139,7 +140,7 @@ export default function ProgramsAdminBoard({ programs: initialPrograms, categori
     });
   };
 
-  const applyUpdate = async (ids: string[], patch: Partial<Pick<ProgramRow, "is_active" | "required_grade_id" | "badges">>) => {
+  const applyUpdate = async (ids: string[], patch: Partial<Pick<ProgramRow, "category_id" | "is_active" | "required_grade_id" | "badges">>) => {
     if (ids.length === 0) return;
     const { data, error } = await supabase.from("programs").update(patch).in("id", ids).select("id");
     if (error) {
@@ -152,6 +153,29 @@ export default function ProgramsAdminBoard({ programs: initialPrograms, categori
       return;
     }
     setPrograms((prev) => prev.map((p) => (ids.includes(p.id) ? { ...p, ...patch } : p)));
+  };
+
+  const handleBulkCategory = async () => {
+    if (selectedIds.size === 0 || !bulkCategoryValue) return;
+    setBulkLoading(true);
+    await applyUpdate([...selectedIds], {
+      category_id: bulkCategoryValue === UNCATEGORIZED_KEY ? null : bulkCategoryValue,
+    });
+    setBulkLoading(false);
+    setSelectedIds(new Set());
+    setBulkCategoryValue("");
+  };
+
+  const handleSingleCategory = async (p: ProgramRow, nextCategoryId: string) => {
+    const normalized = nextCategoryId || null;
+    if (p.category_id === normalized) return;
+    setPendingIds((prev) => new Set(prev).add(p.id));
+    await applyUpdate([p.id], { category_id: normalized });
+    setPendingIds((prev) => {
+      const next = new Set(prev);
+      next.delete(p.id);
+      return next;
+    });
   };
 
   const handleBulkStatus = async () => {
@@ -391,6 +415,34 @@ export default function ProgramsAdminBoard({ programs: initialPrograms, categori
 
         <div className="flex items-center gap-1.5">
           <select
+            aria-label="일괄 카테고리 변경"
+            value={bulkCategoryValue}
+            onChange={(e) => setBulkCategoryValue(e.target.value)}
+            disabled={selectedIds.size === 0 || bulkLoading}
+            className="input-dark text-xs py-1.5 !w-auto disabled:opacity-40"
+          >
+            <option value="">카테고리 변경...</option>
+            <option value={UNCATEGORIZED_KEY}>미분류</option>
+            {sortedCategoriesForGrouping.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            disabled={bulkLoading || selectedIds.size === 0 || !bulkCategoryValue}
+            onClick={handleBulkCategory}
+            className="text-xs font-medium bg-white/10 text-subtext hover:bg-white/20 px-3 py-1.5 rounded-lg transition-colors disabled:opacity-40"
+          >
+            적용
+          </button>
+        </div>
+
+        <div className="hidden sm:block w-px h-5 bg-white/10" />
+
+        <div className="flex items-center gap-1.5">
+          <select
             value={bulkStatusValue}
             onChange={(e) => setBulkStatusValue(e.target.value)}
             disabled={selectedIds.size === 0}
@@ -535,7 +587,15 @@ export default function ProgramsAdminBoard({ programs: initialPrograms, categori
                 </div>
 
                 <div className="overflow-x-auto">
-                  <table className="w-full min-w-[480px]">
+                  <table className="w-full min-w-[920px] table-fixed">
+                    <colgroup>
+                      <col className="w-16" />
+                      <col className="w-10" />
+                      <col />
+                      <col className="w-[152px]" />
+                      <col className="w-[78px]" />
+                      <col className="w-[330px]" />
+                    </colgroup>
                     <tbody>
                       {group.programs.map((p, programIndex) => (
                         <tr key={p.id} className="border-b border-white/5 last:border-b-0 hover:bg-white/[0.03] transition-colors">
@@ -663,7 +723,23 @@ export default function ProgramsAdminBoard({ programs: initialPrograms, categori
                               <span className="inline-flex items-center gap-1 text-[11px] text-rose-300" title="회원 추천(♥) 투표 수">♥ {p.like_count ?? 0}</span>
                             </div>
                           </td>
-                          <td className="p-4 text-center">
+                          <td className="p-4 whitespace-nowrap">
+                            <select
+                              aria-label={`${p.name} 카테고리`}
+                              value={p.category_id ?? ""}
+                              disabled={pendingIds.has(p.id)}
+                              onChange={(e) => handleSingleCategory(p, e.target.value)}
+                              className="input-dark text-xs py-1.5 w-full disabled:opacity-40"
+                            >
+                              <option value="">미분류</option>
+                              {sortedCategoriesForGrouping.map((c) => (
+                                <option key={c.id} value={c.id}>
+                                  {c.name}
+                                </option>
+                              ))}
+                            </select>
+                          </td>
+                          <td className="p-4 text-center whitespace-nowrap">
                             <button
                               type="button"
                               disabled={pendingIds.has(p.id)}
@@ -672,25 +748,25 @@ export default function ProgramsAdminBoard({ programs: initialPrograms, categori
                               className="disabled:opacity-40"
                             >
                               {p.is_active ? (
-                                <span className="inline-flex items-center gap-1 text-xs bg-yellow-400/20 text-yellow-300 px-2 py-0.5 rounded-full hover:bg-yellow-400/30 transition-colors">
+                                <span className="inline-flex items-center justify-center gap-1 text-xs bg-yellow-400/20 text-yellow-300 px-2.5 py-0.5 rounded-full hover:bg-yellow-400/30 transition-colors min-w-[54px]">
                                   <Eye size={10} />
                                   공개
                                 </span>
                               ) : (
-                                <span className="inline-flex items-center gap-1 text-xs bg-red-500/20 text-red-400 px-2 py-0.5 rounded-full hover:bg-red-500/30 transition-colors">
+                                <span className="inline-flex items-center justify-center gap-1 text-xs bg-red-500/20 text-red-400 px-2.5 py-0.5 rounded-full hover:bg-red-500/30 transition-colors min-w-[54px]">
                                   <EyeOff size={10} />
                                   비공개
                                 </span>
                               )}
                             </button>
                           </td>
-                          <td className="p-4 text-right">
-                            <div className="inline-flex items-center gap-1">
+                          <td className="p-4 text-right whitespace-nowrap">
+                            <div className="inline-flex items-center justify-end gap-1">
                               {/* 프리미엄 배지 바로 토글(2026-10-28) — 맨 앞(주인님 지시) · 클릭으로 달기/떼기 */}
                               <button
                                 type="button"
                                 onClick={() => handleTogglePremium(p)}
-                                className={`inline-flex items-center gap-1 text-xs px-2 py-1.5 rounded-lg transition-colors ${
+                                className={`inline-flex items-center justify-center gap-1 text-xs px-2 py-1.5 rounded-lg transition-colors min-w-[88px] ${
                                   p.badges.includes("premium")
                                     ? "text-amber-300 bg-amber-500/15 hover:bg-amber-500/25"
                                     : "text-subtext hover:text-amber-300 hover:bg-amber-500/10"
@@ -703,7 +779,7 @@ export default function ProgramsAdminBoard({ programs: initialPrograms, categori
                               <button
                                 type="button"
                                 onClick={() => handleToggleLatest(p)}
-                                className={`inline-flex items-center gap-1 text-xs px-2 py-1.5 rounded-lg transition-colors ${
+                                className={`inline-flex items-center justify-center gap-1 text-xs px-2 py-1.5 rounded-lg transition-colors min-w-[74px] ${
                                   p.badges.includes("new")
                                     ? "text-green-300 bg-green-500/10 hover:bg-green-500/20"
                                     : "text-subtext hover:text-gold hover:bg-gold/10"
@@ -717,13 +793,13 @@ export default function ProgramsAdminBoard({ programs: initialPrograms, categori
                               <Link
                                 href={`/admin/notices?program=${p.id}`}
                                 title="이 프로그램 공지 쓰기"
-                                className="inline-flex items-center gap-1.5 text-sm text-subtext hover:text-sky-300 hover:bg-sky-500/10 px-3 py-1.5 rounded-lg transition-colors"
+                                className="inline-flex items-center justify-center gap-1 text-xs text-subtext hover:text-sky-300 hover:bg-sky-500/10 px-2.5 py-1.5 rounded-lg transition-colors"
                               >
                                 <Megaphone size={13} />
                                 공지
                               </Link>
                               <Link href={`/admin/programs/${p.id}/edit`}>
-                                <button className="inline-flex items-center gap-1.5 text-sm text-subtext hover:text-gold hover:bg-gold/10 px-3 py-1.5 rounded-lg transition-colors">
+                                <button className="inline-flex items-center justify-center gap-1 text-xs text-subtext hover:text-gold hover:bg-gold/10 px-2.5 py-1.5 rounded-lg transition-colors">
                                   <Pencil size={13} />
                                   편집
                                 </button>
