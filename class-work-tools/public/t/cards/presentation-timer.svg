@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 202" width="360" height="202" role="img" aria-label="발표 리허설 타이머 입력과 결과 안내" font-family="Pretendard, Pretendard Variable, Malgun Gothic, Apple SD Gothic Neo, sans-serif">
+  <rect width="360" height="202" fill="#F4F6F5"/>
+  <!-- 컷 1: 1 이것을 넣기 (일반 숫자 1) -->
+  <rect x="14" y="16" width="154" height="170" rx="12" fill="#FFFFFF" stroke="#D1DBD5" stroke-width="1.2"/>
+  <rect x="24" y="25" width="84" height="21" rx="7" fill="#E6F4EA" stroke="#A7F3D0"/>
+  <rect x="28" y="28.5" width="14" height="14" rx="4" fill="#0F5132"/>
+  <text x="35" y="39" text-anchor="middle" fill="#FFFFFF" font-size="9.5" font-weight="900">1</text>
+  <text x="47" y="39" fill="#0F5132" font-size="9" font-weight="900">이것을 넣기</text>
+  <text x="24" y="65" fill="#111827" font-size="11" font-weight="900">목표 시간과 장</text>
+  <text x="24" y="80" fill="#52605A" font-size="8.5" font-weight="700">시간·목표·일정 숫자 입력</text>
+  
+        <rect x="24" y="92" width="134" height="80" rx="8" fill="#F8FAF9" stroke="#D1DBD5"/>
+        <text x="33" y="110" fill="#1F2937" font-size="8.6" font-weight="800">발표 리허설</text>
+        <text x="150" y="110" text-anchor="end" fill="#0F5132" font-size="8.8" font-weight="900">설정</text>
+        <line x1="32" y1="118" x2="150" y2="118" stroke="#E5E7EB"/>
+        <text x="33" y="134" fill="#1F2937" font-size="8.6" font-weight="800">기준 시간·기한</text>
+        <text x="150" y="134" text-anchor="end" fill="#0F5132" font-size="8.8" font-weight="900">입력</text>
+        <line x1="32" y1="142" x2="150" y2="142" stroke="#E5E7EB"/>
+        <text x="33" y="158" fill="#1F2937" font-size="8.6" font-weight="800">알림 구간</text>
+        <text x="150" y="158" text-anchor="end" fill="#0F5132" font-size="8.8" font-weight="900">자동</text>
+  <!-- 중앙 연결 화살표 -->
+  <circle cx="180" cy="101" r="14" fill="#0F5132"/>
+  <text x="180" y="105.5" text-anchor="middle" fill="#FFFFFF" font-size="13" font-weight="900">→</text>
+  <!-- 컷 2: 2 바로 나오기 (일반 숫자 2) -->
+  <rect x="192" y="16" width="154" height="170" rx="12" fill="#FFFFFF" stroke="#0F5132" stroke-width="1.6"/>
+  <rect x="202" y="25" width="84" height="21" rx="7" fill="#0F5132"/>
+  <rect x="206" y="28.5" width="14" height="14" rx="4" fill="#FFFFFF"/>
+  <text x="213" y="39" text-anchor="middle" fill="#0F5132" font-size="9.5" font-weight="900">2</text>
+  <text x="225" y="39" fill="#FFFFFF" font-size="9" font-weight="900">바로 나오기</text>
+  <text x="202" y="65" fill="#0F5132" font-size="11" font-weight="900">발표 리허설 타이머</text>
+  <text x="202" y="80" fill="#52605A" font-size="8.5" font-weight="700">장마다 걸린 시간이 기록</text>
+  
+        <rect x="202" y="92" width="134" height="52" rx="9" fill="#E6F4EA" stroke="#A7F3D0"/>
+        <text x="269" y="124" text-anchor="middle" fill="#0F5132" font-size="22" font-weight="900">D-3 / 05:00</text>
+        <rect x="202" y="150" width="134" height="22" rx="6" fill="#FEF3C7" stroke="#FCD34D"/>
+        <text x="269" y="164" text-anchor="middle" fill="#92400E" font-size="8.4" font-weight="900">장마다 걸린 시간이 기록</text>
+</svg>

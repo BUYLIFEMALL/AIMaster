@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 202" width="360" height="202" role="img" aria-label="견적서 계산기 입력과 결과 안내" font-family="Pretendard, Pretendard Variable, Malgun Gothic, Apple SD Gothic Neo, sans-serif">
+  <rect width="360" height="202" fill="#F4F6F5"/>
+  <!-- 컷 1: 1 이것을 넣기 (일반 숫자 1) -->
+  <rect x="14" y="16" width="154" height="170" rx="12" fill="#FFFFFF" stroke="#D1DBD5" stroke-width="1.2"/>
+  <rect x="24" y="25" width="84" height="21" rx="7" fill="#FFF7ED" stroke="#FED7AA"/>
+  <rect x="28" y="28.5" width="14" height="14" rx="4" fill="#9A3412"/>
+  <text x="35" y="39" text-anchor="middle" fill="#FFFFFF" font-size="9.5" font-weight="900">1</text>
+  <text x="47" y="39" fill="#9A3412" font-size="9" font-weight="900">이것을 넣기</text>
+  <text x="24" y="65" fill="#111827" font-size="11" font-weight="900">품목·수량·단가</text>
+  <text x="24" y="80" fill="#52605A" font-size="8.5" font-weight="700">숫자·단가·수량 입력</text>
+  
+        <rect x="24" y="92" width="134" height="23" rx="6" fill="#F8FAF9" stroke="#D1DBD5"/>
+        <text x="33" y="107" fill="#4B5563" font-size="8.5" font-weight="700">기준 값</text>
+        <text x="150" y="107" text-anchor="end" fill="#111827" font-size="8.5" font-weight="900">자동 계산</text>
+        <rect x="24" y="120" width="134" height="23" rx="6" fill="#F8FAF9" stroke="#D1DBD5"/>
+        <text x="33" y="135" fill="#4B5563" font-size="8.5" font-weight="700">조건·비율</text>
+        <text x="150" y="135" text-anchor="end" fill="#9A3412" font-size="8.5" font-weight="900">직접 조절</text>
+        <rect x="24" y="148" width="134" height="23" rx="6" fill="#F8FAF9" stroke="#D1DBD5"/>
+        <text x="33" y="163" fill="#4B5563" font-size="8.5" font-weight="700">단위·수량</text>
+        <text x="150" y="163" text-anchor="end" fill="#111827" font-size="8.5" font-weight="900">즉시 반영</text>
+  <!-- 중앙 연결 화살표 -->
+  <circle cx="180" cy="101" r="14" fill="#9A3412"/>
+  <text x="180" y="105.5" text-anchor="middle" fill="#FFFFFF" font-size="13" font-weight="900">→</text>
+  <!-- 컷 2: 2 바로 나오기 (일반 숫자 2) -->
+  <rect x="192" y="16" width="154" height="170" rx="12" fill="#FFFFFF" stroke="#9A3412" stroke-width="1.6"/>
+  <rect x="202" y="25" width="84" height="21" rx="7" fill="#9A3412"/>
+  <rect x="206" y="28.5" width="14" height="14" rx="4" fill="#FFFFFF"/>
+  <text x="213" y="39" text-anchor="middle" fill="#9A3412" font-size="9.5" font-weight="900">2</text>
+  <text x="225" y="39" fill="#FFFFFF" font-size="9" font-weight="900">바로 나오기</text>
+  <text x="202" y="65" fill="#9A3412" font-size="11" font-weight="900">견적서 계산기 결과</text>
+  <text x="202" y="80" fill="#52605A" font-size="8.5" font-weight="700">공급가</text>
+  
+        <rect x="202" y="92" width="134" height="50" rx="8" fill="#FFF7ED" stroke="#FED7AA"/>
+        <text x="269" y="113" text-anchor="middle" fill="#9A3412" font-size="10.5" font-weight="900">견적서 계산기</text>
+        <text x="269" y="131" text-anchor="middle" fill="#374151" font-size="8.4" font-weight="700">공급가</text>
+        <rect x="202" y="148" width="134" height="24" rx="6" fill="#EA580C"/>
+        <text x="269" y="163" text-anchor="middle" fill="#FFFFFF" font-size="8.5" font-weight="900">복사 · 인쇄 · CSV 저장</text>
+</svg>

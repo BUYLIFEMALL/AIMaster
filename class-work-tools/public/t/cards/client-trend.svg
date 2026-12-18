@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 202" width="360" height="202" role="img" aria-label="고객사 동향 카드 입력과 결과 안내" font-family="Pretendard, Pretendard Variable, Malgun Gothic, Apple SD Gothic Neo, sans-serif">
+  <rect width="360" height="202" fill="#F4F6F5"/>
+  <!-- 컷 1: 1 이것을 넣기 (일반 숫자 1) -->
+  <rect x="14" y="16" width="154" height="170" rx="12" fill="#FFFFFF" stroke="#D1DBD5" stroke-width="1.2"/>
+  <rect x="24" y="25" width="84" height="21" rx="7" fill="#FDF2F8" stroke="#FBCFE8"/>
+  <rect x="28" y="28.5" width="14" height="14" rx="4" fill="#9D174D"/>
+  <text x="35" y="39" text-anchor="middle" fill="#FFFFFF" font-size="9.5" font-weight="900">1</text>
+  <text x="47" y="39" fill="#9D174D" font-size="9" font-weight="900">이것을 넣기</text>
+  <text x="24" y="65" fill="#111827" font-size="11" font-weight="900">고객사(브랜드)마다</text>
+  <text x="24" y="80" fill="#52605A" font-size="8.5" font-weight="700">항목·담당·날짜 넣기</text>
+  
+        <rect x="24" y="92" width="134" height="80" rx="8" fill="#F8FAF9" stroke="#D1DBD5"/>
+        <text x="32" y="112" fill="#1F2937" font-size="8.6" font-weight="800">• 고객사 동향 카드 등록</text>
+        <text x="32" y="134" fill="#374151" font-size="8.6" font-weight="800">• 상태·기한 한눈에 표시</text>
+        <text x="32" y="156" fill="#4B5563" font-size="8.4" font-weight="700">• 밀린·빠진 항목 강조</text>
+  <!-- 중앙 연결 화살표 -->
+  <circle cx="180" cy="101" r="14" fill="#9D174D"/>
+  <text x="180" y="105.5" text-anchor="middle" fill="#FFFFFF" font-size="13" font-weight="900">→</text>
+  <!-- 컷 2: 2 바로 나오기 (일반 숫자 2) -->
+  <rect x="192" y="16" width="154" height="170" rx="12" fill="#FFFFFF" stroke="#9D174D" stroke-width="1.6"/>
+  <rect x="202" y="25" width="84" height="21" rx="7" fill="#9D174D"/>
+  <rect x="206" y="28.5" width="14" height="14" rx="4" fill="#FFFFFF"/>
+  <text x="213" y="39" text-anchor="middle" fill="#9D174D" font-size="9.5" font-weight="900">2</text>
+  <text x="225" y="39" fill="#FFFFFF" font-size="9" font-weight="900">바로 나오기</text>
+  <text x="202" y="65" fill="#9D174D" font-size="11" font-weight="900">고객사 동향 카드</text>
+  <text x="202" y="80" fill="#52605A" font-size="8.5" font-weight="700">고객사(브랜드)마다 신메뉴</text>
+  
+        <rect x="202" y="92" width="134" height="36" rx="7" fill="#FEF2F2" stroke="#FECACA"/>
+        <text x="210" y="107" fill="#991B1B" font-size="8.6" font-weight="900">상태별 자동 정리</text>
+        <text x="210" y="120" fill="#B91C1C" font-size="8">고객사(브랜드)마다 신메뉴</text>
+        <rect x="202" y="134" width="134" height="38" rx="7" fill="#FDF2F8" stroke="#FBCFE8"/>
+        <text x="210" y="149" fill="#9D174D" font-size="8.6" font-weight="900">점검 글 복사 · 엑셀 저장</text>
+        <text x="210" y="163" fill="#374151" font-size="8">브라우저에 자동 보관</text>
+</svg>
