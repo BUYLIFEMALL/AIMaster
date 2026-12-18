@@ -1,0 +1,59 @@
+From d676b9501deab79ba0d8806eed926517627a8ff6 Mon Sep 17 00:00:00 2001
+From: BUYLIFE <buylifemall@gmail.com>
+Date: Fri, 18 Dec 2026 14:41:20 +0900
+Subject: [PATCH] fix(admin): show login email instead of profile name in admin
+ sidebar
+
+---
+ web/src/app/admin/layout.tsx | 5 +++--
+ web/src/lib/viewer.ts        | 4 ++--
+ 2 files changed, 5 insertions(+), 4 deletions(-)
+
+diff --git a/web/src/app/admin/layout.tsx b/web/src/app/admin/layout.tsx
+index 82e2273..47ed108 100644
+--- a/web/src/app/admin/layout.tsx
++++ b/web/src/app/admin/layout.tsx
+@@ -16,7 +16,8 @@ export const metadata: Metadata = {
+ export default async function AdminLayout({ children }: { children: React.ReactNode }) {
+   await requireAdminPage("/admin");
+   const viewer = await getViewer();
+-  const adminName = viewer.kind === "admin" ? viewer.name : "관리자";
++  // 로그인 계정 이메일을 보인다(체험에서는 프로필 이름이 가짜 값이라 본인 확인이 안 됨). 없으면 이름.
++  const adminLogin = viewer.kind === "admin" ? viewer.email || viewer.name : "관리자";
+ 
+   return (
+     <div className="min-h-[calc(100vh-44px)] bg-slate-50 lg:grid lg:min-h-screen lg:grid-cols-[248px_minmax(0,1fr)]">
+@@ -43,7 +44,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
+ 
+           <div className="mt-6 space-y-2.5 border-t border-slate-800 pt-4 text-xs">
+             <div className="truncate text-slate-400">
+-              로그인: <strong className="text-white">{adminName}님</strong>
++              로그인: <strong className="text-white" title={adminLogin}>{adminLogin}</strong>
+             </div>
+             <div className="flex gap-2">
+               <Link
+diff --git a/web/src/lib/viewer.ts b/web/src/lib/viewer.ts
+index 579b227..9e06eb0 100644
+--- a/web/src/lib/viewer.ts
++++ b/web/src/lib/viewer.ts
+@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/server";
+ export type Viewer =
+   | { kind: "guest" }
+   | { kind: "member"; id: string; name: string; companyName: string }
+-  | { kind: "admin"; id: string; name: string };
++  | { kind: "admin"; id: string; name: string; email: string };
+ 
+ export const getViewer = cache(async (): Promise<Viewer> => {
+   const supabase = await createClient();
+@@ -24,7 +24,7 @@ export const getViewer = cache(async (): Promise<Viewer> => {
+     .maybeSingle();
+   if (!p) return { kind: "guest" };
+ 
+-  if (p.role === "admin") return { kind: "admin", id: user.id, name: p.name };
++  if (p.role === "admin") return { kind: "admin", id: user.id, name: p.name, email: user.email ?? "" };
+   const company = Array.isArray(p.companies) ? p.companies[0] : p.companies;
+   return { kind: "member", id: user.id, name: p.name, companyName: company?.name ?? "" };
+ });
+-- 
+2.53.0.windows.1
+

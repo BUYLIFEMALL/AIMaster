@@ -1,0 +1,7 @@
+bd5b5e4555753591fd8acdc5bbbb988eb6cc2371640944c22fd22fc150922702 *lib/reference-analysis/shorts-vault-contract.ts
+d79554a1fe4686a41de4f985e773a807e15ba477a0bebd6cb3f73d13d399351f *lib/reference-analysis/shorts-vault-store.ts
+3af83f18e3134b0a74e924ecff61478b6cd0fc9cff3babdd97990498c9361381 *lib/reference-analysis/shorts-gemini-json.ts
+5948deb3b2604bcdd366270809e4eefa7f9890e76bae833e153f68efa6108512 *components/admin/shorts-original/shorts-client.ts
+0cc605c2e7c538ceb30c17e3ce4883612040978408bb346d44614f87a637ea02 *components/admin/shorts-original/shorts-tab-store.ts
+fa974cdde474b36eacd322f21b9c7d60fad1775707b5553bd70de0338668b18e *components/admin/shorts-original/shorts-work.tsx
+adde8866b77ce460a39a7ae50ff601c3b5524ab36a399e3a6d795779d187375e *components/admin/shorts-original/shorts-step-vault.tsx

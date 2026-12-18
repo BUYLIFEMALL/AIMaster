@@ -1,0 +1,13 @@
+84b0be3cf5b87a06333cfdf58b491454617799d5d9de0deb2858e144e4bd7944 *app/api/admin/shorts-bgm-prompt/route.ts
+c88876b7606c532006ccc9874b6f6f1e9d93426b501d932b63cdecde01f035ea *app/api/admin/shorts-ideas/route.ts
+b4e5696fe49ad4aea66c9789c6465cd5e8f0493c48e82284612563badbf4f459 *app/api/admin/shorts-metadata-analysis/route.ts
+da1467e03b9f70ecd1682375476bac64131bd09029306a56aa6127719a3b0ded *app/api/admin/shorts-remake-prompt/route.ts
+088ab3a54d4b413399b4e57a5f95192e361f6f0d01fd136026ac4f0f2342b421 *app/api/admin/shorts-scene-prompt/route.ts
+e8ab4bc8139cf24d3540b316d3611cc4f5c946b36c398998921dd7c3664b31e2 *app/api/admin/shorts-script/route.ts
+bc345e0ed5ade4db021e2f7faa734498cdf188a077d41363ee36c5ae8cd48175 *components/admin/shorts-original/shorts-client.ts
+b3063eca8488d126fc8e79178e7af9dc3677508c067ca0b6bf005f392745203d *lib/reference-analysis/shorts-creative-http.ts
+ee0d4f32bee6a3ab7a387a56cee9abcf6c145f43e9ae92650486488045e01845 *lib/reference-analysis/shorts-ideas-http.ts
+a2cbfbdede422cf510532ef8ffdcf3e2098c911104fbe09d543a4033e51240d9 *lib/reference-analysis/shorts-metadata-http.ts
+abdf3b370a613a2c94e98d5c5ca357e4ef189c2ef1f01a3576fd7e123d891ce1 *tests/reference-analysis/admin-shorts-bgm-prompt.test.ts
+c406a267d7af5089dc0dc0461b50efe5c4ed879d7fcad3a9de6a58a629861866 *tests/reference-analysis/admin-shorts-scene-prompt.test.ts
+d318955a86bb9398459867a16c6b45f472bbc131b76f33056d4f3e71ed114278 *tests/reference-analysis/admin-shorts-script.test.ts

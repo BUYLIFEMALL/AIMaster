@@ -1,0 +1,61 @@
+diff --git a/components/admin/shorts-original/shorts-step-vault.tsx b/components/admin/shorts-original/shorts-step-vault.tsx
+index 47bcae4..ba8ad2d 100644
+--- a/components/admin/shorts-original/shorts-step-vault.tsx
++++ b/components/admin/shorts-original/shorts-step-vault.tsx
+@@ -219,7 +219,7 @@ export function ShortsProjectList({ onOpen, currentId, onDeleted }:
+     {list.kind === "ready" && (list.items.length === 0
+       ? <p className={s.empty} tabIndex={-1} data-focus-key="empty">저장된 프로젝트가 없어요. ② 분석을 마치면 단계마다 자동으로 저장돼요({shortsVaultRetentionDays}일 보관).</p>
+       : <>
+-        <p className={s.fieldHint}>단계마다 자동 저장 · 처음 저장한 날부터 {shortsVaultRetentionDays}일 보관 · 최대 {shortsVaultProjectLimit}개</p>
++        <p className={s.fieldHint}>단계마다 자동 저장 · {list.items.every(item => item.expiresAt === null) ? "기간 제한 없이 보관" : `처음 저장한 날부터 ${shortsVaultRetentionDays}일 보관`} · 최대 {shortsVaultProjectLimit}개</p>
+         <ul className={s.vaultList}>
+           {list.items.map(item => <li key={item.id} className={s.projectRow} data-current={item.id === currentId || undefined}>
+             <div className={s.projectText}>
+diff --git a/lib/reference-analysis/shorts-script.ts b/lib/reference-analysis/shorts-script.ts
+index 3bd8994..9b5d988 100644
+--- a/lib/reference-analysis/shorts-script.ts
++++ b/lib/reference-analysis/shorts-script.ts
+@@ -29,6 +29,20 @@ const revisionInstruction = [
+ // Up to 45 scenes can contain Korean text at all field limits. Bound the provider envelope separately from the model tokens.
+ export const shortsScriptProviderByteLimit = 320 * 1024;
+ 
++// Gemini가 장면마다 정수 범위·글자 수 제한이 붙은 가변 배열 스키마를 400으로 거절해(12-18 운영), 모델에는 모양과 이번 길이의 장면 수만 알린다.
++// 정수 범위·글자 수·nullable 검사는 응답을 받은 뒤 서버의 shortsScriptModelOutput(zod)과 hasShortsScriptTimeline이 그대로 맡는다.
++export function shortsScriptResponseJsonSchema(minScenes: number, maxScenes: number) {
++  const int = { type: "integer" }, str = { type: "string" }, nullableStr = { anyOf: [{ type: "string" }, { type: "null" }] };
++  return {
++    type: "object", additionalProperties: false, required: ["scenes"],
++    properties: { scenes: { type: "array", minItems: minScenes, maxItems: maxScenes, items: {
++      type: "object", additionalProperties: false,
++      required: ["sceneNumber", "startSec", "endSec", "narration", "visual", "caption", "sfx"],
++      properties: { sceneNumber: int, startSec: int, endSec: int, narration: str, visual: str, caption: nullableStr, sfx: nullableStr },
++    } } },
++  };
++}
++
+ type GenerateInput = {
+   input: Pick<ShortsScriptRequest, "source" | "selectedIdea" | "config" | "revision">;
+   settings: GeminiSettings;
+@@ -42,7 +56,7 @@ export async function generateShortsScript({ input, settings, signal, send }: Ge
+   const { min, max } = shortsScriptSceneRange(durationSec);
+   const result = await requestShortsGeminiJson({
+     settings, instruction: `${instruction}${input.revision ? `\n${revisionInstruction}` : ""}\n이번 초안은 총 ${durationSec}초에 ${min}~${max}개 씬을 작성합니다.`,
+-    input, schema: shortsScriptModelOutput, maxOutputTokens: 2048 + 640 * max,
++    input, schema: shortsScriptModelOutput, responseJsonSchema: shortsScriptResponseJsonSchema(min, max), maxOutputTokens: 2048 + 640 * max,
+     responseByteLimit: shortsScriptProviderByteLimit, signal, send,
+   });
+   if ("code" in result) return result;
+diff --git a/tests/reference-analysis/admin-shorts-script.test.ts b/tests/reference-analysis/admin-shorts-script.test.ts
+index f8751a4..3c2fd20 100644
+--- a/tests/reference-analysis/admin-shorts-script.test.ts
++++ b/tests/reference-analysis/admin-shorts-script.test.ts
+@@ -109,6 +109,9 @@ describe("administrator Shorts script", () => {
+     const budget = JSON.parse(String(send.mock.calls[0][1]?.body)).generationConfig;
+     expect(budget.maxOutputTokens).toBe(30_848);
+     expect(budget.responseJsonSchema.properties.scenes.maxItems).toBe(45);
++    expect(budget.responseJsonSchema.properties.scenes.minItems).toBe(30);
++    // 모델에 보내는 스키마에는 장면 수만 있고 정수 범위·글자 수 제한은 없다(서버 zod가 검사).
++    expect(JSON.stringify(budget.responseJsonSchema)).not.toMatch(/"(minimum|maximum|minLength|maxLength|exclusiveMinimum|exclusiveMaximum)"/);
+     const oversized = await post(request(input));
+     expect(oversized.status).toBe(502);
+     expect(await oversized.json()).toEqual({ code: "invalid_model_response" });

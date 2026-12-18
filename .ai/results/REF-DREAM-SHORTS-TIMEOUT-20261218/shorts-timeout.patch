@@ -1,0 +1,240 @@
+diff --git a/app/api/admin/shorts-bgm-prompt/route.ts b/app/api/admin/shorts-bgm-prompt/route.ts
+index 1082799..cd7fdbe 100644
+--- a/app/api/admin/shorts-bgm-prompt/route.ts
++++ b/app/api/admin/shorts-bgm-prompt/route.ts
+@@ -1,6 +1,6 @@
+ import { createShortsBgmPromptPost } from "@/lib/reference-analysis/shorts-bgm-prompt-http";
+ 
+ export const runtime = "nodejs";
+-export const maxDuration = 40;
++export const maxDuration = 120;
+ 
+ export const POST = createShortsBgmPromptPost();
+diff --git a/app/api/admin/shorts-ideas/route.ts b/app/api/admin/shorts-ideas/route.ts
+index d56c156..d034b87 100644
+--- a/app/api/admin/shorts-ideas/route.ts
++++ b/app/api/admin/shorts-ideas/route.ts
+@@ -1,6 +1,6 @@
+ ﻿import { createShortsIdeasPost } from "@/lib/reference-analysis/shorts-ideas-http";
+ 
+ export const runtime = "nodejs";
+-export const maxDuration = 40;
++export const maxDuration = 120;
+ 
+ export const POST = createShortsIdeasPost();
+diff --git a/app/api/admin/shorts-metadata-analysis/route.ts b/app/api/admin/shorts-metadata-analysis/route.ts
+index e1bd40e..54645a9 100644
+--- a/app/api/admin/shorts-metadata-analysis/route.ts
++++ b/app/api/admin/shorts-metadata-analysis/route.ts
+@@ -1,6 +1,6 @@
+ ﻿import { createShortsMetadataPost } from "@/lib/reference-analysis/shorts-metadata-http";
+ 
+ export const runtime = "nodejs";
+-export const maxDuration = 40;
++export const maxDuration = 120;
+ 
+ export const POST = createShortsMetadataPost();
+diff --git a/app/api/admin/shorts-remake-prompt/route.ts b/app/api/admin/shorts-remake-prompt/route.ts
+index 7238ca1..f0a80de 100644
+--- a/app/api/admin/shorts-remake-prompt/route.ts
++++ b/app/api/admin/shorts-remake-prompt/route.ts
+@@ -1,6 +1,6 @@
+ import { createShortsRemakePromptPost } from "@/lib/reference-analysis/shorts-remake-prompt-http";
+ 
+ export const runtime = "nodejs";
+-export const maxDuration = 40;
++export const maxDuration = 120;
+ 
+ export const POST = createShortsRemakePromptPost();
+diff --git a/app/api/admin/shorts-scene-prompt/route.ts b/app/api/admin/shorts-scene-prompt/route.ts
+index d7ebcf0..5244176 100644
+--- a/app/api/admin/shorts-scene-prompt/route.ts
++++ b/app/api/admin/shorts-scene-prompt/route.ts
+@@ -1,6 +1,6 @@
+ import { createShortsScenePromptPost } from "@/lib/reference-analysis/shorts-scene-prompt-http";
+ 
+ export const runtime = "nodejs";
+-export const maxDuration = 40;
++export const maxDuration = 120;
+ 
+ export const POST = createShortsScenePromptPost();
+diff --git a/app/api/admin/shorts-script/route.ts b/app/api/admin/shorts-script/route.ts
+index 8db5e24..b462d58 100644
+--- a/app/api/admin/shorts-script/route.ts
++++ b/app/api/admin/shorts-script/route.ts
+@@ -1,6 +1,6 @@
+ import { createShortsScriptPost } from "@/lib/reference-analysis/shorts-script-http";
+ 
+ export const runtime = "nodejs";
+-export const maxDuration = 40;
++export const maxDuration = 120;
+ 
+ export const POST = createShortsScriptPost();
+diff --git a/components/admin/shorts-original/shorts-client.ts b/components/admin/shorts-original/shorts-client.ts
+index 0dcfa68..7b331a0 100644
+--- a/components/admin/shorts-original/shorts-client.ts
++++ b/components/admin/shorts-original/shorts-client.ts
+@@ -19,7 +19,7 @@ import {
+ // 응답은 계약으로 다시 검사하고, 맞지 않으면 쓰지 않는다(invalid_response).
+ export type Reply<T> = { kind: "ok"; value: T } | { kind: "denied" } | { kind: "failed"; code: string; status: number };
+ 
+-const generationTimeout = 40_000;
++const generationTimeout = 115_000;
+ const vaultTimeout = 12_000;
+ 
+ async function call<T>(path: string, method: string, body: unknown, parse: (json: unknown) => T | null, signal: AbortSignal, timeout: number): Promise<Reply<T>> {
+diff --git a/lib/reference-analysis/shorts-creative-http.ts b/lib/reference-analysis/shorts-creative-http.ts
+index 380c15f..67eeb72 100644
+--- a/lib/reference-analysis/shorts-creative-http.ts
++++ b/lib/reference-analysis/shorts-creative-http.ts
+@@ -32,7 +32,7 @@ type CreativePost<RequestData extends CreativeRequest, Output> = {
+ 
+ export const shortsCreativeBodyByteLimit = 8192;
+ /** 생성 요청 하나(Gemini 호출 전부 포함)의 시간 상한. 대본의 나레이션 압축 2차 호출도 이 안에서 남은 시간만 쓴다. */
+-export const shortsCreativeTimeoutMs = 28_000;
++export const shortsCreativeTimeoutMs = 100_000;
+ 
+ export function createShortsCreativePost<RequestData extends CreativeRequest, Output>(
+   { schema, progressCode, generate, format, largeBody }: CreativePost<RequestData, Output>, overrides: ShortsCreativeOverrides,
+diff --git a/lib/reference-analysis/shorts-ideas-http.ts b/lib/reference-analysis/shorts-ideas-http.ts
+index 9bf3932..983d27a 100644
+--- a/lib/reference-analysis/shorts-ideas-http.ts
++++ b/lib/reference-analysis/shorts-ideas-http.ts
+@@ -30,7 +30,7 @@ export function createShortsIdeasPost(overrides: Partial<typeof defaults> = {})
+ 
+       const source = { keyword, context };
+       if (JSON.stringify(source).includes(saved.apiKey)) return youtubeJson({ code: "invalid_input" }, 400);
+-      const signal = AbortSignal.any([request.signal, AbortSignal.timeout(28_000)]);
++      const signal = AbortSignal.any([request.signal, AbortSignal.timeout(100_000)]);
+       const result = await generateShortsIdeas({ source, settings: { key: saved.apiKey, model }, signal, send: deps.send });
+       if (request.signal.aborted) return youtubeJson({ code: "request_cancelled" }, 499);
+       if ("code" in result) return youtubeJson({ code: result.code }, result.code === "timed_out" ? 504 : 502);
+diff --git a/lib/reference-analysis/shorts-metadata-http.ts b/lib/reference-analysis/shorts-metadata-http.ts
+index e864f80..3a1ac0f 100644
+--- a/lib/reference-analysis/shorts-metadata-http.ts
++++ b/lib/reference-analysis/shorts-metadata-http.ts
+@@ -34,7 +34,7 @@ export function createShortsMetadataPost(overrides: Partial<typeof defaults> = {
+         return youtubeJson({ code: "stale" }, 409);
+       }
+ 
+-      const signal = AbortSignal.any([request.signal, AbortSignal.timeout(28_000)]);
++      const signal = AbortSignal.any([request.signal, AbortSignal.timeout(100_000)]);
+       const stillCurrent = async () => {
+         const [key, groups] = await Promise.all([youtube.metadata(owner), gemini.metadata(owner)]);
+         return key?.version === youtubeCredentialVersion && groups.some(group =>
+diff --git a/tests/reference-analysis/admin-shorts-bgm-prompt.test.ts b/tests/reference-analysis/admin-shorts-bgm-prompt.test.ts
+index ae1c6ca..8feb73f 100644
+--- a/tests/reference-analysis/admin-shorts-bgm-prompt.test.ts
++++ b/tests/reference-analysis/admin-shorts-bgm-prompt.test.ts
+@@ -216,7 +216,7 @@ describe("administrator Shorts whole-script BGM prompt", () => {
+       });
+       const pending = post(request());
+       const activeSignal = await entered.promise;
+-      expect(timer).toHaveBeenCalledWith(28_000);
++      expect(timer).toHaveBeenCalledWith(100_000);
+       deadline.abort();
+       const reply = await pending;
+       expect(reply.status).toBe(504);
+diff --git a/tests/reference-analysis/admin-shorts-scene-prompt.test.ts b/tests/reference-analysis/admin-shorts-scene-prompt.test.ts
+index dc3425f..ccea89f 100644
+--- a/tests/reference-analysis/admin-shorts-scene-prompt.test.ts
++++ b/tests/reference-analysis/admin-shorts-scene-prompt.test.ts
+@@ -198,7 +198,7 @@ describe("administrator Shorts selected scene prompt preview", () => {
+       });
+       const pending = post(request());
+       const activeSignal = await entered.promise;
+-      expect(timer).toHaveBeenCalledWith(28_000);
++      expect(timer).toHaveBeenCalledWith(100_000);
+       deadline.abort();
+       const reply = await pending;
+       expect(reply.status).toBe(504);
+@@ -434,7 +434,7 @@ describe("administrator Shorts scene prompt ranges (optional range, max 9)", ()
+       });
+       const pending = post(request(ranged(37, 45)));
+       await entered.promise;
+-      expect(timer).toHaveBeenCalledWith(28_000);
++      expect(timer).toHaveBeenCalledWith(100_000);
+       deadline.abort();
+       const reply = await pending;
+       expect(reply.status).toBe(504);
+diff --git a/tests/reference-analysis/admin-shorts-script.test.ts b/tests/reference-analysis/admin-shorts-script.test.ts
+index 6e499ae..b3b1555 100644
+--- a/tests/reference-analysis/admin-shorts-script.test.ts
++++ b/tests/reference-analysis/admin-shorts-script.test.ts
+@@ -253,7 +253,7 @@ describe("administrator Shorts script", () => {
+     expect(store.metadata.mock.calls.map(([id]) => id)).toEqual([other, owner]);
+   });
+ 
+-  it("enforces the 28-second deadline even during final credential readback", async () => {
++  it("enforces the 100-second deadline even during final credential readback", async () => {
+     const deadline = new AbortController();
+     const timer = vi.spyOn(AbortSignal, "timeout").mockReturnValueOnce(deadline.signal);
+     try {
+@@ -264,7 +264,7 @@ describe("administrator Shorts script", () => {
+       store.metadata.mockImplementationOnce(() => { entered.resolve(undefined); return readback.promise; });
+       const pending = post(request());
+       await entered.promise;
+-      expect(timer).toHaveBeenCalledWith(28_000);
++      expect(timer).toHaveBeenCalledWith(100_000);
+       deadline.abort();
+       const timedOut = await pending;
+       expect(timedOut.status).toBe(504);
+@@ -470,23 +470,23 @@ describe("administrator Shorts script narration compression", () => {
+     const timeout = vi.spyOn(AbortSignal, "timeout");
+     try {
+       const { post, send } = fixture();
+-      // 1차가 24초 걸린 것처럼: 28 - 24 - 2 = 2초 < 3초 → 건너뜀.
+-      send.mockImplementationOnce(async () => { shift += 24_000; return provider(violating()); });
++      // 1차가 96초 걸린 것처럼: 100 - 96 - 2 = 2초 < 3초 → 건너뜀.
++      send.mockImplementationOnce(async () => { shift += 96_000; return provider(violating()); });
+       const skipped = await post(request());
+       expect(skipped.status).toBe(200);
+       expect(await narrations(skipped)).toEqual([twoSentences[0], "두 장면을 비교해 보세요.", twoSentences[1]]);
+       expect(send).toHaveBeenCalledTimes(1);
+ 
+-      // 1차가 20초 걸린 것처럼: 28 - 20 - 2 = 6초 서브 마감으로 2차를 보낸다.
++      // 1차가 92초 걸린 것처럼: 100 - 92 - 2 = 6초 서브 마감으로 2차를 보낸다.
+       shift = 0;
+       timeout.mockClear();
+-      send.mockImplementationOnce(async () => { shift += 20_000; return provider(violating()); })
++      send.mockImplementationOnce(async () => { shift += 92_000; return provider(violating()); })
+         .mockResolvedValueOnce(provider(fixed([1, "컵의 변화를 지금 보세요."])));
+       const corrected = await post(request());
+       expect(corrected.status).toBe(200);
+       expect((await narrations(corrected))[0]).toBe("컵의 변화를 지금 보세요.");
+       const budgets = timeout.mock.calls.map(([ms]) => ms);
+-      expect(budgets[0]).toBe(28_000);
++      expect(budgets[0]).toBe(100_000);
+       expect(budgets[1]).toBeGreaterThan(5_900);
+       expect(budgets[1]).toBeLessThanOrEqual(6_000);
+ 
+@@ -495,13 +495,13 @@ describe("administrator Shorts script narration compression", () => {
+       timeout.mockClear();
+       send.mockResolvedValueOnce(provider(violating())).mockResolvedValueOnce(provider(fixed([1, "컵의 변화를 지금 보세요."])));
+       expect((await post(request())).status).toBe(200);
+-      expect(timeout.mock.calls.map(([ms]) => ms)).toEqual([28_000, 8_000]);
++      expect(timeout.mock.calls.map(([ms]) => ms)).toEqual([100_000, 8_000]);
+     } finally { clock.mockRestore(); timeout.mockRestore(); }
+   });
+ 
+   it("leaves the correction at its sub-deadline even when the provider ignores the abort signal", async () => {
+     const original = AbortSignal.timeout.bind(AbortSignal);
+-    const timeout = vi.spyOn(AbortSignal, "timeout").mockImplementation(ms => original(ms === 28_000 ? ms : 30));
++    const timeout = vi.spyOn(AbortSignal, "timeout").mockImplementation(ms => original(ms === 100_000 ? ms : 30));
+     try {
+       const { post, send } = fixture();
+       const ignored = vi.fn();
+@@ -526,11 +526,11 @@ describe("administrator Shorts script narration compression", () => {
+       expect(reply.status).toBe(499);
+       expect(await reply.json()).toEqual({ code: "request_cancelled" });
+     }
+-    // 전역 28초 마감: 2차 도중 전체 상한이 지나면 504(1차 결과도 내보내지 않음).
++    // 전역 100초 마감: 2차 도중 전체 상한이 지나면 504(1차 결과도 내보내지 않음).
+     {
+       const deadline = new AbortController();
+       const original = AbortSignal.timeout.bind(AbortSignal);
+-      const timeout = vi.spyOn(AbortSignal, "timeout").mockImplementation(ms => ms === 28_000 ? deadline.signal : original(ms));
++      const timeout = vi.spyOn(AbortSignal, "timeout").mockImplementation(ms => ms === 100_000 ? deadline.signal : original(ms));
+       try {
+         const { post, send } = fixture();
+         send.mockResolvedValueOnce(provider(violating()))

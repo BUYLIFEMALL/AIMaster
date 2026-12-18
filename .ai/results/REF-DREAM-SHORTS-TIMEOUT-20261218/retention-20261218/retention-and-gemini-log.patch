@@ -1,0 +1,244 @@
+--- a/lib/reference-analysis/shorts-vault-contract.ts
++++ b/lib/reference-analysis/shorts-vault-contract.ts
+@@ -79,5 +79,5 @@
+   sceneCount: number; hasBgm: boolean; createdAt: string };
+ export type ShortsVaultPromptSet = { id: string; createdAt: string; document: ShortsVaultPromptSetDocument };
+ export type ShortsVaultProjectSummary = { id: string; title: string; keyword: string; step: number; revision: number;
+-  createdAt: string; updatedAt: string; expiresAt: string };
++  createdAt: string; updatedAt: string; expiresAt: string | null }; // null = 보관 예외 계정(기간 제한 없음)
+ export type ShortsVaultProject = ShortsVaultProjectSummary & { document: ShortsVaultProjectDocument };
+--- a/lib/reference-analysis/shorts-vault-store.ts
++++ b/lib/reference-analysis/shorts-vault-store.ts
+@@ -12,11 +12,13 @@
+ export type ShortsVaultOutcome = { status: number; body: Record<string, unknown> };
+ const fail = (code: string, status: number): ShortsVaultOutcome => ({ status, body: { code } });
+ const iso = (value: Date | string) => new Date(value).toISOString();
++// 보관 예외 계정의 프로젝트는 DB가 만료를 infinity로 둔다(0002). 날짜로 읽히지 않으면 null(기간 제한 없음).
++const expiry = (value: Date | string | number) => { const time = new Date(value).getTime(); return Number.isFinite(time) ? new Date(time).toISOString() : null; };
+ const inputHash = (kind: string, document: unknown) => createHash("sha256").update(`${kind}\n${JSON.stringify(document)}`).digest("hex");
+ 
+ type PromptRow = { id: string; document: ShortsVaultPromptSetDocument; created_at: Date };
+ type ProjectRow = { id: string; revision: number; document: ShortsVaultProjectDocument;
+-  created_at: Date; updated_at: Date; expires_at: Date };
++  created_at: Date; updated_at: Date; expires_at: Date | number };
+ 
+ function promptSummary({ id, document, created_at }: PromptRow): ShortsVaultPromptSetSummary {
+   return { id, title: document.title, ideaTitle: document.ideaTitle, keyword: document.keyword,
+@@ -24,7 +26,7 @@
+ }
+ function projectSummary({ id, revision, document, created_at, updated_at, expires_at }: ProjectRow): ShortsVaultProjectSummary {
+   return { id, title: document.title, keyword: document.keyword, step: document.step, revision,
+-    createdAt: iso(created_at), updatedAt: iso(updated_at), expiresAt: iso(expires_at) };
++    createdAt: iso(created_at), updatedAt: iso(updated_at), expiresAt: expiry(expires_at) };
+ }
+ const project = (row: ProjectRow): ShortsVaultProject => ({ ...projectSummary(row), document: row.document });
+ 
+@@ -86,6 +88,7 @@
+   }
+ 
+   // 30일이 지난 프로젝트와 그 기간을 넘긴 요청 기록은 소유자의 모든 프로젝트 작업 전에 지운다.
++  // 보관 예외 계정(profiles.retention_exempt)의 프로젝트는 만료가 infinity라 지워지지 않는다(0002 트리거).
+   const purge = async (client: PoolClient, owner: string) => {
+     await client.query("DELETE FROM dream_shorts_vault.projects WHERE owner_id=$1 AND expires_at <= clock_timestamp()", [owner]);
+     await client.query("DELETE FROM dream_shorts_vault.requests WHERE owner_id=$1 AND created_at <= clock_timestamp() - interval '30 days'", [owner]);
+--- a/lib/reference-analysis/shorts-gemini-json.ts
++++ b/lib/reference-analysis/shorts-gemini-json.ts
+@@ -42,6 +42,8 @@
+       }),
+     });
+     if (!response.ok) {
++      // 실패 원인 추적용: 상태 코드와 모델 이름만 남긴다(본문·키·입력은 남기지 않는다).
++      console.warn(JSON.stringify({ event: "shorts_gemini_http_error", status: response.status, model: settings.model }));
+       void response.body?.cancel().catch(() => undefined);
+       return { code: signal.aborted ? "timed_out" : "model_error" };
+     }
+--- a/components/admin/shorts-original/shorts-client.ts
++++ b/components/admin/shorts-original/shorts-client.ts
+@@ -130,7 +130,7 @@
+ const promptSummary = z.object({ id: z.string(), title: z.string(), ideaTitle: z.string(), keyword: z.string(),
+   sceneCount: z.number(), hasBgm: z.boolean(), createdAt: z.string() });
+ const projectSummary = z.object({ id: z.string(), title: z.string(), keyword: z.string(), step: z.number(), revision: z.number(),
+-  createdAt: z.string(), updatedAt: z.string(), expiresAt: z.string() });
++  createdAt: z.string(), updatedAt: z.string(), expiresAt: z.string().nullable() });
+ const pick = <T>(key: string, schema: z.ZodType<T>) => (json: unknown) => {
+   const checked = z.object({ [key]: schema }).safeParse(json);
+   return checked.success ? checked.data[key] as T : null;
+--- a/components/admin/shorts-original/shorts-tab-store.ts
++++ b/components/admin/shorts-original/shorts-tab-store.ts
+@@ -34,7 +34,7 @@
+ const multi = z.strictObject({ videoIds: z.array(youtubeVideoIdSchema).min(2).max(3),
+   videos: z.array(z.strictObject({ videoId: youtubeVideoIdSchema, url: z.string().url().max(200), title: z.string().max(300) })).max(3),
+   result: shortsMultiAnalysisResultSchema, analyzedAt: isoText });
+-const project = z.strictObject({ id: shortsVaultId, revision: z.number().int().min(1), expiresAt: isoText });
++const project = z.strictObject({ id: shortsVaultId, revision: z.number().int().min(1), expiresAt: isoText.nullable() });
+ const stored = z.strictObject({
+   version: z.literal(1), savedAt: z.number().finite(), account: z.string().trim().min(3).max(320),
+   view: z.enum(views), title: z.string().max(120), document: shortsVaultProjectDocument.nullable(), project: project.nullable(),
+--- a/components/admin/shorts-original/shorts-work.tsx
++++ b/components/admin/shorts-original/shorts-work.tsx
+@@ -13,10 +13,10 @@
+ // - 저장이 503(보관함 연결 전)이거나 실패해도 단계 진행은 막지 않는다. 409 stale_revision은 최신 버전 열기·새로 저장을 고르게 한다.
+ // - 다른 프로젝트를 열거나 새로 시작하면 epoch가 바뀌어, 그 전에 보낸 저장·생성의 늦은 응답은 버린다.
+ export type ShortsSave =
+-  | { kind: "idle" } | { kind: "saving" } | { kind: "saved"; expiresAt: string }
++  | { kind: "idle" } | { kind: "saving" } | { kind: "saved"; expiresAt: string | null }
+   | { kind: "closed" } | { kind: "stale"; id: string } | { kind: "expired" } | { kind: "limit" } | { kind: "failed"; message: string };
+ 
+-export type Project = { id: string; revision: number; expiresAt: string };
++export type Project = { id: string; revision: number; expiresAt: string | null };
+ 
+ /** 프로젝트 저장 응답 → 저장 상태. 성공이면 다음 저장에 쓸 프로젝트(버전)도 돌려준다. 404면 그 프로젝트를 잊는다(forget). */
+ export function saveResult(reply: Reply<Project>, current: Project | null): { save: ShortsSave; project?: Project; forget?: true } {
+@@ -210,7 +210,8 @@
+   if (save.kind === "idle") return null;
+   const text = {
+     saving: "프로젝트를 저장하고 있어요…",
+-    saved: save.kind === "saved" ? `프로젝트에 저장했어요 · ${dateFormat.format(new Date(save.expiresAt))}까지 ${shortsVaultRetentionDays}일 보관` : "",
++    saved: save.kind === "saved" ? (save.expiresAt === null ? "프로젝트에 저장했어요 · 기간 제한 없이 보관"
++      : `프로젝트에 저장했어요 · ${dateFormat.format(new Date(save.expiresAt))}까지 ${shortsVaultRetentionDays}일 보관`) : "",
+     closed: "프로젝트 보관함이 아직 연결되지 않아 저장하지 않았어요. 단계는 계속 진행할 수 있어요.",
+     stale: "다른 곳에서 이 프로젝트가 먼저 바뀌어 저장하지 않았어요.",
+     expired: "보관 기간이 지났거나 지워진 프로젝트라 저장하지 않았어요.",
+--- a/components/admin/shorts-original/shorts-step-vault.tsx
++++ b/components/admin/shorts-original/shorts-step-vault.tsx
+@@ -224,7 +224,7 @@
+           {list.items.map(item => <li key={item.id} className={s.projectRow} data-current={item.id === currentId || undefined}>
+             <div className={s.projectText}>
+               <strong className={s.ideaTitle}>{item.title}</strong>
+-              <span className={s.cardMeta}>{item.step}단계까지 · {daysLeft(item.expiresAt)}일 뒤 자동 삭제{item.keyword ? ` · ${item.keyword}` : ""}</span>
++              <span className={s.cardMeta}>{item.step}단계까지 · {item.expiresAt === null ? "기간 제한 없이 보관" : `${daysLeft(item.expiresAt)}일 뒤 자동 삭제`}{item.keyword ? ` · ${item.keyword}` : ""}</span>
+             </div>
+             <span className={s.rowActions}>
+               <button type="button" className={s.primary} data-focus-key={`project:${item.id}`} disabled={!!busy} onClick={async () => {
+--- a/tests/reference-analysis/admin-shorts-script.test.ts
++++ b/tests/reference-analysis/admin-shorts-script.test.ts
+@@ -443,7 +443,7 @@
+     expect(send).toHaveBeenCalledTimes(2);
+   });
+ 
+-  it("keeps the valid first draft when the correction fails, without logging provider details", async () => {
++  it("keeps the valid first draft when the correction fails, logging only the provider status code", async () => {
+     const logs = (["log", "info", "warn", "error", "debug"] as const).map(level => vi.spyOn(console, level).mockImplementation(() => undefined));
+     try {
+       const { post, send } = fixture();
+@@ -459,7 +459,11 @@
+         expect(shortsScriptResult.parse(JSON.parse(raw)).generation.scenes).toEqual(violating().scenes);
+       }
+       expect(send).toHaveBeenCalledTimes(8);
+-      for (const spy of logs) expect(spy).not.toHaveBeenCalled();
++      // 503 한 번은 상태 코드·모델 이름만 남긴다(본문·오류 문구 없음). 그 밖의 기록은 없다.
++      const [log, info, warn, error, debug] = logs;
++      for (const spy of [log, info, error, debug]) expect(spy).not.toHaveBeenCalled();
++      expect(warn.mock.calls.map(call => JSON.parse(String(call[0])))).toEqual([{ event: "shorts_gemini_http_error", status: 503, model: "gemini-fixture" }]);
++      expect(JSON.stringify(warn.mock.calls)).not.toContain("private");
+     } finally { for (const spy of logs) spy.mockRestore(); }
+   });
+ 
+--- /dev/null
++++ b/lib/db/postgres/admin-shorts-vault/0002_retention_exempt.sql
+@@ -0,0 +1,49 @@
++-- REF-DREAM-SHORTS-RETENTION-EXEMPT-20261218: 보관 예외 계정(public.profiles.retention_exempt = true,
++-- 관리자·시험 계정과 저장 구독 회원)의 탐색 프로젝트는 30일 자동 삭제에서 뺀다(만료 = infinity).
++-- 앱 역할은 profiles를 읽을 수 없으므로, 판정은 INSERT 직전 트리거(주인 권한 함수)가 한다.
++-- 앱 코드의 purge(expires_at <= now)·읽기 조건(expires_at > now)·RLS(expires_at > now)는 그대로 둔다.
++-- 다시 실행하면 멈춘다(설치 대상 확인). 되돌리기: 맨 아래 주석.
++BEGIN;
++SET LOCAL search_path = pg_catalog;
++SET LOCAL lock_timeout = '5s';
++DO $$
++BEGIN
++  IF to_regclass('dream_shorts_vault.projects') IS NULL
++    OR to_regclass('public.profiles') IS NULL
++    OR to_regprocedure('dream_shorts_vault.project_retention()') IS NOT NULL
++    OR (SELECT pg_get_constraintdef(oid) FROM pg_constraint
++        WHERE conrelid = 'dream_shorts_vault.projects'::regclass AND conname = 'projects_check')
++       IS DISTINCT FROM 'CHECK ((expires_at = (created_at + ''30 days''::interval)))'
++  THEN RAISE EXCEPTION 'SHORTS_VAULT_0002_TARGET'; END IF;
++END $$;
++
++CREATE FUNCTION dream_shorts_vault.project_retention() RETURNS trigger
++  LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $$
++BEGIN
++  IF EXISTS (SELECT 1 FROM public.profiles p WHERE p.id = NEW.owner_id AND p.retention_exempt IS TRUE) THEN
++    NEW.expires_at := 'infinity';
++  END IF;
++  RETURN NEW;
++END $$;
++REVOKE ALL ON FUNCTION dream_shorts_vault.project_retention() FROM PUBLIC;
++
++CREATE TRIGGER project_retention BEFORE INSERT ON dream_shorts_vault.projects
++  FOR EACH ROW EXECUTE FUNCTION dream_shorts_vault.project_retention();
++
++ALTER TABLE dream_shorts_vault.projects DROP CONSTRAINT projects_check;
++ALTER TABLE dream_shorts_vault.projects ADD CONSTRAINT projects_check
++  CHECK (expires_at = created_at + interval '30 days' OR expires_at = 'infinity'::timestamptz);
++
++-- 이미 저장된 예외 계정 프로젝트도 무기한으로 바꾼다.
++UPDATE dream_shorts_vault.projects v SET expires_at = 'infinity'
++  FROM public.profiles p WHERE p.id = v.owner_id AND p.retention_exempt IS TRUE AND v.expires_at <> 'infinity';
++COMMIT;
++
++-- 되돌리기(필요할 때만):
++-- BEGIN;
++-- UPDATE dream_shorts_vault.projects SET expires_at = created_at + interval '30 days' WHERE expires_at = 'infinity';
++-- DROP TRIGGER project_retention ON dream_shorts_vault.projects;
++-- DROP FUNCTION dream_shorts_vault.project_retention();
++-- ALTER TABLE dream_shorts_vault.projects DROP CONSTRAINT projects_check;
++-- ALTER TABLE dream_shorts_vault.projects ADD CONSTRAINT projects_check CHECK (expires_at = created_at + interval '30 days');
++-- COMMIT;
+--- /dev/null
++++ b/tests/reference-analysis/shorts-retention-gemini-log.test.ts
+@@ -0,0 +1,53 @@
++import { afterEach, describe, expect, it, vi } from "vitest";
++import { z } from "zod";
++
++vi.mock("server-only", () => ({}));
++
++import { requestShortsGeminiJson } from "@/lib/reference-analysis/shorts-gemini-json";
++import { createShortsVaultStore } from "@/lib/reference-analysis/shorts-vault-store";
++import { projectDocument } from "./admin-shorts-vault-fixture";
++
++const owner = "20000000-0000-4000-8000-00000000000a";
++const created = new Date("2026-12-18T00:00:00.000Z");
++
++function fakePool(expires: Date | number) {
++  const row = { id: "30000000-0000-4000-8000-000000000001", revision: 1, document: projectDocument(),
++    created_at: created, updated_at: created, expires_at: expires };
++  const query = vi.fn(async (sql: string) => {
++    if (sql.includes("AS ok FROM pg_roles")) return { rows: [{ ok: true }] };
++    if (sql.startsWith("SELECT id::text, revision")) return { rows: [row] };
++    return { rows: [], rowCount: 0 };
++  });
++  return { connect: async () => ({ query, release: () => undefined }) } as never;
++}
++
++describe("보관 예외 계정 만료값", () => {
++  it("DB 만료가 infinity(pg는 Infinity로 읽음)면 expiresAt은 null(기간 제한 없음)", async () => {
++    const [item] = await createShortsVaultStore(fakePool(Infinity)).listProjects(owner);
++    expect(item.expiresAt).toBeNull();
++  });
++  it("일반 계정은 지금처럼 30일 뒤 날짜를 돌려준다", async () => {
++    const expires = new Date(created.getTime() + 30 * 86_400_000);
++    const [item] = await createShortsVaultStore(fakePool(expires)).listProjects(owner);
++    expect(item.expiresAt).toBe(expires.toISOString());
++  });
++});
++
++describe("Gemini 실패 응답 기록", () => {
++  afterEach(() => vi.restoreAllMocks());
++  it("성공이 아닌 응답이면 상태 코드와 모델 이름만 남기고 model_error를 돌려준다", async () => {
++    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
++    const key = "synthetic-key-for-test-only";
++    const result = await requestShortsGeminiJson({
++      settings: { key, model: "gemini-test-model" } as never, instruction: "합성 지시", input: { topic: "합성 입력" },
++      schema: z.object({ ok: z.boolean() }), maxOutputTokens: 64, responseByteLimit: 1024,
++      signal: new AbortController().signal, send: async () => new Response("합성 오류 본문", { status: 400 }),
++    });
++    expect(result).toEqual({ code: "model_error" });
++    expect(warn).toHaveBeenCalledTimes(1);
++    const logged = String(warn.mock.calls[0][0]);
++    expect(JSON.parse(logged)).toEqual({ event: "shorts_gemini_http_error", status: 400, model: "gemini-test-model" });
++    expect(logged).not.toContain(key);
++    expect(logged).not.toContain("합성");
++  });
++});
