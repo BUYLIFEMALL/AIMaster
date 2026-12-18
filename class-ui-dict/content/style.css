@@ -484,6 +484,8 @@ svg.mv .mv-draw{animation-name:swn-draw;stroke-dasharray:1}
 .mainc{position:relative}
 .mbar-r{display:flex;align-items:center;gap:8px}
 .mbar .mo-btn{min-height:44px;padding:4px 12px;font-size:12px}
+/* v2.20 휴대폰 위쪽 바: 제목은 첫 줄 가운데, 단추 둘은 둘째 줄(애니메이션 왼쪽·메뉴 오른쪽) */
+@media (max-width:767px){.mbar{flex-wrap:wrap;justify-content:center;row-gap:6px}.mbar>a{flex:1 0 100%;text-align:center}.mbar-r{flex:1 0 100%;justify-content:space-between}}
 /* v2.10 제목 띠: 왼쪽 메뉴 오른쪽 전체 폭, 그 아래 왼쪽 서브 메뉴(.mid)·오른쪽 상세(.mainc) */
 .stage{flex:1;min-width:0;display:flex;flex-direction:column}
 .stage-b{display:flex;align-items:flex-start;min-width:0}

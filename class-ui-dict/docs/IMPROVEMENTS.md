@@ -1,6 +1,7 @@
 # 바이브코딩 디자인/UI사전 개선 목록
 
 ## 남은 일
+- [x] 12-18 v2.20 주인님 「휴대폰 맨 위 제목도 가운데로」(Claude-class): 767px 이하 위쪽 바(.mbar)를 두 줄로 — 첫 줄 제목 가운데, 둘째 줄 애니메이션 단추 왼쪽·메뉴 단추 오른쪽(content/style.css)
 - [x] 12-18 v2.18 주인님 「스크롤바 만들지마」(Claude-class): 넓은 화면 분류 화면 가운데 목록(.mid)의 화면 높이 고정·안쪽 스크롤을 없애 페이지와 함께 내려가게 함(content/style.css)
 - [x] 12-18 v2.17 주인님 지시 용어 보강(Claude-class): 새 항목 5개 — UI-026 반응형 화면 `responsive-layout`, UI-526 그림 배너 슬라이드 `image-slide-banner`, UI-926 부드러운 전환 `smooth-state-transition`, UI-927 글래스모피즘 `glassmorphism`, UI-928 마이크로 인터랙션 `micro-interaction`(전체 346개). 기존 20개 항목에 주인님 용어표 이름(예: 카드형 레이아웃, Scroll Reveal, 스크롤 등장 효과)을 검색어로 추가. 형식 검사 문제 0, 새 견본 5개 조작·넘침·오류 검사 통과(로컬 미리보기)
 - [x] v2 운영 배포(dpl_HV45gRsb19DL1eTUzutDshfa59PK)·검수 통과·활성화(programs 행 이름·v2.00) 12-15 22:39 확인
