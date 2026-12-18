@@ -13,12 +13,12 @@
   /* Pretendard 가변 폰트 self-host (레드블루 2026-06-20) */
   @font-face{ font-family:'Pretendard'; font-weight:45 920; font-style:normal; font-display:swap; src:url('/fonts/PretendardVariable.woff2') format('woff2'); }
   :root{
-    --bg:#F7F5F0; --fg:#1A1A1A; --accent:#2563EB; --accent-soft:#EAF0FE;
-    --muted:#5B6470; --muted-strong:#4B5563; --line:#E2DED5; --card:#FFFFFF; --chip:#EFEBE2;
-    --good:#16A34A; --good-bg:#E7F6EF; --good-line:#BBF7D0;
-    --note:#92400E; --note-bg:#FEF6E7; --note-line:#F1DCB0;
-    --accent-bg:#EEF3FF; --accent-line:#C9D8F7;
-    --lock:#9AA1AC; --lock-bg:#EFEDE7;
+    --bg:#FAF8F4; --fg:#1C1917; --accent:#B45309; --accent-soft:#FEF3C7;
+    --muted:#78716C; --muted-strong:#57534E; --line:#E7E1D6; --card:#FFFFFF; --chip:#F3EFE6;
+    --good:#15803D; --good-bg:#DCFCE7; --good-line:#BBF7D0;
+    --note:#92400E; --note-bg:#FEF3C7; --note-line:#FDE68A;
+    --accent-bg:#FEF3C7; --accent-line:#FDE68A;
+    --lock:#A8A29E; --lock-bg:#F3EFE6;
     --maxw:1180px;
     --font:'Pretendard','Pretendard Variable','Apple SD Gothic Neo','Malgun Gothic',-apple-system,system-ui,sans-serif;
   }
@@ -190,39 +190,43 @@
   }
 </style>
 <style>
-:root{--bl-w:256px}
-.bl-side{position:fixed;left:0;top:0;bottom:0;width:var(--bl-w);display:flex;flex-direction:column;gap:10px;padding:16px 14px 16px;background:#FFFFFF;border-right:1px solid #E2E8F0;font-family:'Pretendard','Pretendard Variable','Apple SD Gothic Neo','Malgun Gothic',-apple-system,system-ui,sans-serif;z-index:70;word-break:keep-all}
-.bl-brand{display:flex;align-items:center;gap:10px;padding:2px 2px}
-.bl-logo{flex:none;width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;background:linear-gradient(135deg,#2563EB,#1D4ED8);box-shadow:0 3px 10px rgba(37,99,235,.26)}
-.bl-name{font-size:16px;font-weight:800;color:#0F172A;line-height:1.28;letter-spacing:-0.02em}
+:root{--bl-w:264px}
+.bl-side{position:fixed;left:0;top:0;bottom:0;width:var(--bl-w);display:flex;flex-direction:column;gap:10px;padding:16px 14px 16px;background:#FFFDF9;border-right:1px solid #E7E1D6;font-family:'Pretendard','Pretendard Variable','Apple SD Gothic Neo','Malgun Gothic',-apple-system,system-ui,sans-serif;z-index:70;word-break:keep-all}
+.bl-brand-row{display:flex;align-items:flex-start;justify-content:space-between;gap:6px}
+.bl-brand{display:flex;align-items:center;gap:10px;padding:2px 2px;min-width:0}
+.bl-logo{flex:none;width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:17px;color:#fff;background:linear-gradient(135deg,#D97706,#B45309);box-shadow:0 2px 6px rgba(180,83,9,.24)}
+.bl-name{font-size:14.5px;font-weight:800;color:#1C1917;line-height:1.25;letter-spacing:-0.02em}
 .bl-name-line{display:block}
-.bl-ver{display:inline-block;font-size:11px;font-weight:800;color:#2563EB;background:#EFF6FF;border:1px solid #BFDBFE;border-radius:6px;padding:1px 7px;margin-top:6px}
-.bl-links{display:flex;flex-direction:column;gap:2px;padding:0 2px}
-.bl-links a{font-size:12.5px;font-weight:700;color:#2563EB;padding:4px 6px;border-radius:8px}
-.bl-links a:hover{background:#EFF6FF}
-.bl-links a.secondary{color:#64748B;font-weight:600}
-.bl-links a.secondary:hover{color:#0F172A;background:#F1F5F9}
-.bl-menu-h{font-size:11px;font-weight:800;letter-spacing:.05em;color:#64748B;padding:10px 8px 0;border-top:1px solid #F1F5F9}
+.bl-ver{display:inline-block;font-size:11px;font-weight:700;color:#92400E;background:#FEF3C7;border:1px solid #FDE68A;border-radius:999px;padding:1px 7px;white-space:nowrap;flex-shrink:0}
+.bl-other{background:#F3EFE6;border:1px solid #E7E1D6;border-radius:12px;padding:9px}
+.bl-other-hd{font-size:11px;font-weight:800;color:#78716C;padding:0 4px 5px}
+.bl-other-all{display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:8px;background:#FFFDF9;border:1px solid #E7E1D6;color:#1C1917;font-size:12px;font-weight:700;text-decoration:none;margin-bottom:5px}
+.bl-other-all:hover{border-color:#D97706;background:#FEF3C7;color:#92400E}
+.bl-other-list{display:flex;flex-direction:column;gap:2px;max-height:132px;overflow-y:auto;padding-right:2px}
+.bl-other-list a{display:flex;align-items:center;gap:6px;padding:4px 7px;border-radius:7px;font-size:11.5px;font-weight:600;color:#44403C;text-decoration:none}
+.bl-other-list a:hover{background:#FFFDF9;color:#92400E}
+.bl-other-list a.cur{background:#FEF3C7;color:#92400E;font-weight:800}
+.bl-menu-h{font-size:11px;font-weight:800;letter-spacing:.05em;color:#78716C;padding:10px 8px 0;border-top:1px solid #EFECE4}
 .bl-menu{flex:0 1 auto;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:2px;padding:2px}
-.bl-menu button.bl-cat{display:flex;align-items:center;gap:8px;width:100%;text-align:left;font:inherit;font-size:13.5px;font-weight:700;color:#334155;background:none;border:0;border-radius:9px;padding:7px 9px;cursor:pointer;min-height:36px}
-.bl-menu button.bl-cat:hover{background:#F1F5F9}
-.bl-menu button.bl-cat.on{background:#EFF6FF;color:#2563EB;font-weight:800}
+.bl-menu button.bl-cat{display:flex;align-items:center;gap:8px;width:100%;text-align:left;font:inherit;font-size:13.5px;font-weight:700;color:#44403C;background:none;border:1px solid transparent;border-radius:9px;padding:7px 9px;cursor:pointer;min-height:36px}
+.bl-menu button.bl-cat:hover{background:#F5F1E8;color:#1C1917}
+.bl-menu button.bl-cat.on{background:#FEF3C7;border-color:#FDE68A;color:#92400E;font-weight:800}
 .bl-menu .em{flex:none;width:20px;text-align:center}
 .bl-menu .lb{flex:1;min-width:0}
-.bl-menu .n{flex:none;font-size:11px;font-weight:800;color:#64748B;background:#F1F5F9;border-radius:999px;padding:1px 7px}
-.bl-menu button.bl-cat.on .n{background:#fff;color:#2563EB}
-.bl-sub{display:flex;flex-direction:column;gap:1px;margin:2px 0 6px 14px;padding-left:10px;border-left:1.5px solid #E2E8F0}
-.bl-sub button{display:flex;align-items:center;gap:6px;width:100%;text-align:left;font:inherit;font-size:12.5px;font-weight:600;color:#475569;background:none;border:0;border-radius:7px;padding:5px 8px;cursor:pointer}
-.bl-sub button:hover{background:#F1F5F9;color:#0F172A}
-.bl-sub button.on{background:#EFF6FF;color:#2563EB;font-weight:800}
-.bl-acct{flex:none;margin-top:4px;padding-top:10px;border-top:1px solid #F1F5F9}
-.bl-acct-card{background:#F8FAFC;border:1px solid #E2E8F0;border-radius:12px;padding:11px 12px}
-.bl-acct-label{display:block;font-size:11px;font-weight:700;color:#64748B;margin-bottom:3px}
-.bl-me{display:block;font-size:12.5px;font-weight:800;color:#0F172A;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-bottom:9px}
+.bl-menu .n{flex:none;font-size:11px;font-weight:800;color:#78716C;background:rgba(120,113,108,.1);border-radius:999px;padding:1px 7px}
+.bl-menu button.bl-cat.on .n{background:rgba(180,83,9,.14);color:#92400E}
+.bl-sub{display:flex;flex-direction:column;gap:1px;margin:2px 0 6px 14px;padding-left:10px;border-left:1.5px solid #E7E1D6}
+.bl-sub button{display:flex;align-items:center;gap:6px;width:100%;text-align:left;font:inherit;font-size:12.5px;font-weight:600;color:#57534E;background:none;border:0;border-radius:7px;padding:5px 8px;cursor:pointer}
+.bl-sub button:hover{background:#F5F1E8;color:#1C1917}
+.bl-sub button.on{background:#FEF3C7;color:#92400E;font-weight:800}
+.bl-acct{flex:none;margin-top:4px;padding-top:10px;border-top:1px solid #EFECE4}
+.bl-acct-card{background:#FAF7F2;border:1px solid #E7E1D6;border-radius:12px;padding:11px 12px}
+.bl-acct-label{display:block;font-size:11px;font-weight:700;color:#78716C;margin-bottom:3px}
+.bl-me{display:block;font-size:12.5px;font-weight:800;color:#1C1917;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-bottom:9px}
 .bl-acct form{margin:0}
-.bl-acct button{width:100%;display:inline-flex;align-items:center;justify-content:center;gap:5px;font:inherit;font-size:12px;font-weight:700;color:#334155;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:8px;padding:7px 10px;cursor:pointer}
-.bl-acct button:hover{background:#F1F5F9;color:#0F172A}
-.bl-side a:focus-visible,.bl-side button:focus-visible,.bl-mtop button:focus-visible{outline:3px solid #93B4F5;outline-offset:2px}
+.bl-acct button{width:100%;display:inline-flex;align-items:center;justify-content:center;gap:5px;font:inherit;font-size:12px;font-weight:700;color:#57534E;background:#FFFFFF;border:1px solid #E7E1D6;border-radius:8px;padding:7px 10px;cursor:pointer}
+.bl-acct button:hover{border-color:#D97706;color:#92400E}
+.bl-side a:focus-visible,.bl-side button:focus-visible,.bl-mtop button:focus-visible{outline:3px solid #F59E0B;outline-offset:2px}
 .bl-mtop,.bl-scrim{display:none}
 @media (min-width:768px){body{padding-left:var(--bl-w)}.pills-wrap{display:none}}
 @media (max-width:767px){
@@ -240,11 +244,30 @@
 <header class="bl-mtop"><button type="button" id="blBurger" aria-label="메뉴 열기" aria-expanded="false" aria-controls="blSide">☰</button><span>📖 바이브코딩 용어 바이블</span></header>
 <div class="bl-scrim" id="blScrim"></div>
 <aside class="bl-side" id="blSide" aria-label="AIMaster 메뉴">
-  <div>
-    <div class="bl-brand"><div class="bl-logo" aria-hidden="true">📖</div><div class="bl-name"><span class="bl-name-line">바이브코딩</span><span class="bl-name-line">용어 바이블</span></div></div>
+  <div class="bl-brand-row">
+    <div class="bl-brand"><div class="bl-logo" aria-hidden="true">📚</div><div class="bl-name"><span class="bl-name-line">바이브코딩</span><span class="bl-name-line">용어 바이블</span></div></div>
     <span class="bl-ver">{{version}}</span>
   </div>
-  <div class="bl-links"><a href="https://www.buylife.xyz/class">← AI Class 보기</a><a href="https://www.buylife.xyz/programs" class="secondary">← 다른 프로그램 보기</a></div>
+  <div class="bl-other">
+    <div class="bl-other-hd">다른 AI Class 프로그램</div>
+    <a class="bl-other-all" href="https://www.buylife.xyz/class">← AI Class 전체 목록</a>
+    <div class="bl-other-list">
+      <a class="cur" href="https://class-vibe-terms.buylife.xyz/">📚 바이브코딩 용어 바이블</a>
+      <a href="https://class-claude-code.buylife.xyz/">🤖 Claude Code 바이블</a>
+      <a href="https://class-codex.buylife.xyz/">💻 Codex 바이블</a>
+      <a href="https://class-feature-dict.buylife.xyz/">🧩 바이브코딩 프로그램 바이블</a>
+      <a href="https://class-ui-dict.buylife.xyz/">🎨 바이브코딩 디자인/UI 바이블</a>
+      <a href="https://class-design-style.buylife.xyz/">🖌️ 바이브코딩 디자인 스타일 바이블</a>
+      <a href="https://class-code-anim.buylife.xyz/">✨ 바이브코딩 애니메이션 바이블</a>
+      <a href="https://class-video-order.buylife.xyz/">🎬 바이브코딩 영상편집 바이블</a>
+      <a href="https://class-video-effects.buylife.xyz/">🎞️ 바이브코딩 영상효과 바이블</a>
+      <a href="https://class-motion-order.buylife.xyz/">🌀 바이브코딩 모션그래픽 바이블</a>
+      <a href="https://class-3d-order.buylife.xyz/">🧊 바이브코딩 3D 바이블</a>
+      <a href="https://class-workflows.buylife.xyz/">⚡ 바이브코딩 업무자동화 바이블</a>
+      <a href="https://class-work-tools.buylife.xyz/">🛠️ 바이브코딩 업무 도구 바이블</a>
+      <a href="https://class-biz-prompts.buylife.xyz/">📱 업종별 디바이스 목업 바이블</a>
+    </div>
+  </div>
   <div class="bl-menu-h">분류 · 용어</div>
   <nav class="bl-menu" id="blMenu" aria-label="용어 분류"></nav>
   <div class="bl-acct"><div class="bl-acct-card"><span class="bl-acct-label">로그인 계정</span><span class="bl-me" title="{{email}}">{{email}}</span><form method="post" action="/logout"><button type="submit">↪ 로그아웃</button></form></div></div>
