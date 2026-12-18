@@ -17,6 +17,7 @@ Next.js 14 App Router(화면은 `content/index.html`을 로그인 뒤 그대로 
 ## 4. 버전
 - v1.01 (2026-12-17) 원본 「코드로 만드는 애니메이션」 복원, 이름 「바이브코딩 애니메이션 프롬프트」, AI Class 「영상 편집」 칸. 미배포 후보 R1(Claude-class).
 - v1.06 (2026-12-19, Claude-class) 주인님 지시로 한 장짜리 화면과 앵커 메뉴를 없애고 메뉴 9개를 실제 페이지 9개로 나눔. `content/shell.html`(틀) + `content/pages/*.html`, 주소 목록 `lib/pages.ts`, 화면마다 필요한 스크립트만 싣는다. 예전 `/#cards`·`/#R01` 주소는 새 페이지로 이동. `port-original.mjs`를 다시 돌리면 `scripts/split-pages.py`도 다시 실행한다.
+- v1.07 (2026-12-19, Claude-class) 주인님 지시로 제목 주변의 「AIMaster AI Class」·「회원 무료」 문구 삭제.
 
 ## 5. 대기 작업
 `docs/HANDOFF_20261217.md`.

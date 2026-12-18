@@ -448,9 +448,6 @@ export default function FeatureDictionary({
       <main className="min-w-0 flex-1">
         <div className="mx-auto max-w-[1200px] px-4 pb-16 pt-8 sm:px-6 md:pt-10">
           <section className="mx-auto max-w-4xl rounded-2xl border border-[#E7E1D6] bg-gradient-to-br from-[#FFFDF9] to-[#FBF5E8] px-6 py-7 text-center">
-            <p className="mb-2.5 inline-block rounded-full border border-[#FDE68A] bg-[#FEF3C7] px-3 py-1 text-xs font-bold text-[#92400E]">
-              {AIMASTER_CLASS.brand}
-            </p>
             <h1 className="whitespace-nowrap text-[clamp(1rem,4.2vw,2.5rem)] md:text-[min(2.5rem,calc((100vw-340px)/19))] font-black leading-tight tracking-tight text-[#1C1917]">
               내가 원하는 프로그램 기능 구현 바이블
             </h1>

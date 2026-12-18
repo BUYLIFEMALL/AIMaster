@@ -18,6 +18,7 @@ Next.js 14 App Router(화면은 `content/*.html`을 로그인 뒤 그대로 내�
 ## 4. 버전
 - v1.01 (2026-12-17) 원본 「업무 도구 주문 사전」 복원, 이름 「바이브코딩 업무 도구 프롬프트」, AI Class 「업무자동화」 칸. 미배포 후보 R1(Claude-class).
 - v1.09 (2026-12-19, Claude-class) 도구 105개를 설명·기능 기준으로 다시 읽고 업무 장면 8개(6~24개로 치우침)를 기능별 분류 12개(5~11개)로 재편. 목록·왼쪽 메뉴(개수 표시)·칩·상세 머리글·「같은 분류 다른 도구」·찾기 글·곧 나올 도구 32개에 같이 적용. 분류는 `scripts/categories/categories.json` 한 곳에서 고치고 `python -X utf8 scripts/categories/apply.py`로 반영(도구가 빠지거나 겹치면 멈춤). `port-original.mjs`를 다시 돌리면 옛 분류로 돌아가므로 그 뒤 이 스크립트를 다시 실행한다.
+- v1.10 (2026-12-19, Claude-class) 주인님 지시로 제목 주변의 「AIMaster AI Class」·「회원 무료」 문구 삭제.
 
 ## 5. 대기 작업
 `docs/HANDOFF_20261217.md`.

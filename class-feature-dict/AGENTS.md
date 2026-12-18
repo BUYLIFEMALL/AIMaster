@@ -9,3 +9,5 @@
 5. **남은 일**: 이관 순서·검수·되돌리기는 `D:/PDS/_tmp/CLAUDE-DEV-FEATDICT-20261216/MIGRATION-BUNDLE-20261216/README.md`(저장소 반영 시 `docs/` 로 옮김). 버전 표기·로그인 필수는 주인님 결정 대기.
 6. **연계 아이디어**: UI 사전(`class-ui-dict`)과 같은 2단 라이트 토큰 공유, 명령프롬프트를 레퍼런스 사이트 주문서로 넘기기.
 7. **UI 메모**: 명세 `D:/PDS/_tmp/AGY-CLASSDESIGN-FEATDICT-LIGHT-1OPT-SPEC-20261216/SPEC.md`. 모바일 767px 이하 위쪽 바 + ☰ 서랍.
+
+- v1.12 (2026-12-19, Claude-class) 주인님 지시로 제목 주변의 「AIMaster AI Class」·「회원 무료」 문구 삭제.
