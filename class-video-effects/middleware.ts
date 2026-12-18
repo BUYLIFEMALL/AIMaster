@@ -38,7 +38,7 @@ export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   const protectedPath = pathname === "/";
-  if (!user && pathname === "/follow") {
+  if (!user && (pathname === "/follow" || pathname === "/guide")) {
     const login = new URL("/login", request.url);
     login.searchParams.set("redirect", request.nextUrl.pathname + request.nextUrl.search);
     return NextResponse.redirect(login);
@@ -49,4 +49,4 @@ export async function middleware(request: NextRequest) {
   return response;
 }
 
-export const config = { matcher: ["/", "/follow", "/logout", "/login"] };
+export const config = { matcher: ["/", "/follow", "/guide", "/logout", "/login"] };

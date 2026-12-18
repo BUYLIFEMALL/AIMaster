@@ -19,7 +19,7 @@ export function composePage(template: string, email: string, uid: string) {
     .replaceAll("{{uid_json}}", () => uidJson);
 }
 
-export async function renderPage(file: "app.html" | "follow.html" = "app.html") {
+export async function renderPage(file: "app.html" | "follow.html" | "guide.html" = "app.html") {
   const user = await requireProgramAccess();
   const email = (user as { email?: string }).email ?? "";
   const template = await readFile(join(process.cwd(), "content", file), "utf8");
