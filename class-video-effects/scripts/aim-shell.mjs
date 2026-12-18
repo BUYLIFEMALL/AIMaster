@@ -82,7 +82,7 @@ export function shellHtml({ page, cats, total }) {
 <div class="aim-sb-top"><div class="aim-brand-row"><span class="aim-badge">AIMaster · AI Class</span><div class="aim-brand-right"><span class="aim-ver">{{version}}</span><button type="button" class="aim-close" id="aim-menu-close" aria-label="메뉴 닫기">✕</button></div></div><a href="/" class="aim-title-link">영상효과 사전</a><p class="aim-sub">편집 용어 ${total}개 · 전·후 견본 · AI 요청 문장</p></div>
 <nav class="aim-sb-nav" aria-label="다른 AI Class 프로그램"><div class="aim-sb-sec">다른 프로그램</div><ul class="aim-sb-list">${others}</ul></nav>
 <nav class="aim-sb-cats" aria-label="편집 갈래별 분류"><div class="aim-sb-sec">편집 갈래 (${cats.length})</div><ul class="aim-sb-list">${catItems}</ul></nav>
-<nav class="aim-sb-help" aria-label="가이드"><div class="aim-sb-sec">가이드</div><ul class="aim-sb-list"><li><a class="aim-sb-link" href="/guide">📖 사용 매뉴얼</a></li></ul></nav><nav class="aim-sb-help" aria-label="따라 만들기"><div class="aim-sb-sec">따라 만들기</div><ul class="aim-sb-list"><li><a class="aim-sb-link${onApp ? "" : " is-active"}" href="/follow"${onApp ? "" : ' aria-current="page"'}>🎬 남의 영상 보고 따라 만들기</a></li></ul></nav>
+<nav class="aim-sb-help" aria-label="가이드"><div class="aim-sb-sec">가이드</div><ul class="aim-sb-list"><li><a class="aim-sb-link" href="/guide">📖 사용 매뉴얼</a></li></ul></nav><nav class="aim-sb-help" aria-label="실무활용법"><div class="aim-sb-sec">실무활용법</div><ul class="aim-sb-list"><li><a class="aim-sb-link${onApp ? "" : " is-active"}" href="/follow"${onApp ? "" : ' aria-current="page"'}>🎬 남의 영상 보고 따라 만들기</a></li></ul></nav>
 <div class="aim-sb-foot"><span class="aim-acc" title="{{email}}">{{email}}</span><form method="post" action="/logout"><button type="submit" class="aim-logout">로그아웃</button></form></div>
 </aside>`;
 }
