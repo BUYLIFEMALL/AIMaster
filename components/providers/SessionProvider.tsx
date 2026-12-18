@@ -1,37 +1,35 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import { useRouter } from "next/navigation";
+import { useEffect } from "react";
 
 export default function SessionProvider({ children }: { children: React.ReactNode }) {
-  const router = useRouter();
-  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
-
   useEffect(() => {
+    let stopped = false;
     const heartbeat = async () => {
       try {
         const res = await fetch("/api/session/heartbeat", { method: "POST" });
-        if (res.status === 401) {
-          // 세션이 만료되었거나 다른 기기에서 강제 종료됨
-          alert("세션이 만료되었습니다. 다시 로그인해주세요.");
-          router.push("/login");
-          if (intervalRef.current) clearInterval(intervalRef.current);
+        if (res.status === 401 && !stopped) {
+          stopped = true;
+          clearInterval(interval);
+          const params = new URLSearchParams({
+            session_expired: "true",
+            redirect: window.location.pathname + window.location.search,
+          });
+          window.location.replace(`/login?${params}`);
         }
       } catch {
         // 네트워크 오류 — 무시 (다음 heartbeat에서 재시도)
       }
     };
 
-    // 최초 heartbeat (페이지 로드 시)
-    heartbeat();
-
-    // 60초마다 heartbeat
-    intervalRef.current = setInterval(heartbeat, 60 * 1000);
+    const interval = setInterval(heartbeat, 60 * 1000);
+    void heartbeat();
 
     return () => {
-      if (intervalRef.current) clearInterval(intervalRef.current);
+      stopped = true;
+      clearInterval(interval);
     };
-  }, [router]);
+  }, []);
 
   return <>{children}</>;
 }

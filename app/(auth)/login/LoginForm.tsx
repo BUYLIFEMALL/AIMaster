@@ -27,19 +27,30 @@ export default function LoginPage() {
   const redirectTo = resolveLoginRedirect(searchParams.get("redirect"));
   const isSessionExpired = searchParams.get("session_expired") === "true";
   const isPasswordReset = searchParams.get("reset") === "1";
-  const supabase = createClient();
+  const [recoveringSession, setRecoveringSession] = useState(isSessionExpired);
+  const [supabase] = useState(createClient);
 
   // 세션 만료로 리디렉트된 경우: Supabase 세션 클리어
   useEffect(() => {
-    if (isSessionExpired) {
-      supabase.auth.signOut({ scope: "local" }).then(() => {
-        setError("세션이 만료되었습니다. 다시 로그인해주세요.");
-      });
+    if (!isSessionExpired) {
+      setRecoveringSession(false);
+      return;
     }
+    let active = true;
+    setRecoveringSession(true);
+    supabase.auth.signOut({ scope: "local" })
+      .catch(() => {})
+      .finally(() => {
+        if (!active) return;
+        setError("세션이 만료되었습니다. 다시 로그인해주세요.");
+        setRecoveringSession(false);
+      });
+    return () => { active = false; };
   }, [isSessionExpired, supabase]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (recoveringSession || loading) return;
     setError("");
     setLoading(true);
 
@@ -65,6 +76,8 @@ export default function LoginPage() {
     }
 
     // 세션 생성 (동시 접속 제한)
+    const sessionFailure = "로그인 세션을 시작하지 못했습니다. 잠시 후 다시 시도해주세요.";
+    let sessionError: string | null = null;
     try {
       const sessionRes = await fetch("/api/session/create", {
         method: "POST",
@@ -72,15 +85,20 @@ export default function LoginPage() {
         body: JSON.stringify({ device_info: navigator.userAgent }),
       });
 
-      if (sessionRes.status === 409) {
-        const data = await sessionRes.json();
-        setError(data.error || "이미 다른 기기에서 접속 중입니다.");
-        await supabase.auth.signOut({ scope: "local" });
-        setLoading(false);
-        return;
+      if (!sessionRes.ok) {
+        const data = await sessionRes.json().catch(() => ({}));
+        sessionError = sessionRes.status === 409
+          ? data.error || "이미 다른 기기에서 접속 중입니다."
+          : sessionFailure;
       }
     } catch {
-      // 세션 생성 실패해도 로그인은 진행
+      sessionError = sessionFailure;
+    }
+    if (sessionError) {
+      await supabase.auth.signOut({ scope: "local" }).catch(() => {});
+      setError(sessionError);
+      setLoading(false);
+      return;
     }
 
     // 핸드폰 번호 확인(관리자는 제외)
@@ -191,8 +209,8 @@ export default function LoginPage() {
           )}
           {error && <p className="rounded-lg border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-400">{error}</p>}
 
-          <AuthButton type="submit" disabled={loading} className="mt-5">
-            {loading ? "로그인 중..." : <>로그인 <ArrowRight size={16} aria-hidden /></>}
+          <AuthButton type="submit" disabled={loading || recoveringSession} className="mt-5">
+            {recoveringSession ? "이전 세션 정리 중..." : loading ? "로그인 중..." : <>로그인 <ArrowRight size={16} aria-hidden /></>}
           </AuthButton>
 
           <div className="mt-8 flex items-center justify-between border-t border-white/5 pt-5 text-xs">
