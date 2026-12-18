@@ -314,12 +314,12 @@ export default function FeatureDictionary({
           >
             ← AI Class 전체 목록
           </a>
-          <div className="flex max-h-[156px] flex-col gap-0.5 overflow-y-auto pr-0.5">
+          <div className="flex flex-col gap-0.5">
             {OTHER_CLASS_LINKS.map((item) => (
               <a
                 key={item.href}
                 href={item.href}
-                className={`truncate rounded-md px-2 py-1 text-[12px] transition ${
+                className={`block shrink-0 truncate rounded-md px-2 py-1 text-[12px] leading-snug transition ${
                   item.cur
                     ? "bg-[#FEF3C7] font-extrabold text-[#92400E]"
                     : "font-semibold text-[#44403C] hover:bg-[#FFFDF9] hover:text-[#92400E]"
@@ -361,7 +361,7 @@ export default function FeatureDictionary({
         ))}
       </div>
 
-      <div className="min-h-0 flex-initial overflow-y-auto px-3 py-2.5">
+      <div className="px-3 py-2.5">
         <p className="px-2 pb-1.5 text-[11px] font-extrabold text-[#78716C]">분류 {categories.length}</p>
         {["", ...categories].map((c) => (
           <button
@@ -406,8 +406,8 @@ export default function FeatureDictionary({
 
   return (
     <div className="min-h-screen bg-[#FAF8F4] text-[#1C1917] md:flex">
-      {/* 데스크톱: 왼쪽 고정 사이드바 */}
-      <aside className="sticky top-0 hidden h-screen w-[264px] shrink-0 border-r border-[#E7E1D6] bg-[#FFFDF9] md:block">{sidebar}</aside>
+      {/* 데스크톱: 왼쪽 사이드바 (내부 스크롤 없음) */}
+      <aside className="hidden w-[264px] shrink-0 self-stretch border-r border-[#E7E1D6] bg-[#FFFDF9] md:block">{sidebar}</aside>
 
       {/* 모바일: 위쪽 고정 바 + ☰ 서랍 */}
       <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-[#E7E1D6] bg-[#FFFDF9] px-4 md:hidden">
@@ -435,7 +435,7 @@ export default function FeatureDictionary({
             role="dialog"
             aria-modal="true"
             aria-label={`${AIMASTER_CLASS.title} 메뉴`}
-            className="absolute inset-y-0 left-0 w-[280px] max-w-[85vw] bg-[#FFFDF9] shadow-xl"
+            className="absolute inset-y-0 left-0 w-[280px] max-w-[85vw] overflow-y-auto bg-[#FFFDF9] shadow-xl"
           >
             <button
               type="button"
