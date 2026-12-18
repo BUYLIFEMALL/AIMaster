@@ -632,9 +632,6 @@ export default function FeatureDictionary({
               </p>
             )}
 
-            <p className="mt-10 text-center text-xs text-[#A8A29E]">
-              © {new Date().getFullYear()} {AIMASTER_CLASS.owner} · {AIMASTER_CLASS.brand}
-            </p>
           </section>
         </div>
       </main>

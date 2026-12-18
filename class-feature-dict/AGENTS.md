@@ -11,3 +11,4 @@
 7. **UI 메모**: 명세 `D:/PDS/_tmp/AGY-CLASSDESIGN-FEATDICT-LIGHT-1OPT-SPEC-20261216/SPEC.md`. 모바일 767px 이하 위쪽 바 + ☰ 서랍.
 
 - v1.12 (2026-12-19, Claude-class) 주인님 지시로 제목 주변의 「AIMaster AI Class」·「회원 무료」 문구 삭제.
+- [x] 2026-12-19 v1.13 주인님 지시로 화면 맨 아래 저작권 줄 삭제(Claude-class). NOTICE 등 고지 파일은 그대로.
