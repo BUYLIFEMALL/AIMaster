@@ -217,7 +217,7 @@ footer.own p{margin:2px 0}
 /* ===== AIMaster 왼쪽 메뉴 틀(A안, docs/SIDEBAR_LAYOUT_STANDARD.md) ===== */
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .shell{display:flex;align-items:flex-start;min-height:100vh}
-.sb{position:sticky;top:0;width:256px;flex:0 0 256px;height:100vh;display:flex;flex-direction:column;border-right:1px solid var(--line);background:#fff;padding:16px 12px 12px;font-size:13.5px}
+.sb{position:relative;width:256px;flex:0 0 256px;height:auto;align-self:stretch;display:flex;flex-direction:column;border-right:1px solid var(--line);background:#fff;padding:16px 12px 12px;font-size:13.5px;overflow:visible}
 .sb-head{flex-shrink:0;position:relative;padding:0 4px}
 .sb-brand{display:block;text-decoration:none;font-weight:800;font-size:24px;line-height:1.25;letter-spacing:-.03em;white-space:nowrap;color:var(--ink)}
 .sb-brand span{display:inline}
@@ -229,7 +229,7 @@ footer.own p{margin:2px 0}
 .sb-backs{display:flex;flex-direction:column;align-items:flex-start;margin:6px 0 10px}
 .sb-backs .sb-back{margin:0;padding:3px 0}
 .sb-x{display:none;position:absolute;right:0;top:0;border:0;background:none;font-size:18px;padding:4px 8px}
-.sb-menu{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 2px 4px}
+.sb-menu{flex:0 0 auto;min-height:0;overflow:visible;padding:0 2px 4px}
 .sb-home{display:flex;gap:10px;align-items:center;padding:8px;border-radius:10px;text-decoration:none;color:#334155;font-weight:700}
 .sb-home i{flex:0 0 24px;height:24px;display:grid;place-items:center;font-style:normal;font-size:16px;color:#64748b}
 .sb-home small{display:block;font-weight:500;color:var(--soft);font-size:11.5px}
@@ -512,7 +512,7 @@ svg.mv .mv-draw{animation-name:swn-draw;stroke-dasharray:1}
 .movenote .lg-btn.lg-ghost{background:#fff;color:#92400e}
 
 /* ===== Option 2: Warm Paper & Champagne Gold 리뉴얼 ===== */
-.sb{width:264px;flex:0 0 264px;background:#FFFDF9;border-right:1px solid #E7E1D6;padding:16px 14px 16px;overflow-y:auto}
+.sb{width:264px;flex:0 0 264px;background:#FFFDF9;border-right:1px solid #E7E1D6;padding:16px 14px 20px;overflow:visible}
 .sb-head{padding:0 0 12px;border-bottom:1px solid #EFECE4}
 .sb-brand-box{display:flex;align-items:flex-start;gap:10px}
 .sb-brand-ic{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#D97706,#B45309);color:#fff;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;box-shadow:0 2px 6px rgba(180,83,9,.22)}
@@ -524,7 +524,7 @@ svg.mv .mv-draw{animation-name:swn-draw;stroke-dasharray:1}
 .sb-other-hd{font-size:11px;font-weight:800;color:#78716C;padding:0 4px 6px}
 .sb-other-all{display:flex;align-items:center;gap:6px;padding:7px 9px;border-radius:8px;background:#FFFDF9;border:1px solid #E7E1D6;color:#1C1917;font-size:12.5px;font-weight:700;text-decoration:none;margin-bottom:6px}
 .sb-other-all:hover{border-color:#D97706;background:#FEF3C7;color:#92400E}
-.sb-other-list{display:flex;flex-direction:column;gap:2px;max-height:166px;overflow-y:auto;padding-right:2px}
+.sb-other-list{display:flex;flex-direction:column;gap:2px;max-height:none;overflow:visible;padding-right:0}
 .sb-other-list a{display:flex;align-items:center;gap:6px;padding:5px 8px;border-radius:7px;font-size:12px;font-weight:600;color:#44403C;text-decoration:none}
 .sb-other-list a:hover{background:#FFFDF9;color:#92400E}
 .sb-other-list a.cur{background:#FEF3C7;color:#92400E;font-weight:800}
