@@ -229,7 +229,9 @@
 .bl-acct button:hover{border-color:#D97706;color:#92400E}
 .bl-side a:focus-visible,.bl-side button:focus-visible,.bl-mtop button:focus-visible{outline:3px solid #F59E0B;outline-offset:2px}
 .bl-mtop,.bl-scrim{display:none}
-@media (min-width:768px){body{position:relative;min-height:100vh;padding-left:var(--bl-w)}.pills-wrap{display:none}}
+@media (min-width:768px){body{position:relative;min-height:100vh;padding-left:var(--bl-w)}.pills-wrap{display:none}
+  .bl-side{position:fixed;top:0;bottom:0;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+  .bl-side::-webkit-scrollbar{display:none}}
 @media (max-width:767px){
   body{padding-top:54px}
   .bl-mtop{display:flex;align-items:center;gap:10px;position:fixed;top:0;left:0;right:0;height:54px;padding:0 12px;background:#FFFDF9;border-bottom:1.5px solid #E2DED5;z-index:72;font-family:'Pretendard','Pretendard Variable','Apple SD Gothic Neo','Malgun Gothic',sans-serif}
@@ -647,7 +649,7 @@
   if(qEl) qEl.addEventListener('input',renderSideMenu);
   if(rail) new MutationObserver(renderSideMenu).observe(rail,{subtree:true,childList:true,attributes:true});
   renderSideMenu();
-  function syncBodyH(){ var s=document.getElementById('blSide'); if(s && window.innerWidth>=768){ document.body.style.minHeight=s.scrollHeight+'px'; } else { document.body.style.minHeight=''; } }
+  function syncBodyH(){ document.body.style.minHeight=''; }  /* v1.10: 넓은 화면 좌측 메뉴는 화면 높이에 고정(스크롤바 숨김) — 페이지 높이를 메뉴에 맞추지 않아 푸터 아래 빈 공간이 생기지 않음 */
   syncBodyH();
   if(typeof ResizeObserver!=='undefined'){ var sEl=document.getElementById('blSide'); if(sEl) new ResizeObserver(syncBodyH).observe(sEl); }
   window.addEventListener('resize',syncBodyH);
