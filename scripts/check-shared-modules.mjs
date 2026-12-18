@@ -639,6 +639,7 @@ const MODULES = [
     id: "gemini-image-client",
     source: "ai-image-studio/lib/providers/geminiImage.ts",
     copies: [
+      "homepage-builder/src/lib/ai/geminiImage.ts", // 2026-12-18 홈페이지 제작 자동화 AI 사진
       "wp-blogger-auto/src/lib/image/geminiImage.ts", // 2026-11-11 AI 워드프레스·구글블로그 자동화 본문 이미지
       "threads-easy-planner/src/lib/ai/geminiImage.ts", // 2026-10-23 Threads AI 기획 자동화 이미지 모듈
       "ai-auto-blog/utils/ai/geminiImage.ts",
@@ -693,6 +694,7 @@ const MODULES = [
     id: "gemini-image-models",
     source: "ai-image-studio/lib/providers/nanoBananaModels.ts",
     copies: [
+      "homepage-builder/src/lib/ai/nanoBananaModels.ts", // 2026-12-18 홈페이지 제작 자동화 AI 사진
       "wp-blogger-auto/src/lib/image/nanoBananaModels.ts", // 2026-11-11 AI 워드프레스·구글블로그 자동화 본문 이미지
       "threads-easy-planner/src/lib/ai/nanoBananaModels.ts", // 2026-10-23 Threads AI 기획 자동화 이미지 모듈
       "ai-auto-blog/utils/news/nanoBananaConfig.ts",
