@@ -310,7 +310,7 @@ export default function FeatureDictionary({
           <p className="px-1 pb-1.5 text-[11px] font-extrabold text-[#78716C]">다른 AI Class 프로그램</p>
           <a
             href={CLASS_URL}
-            className="mb-1.5 flex items-center gap-1.5 rounded-lg border border-[#E7E1D6] bg-[#FFFDF9] px-2.5 py-1.5 text-[12px] font-bold text-[#1C1917] transition hover:border-[#D97706] hover:bg-[#FEF3C7] hover:text-[#92400E]"
+            className="mb-1.5 flex items-center gap-1.5 rounded-lg border border-[#E7E1D6] bg-[#FFFDF9] px-2.5 py-1.5 text-[12.5px] font-bold text-[#1C1917] transition hover:border-[#D97706] hover:bg-[#FEF3C7] hover:text-[#92400E]"
           >
             ← AI Class 전체 목록
           </a>
@@ -369,7 +369,7 @@ export default function FeatureDictionary({
             type="button"
             onClick={() => pickCategory(c)}
             aria-current={category === c ? "true" : undefined}
-            className={`flex min-h-9 w-full items-center justify-between rounded-[9px] border px-2.5 text-left text-[13px] transition ${
+            className={`flex min-h-9 w-full items-center justify-between rounded-[9px] border px-2.5 text-left text-[13.5px] transition ${
               category === c
                 ? "border-[#FDE68A] bg-[#FEF3C7] font-extrabold text-[#92400E]"
                 : "border-transparent font-semibold text-[#44403C] hover:bg-[#F5F1E8] hover:text-[#1C1917]"
