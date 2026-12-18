@@ -74,8 +74,8 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
 /* 2단 워크스페이스 (좌측 고정 메뉴 + 우측 아틀리에) */
 .shell{display:grid;grid-template-columns:var(--sidebar-w) minmax(0,1fr);min-height:calc(100vh - var(--topbar-h))}
 .sidebar{
-  position:sticky;top:var(--topbar-h);height:calc(100vh - var(--topbar-h));
-  overflow-y:auto;background:#FFFDF9;border-right:1px solid var(--line);
+  position:relative;height:auto;
+  overflow:visible;background:#FFFDF9;border-right:1px solid var(--line);
   padding:16px 14px 32px;display:flex;flex-direction:column;gap:14px;
 }
 .sb-brand{padding-bottom:12px;border-bottom:1px solid #EFECE4}
@@ -89,7 +89,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
 .sb-other-hd{font-size:11px;font-weight:800;color:var(--muted);padding:0 4px 6px}
 .sb-other-all{display:flex;align-items:center;gap:6px;padding:7px 9px;border-radius:8px;background:#FFFDF9;border:1px solid var(--line);color:var(--ink);font-size:12.5px;font-weight:700;margin-bottom:6px}
 .sb-other-all:hover{border-color:#D97706;background:#FEF3C7;color:#92400E}
-.sb-other-list{display:flex;flex-direction:column;gap:2px;max-height:166px;overflow-y:auto;padding-right:2px}
+.sb-other-list{display:flex;flex-direction:column;gap:2px;max-height:none;overflow:visible;padding-right:0}
 .sb-other-list a{display:flex;align-items:center;gap:6px;padding:5px 8px;border-radius:7px;font-size:12px;font-weight:600;color:#44403C}
 .sb-other-list a:hover{background:#FFFDF9;color:#92400E}
 .sb-other-list a.cur{background:#FEF3C7;color:#92400E;font-weight:800}
