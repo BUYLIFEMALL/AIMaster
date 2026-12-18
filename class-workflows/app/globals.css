@@ -229,7 +229,7 @@ body[data-page="item"] {
   margin-top: 8px;
   padding-top: 8px;
   border-top: 1px solid var(--aim-line);
-  flex: 1;
+  flex: 0 0 auto;
 }
 
 .aim-sb-catbtn {
