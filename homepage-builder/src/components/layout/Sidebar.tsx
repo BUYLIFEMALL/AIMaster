@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { BookOpen, ChevronDown, Globe, KeyRound, LayoutGrid, LayoutTemplate, LogOut, Menu, Star, X } from "lucide-react";
+import { BookOpen, ChevronDown, KeyRound, LayoutDashboard, LayoutGrid, LayoutTemplate, LogOut, Menu, Star, X } from "lucide-react";
 import { APP_NAME, APP_VERSION, MAIN_SITE } from "@/lib/version";
 import { useBookmarks } from "@/lib/client/bookmarks";
 
@@ -46,20 +46,23 @@ export function Sidebar({ userEmail, currentPath, nav }: { userEmail?: string; c
   const menu = (
     <>
       <div className="sidebar-brand">
-        <a href="/library" className="brand-row">
-          <span className="brand-icon"><Globe size={20} /></span>
-          <div>
-            <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-              <strong>{APP_NAME}</strong>
-              <span className="version-pill">{APP_VERSION}</span>
-            </div>
-            <small className="brand-sub">AIMaster · BUYLIFE</small>
+        <a href="/dashboard" className="brand-row">
+          <span className="brand-icon brand-emoji" aria-hidden="true">🖥️</span>
+          <div className="brand-title-wrap">
+            <strong className="brand-title-2line">
+              <span>홈페이지 제작</span>
+              <span>자동화</span>
+            </strong>
+            <span className="version-pill">{APP_VERSION}</span>
           </div>
         </a>
         <a className="other-programs" href={`${MAIN_SITE}/programs`}>← 다른 프로그램 보기</a>
       </div>
       <nav className="sidebar-nav" aria-label="프로그램 메뉴">
-        <p className="nav-caption">만들기 흐름</p>
+        <a className="nav-item dash-nav" aria-current={currentPath === "/dashboard" ? "page" : undefined} href="/dashboard">
+          <LayoutDashboard size={17} /><span>대시보드</span>
+        </a>
+        <p className="nav-caption" style={{ marginTop: "12px" }}>만들기 흐름</p>
         <a className="flow-item" aria-current={onLibrary && view === "templates" ? "page" : undefined} href="/library">
           <span className="step-number">1</span><div><strong>템플릿 고르기</strong><small>업종 · 스타일 {nav.templateTotal}종</small></div>
         </a>
@@ -115,7 +118,11 @@ export function Sidebar({ userEmail, currentPath, nav }: { userEmail?: string; c
       <aside className="desktop-sidebar">{menu}</aside>
       <div className="mobile-sidebar">
         <div className="mobile-header">
-          <strong>{APP_NAME}</strong>
+          <a href="/dashboard" style={{ display: "flex", alignItems: "center", gap: "6px", fontWeight: 800 }}>
+            <span aria-hidden="true">🖥️</span>
+            <strong>{APP_NAME}</strong>
+            <span className="version-pill">{APP_VERSION}</span>
+          </a>
           <button type="button" aria-label={open ? "메뉴 닫기" : "메뉴 열기"} onClick={() => setOpen((v) => !v)}>{open ? <X size={22} /> : <Menu size={22} />}</button>
         </div>
         {open && <div className="mobile-menu">{menu}</div>}
