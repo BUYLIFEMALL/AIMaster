@@ -9,7 +9,7 @@ AI Class 회원(코딩을 모르는 직장인·사장님·수강생)이 회의 �
 Next.js 14 App Router(화면은 `content/*.html`을 로그인 뒤 그대로 내보냄) · 원본 공용 런타임 `public/t/runtime.*.js`(NDT) + 도구별 `public/t/apps/*.js·css` · Supabase 공용 회원 인증 · Pretendard 글꼴.
 
 ## 3. 기능·구조·장단점
-- 주소: `/` 목록(찾기·업무 장면 8·누가 쓰나 10·도구 모양 8 분류), `/<도구>` 105개(`lib/pages.ts` 목록 밖은 404). 모두 로그인·이용 권한 필요(`middleware.ts` → `/login?redirect=`).
+- 주소: `/` 목록(찾기·기능별 분류 12·누가 쓰나 10·도구 모양 8 분류), `/<도구>` 105개(`lib/pages.ts` 목록 밖은 404). 모두 로그인·이용 권한 필요(`middleware.ts` → `/login?redirect=`).
 - 원본 변환: `node scripts/port-original.mjs <원본 수집 폴더>` — 글자 치환만, 치환 횟수가 어긋나거나 원본 흔적이 남으면 멈춤. `content/`·`lib/pages.ts`·`public/t/`를 다시 만든다.
 - 장점: 원본과 같은 도구 동작, 외부 서버 호출 없음(원본 의견함·방문 기록·사연 보내기·이용 순위 띠 제거), 도구 입력 내용은 회원별 열쇠(`ndt_u:<회원id>:<도구>`)로 이 브라우저에만 저장.
 - 한계: 이용 순위(「많이 쓰는 도구」)는 원본 서버 데이터라 뺐다. 팀 공유 저장 없음(원본과 같음).
@@ -17,6 +17,7 @@ Next.js 14 App Router(화면은 `content/*.html`을 로그인 뒤 그대로 내�
 
 ## 4. 버전
 - v1.01 (2026-12-17) 원본 「업무 도구 주문 사전」 복원, 이름 「바이브코딩 업무 도구 프롬프트」, AI Class 「업무자동화」 칸. 미배포 후보 R1(Claude-class).
+- v1.09 (2026-12-19, Claude-class) 도구 105개를 설명·기능 기준으로 다시 읽고 업무 장면 8개(6~24개로 치우침)를 기능별 분류 12개(5~11개)로 재편. 목록·왼쪽 메뉴(개수 표시)·칩·상세 머리글·「같은 분류 다른 도구」·찾기 글·곧 나올 도구 32개에 같이 적용. 분류는 `scripts/categories/categories.json` 한 곳에서 고치고 `python -X utf8 scripts/categories/apply.py`로 반영(도구가 빠지거나 겹치면 멈춤). `port-original.mjs`를 다시 돌리면 옛 분류로 돌아가므로 그 뒤 이 스크립트를 다시 실행한다.
 
 ## 5. 대기 작업
 `docs/HANDOFF_20261217.md`.
