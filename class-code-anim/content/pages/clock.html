@@ -1,0 +1,24 @@
+  <section class="box" id="clock" aria-labelledby="h-clock">
+    <h1 class="pg-h1" id="h-clock">⏰ 1. 먼저 원리 하나 — 영상은 시계입니다</h1>
+    <p class="sub">바늘을 3초에 놓으면 3초의 그림이, 6초에 놓으면 6초의 그림이 이미 정해져 있습니다. 코드는 «몇 초에 무엇이 어디에 있나»를 적은 시간표예요. 아래 막대로 바늘을 직접 옮겨 보세요.</p>
+    <div class="clockband">
+      <canvas id="clockCv" role="img" aria-label="0초부터 8초까지 눈금이 있는 시계"></canvas>
+      <div class="tstage">
+        <canvas id="tCv" role="img" aria-label="바늘이 가리키는 시각의 장면"></canvas>
+        <div class="trow">
+          <label for="tRange" class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">바늘 위치</label>
+          <input id="tRange" type="range" min="0" max="7.9" step="0.1" value="5.7" />
+          <span id="tOut">5.7초</span>
+          <button type="button" id="tAgain">같은 시각 다시 그리기</button>
+          <span id="tSame" aria-live="polite"></span>
+        </div>
+      </div>
+    </div>
+    <ul class="three">
+      <li><b>같은 시각엔 늘 같은 그림</b>100번 다시 뽑아도 점 하나 다르지 않습니다.</li>
+      <li><b>대본이 길어지면 시계만 길어집니다</b>그림을 처음부터 다시 그리지 않아요.</li>
+      <li><b>AI 영상은 매번 다른 시계</b>같은 요청도 뽑을 때마다 조금씩 다른 영상이 나옵니다.</li>
+    </ul>
+  </section>
+  <nav class="pg-nav" aria-label="이전·다음 페이지"><a href="/extreme"><small>← 이전</small>🚀 코드로 이렇게까지</a><a class="nx" href="/layers"><small>다음 →</small>🧅 2. 표현법 7겹</a></nav>
+<script type="module" src="/layers.js"></script>

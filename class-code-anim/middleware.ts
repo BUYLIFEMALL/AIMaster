@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { PAGES } from "@/lib/pages";
 import { cookieDomainForHost } from "@/lib/supabase/cookieDomain";
 
 // 도메인 통일(SSO): *.vercel.app 주소로 들어온 화면 요청은 buylife.xyz 주소로 보낸다(로그인 쿠키는 .buylife.xyz에서만 공유).
@@ -38,7 +39,7 @@ export async function middleware(request: NextRequest) {
   } = await supabase.auth.getUser();
   const { pathname } = request.nextUrl;
 
-  const protectedPath = pathname === "/";
+  const protectedPath = pathname === "/" || Object.hasOwn(PAGES, pathname.slice(1));
   if (!user && protectedPath) {
     // 로그인 뒤 원래 보던 견본으로 돌아오게 한다(같은 출처 경로만, lib/safeRedirect 가 다시 거른다)
     const to = new URL("/login", request.url);
@@ -55,4 +56,4 @@ export async function middleware(request: NextRequest) {
   return response;
 }
 
-export const config = { matcher: ["/", "/logout", "/login"] };
+export const config = { matcher: ["/", "/logout", "/login", "/:page(diff|extreme|clock|layers|all|cards|recipes|start|tools)"] };

@@ -18,23 +18,13 @@
   mq.addEventListener('change', function () { if (!mq.matches && isOpen()) close(false); else syncInert(); });
   syncInert();
 
-  var links = Array.prototype.slice.call(sb.querySelectorAll('[data-aim-sec]'));
-  function setActive(id) {
-    links.forEach(function (a) { a.classList.toggle('is-active', a.getAttribute('data-aim-sec') === id); });
-  }
-  links.forEach(function (a) {
-    a.addEventListener('click', function () {
-      setActive(a.getAttribute('data-aim-sec'));
-      if (isOpen()) close(false);
-    });
-  });
-  if ('IntersectionObserver' in window) {
-    var io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (en) { if (en.isIntersecting) setActive(en.target.id); });
-    }, { rootMargin: '-12% 0px -70% 0px', threshold: 0 });
-    links.forEach(function (a) {
-      var el = doc.getElementById(a.getAttribute('data-aim-sec'));
-      if (el) io.observe(el);
-    });
+  // 예전 한 장짜리 주소(/#cards, /#R01)로 들어오면 해당 페이지로 보낸다
+  var h = ''; try { h = decodeURIComponent(location.hash.slice(1)); } catch (e) {}
+  if (h && location.pathname === '/') {
+    if (h !== 'diff' && sb.querySelector('[data-aim-sec="' + h.replace(/[^\w-]/g, '') + '"]')) location.replace('/' + h);
+    else if (/^[A-Z]\d{2}$/.test(h)) location.replace('/cards#' + h);
+    else if (/^cat-/.test(h)) location.replace('/cards#' + h);
+    else if (/^layer-/.test(h)) location.replace('/layers#' + h);
+    else if (/^xd\d$/.test(h)) location.replace('/extreme#' + h);
   }
 })();

@@ -44,7 +44,10 @@ runs.forEach((r) => io.observe(r.st));
 })(performance.now());
 
 // 📋 요청 문장
-const vals = {}, lvl = {};
+// 카드 페이지에서 채운 칸을 레시피 페이지도 쓴다 — 이 탭에만, 회원 계정별로(탭을 닫으면 사라짐)
+const VKEY = 'ca_vals:' + ((document.querySelector('.aim-acc') || {}).textContent || '');
+const vals = (() => { try { return JSON.parse(sessionStorage.getItem(VKEY)) || {}; } catch (e) { return {}; } })(), lvl = {};
+const keep = () => { try { sessionStorage.setItem(VKEY, JSON.stringify(vals)); } catch (e) { /* 저장이 막혀도 이 화면에서는 그대로 씀 */ } };
 let DX = null;
 async function loadDx() { if (DX) return DX; try { DX = await (await fetch('dx.json')).json(); } catch (e) { DX = {}; } return DX; }
 const gOf = (d) => ({ ratio: d.ratio || '가로 16:9', color: '', file: '' });
@@ -55,7 +58,8 @@ function partsOf(code) {
 }
 function paint(card) { const code = card.id; const el = card.querySelector('.ask-txt'); if (el) el.innerHTML = partsHtml(partsOf(code), escH); }
 document.addEventListener('input', (e) => { const inp = e.target.closest && e.target.closest('.ccard .form input'); if (!inp) return;
-  const card = inp.closest('.ccard'); (vals[card.id] = vals[card.id] || {})[inp.dataset.f] = inp.value; paint(card); });
+  const card = inp.closest('.ccard'); (vals[card.id] = vals[card.id] || {})[inp.dataset.f] = inp.value; keep(); paint(card); });
+document.querySelectorAll('.ccard').forEach((card) => { const v = vals[card.id]; if (!v) return; card.querySelectorAll('.form input').forEach((i) => { if (v[i.dataset.f] != null) i.value = v[i.dataset.f]; }); paint(card); });
 const toast = $('toast'); let tt = 0;
 const say = (m) => { if (!toast) return; toast.textContent = m; toast.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => toast.classList.remove('on'), 2200); };
 async function copyText(txt) { try { await navigator.clipboard.writeText(txt); return true; } catch (e) {
