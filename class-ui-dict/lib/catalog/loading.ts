@@ -11,7 +11,7 @@ const RESET = `var r=this.closest('.dm-root');clearTimeout(r.swnT);r.classList.r
 export const loadingItems: Item[] = [
   {
     id: N(1), slug: "skeleton-screen", cat: "loading", ko: "내용 자리를 회색 덩어리로 먼저 그리는 뼈대 화면", en: "Skeleton screen", type: "기본",
-    tags: ["상품 목록", "글 목록", "프로필"], keys: ["스켈레톤", "뼈대 로딩", "자리 표시 로딩", "shimmer"],
+    tags: ["상품 목록", "글 목록", "프로필"], keys: ["스켈레톤", "뼈대 로딩", "자리 표시 로딩", "shimmer", "Skeleton Loading", "스켈레톤 로딩"],
     summary: "내용을 불러오는 동안 사진·제목·글이 들어갈 자리를 같은 모양의 회색 덩어리로 먼저 그려, 화면이 곧 채워질 것을 보여 줍니다.",
     problem: "목록을 불러오는 2초 동안 하얀 화면에 빙글빙글 표시만 있어서 느리고 고장 난 것 같대요.",
     solve: "내용 모양 그대로 회색 덩어리를 먼저 보여 주면 무엇이 올지 미리 알아 기다림이 짧게 느껴집니다.",

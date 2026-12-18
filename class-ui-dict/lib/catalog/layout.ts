@@ -99,7 +99,7 @@ export const layoutItems: Item[] = [
   },
   {
     id: L(5), slug: "sidebar-layout", cat: "layout", ko: "옆 메뉴가 붙어 있는 화면", en: "Sidebar layout", type: "기본",
-    tags: ["관리자 화면", "메뉴 접기", "프로그램 화면"], keys: ["사이드바", "옆 메뉴", "왼쪽 메뉴", "메뉴 접기"],
+    tags: ["관리자 화면", "메뉴 접기", "프로그램 화면"], keys: ["사이드바", "옆 메뉴", "왼쪽 메뉴", "메뉴 접기", "사이드바 레이아웃"],
     summary: "왼쪽에 세로 메뉴를 붙이고 나머지를 본문으로 씁니다.",
     problem: "메뉴가 늘어날수록 위쪽 가로 메뉴에 다 안 들어가서 줄이 넘쳐요.",
     solve: "메뉴를 왼쪽 세로 칸으로 옮기면 개수가 늘어도 아래로 쌓이고, 접으면 본문을 넓게 씁니다.",
@@ -122,7 +122,7 @@ export const layoutItems: Item[] = [
   },
   {
     id: L(6), slug: "split-view", cat: "layout", ko: "두 칸을 반반 나눈 화면", en: "Split view", type: "기본",
-    tags: ["나란히 비교", "원문·번역", "편집·미리보기"], keys: ["반반", "나란히", "비교", "미리보기"],
+    tags: ["나란히 비교", "원문·번역", "편집·미리보기"], keys: ["반반", "나란히", "비교", "미리보기", "Split Layout", "분할형 레이아웃", "분할 화면"],
     summary: "화면을 같은 크기 두 칸으로 나눠 나란히 봅니다.",
     problem: "원문과 번역, 글쓰기와 미리보기를 번갈아 열어 보느라 손이 바빠요.",
     solve: "화면을 반으로 나눠 두 내용을 나란히 두면 눈만 옮겨 바로 비교합니다.",
@@ -168,7 +168,7 @@ export const layoutItems: Item[] = [
   },
   {
     id: L(8), slug: "bento-grid", cat: "layout", ko: "크기 다른 상자를 맞춰 담은 모음판", en: "Bento grid", type: "변형",
-    tags: ["기능 소개", "대시보드 요약", "포트폴리오"], keys: ["벤토", "크기 다른 상자", "모음판"],
+    tags: ["기능 소개", "대시보드 요약", "포트폴리오"], keys: ["벤토", "크기 다른 상자", "모음판", "벤토 그리드"],
     summary: "중요도에 따라 크기가 다른 상자들을 빈틈없이 한 판에 맞춰 넣습니다.",
     problem: "기능 소개를 같은 크기 카드로만 나열했더니 무엇이 중요한지 안 보여요.",
     solve: "중요한 것은 큰 상자, 덜 중요한 것은 작은 상자로 크기를 달리해 한 판에 담으면 눈이 큰 것부터 봅니다.",
@@ -214,7 +214,7 @@ export const layoutItems: Item[] = [
   },
   {
     id: L(10), slug: "uniform-card-grid", cat: "layout", ko: "같은 크기 카드를 줄 맞춰 놓기", en: "Uniform card grid", type: "기본",
-    tags: ["상품 목록", "프로그램 목록", "비교"], keys: ["카드 격자", "같은 크기", "그리드"],
+    tags: ["상품 목록", "프로그램 목록", "비교"], keys: ["카드 격자", "같은 크기", "그리드", "Card Layout", "카드형 레이아웃", "카드 레이아웃"],
     summary: "같은 크기 카드를 가로·세로 줄을 맞춰 바둑판처럼 놓습니다.",
     problem: "상품을 나열했는데 카드 크기가 제각각이라 비교하기 어렵고 지저분해 보여요.",
     solve: "모든 카드를 같은 크기·같은 구성으로 맞추면 같은 자리에 같은 정보가 있어 바로 비교됩니다.",
@@ -260,7 +260,7 @@ export const layoutItems: Item[] = [
   },
   {
     id: L(12), slug: "responsive-grid", cat: "layout", ko: "화면 폭에 따라 칸 수가 바뀌는 격자", en: "Responsive grid", type: "기본",
-    tags: ["반응형", "휴대폰 대응", "칸 수 자동"], keys: ["반응형", "칸 수", "휴대폰에서 깨짐", "휴대폰"],
+    tags: ["반응형", "휴대폰 대응", "칸 수 자동"], keys: ["반응형", "칸 수", "휴대폰에서 깨짐", "휴대폰", "반응형 그리드"],
     summary: "넓으면 4칸, 좁아지면 3·2·1칸으로 칸 수를 자동으로 줄입니다.",
     problem: "넓은 화면에서 만든 4칸 목록이 휴대폰에서 다닥다닥 붙거나 옆으로 넘쳐요.",
     solve: "칸 수를 폭에 맞춰 정해 두면 휴대폰에서는 1~2칸으로 자연스럽게 줄어듭니다.",
@@ -307,7 +307,7 @@ export const layoutItems: Item[] = [
   },
   {
     id: L(14), slug: "sticky-header", cat: "layout", ko: "스크롤해도 위에 붙어 있는 머리글", en: "Sticky header", type: "기본",
-    tags: ["메뉴 고정", "긴 페이지", "쇼핑몰"], keys: ["머리글 고정", "헤더 고정", "스크롤해도"],
+    tags: ["메뉴 고정", "긴 페이지", "쇼핑몰"], keys: ["머리글 고정", "헤더 고정", "스크롤해도", "고정형 헤더", "고정 헤더"],
     summary: "아래로 스크롤해도 머리글(메뉴·검색)이 화면 위에 붙어 따라옵니다.",
     problem: "긴 페이지를 내려 읽다가 메뉴나 검색을 쓰려면 맨 위까지 다시 올라가야 해요.",
     solve: "머리글을 화면 위에 붙여 두면 어디까지 내려가 있든 메뉴·검색을 바로 씁니다.",
@@ -378,7 +378,7 @@ export const layoutItems: Item[] = [
   },
   {
     id: L(17), slug: "hero-section", cat: "layout", ko: "첫 화면을 가득 채운 큰 소개 띠", en: "Hero section", type: "기본",
-    tags: ["첫 화면", "랜딩 페이지", "행동 유도"], keys: ["히어로", "첫 화면", "큰 소개"],
+    tags: ["첫 화면", "랜딩 페이지", "행동 유도"], keys: ["히어로", "첫 화면", "큰 소개", "히어로 섹션"],
     summary: "페이지 맨 위를 큰 제목·한 줄 설명·행동 버튼·대표 그림으로 채웁니다.",
     problem: "첫 화면에 정보를 잔뜩 넣었더니 무슨 서비스인지 한눈에 안 들어온대요.",
     solve: "첫 화면은 한 문장 제목, 한 줄 설명, 버튼 하나, 그림 하나로 비우면 3초 안에 무엇인지 전달됩니다.",
@@ -583,6 +583,29 @@ export const layoutItems: Item[] = [
       html: `<div class="X"><div class="bx ac">머리글</div><div class="mn"><button class="tb" data-act="toggle:long">내용 늘리기 / 줄이기</button><div class="few">검색 결과 1건(가상)</div><div class="more">${lines(14)}</div></div><div class="bx">꼬리말</div></div>`,
       css: `.X{display:flex;flex-direction:column;gap:6px;min-height:250px}.X .mn{flex:1;display:flex;flex-direction:column;gap:6px}.X .mn .tb{align-self:flex-start}.X .more{display:none}.X.long .more{display:block}`,
       result: "내용이 짧을 때도 꼬리말은 견본 바닥에 있고, 내용이 길어지면 내용 뒤로 밀려납니다.",
+    },
+  },
+  {
+    id: L(26), slug: "responsive-layout", cat: "layout", ko: "화면 크기에 맞춰 배치가 통째로 바뀌는 반응형 화면", en: "Responsive layout", type: "기본",
+    tags: ["PC·태블릿·휴대폰", "쇼핑몰", "회사 홈페이지"], keys: ["반응형", "반응형 레이아웃", "반응형 웹", "Responsive Layout", "모바일 대응", "브레이크포인트", "breakpoint"],
+    summary: "넓은 화면·태블릿·휴대폰마다 메뉴·본문·옆 칸의 자리를 정해 두고, 화면 폭에 따라 배치를 통째로 바꿉니다.",
+    problem: "PC에서 만든 화면을 휴대폰으로 열면 메뉴·본문·옆 칸이 한 줄에 끼어 글씨가 깨알만 해져요.",
+    solve: "화면 폭 구간마다 배치를 따로 정하면, 휴대폰에서는 메뉴가 ☰ 버튼으로 접히고 옆 칸이 본문 아래로 내려가 한 줄로 편하게 읽힙니다.",
+    bad: "PC 배치를 그대로 줄임 — 휴대폰에서 세 칸이 찌그러짐",
+    good: "폭마다 배치가 바뀜 — 휴대폰은 ☰ 메뉴 + 한 줄",
+    tip: "화면을 먼저 휴대폰 기준으로 짜고 넓은 화면에서 칸을 늘리면 덜 깨집니다. 구간은 보통 768px(태블릿)·1024px(PC) 두 개면 충분합니다.",
+    when: ["회원이 PC와 휴대폰을 함께 쓰는 모든 웹 화면", "메뉴·본문·옆 칸처럼 영역이 여러 개인 화면"],
+    avoid: ["휴대폰 전용 앱 화면처럼 한 가지 폭만 쓰는 경우", "카드 개수만 바꾸면 되는 목록(칸 수가 바뀌는 격자로 충분)"],
+    how: ["‘넓게’: 왼쪽 메뉴 · 본문 · 오른쪽 옆 칸이 나란히", "‘태블릿’: 왼쪽 메뉴가 ☰로 접히고 옆 칸은 본문 아래로", "‘휴대폰’: 모두 한 줄, 카드도 한 칸씩"],
+    req: ["화면 폭 1024px 이상은 왼쪽 메뉴(220px) · 본문 · 오른쪽 옆 칸(260px) 세 칸으로 배치해 주세요", "768~1023px에서는 왼쪽 메뉴를 숨기고 머리글에 ☰ 버튼을 두어 누르면 메뉴가 펼쳐지게, 옆 칸은 본문 아래로 내려 주세요", "767px 이하에서는 모든 영역을 한 줄로 쌓고 카드 목록은 한 칸씩, 글씨는 16px 이상으로 해 주세요", "구간이 바뀌어도 메뉴 항목·순서·내용은 그대로 두고 자리만 바꿔 주세요"],
+    compare: [{ slug: "responsive-grid", diff: "칸 수가 바뀌는 격자는 카드 개수만 바뀝니다. 반응형 화면은 메뉴·본문·옆 칸의 자리까지 통째로 바뀝니다." }, { slug: "container-query-layout", diff: "칸 크기 따라 바뀌는 카드는 놓인 칸의 폭을 보고, 반응형 화면은 전체 화면 폭을 봅니다." }],
+    similar: ["responsive-grid", "off-canvas-layout", "bottom-tab-layout"],
+    wire: [[8, 10, 144, 10, "a"], [8, 24, 30, 66, "o"], [42, 24, 74, 30, "f"], [42, 58, 34, 32, "f"], [80, 58, 36, 32, "f"], [120, 24, 32, 66, "d"]],
+    demo: {
+      hint: "‘넓게·태블릿·휴대폰’을 차례로 눌러 보세요. 태블릿·휴대폰에서는 ☰ 를 눌러 메뉴를 펼칠 수 있습니다.",
+      html: `<div class="X"><div class="hd"><button class="hb" data-act="toggle:open" aria-label="메뉴 열기">☰</button><b>주말 캠핑 가게(가상)</b></div><div class="bd"><nav class="nv"><a>🏠 홈</a><a>⛺ 텐트</a><a>🔦 조명</a><a>🍳 요리</a></nav><main class="mn"><div class="bx ac">오늘의 추천</div><div class="gd">${["의자", "랜턴", "버너", "보온병"].map((n) => `<div class="bx">${n}</div>`).join("")}</div></main><aside class="sd bx">옆 칸 · 장바구니 요약</aside></div></div>`,
+      css: `.X .hd{display:flex;align-items:center;gap:8px;padding:6px 8px;border:1.5px solid #cbd5e1;border-radius:var(--r);margin-bottom:8px}.X .hb{display:none;width:30px;height:30px;border:1.5px solid #cbd5e1;background:#fff;border-radius:var(--r)}.X .bd{display:grid;grid-template-columns:120px 1fr 140px;gap:8px}.X .nv{display:flex;flex-direction:column;gap:4px;border:1.5px solid #cbd5e1;border-radius:var(--r);padding:6px}.X .nv a{padding:4px 6px;border-radius:6px;font-size:12px}.X .mn{display:flex;flex-direction:column;gap:6px}.X .gd{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}.X .gd .bx{height:44px}.X .sd{min-height:110px;align-items:flex-start}@container demo (max-width:760px){.X .hb{display:block}.X .bd{grid-template-columns:1fr}.X .nv{display:none}.X.open .nv{display:flex;flex-direction:row;flex-wrap:wrap}.X .sd{min-height:44px}}@container demo (max-width:520px){.X .gd{grid-template-columns:1fr}}`,
+      result: "넓은 화면은 메뉴·본문·옆 칸 세 칸, 760px 아래는 ☰ 메뉴 + 옆 칸이 본문 아래, 520px 아래는 카드까지 한 칸씩 쌓입니다.",
     },
   },
 ];

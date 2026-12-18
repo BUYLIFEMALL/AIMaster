@@ -9,7 +9,7 @@ const P = `.X{position:relative;min-height:230px}.X .dim{display:none;position:a
 export const popupItems: Item[] = [
   {
     id: N(1), slug: "modal-dialog", cat: "popup", ko: "뒤를 어둡게 하고 가운데 띄우는 창", en: "Modal dialog", type: "기본",
-    tags: ["상세 보기", "간단 입력", "중요 안내"], keys: ["모달", "팝업창", "대화 상자", "레이어 팝업"],
+    tags: ["상세 보기", "간단 입력", "중요 안내"], keys: ["모달", "팝업창", "대화 상자", "레이어 팝업", "Modal", "Dialog", "대화상자"],
     summary: "뒤 화면을 어둡게 덮고 가운데에 작은 창을 띄워, 이 일을 끝내기 전엔 뒤를 못 누르게 합니다.",
     problem: "주소를 고치려고 다른 페이지로 넘어갔다 오면 적던 주문서가 다 날아가요.",
     solve: "같은 화면 위에 창을 띄워 고치게 하면 뒤의 주문서는 그대로 두고 잠깐의 일만 끝냅니다.",
@@ -57,7 +57,7 @@ export const popupItems: Item[] = [
   },
   {
     id: N(3), slug: "toast-notification", cat: "popup", ko: "잠깐 떴다 사라지는 작은 알림", en: "Toast notification", type: "기본",
-    tags: ["저장 완료", "복사 완료", "보내기 완료"], keys: ["토스트", "작은 알림", "잠깐 알림", "완료 알림"],
+    tags: ["저장 완료", "복사 완료", "보내기 완료"], keys: ["토스트", "작은 알림", "잠깐 알림", "완료 알림", "Toast", "토스트 알림"],
     summary: "화면 아래나 위에 ‘저장했어요’ 같은 짧은 알림을 2~3초 띄웠다가 저절로 사라지게 합니다.",
     problem: "저장할 때마다 ‘저장되었습니다 [확인]’ 창이 떠서 매번 확인을 눌러야 해요.",
     solve: "알려만 주면 되는 일은 잠깐 떴다 사라지는 알림으로 바꾸면 일의 흐름이 끊기지 않습니다.",
@@ -81,7 +81,7 @@ export const popupItems: Item[] = [
   },
   {
     id: N(4), slug: "snackbar-undo", cat: "popup", ko: "되돌리기 버튼이 붙은 알림", en: "Snackbar with undo", type: "패턴",
-    tags: ["삭제", "보관", "옮기기"], keys: ["되돌리기", "실행 취소", "스낵바", "언두"],
+    tags: ["삭제", "보관", "옮기기"], keys: ["되돌리기", "실행 취소", "스낵바", "언두", "Snackbar", "스낵바 알림"],
     summary: "지운 뒤 아래에 ‘메일을 지웠어요 · 되돌리기’를 몇 초 띄워, 실수면 바로 되돌리게 합니다.",
     problem: "메일 하나 지울 때마다 ‘정말 삭제할까요?’를 물어서 정리하는 데 한참 걸려요.",
     solve: "먼저 지우고 몇 초 동안 되돌리기를 주면 묻지 않아도 실수를 바로잡을 수 있어 빠릅니다.",
@@ -225,7 +225,7 @@ export const popupItems: Item[] = [
   },
   {
     id: N(10), slug: "side-drawer-panel", cat: "popup", ko: "옆에서 밀려 나와 내용을 보여 주는 패널", en: "Side drawer panel", type: "변형",
-    tags: ["상세 보기", "장바구니", "편집 패널"], keys: ["사이드 패널", "드로어", "옆 패널", "슬라이드 패널"],
+    tags: ["상세 보기", "장바구니", "편집 패널"], keys: ["사이드 패널", "드로어", "옆 패널", "슬라이드 패널", "Drawer"],
     summary: "목록에서 하나를 누르면 오른쪽에서 패널이 밀려 나와 상세를 보여 주고, 목록은 그대로 남습니다.",
     problem: "주문 목록에서 상세를 보려면 새 페이지로 갔다 와야 해서 어디까지 봤는지 잊어요.",
     solve: "오른쪽 패널로 상세를 열면 목록 위치는 그대로라 하나씩 열어 보며 빠르게 훑습니다.",
