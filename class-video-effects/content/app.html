@@ -360,11 +360,11 @@ html.edit-review #ndfb-btn, html.edit-review #ndst-btn, html.edit-review #ndst-p
   --aim-box-bg:#F3EFE6;--aim-sb-w:268px;
 }
 html,body{background:var(--aim-bg)!important;color:var(--aim-ink)}
-body{padding-left:var(--aim-sb-w)}
+body{position:relative;min-height:100vh;padding-left:var(--aim-sb-w)}
 .filters{background:rgba(250,248,244,.96)!important}
 .aim-sb,.aim-mobbar{font:500 14px/1.5 "Pretendard","Pretendard Variable",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--aim-ink);word-break:keep-all;box-sizing:border-box}
 .aim-sb *,.aim-mobbar *{box-sizing:border-box}
-.aim-sb{position:fixed;top:0;left:0;bottom:0;width:var(--aim-sb-w);display:flex;flex-direction:column;background:var(--aim-surface);border-right:1px solid var(--aim-line);overflow-y:auto;z-index:60}
+.aim-sb{position:absolute;top:0;left:0;bottom:auto;min-height:100%;width:var(--aim-sb-w);display:flex;flex-direction:column;background:var(--aim-surface);border-right:1px solid var(--aim-line);overflow:visible;z-index:60}
 .aim-sb-top{padding:16px 16px 12px;border-bottom:1px solid var(--aim-line);flex-shrink:0}
 .aim-brand-row{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
 .aim-brand-left{display:flex;align-items:center;gap:10px;min-width:0}
@@ -412,7 +412,7 @@ body{padding-left:var(--aim-sb-w)}
   .aim-mobtitle{flex:1;min-width:0;display:flex;align-items:center;gap:6px;overflow:hidden}
   .aim-mobtitle strong{font-size:14.5px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .aim-mobback{font-size:12.5px;font-weight:800;color:var(--aim-gold);text-decoration:none;white-space:nowrap}
-  .aim-sb{width:min(88vw,var(--aim-sb-w));transform:translateX(-100%);transition:transform .2s ease;box-shadow:none}
+  .aim-sb{position:fixed;top:0;left:0;bottom:0;min-height:0;overflow-y:auto;width:min(88vw,var(--aim-sb-w));transform:translateX(-100%);transition:transform .2s ease;box-shadow:none}
   .aim-drawer-open .aim-sb{transform:none;box-shadow:0 10px 40px rgba(28,25,23,.25)}
   .aim-close{display:inline-flex;align-items:center;justify-content:center}
   .aim-drawer-open .aim-backdrop{display:block;position:fixed;inset:0;background:rgba(28,25,23,.45);z-index:58}
