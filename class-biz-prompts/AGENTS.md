@@ -38,3 +38,4 @@ node scripts/port-original.mjs D:/PDS/_tmp/claude-analysis/biz-20261217/src
 
 ## 운영 기록
 - 2026-12-17 v1.01 첫 배포: Vercel 프로젝트 `class-biz-prompts`(prj_YtbYFE5CIk7yHQKh1pGTAO2Fewgd), 운영 dpl_5CAWngJDXXmxWSUM5DxJiQ7pwWt6, 도메인 https://class-biz-prompts.buylife.xyz. Codex-classtest R1 검수 통과(msg_ccbfaeadea10). 운영 DB programs 1행 등록(sort 10005, FREE·NEW, 주인님 승인). 썸네일: 2026-12-17 지침(PLATFORM_PATTERNS §13) 실사 틀로 관리자 Gemini 키 2회 생성(1회차 화면 글자 보여 재생성), program-images/catalog/class-biz-prompts-thumbnail.jpg 업로드·thumbnail_url 반영(원본 public/thumbs/biz.jpg는 제목 글자가 있어 카탈로그에 쓰지 않음).
+- v1.10 (2026-12-19, Claude-class) 「눌러 보기」를 그림 아래 띠로 옮겨 그림 속 단추를 가리지 않게.

@@ -219,3 +219,12 @@ a.card:hover {
     border-radius: 14px !important;
   }
 }
+
+/* 「눌러 보기」를 그림 위가 아니라 그림 아래 띠로(그림 속 단추를 덮지 않게, v1.10) */
+.shot span {
+  position: static;
+  display: block;
+  border-radius: 0 !important;
+  padding: 9px 12px;
+  text-align: center;
+}

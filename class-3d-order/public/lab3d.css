@@ -220,3 +220,19 @@ body.lab3d-viewer #note {
     font-size: 12px !important;
   }
 }
+
+/* v1.09 텀블러처럼 제목이 h1·p인 견본도 어두운 제목 칸에서 읽히게 */
+body.lab3d-viewer #title h1 { color: #F8FAFC !important; font-size: 18px !important; }
+body.lab3d-viewer #title p { color: #7DD3FC !important; font-size: 12.5px !important; }
+body.lab3d-viewer #card h2 { color: #38BDF8 !important; }
+/* 위·아래가 함께 정해져 세로 띠로 늘어나던 안내를 글자 높이로 */
+body.lab3d-viewer #note { top: auto !important; }
+@media (max-width: 760px) {
+  /* 제목 칸이 오른쪽 위 단추(← 목록·프롬프트)와 겹치지 않게 */
+  body.lab3d-viewer #title { max-width: calc(100vw - 182px); box-sizing: border-box; }
+  body.lab3d-viewer #title h1 { font-size: 15px !important; }
+  body.lab3d-viewer #title p { font-size: 11px !important; }
+  body.lab3d-viewer:has(#panel) #caption { top: 92px !important; }
+  body.lab3d-viewer:has(#hud):not(:has(#hud #caption)) #caption { top: 84px !important; }
+  body.lab3d-viewer:has(#title h1) #note { bottom: 124px !important; }
+}

@@ -29,3 +29,4 @@ Next.js 14(App Router)·TypeScript·Tailwind·Supabase. 화면 본문은 검수�
 
 ## 7. UI/UX
 원본 디자인(wf.css) 유지 + AIMaster 공용 껍데기(좌측/상단 바·저장공간 위젯). 모바일은 원본 반응형 유지.
+- v1.16 (2026-12-19, Claude-class) 본문 조각 101개의 남는 닫는 태그 삭제로 첫 화면 React #418/#423 오류 해소.
