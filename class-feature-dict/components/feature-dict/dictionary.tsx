@@ -452,7 +452,7 @@ export default function FeatureDictionary({
               {AIMASTER_CLASS.brand}
             </p>
             <h1 className="whitespace-nowrap text-[clamp(1rem,4.2vw,2.5rem)] md:text-[min(2.5rem,calc((100vw-340px)/19))] font-black leading-tight tracking-tight text-[#1C1917]">
-              내가 원하는 프로그램 기능 구현 요청하기
+              내가 원하는 프로그램 기능 구현 바이블
             </h1>
             <p className="mx-auto mt-3 max-w-2xl break-keep text-[15.5px] leading-7 text-[#57534E]">{AIMASTER_CLASS.tagline}</p>
 
