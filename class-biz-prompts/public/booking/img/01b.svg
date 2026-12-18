@@ -1,34 +1,44 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 202" width="360" height="202" font-family="Pretendard, Pretendard Variable, Malgun Gothic, Apple SD Gothic Neo, sans-serif">
   <rect width="360" height="202" fill="#F4F6F5"/>
-  <rect x="14" y="14" width="154" height="174" rx="12" fill="#FFFFFF" stroke="#D1DBD5" stroke-width="1.2"/>
-  <rect x="24" y="23" width="84" height="21" rx="7" fill="#E6F4EA" stroke="#A7F3D0"/>
-  <rect x="28" y="26.5" width="14" height="14" rx="4" fill="#0F5132"/>
-  <text x="35" y="37" text-anchor="middle" fill="#FFFFFF" font-size="9.5" font-weight="900">1</text>
-  <text x="47" y="37" fill="#0F5132" font-size="8.8" font-weight="900">예약 입력</text>
-  <text x="24" y="62" fill="#111827" font-size="11" font-weight="900">자리·회차(공방)</text>
-  <text x="24" y="77" fill="#52605A" font-size="8.4" font-weight="700">원데이 클래스·교실</text>
-  <rect x="24" y="92" width="134" height="20" rx="5" fill="#F8FAF9" stroke="#D1DBD5"/>
-      <text x="32" y="105" fill="#374151" font-size="8.6" font-weight="800">회차 선택</text>
-      <text x="150" y="105" text-anchor="end" fill="#0F5132" font-size="8.6" font-weight="900">11시 / 14시</text>
-<rect x="24" y="116" width="134" height="20" rx="5" fill="#F8FAF9" stroke="#D1DBD5"/>
-      <text x="32" y="129" fill="#374151" font-size="8.6" font-weight="800">남은 자리</text>
-      <text x="150" y="129" text-anchor="end" fill="#0F5132" font-size="8.6" font-weight="900">2자리 남음</text>
-<rect x="24" y="140" width="134" height="20" rx="5" fill="#F8FAF9" stroke="#D1DBD5"/>
-      <text x="32" y="153" fill="#374151" font-size="8.6" font-weight="800">정원 마감</text>
-      <text x="150" y="153" text-anchor="end" fill="#0F5132" font-size="8.6" font-weight="900">자동 닫힘</text>
-  <circle cx="180" cy="101" r="14" fill="#0F5132"/>
-  <text x="180" y="105.5" text-anchor="middle" fill="#FFFFFF" font-size="13" font-weight="900">→</text>
-  <rect x="192" y="14" width="154" height="174" rx="12" fill="#FFFFFF" stroke="#0F5132" stroke-width="1.6"/>
-  <rect x="202" y="23" width="84" height="21" rx="7" fill="#0F5132"/>
-  <rect x="206" y="26.5" width="14" height="14" rx="4" fill="#FFFFFF"/>
-  <text x="213" y="37" text-anchor="middle" fill="#0F5132" font-size="9.5" font-weight="900">2</text>
-  <text x="225" y="37" fill="#FFFFFF" font-size="8.8" font-weight="900">목업 화면</text>
-  <text x="202" y="62" fill="#0F5132" font-size="11" font-weight="900">회차별 정원 예약</text>
-  <text x="202" y="77" fill="#52605A" font-size="8.4" font-weight="700">정원 차면 대기 전환</text>
-  <rect x="202" y="92" width="134" height="19" rx="5" fill="#E6F4EA" stroke="#A7F3D0"/>
-      <text x="210" y="105" fill="#0F5132" font-size="8.5" font-weight="900">강좌별 남은 자리 표시</text>
-<rect x="202" y="114" width="134" height="19" rx="5" fill="#F8FAF9" stroke="#E5E7EB"/>
-      <text x="210" y="127" fill="#374151" font-size="8.5" font-weight="700">취소 시 자동 재오픈</text>
-  <rect x="202" y="158" width="134" height="20" rx="6" fill="#EA580C"/>
-  <text x="269" y="171" text-anchor="middle" fill="#FFFFFF" font-size="8.5" font-weight="900">눌러서 샘플 체험</text>
+  <!-- 컷 1: 입력·규칙 -->
+  <rect x="12" y="14" width="154" height="174" rx="12" fill="#FFFFFF" stroke="#D1DBD5" stroke-width="1.2"/>
+  <rect x="22" y="23" width="82" height="20" rx="6" fill="#E6F4EA" stroke="#A7F3D0"/>
+  <rect x="26" y="26" width="14" height="14" rx="4" fill="#0F5132"/>
+  <text x="33" y="36.5" text-anchor="middle" fill="#FFFFFF" font-size="9.5" font-weight="900">1</text>
+  <text x="45" y="36.5" fill="#0F5132" font-size="8.6" font-weight="900">예약 스타일</text>
+  <text x="22" y="61" fill="#111827" font-size="11" font-weight="900">자리·회차(공방)</text>
+  <text x="22" y="76" fill="#52605A" font-size="8.2" font-weight="700">원데이 클래스·교실</text>
+  <rect x="22" y="92" width="134" height="20" rx="5" fill="#F8FAF9" stroke="#D1DBD5"/>
+      <text x="30" y="105" fill="#374151" font-size="8.4" font-weight="800">회차 선택</text>
+      <text x="148" y="105" text-anchor="end" fill="#0F5132" font-size="8.4" font-weight="900">11시/14시</text>
+<rect x="22" y="116" width="134" height="20" rx="5" fill="#F8FAF9" stroke="#D1DBD5"/>
+      <text x="30" y="129" fill="#374151" font-size="8.4" font-weight="800">남은 자리</text>
+      <text x="148" y="129" text-anchor="end" fill="#0F5132" font-size="8.4" font-weight="900">2석 남음</text>
+<rect x="22" y="140" width="134" height="20" rx="5" fill="#F8FAF9" stroke="#D1DBD5"/>
+      <text x="30" y="153" fill="#374151" font-size="8.4" font-weight="800">정원 마감</text>
+      <text x="148" y="153" text-anchor="end" fill="#0F5132" font-size="8.4" font-weight="900">자동 잠금</text>
+  <!-- 화살표 -->
+  <circle cx="182" cy="101" r="13" fill="#0F5132"/>
+  <text x="182" y="105.5" text-anchor="middle" fill="#FFFFFF" font-size="12.5" font-weight="900">→</text>
+  <!-- 컷 2: 실제 스마트폰 베젤 디바이스 목업 -->
+  <rect x="206" y="10" width="128" height="182" rx="18" fill="#111827"/>
+  <rect x="212" y="16" width="116" height="170" rx="13" fill="#FFFFFF"/>
+  <!-- 스마트폰 상단 노치 -->
+  <rect x="250" y="19" width="40" height="6" rx="3" fill="#111827"/>
+  <!-- 앱 상단 바 -->
+  <rect x="212" y="29" width="116" height="22" fill="#0F5132"/>
+  <text x="270" y="43.5" text-anchor="middle" fill="#FFFFFF" font-size="8.6" font-weight="900">도자기 공방 예약</text>
+  <!-- 핵심 상태 박스 -->
+  <rect x="218" y="57" width="104" height="30" rx="6" fill="#E6F4EA" stroke="#A7F3D0"/>
+  <text x="270" y="76" text-anchor="middle" fill="#0F5132" font-size="10.2" font-weight="900">토 14시 · 2석 남음</text>
+  <!-- 모바일 UI 행 -->
+  <rect x="218" y="94" width="104" height="15" rx="4" fill="#E6F4EA" stroke="#A7F3D0"/>
+      <text x="224" y="104.5" fill="#0F5132" font-size="7.8" font-weight="900">오전 11시 (마감)</text>
+<rect x="218" y="113" width="104" height="15" rx="4" fill="#F8FAF9" stroke="#E5E7EB"/>
+      <text x="224" y="123.5" fill="#374151" font-size="7.8" font-weight="700">오후 14시 (2석)</text>
+<rect x="218" y="132" width="104" height="15" rx="4" fill="#F8FAF9" stroke="#E5E7EB"/>
+      <text x="224" y="142.5" fill="#374151" font-size="7.8" font-weight="700">재료비 포함 안내</text>
+  <!-- 모바일 하단 버튼 -->
+  <rect x="218" y="156" width="104" height="22" rx="6" fill="#EA580C"/>
+  <text x="270" y="170" text-anchor="middle" fill="#FFFFFF" font-size="8.6" font-weight="900">회차 자리 예약</text>
 </svg>

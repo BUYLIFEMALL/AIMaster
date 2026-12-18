@@ -167,7 +167,7 @@ body{position:relative;min-height:100vh;padding-left:var(--aim-sb-w)}
     <h2 id="pickh">우리 가게는 어느 스타일?</h2>
     <div class="pick" style="margin-top:10px">
       <a href="#s01"><b>1. 자리·대기(웨이팅)</b><br>손님이 줄을 서고, 차례가 오면 부른다</a>
-      <a href="#s01b"><b>1.-2 자리·회차(공방·교실)</b><br>회차마다 정원이 있고, 남은 자리가 줄어든다</a>
+      <a href="#s01b"><b>1-2 자리·회차(공방·교실)</b><br>회차마다 정원이 있고, 남은 자리가 줄어든다</a>
       <a href="#s02"><b>2. 날짜·수량</b><br>받을 날을 고르고 몇 개 살지 미리 주문한다</a>
       <a href="#s03"><b>3. 신청·집계</b><br>여러 부서·사람의 신청을 모아 합계를 낸다</a>
       <a href="#s04"><b>4. 방문·시간대</b><br>내가 손님 집으로 간다 — 동네와 시간대가 중요</a>
@@ -181,7 +181,7 @@ body{position:relative;min-height:100vh;padding-left:var(--aim-sb-w)}
     <div>
       <h2 id="h01">1. 자리·대기(웨이팅) — 줄 서기 <small>식당 줄 서기 · 카페 웨이팅 · 팝업 매장</small></h2>
       <div class="kv"><div><b>손님이 적는 칸</b>이름 · 인원 · 연락처 — 셋뿐</div><div><b>자동으로 되는 것</b>번호 자동 · «내 앞 몇 팀·몇 분» · 차례가 오면 호출</div><div class="rule"><b>마감 규칙</b>호출 뒤 몇 분 · 인원 상한 · 여는 시간 · 노쇼 처리 — <mark>글로 먼저</mark> 적어야 AI가 만듭니다</div></div>
-      <p class="note" style="margin-top:8px">공방·교실처럼 회차마다 정원이 있으면 바로 아래 «1.-2 회차» 프롬프트를 쓰세요.</p>
+      <p class="note" style="margin-top:8px">공방·교실처럼 회차마다 정원이 있으면 바로 아래 «1-2 회차» 프롬프트를 쓰세요.</p>
       <details class="fill"><summary>✏️ 내 가게 값 넣기 — 채우고 복사하면 프롬프트의 [대괄호]가 바뀝니다</summary><div class="fgrid"><label><span>가게 이름</span><input type="text" data-orig="수북한 국밥 본점" placeholder="수북한 국밥 본점" autocomplete="off" /></label><label><span>가게 전화</span><input type="text" data-orig="02-000-0000" placeholder="02-000-0000" autocomplete="off" /></label><label><span>쉬는 날</span><input type="text" data-orig="일요일·공휴일" placeholder="일요일·공휴일" autocomplete="off" /></label><label><span>줄 서기 여는 시간</span><input type="text" data-orig="11:00~14:00, 17:00~21:00" placeholder="11:00~14:00, 17:00~21:00" autocomplete="off" /></label><label><span>호출 뒤 기다리는 분</span><input type="text" data-orig="5" placeholder="5" autocomplete="off" /></label><label><span>한 팀당 예상 분</span><input type="text" data-orig="7" placeholder="7" autocomplete="off" /></label></div><p class="note">비워 둔 칸은 예시 값 그대로 들어갑니다.</p></details>
       <div class="row" style="margin-top:12px"><button type="button" class="btn pri" data-copy="p-booking-01" id="btn-copy-biz-booking-01" data-nd-kind="biz:booking-01">📋 프롬프트 복사</button><a class="btn" href="/booking/prompts/01.txt" download="예약_1._자리·대기_웨이팅_줄_서기_프롬프트.txt">⬇ 내려받기</a><a class="btn" href="/booking/demo/01.html" target="_blank" rel="noopener">샘플 눌러 보기 ↗</a><span class="okmsg" hidden></span></div>
       <p class="note time">⏱ AI가 먼저 질문을 몇 개 합니다 — 답하고 3~5분이면 파일 하나(2026-10-24 클로드 코드 실측 · AI가 스스로 눌러 보는 시간 포함)</p>
@@ -242,9 +242,9 @@ body{position:relative;min-height:100vh;padding-left:var(--aim-sb-w)}
     </div>
   </section>
   <section class="style" id="s01b" aria-labelledby="h01b">
-    <div><a class="shot" href="/booking/demo/01b.html" target="_blank" rel="noopener"><img src="/booking/img/01b.svg" alt="1.-2 자리·회차(공방·교실) 가상 샘플 화면" loading="lazy" width="1200" height="720" /><span>눌러 보기 ↗</span></a></div>
+    <div><a class="shot" href="/booking/demo/01b.html" target="_blank" rel="noopener"><img src="/booking/img/01b.svg" alt="1-2 자리·회차(공방·교실) 가상 샘플 화면" loading="lazy" width="1200" height="720" /><span>눌러 보기 ↗</span></a></div>
     <div>
-      <h2 id="h01b">1.-2 자리·회차(공방·교실) <small>공방 원데이 클래스 · 요리 교실 · 소규모 강좌 · 체험 수업</small></h2>
+      <h2 id="h01b">1-2 자리·회차(공방·교실) <small>공방 원데이 클래스 · 요리 교실 · 소규모 강좌 · 체험 수업</small></h2>
       <div class="kv"><div><b>손님이 적는 칸</b>날짜·회차 → 인원 → 이름 · 연락처</div><div><b>자동으로 되는 것</b>회차마다 «남은 자리 N/6» · 0이면 대기 신청 · 자리 나면 대기 1번에게 알림 자리</div><div class="rule"><b>마감 규칙</b>신청 마감(수업 하루 전) · 취소 기한 · 회차 정원 — <mark>남은 자리를 손으로 답하지 않게</mark></div></div>
       <p class="note" style="margin-top:8px">미성년자가 오는 수업이면 보호자 동의 문구는 확인된 문장을 직접 넣으세요(프롬프트가 자리만 비워 둡니다).</p>
       <details class="fill"><summary>✏️ 내 가게 값 넣기 — 채우고 복사하면 프롬프트의 [대괄호]가 바뀝니다</summary><div class="fgrid"><label><span>공방 이름</span><input type="text" data-orig="오후 세 시 도자기 공방" placeholder="오후 세 시 도자기 공방" autocomplete="off" /></label><label><span>전화</span><input type="text" data-orig="02-000-0000" placeholder="02-000-0000" autocomplete="off" /></label><label><span>쉬는 날</span><input type="text" data-orig="일요일·월요일·공휴일" placeholder="일요일·월요일·공휴일" autocomplete="off" /></label><label><span>수업</span><input type="text" data-orig="물레 원데이 클래스 · 2시간 · 1명 45,000원" placeholder="물레 원데이 클래스 · 2시간 · 1명 45,000원" autocomplete="off" /></label><label><span>회차</span><input type="text" data-orig="화~토 14:00, 19:00" placeholder="화~토 14:00, 19:00" autocomplete="off" /></label><label><span>회차 정원</span><input type="text" data-orig="6" placeholder="6" autocomplete="off" /></label></div><p class="note">비워 둔 칸은 예시 값 그대로 들어갑니다.</p></details>
