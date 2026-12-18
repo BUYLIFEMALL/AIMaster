@@ -277,7 +277,6 @@
 
 <div class="hero">
 <header class="top">
-  <p class="brand" id="brand">📖 AIMaster AI Class · 용어 바이블</p>
   <h1 id="title">바이브코딩 <span class="hl">용어 바이블</span></h1>
   <p class="sub" id="sub">AI가 하는 말을 알아듣고, 원하는 걸 정확히 시키는 법</p>
   <div class="palette">
@@ -346,7 +345,6 @@
 
   if (DICT.meta){
     if (DICT.meta.subtitle) document.getElementById('sub').textContent = DICT.meta.subtitle;
-    if (DICT.meta.attribution) document.getElementById('brand').textContent = '📖 ' + DICT.meta.attribution.replace(/ ?AI ?교육자료/, '') + ' · 용어 바이블';
   }
 
   function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
