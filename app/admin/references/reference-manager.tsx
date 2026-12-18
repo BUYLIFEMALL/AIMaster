@@ -35,12 +35,7 @@ import {
 import { savePublicSwitch, saveReferenceLayout } from "./actions";
 import ReferenceCategoryModal from "./reference-category-modal";
 import type { PublicSwitchState } from "@/lib/references/publicSwitch";
-import {
-  PUBLIC_SWITCH_DEFAULT_HOURS,
-  PUBLIC_SWITCH_HOURS,
-  publicSwitchHoursLabel,
-  type PublicSwitchSlug,
-} from "@/lib/references/publicSwitchRules";
+import type { PublicSwitchSlug } from "@/lib/references/publicSwitchRules";
 
 const DEMO_SWITCH_SLUG_BY_REF: Record<string, PublicSwitchSlug> = {
   "shinhwa-ai": "shinhwa-ai-demo",
@@ -111,7 +106,6 @@ export default function ReferenceManager({
   const [publicSwitches, setPublicSwitches] = useState<Record<string, PublicSwitchState>>(() =>
     Object.fromEntries(initialPublicSwitches.map((s) => [s.slug, s])),
   );
-  const [switchHours, setSwitchHours] = useState<Record<string, number>>({});
   const [switchBusy, setSwitchBusy] = useState<PublicSwitchSlug | null>(null);
   const [saved, setSaved] = useState(() => JSON.stringify(initialLayout));
   const [name, setName] = useState("");
@@ -139,11 +133,13 @@ export default function ReferenceManager({
   const dirty = saved !== JSON.stringify(layout);
   const gradeMap = useMemo(() => new Map(grades.map((g) => [g.id, g])), [grades]);
 
-  async function handleToggleDemoAccess(refSlug: string, title: string) {
+  async function handleSetDemoAccess(refSlug: string, title: string, allow: boolean) {
     const demoSlug = DEMO_SWITCH_SLUG_BY_REF[refSlug];
     if (!demoSlug) return;
     const current = publicSwitches[demoSlug];
-    const nextHours = current?.open ? null : (switchHours[demoSlug] ?? PUBLIC_SWITCH_DEFAULT_HOURS);
+    if (allow === Boolean(current?.open)) return;
+    // 허용 시 DB 함수 최대 허용 시간(168시간 = 7일)으로 켜고, 중지 시 즉시 null(권한 회원만)로 차단
+    const nextHours = allow ? 168 : null;
     setSwitchBusy(demoSlug);
     setError("");
     setNotice("");
@@ -158,14 +154,14 @@ export default function ReferenceManager({
       [demoSlug]: {
         slug: demoSlug,
         name: prev[demoSlug]?.name ?? title,
-        open: nextHours !== null,
+        open: allow,
         expiresAt: result.expiresAt ?? null,
       },
     }));
     setNotice(
-      nextHours === null
-        ? `${title} 일반회원 체험 사이트 접근을 차단했습니다.`
-        : `${title} 일반회원 체험 사이트 접근을 허용했습니다(${result.expiresAt ? formatSwitchUntil(result.expiresAt) : ""}까지).`,
+      allow
+        ? `${title}: 일반접속 허용 상태로 변경했습니다(${result.expiresAt ? formatSwitchUntil(result.expiresAt) : ""}까지).`
+        : `${title}: 일반접속 중지(접근권한 허용 계정만 접속 가능) 상태로 변경했습니다.`,
     );
     router.refresh();
   }
@@ -586,51 +582,52 @@ export default function ReferenceManager({
                   </div>
                 </div>
 
-                {/* 중앙 일반회원 체험 사이트 접근 허용/차단 버튼 */}
+                {/* 중앙 일반회원 체험 사이트 접근: 일반접속 허용 | 중지 */}
                 {(() => {
                   const demoSlug = DEMO_SWITCH_SLUG_BY_REF[card.slug];
                   if (!demoSlug) return null;
                   const sw = publicSwitches[demoSlug];
                   const isOpen = Boolean(sw?.open);
-                  const chosenHours = switchHours[demoSlug] ?? PUBLIC_SWITCH_DEFAULT_HOURS;
                   const isSwBusy = switchBusy === demoSlug;
                   return (
-                    <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-                      <select
-                        className="min-h-8 rounded-lg border border-white/15 bg-dark px-2 text-xs text-gray-200 focus:border-gold focus:outline-none disabled:opacity-40"
-                        aria-label={title + " 일반회원 체험 허용 시간"}
-                        value={chosenHours}
-                        disabled={switchBusy !== null || isOpen}
-                        title={isOpen ? "허용 중에는 차단 후 시간을 다시 선택할 수 있습니다" : "허용 시 자동 차단 시간"}
-                        onChange={(e) => setSwitchHours((prev) => ({ ...prev, [demoSlug]: Number(e.target.value) }))}
-                      >
-                        {PUBLIC_SWITCH_HOURS.map((h) => (
-                          <option key={h} value={h}>
-                            {publicSwitchHoursLabel(h)}
-                          </option>
-                        ))}
-                      </select>
+                    <div
+                      className="inline-flex shrink-0 items-center overflow-hidden rounded-lg border border-white/15 bg-dark/80 p-0.5"
+                      role="group"
+                      aria-label={title + " 일반회원 체험 접속 제어"}
+                      title={
+                        isOpen && sw?.expiresAt
+                          ? `일반접속 허용 중 (${formatSwitchUntil(sw.expiresAt)} 자동 중지)`
+                          : "일반접속 중지 — 접근권한 허용 계정만 접속 가능"
+                      }
+                    >
                       <button
                         type="button"
-                        disabled={switchBusy !== null}
-                        onClick={() => void handleToggleDemoAccess(card.slug, title)}
-                        title={
-                          isOpen && sw?.expiresAt
-                            ? `현재 일반회원 체험 허용 중 (${formatSwitchUntil(sw.expiresAt)} 자동 차단) — 클릭하여 차단`
-                            : "현재 일반회원 체험 차단 (권한 회원만) — 클릭하여 허용"
-                        }
-                        className={`inline-flex min-h-8 items-center justify-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition disabled:opacity-40 ${
+                        disabled={switchBusy !== null || isOpen}
+                        aria-pressed={isOpen}
+                        onClick={() => void handleSetDemoAccess(card.slug, title, true)}
+                        className={`inline-flex min-h-7 items-center gap-1 rounded-md px-2.5 text-xs font-semibold transition ${
                           isOpen
-                            ? "border-emerald-400/50 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25"
-                            : "border-white/15 bg-white/[0.04] text-gray-300 hover:border-gold/50 hover:text-gold-light"
+                            ? "bg-emerald-500/20 text-emerald-200 ring-1 ring-emerald-400/40"
+                            : "text-gray-400 hover:bg-white/5 hover:text-white disabled:opacity-40"
                         }`}
                       >
-                        {isOpen ? <Globe size={13} aria-hidden="true" /> : <ShieldOff size={13} aria-hidden="true" />}
-                        {isSwBusy
-                          ? "변경 중..."
-                          : isOpen
-                            ? `일반회원 체험 허용${sw?.expiresAt ? ` (~${formatSwitchUntil(sw.expiresAt)})` : ""}`
-                            : "일반회원 체험 차단"}
+                        <Globe size={12} aria-hidden="true" />
+                        {isSwBusy && !isOpen ? "변경중..." : "일반접속 허용"}
+                      </button>
+                      <span className="mx-0.5 h-3.5 w-px bg-white/15" aria-hidden="true" />
+                      <button
+                        type="button"
+                        disabled={switchBusy !== null || !isOpen}
+                        aria-pressed={!isOpen}
+                        onClick={() => void handleSetDemoAccess(card.slug, title, false)}
+                        className={`inline-flex min-h-7 items-center gap-1 rounded-md px-2.5 text-xs font-semibold transition ${
+                          !isOpen
+                            ? "bg-rose-500/20 text-rose-200 ring-1 ring-rose-400/40"
+                            : "text-gray-400 hover:bg-white/5 hover:text-white disabled:opacity-40"
+                        }`}
+                      >
+                        <ShieldOff size={12} aria-hidden="true" />
+                        {isSwBusy && isOpen ? "변경중..." : "중지"}
                       </button>
                     </div>
                   );
