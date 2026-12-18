@@ -443,6 +443,14 @@ html:not([data-effect-page]) #picker{position:static;inset:auto;background:none;
 html:not([data-effect-page]) #picker .mbox{width:100%;max-height:none;overflow:visible;border:1px solid var(--line);box-shadow:none}
 html:not([data-effect-page]) #picker .mgrid{overflow:visible}
 html:not([data-effect-page]) body.pk-open .wrap,html:not([data-effect-page]) body.pk-open #bar{display:none}
+html:not([data-effect-page]) #rec,html:not([data-effect-page]) #pv,html:not([data-effect-page]) #nx{position:static;inset:auto;background:none;padding:18px 20px 12px;z-index:auto}
+@media (min-width:768px){html:not([data-effect-page]) #rec,html:not([data-effect-page]) #pv,html:not([data-effect-page]) #nx{margin-left:264px}}
+html:not([data-effect-page]) #rec .mbox,html:not([data-effect-page]) #pv .mbox,html:not([data-effect-page]) #nx .mbox{width:100%;max-height:none;overflow:visible;border:1px solid var(--line);box-shadow:none}
+html:not([data-effect-page]) #rec .rlist{overflow:visible}
+html:not([data-effect-page]) body.rec-open .wrap,html:not([data-effect-page]) body.rec-open #bar{display:none}
+.sc .tx .fav{float:right;margin:-2px 0 0 6px;border:0;background:none;font-size:20px;line-height:1;color:#D6D3D1;cursor:pointer;padding:2px}
+.sc .tx .fav.on{color:#F59E0B}
+.sc .tx .fav:focus-visible{outline:2px solid var(--acc);border-radius:6px}
 .bl-sb-acct-k{font-size:11px;font-weight:700;color:#78716C}
 .bl-sb-me{display:block;font-size:12.5px;font-weight:700;color:#1C1917;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bl-sb-acct form{margin:0}
@@ -521,7 +529,7 @@ html[data-effect-page] .effect-detail .tx{padding:12px 16px}
     <button class="bl-sb-btn accent" id="workBtn" type="button"><span>🎬 영상 편집 작업실</span></button>
     <button class="bl-sb-btn warn" id="recBtn" type="button" title="자막을 읽고 «여기엔 이런 효과»를 추천해요 — 자막 글자와 시간만 봐요"><span>✨ 효과 추천</span></button>
     <button class="bl-sb-btn" id="helpBtn" type="button"><span>📖 도움말 · Q&A</span></button>
-    <p class="bl-sb-lab" id="browse" style="margin-top:10px;padding-top:10px;border-top:1px solid #EFECE4;display:flex;align-items:center;justify-content:space-between;cursor:pointer"><span>🔎 효과 고르기</span><small id="nAll" style="font-size:11px;font-weight:800;color:#92400E"></small></p>
+    <button type="button" class="bl-sb-lab" id="browse" style="margin-top:10px;padding:10px 8px 0;border:0;border-top:1px solid #EFECE4;background:none;font:inherit;font-size:11px;font-weight:800;color:#78716C;width:calc(100% - 16px);text-align:left;display:flex;align-items:center;justify-content:space-between;cursor:pointer"><span>🔎 효과 고르기</span><small id="nAll" style="font-size:11px;font-weight:800;color:#92400E"></small></button>
     <div class="bl-sb-cats" id="blSbCats" role="navigation" aria-label="효과 카테고리"></div>
   </div>
   <div class="bl-sb-acct">
@@ -949,6 +957,9 @@ let focusId = null;
 let pickFor = null;          // 샘플 고를 요청 id (null = 둘러보기)
 const effectPage = document.documentElement.hasAttribute('data-effect-page');
 const effectParams = new URLSearchParams(location.search);
+let FAV = new Set(); try { FAV = new Set(JSON.parse(localStorage.getItem('io1:fav') || '[]')); } catch (e) { /* 무시 */ }
+function saveFav() { try { localStorage.setItem('io1:fav', JSON.stringify([...FAV])); } catch (e) { /* 무시 */ } }
+const favN = () => ALLI.filter((x) => x.tab !== 'past' && FAV.has(x.tab + ':' + x.it.code)).length;
 let pk = { g: 'all', s: '', q: '' };   // 효과 고르기 창: 묶음(g)·작은 칸(s)·찾기(q)
 let playStop = null;         // ▶ 구간 보기 끝 시각
 let pkLive = null;           // P2: 샘플 창 «내 장면 위 실시간» 재료 { img(장면 data URL·없으면 예시 장면), pal, text }
@@ -1512,9 +1523,10 @@ function recToOrders(r) {   // 추천 하나 → 효과마다 요청 하나(이�
 }
 function openRec(focusRec) {
   if (!S.v) { msg('먼저 영상과 자막을 넣어 주세요 — «▶ 예시 영상으로 해 보기»로 바로 볼 수 있어요', 7000); return; }
+  if (!effectPage) { if ($('#picker').classList.contains('on')) closePicker(); document.body.classList.add('rec-open'); window.scrollTo({ top: 0 }); }
   $('#rec').classList.add('on'); renderRec(focusRec);
 }
-function closeRec() { $('#rec').classList.remove('on'); }
+function closeRec() { $('#rec').classList.remove('on'); document.body.classList.remove('rec-open'); }
 function renderRec(focusRec) {
   const box = $('#recList');
   if (!CUES.length || S.fakeCues) { $('#recTitle').textContent = '✨ 효과 추천'; box.innerHTML = '<div class="mnote">자막(SRT)이 있어야 추천할 수 있어요 — 자막 파일을 같이 넣어 주세요.</div>'; return; }
@@ -1809,6 +1821,7 @@ async function openPreview(o, at) {
   const pal = resolvePal(o, r);
   $('#pvTitle').textContent = `#${noOf(o.id)} ${code} ${o.sample.name} — ${fmt(r.t)} 장면에 얹어 보기`;
   $('#pv').classList.add('on');
+  if (!effectPage) $('#pv').scrollIntoView({ block: 'start', behavior: 'smooth' });
   const host = $('#pvStage'), st = mountNDF(host);
   NDFRAMES.render(st, code, { ...frameData(code, textOf(o)), ...fvFrame(o) }, { pal, base: ASSET, bg: f.overlay ? r.img : undefined, noEx: true });
   fitNDF(host, st);
@@ -1888,6 +1901,7 @@ function openPicker(forId, opt = {}) {
   else { pk.g = opt.g || 'all'; pk.s = opt.s || ''; }
   $('#pkTitle').textContent = o ? `#${noOf(forId)} 요청의 ${EDITK(o.kind) ? '효과' : '샘플'} 고르기` : '🔎 효과 고르기';
   pkLive = defaultLive();
+  if ($('#rec').classList.contains('on')) closeRec();
   $('#picker').classList.add('on');
   if (!effectPage) { document.body.classList.add('pk-open'); window.scrollTo({ top: 0 }); }
   renderPicker(); renderSbCats(); setTimeout(() => $('#pkQ').focus(), 50);
@@ -1904,14 +1918,14 @@ function renderSbCats() {
   const open = document.body.classList.contains('pk-open');
   const wb = $('#workBtn'); if (wb) wb.classList.toggle('accent', !open);
   const cnt = (g) => ALLI.filter((x) => x.tab !== 'past' && (g === 'all' || x.g === g)).length;
-  el.innerHTML = `<button type="button" class="bl-sb-cat${open && pk.g === 'all' ? ' on' : ''}" data-g="all"><span>전체</span><small>${cnt('all')}</small></button>`
+  el.innerHTML = `<button type="button" class="bl-sb-cat${open && pk.g === 'fav' ? ' on' : ''}" data-g="fav"><span>⭐ 즐겨찾기</span><small>${favN()}</small></button><button type="button" class="bl-sb-cat${open && pk.g === 'all' ? ' on' : ''}" data-g="all"><span>전체</span><small>${cnt('all')}</small></button>`
     + GROUPS.filter((g) => g.k !== 'zone').map((g) => `<button type="button" class="bl-sb-cat${open && pk.g === g.k ? ' on' : ''}" data-g="${g.k}"><span>${g.ic} ${g.l}</span><small>${cnt(g.k)}</small></button>`).join('')
     + (CAT.past.length ? `<button type="button" class="bl-sb-cat${open && pk.g === 'past' ? ' on' : ''}" data-g="past"><span>📁 지난 작업</span><small>${CAT.past.length}</small></button>` : '');
 }
 let liveIO = null;
 function renderPicker() {
   const cnt = (g) => ALLI.filter((x) => x.tab !== 'past' && (g === 'all' || x.g === g)).length;
-  $('#pkG').innerHTML = `<button type="button" data-g="all" class="${pk.g === 'all' ? 'on' : ''}">전체<span class="c">${cnt('all')}</span></button>`
+  $('#pkG').innerHTML = (effectPage ? '' : `<button type="button" data-g="fav" class="${pk.g === 'fav' ? 'on' : ''}">⭐ 즐겨찾기<span class="c">${favN()}</span></button>`) + `<button type="button" data-g="all" class="${pk.g === 'all' ? 'on' : ''}">전체<span class="c">${cnt('all')}</span></button>`
     + GROUPS.filter((g) => g.k !== 'zone').map((g) => `<button type="button" data-g="${g.k}" class="${pk.g === g.k ? 'on' : ''}">${g.ic} ${g.l}<span class="c">${cnt(g.k)}</span></button>`).join('')
     + (CAT.past.length ? `<button type="button" data-g="past" class="${pk.g === 'past' ? 'on' : ''}">📁 지난 작업<span class="c">${CAT.past.length}</span></button>` : '');
   const G = GMAP[pk.g];
@@ -1922,6 +1936,7 @@ function renderPicker() {
   let list = q ? ALLI.filter((x) => pk.g === 'past' ? x.tab === 'past' : x.tab !== 'past') : ALLI.filter((x) => pk.g === 'past' ? x.tab === 'past' : x.tab !== 'past' && (pk.g === 'all' || x.g === pk.g) && (!pk.s || x.kind === pk.s));
   if (q) list = list.filter((x) => { const it = x.it; return [it.code, it.name, it.card_name, it.en, it.alias, it.plain, it.card_plain, it.use, it.card_use, it.src, it.family, KMAP[x.kind].l, LIBN[x.tab]].join(' ').toLowerCase().replace(/\s+/g, '').includes(q); });
   const keyOfX = (x) => `${x.tab}:${x.it.code}`;
+  if (!q && pk.g === 'fav') list = ALLI.filter((x) => x.tab !== 'past' && FAV.has(keyOfX(x)));
   const exact = effectPage && effectParams.has('effect');
   if (exact) list = ALLI.filter((x) => x.tab !== 'past' && keyOfX(x) === effectParams.get('effect'));
   if (exact) {
@@ -1932,6 +1947,7 @@ function renderPicker() {
   if (first) list = [...FIRST.map((k) => list.find((x) => keyOfX(x) === k)).filter(Boolean), ...list.filter((x) => !FIRST.includes(keyOfX(x)))];
   const o = pickFor && byId(pickFor), cur = o && o.sample;
   const grid = $('#pkGrid');
+  if (!list.length && !q && pk.g === 'fav') { grid.innerHTML = '<div class="mnote">아직 즐겨찾기한 효과가 없어요 — 카드 이름 옆 ☆를 누르면 여기에 모여요.</div>'; return; }
   if (!list.length) { grid.innerHTML = exact ? '<div class="mnote">해당 효과가 없습니다. <a href="/effects">전체 효과 목록에서 찾기</a></div>' : '<div class="mnote">찾는 효과가 없어요 — 다른 말로 찾거나 «전체»를 눌러 보세요.</div>'; return; }
   const live = !!window.NDFRAMES && pkLive;
   const head = `<div class="mhint">${q ? `🔎 «${esc(pk.q.trim())}» — <b>세 효과 목록 전체</b>에서 ${list.length}개 · ` : ''}${first ? '⭐ <b>처음이라면 이것부터</b> — 이름 자막·요점 한 줄 띠·큰 숫자 + 무음 구간 삭제·점프 컷·펀치 인 · ' : ''}`
@@ -1948,7 +1964,7 @@ function renderPicker() {
     const nm = tab === 'frames' ? (it.card_name || it.name) : it.name, K = KMAP[x.kind];
     const nk = tab === 'edit' ? `insert:copy:edit:${it.code}` : `insert:copy:${it.code}`;   // 통계 이름 — 편집 효과 코드는 방송 틀·모션과 겹쳐서(F01·B01…) 앞에 edit
     return `<div class="sc ${sel ? 'pick' : ''}" data-key="${esc(key)}"><div class="vid"${isF ? ` data-live="${esc(it.code)}"` : ''}>${media}${isF ? '<div class="live" hidden></div>' : ''}<span class="cd">${esc(it.code)}</span>${isF && pkLive.mine ? '<span class="lv">내 장면 · 실시간</span>' : ''}<span class="lib ${tab}">${esc(LIBN[tab])}</span>${first && FIRST.includes(key) ? '<span class="star">⭐ 처음이라면</span>' : ''}</div>
-      <div class="tx"><b>${esc(nm)}</b><span class="meta">${K.ic} ${esc(K.l)}${meta ? ' · ' + meta : ''}</span><p>${esc(desc)}</p>
+      <div class="tx">${effectPage ? '' : `<button type="button" class="fav${FAV.has(key) ? ' on' : ''}" data-fav="${esc(key)}" aria-pressed="${FAV.has(key)}" aria-label="${esc(nm)} 즐겨찾기" title="즐겨찾기">${FAV.has(key) ? '★' : '☆'}</button>`}<b>${esc(nm)}</b><span class="meta">${K.ic} ${esc(K.l)}${meta ? ' · ' + meta : ''}</span><p>${esc(desc)}</p>
       ${exact && it.tpl ? `<section class="effect-request"><h2>AI에게 이렇게 요청하세요</h2><p>${esc(promptFor(tab, it.code, null))}</p></section>` : ''}
       <div class="act">${effectPage ? '' : pickFor ? `<button class="btn sm pri" type="button" data-choose="${esc(key)}">이걸로</button>` : `<button class="btn sm add" type="button" data-add2="${esc(key)}" title="${S.v ? '지금 재생 위치에 이 효과로 요청을 넣어요' : '영상을 넣으면 지금 시각에 바로 넣을 수 있어요'}">＋ 넣기</button>`}
       ${it.tpl ? `<button class="btn sm copy-btn" type="button" data-copy="${esc(key)}" data-nd-kind="${esc(nk)}" title="이 효과의 요청 문장을 복사 — 내 AI에 붙여 넣으면 바로 만들어 줘요${pickFor ? ' (이 요청의 글자·시각이 들어감)' : ''}">📋 복사</button>` : ''}
@@ -1968,7 +1984,7 @@ function renderPicker() {
         }
         LIVE.add(v._L);
       } else if (v._L) LIVE.delete(v._L);
-    }), { root: grid, rootMargin: '80px' });
+    }), { root: effectPage ? grid : null, rootMargin: '80px' });
     $$('.vid[data-live]', grid).forEach((v) => liveIO.observe(v));
   }
   if (vidIO) vidIO.disconnect();
@@ -2215,11 +2231,12 @@ $('#bAdd2').addEventListener('click', () => { if (!S.v) { msg('먼저 영상을 
 $('#g9').addEventListener('change', renderGrid);
 $('#helpBtn').addEventListener('click', () => {
   if (document.body.classList.contains('pk-open')) closePicker();
+  closeRec();
   if (PUB) { const m = $('#manual'); m.open = !m.open; if (m.open) m.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
   else $('#help').hidden = !$('#help').hidden;
 });
 $('#browse').addEventListener('click', () => openPicker(null, { g: 'all' }));
-$('#workBtn').addEventListener('click', () => { closePicker(); document.body.classList.remove('bl-menu-open'); });
+$('#workBtn').addEventListener('click', () => { closePicker(); closeRec(); document.body.classList.remove('bl-menu-open'); });
 $('#blSbCats').addEventListener('click', (e) => {
   const b = e.target.closest('button[data-g]'); if (!b) return;
   openPicker(null, { g: b.dataset.g });
@@ -2363,6 +2380,8 @@ $('#gReset').addEventListener('click', (e) => {
 $('#picker').addEventListener('click', (e) => {
   const g = e.target.closest('#pkG [data-g]'); if (g) { pk.g = g.dataset.g; pk.s = ''; renderPicker(); renderSbCats(); window.scrollTo({ top: 0 }); return; }
   const sb = e.target.closest('#pkS [data-s]'); if (sb) { pk.s = sb.dataset.s; renderPicker(); window.scrollTo({ top: 0 }); return; }
+  const fv = e.target.closest('[data-fav]');
+  if (fv) { const k = fv.dataset.fav, on = !FAV.has(k); if (on) FAV.add(k); else FAV.delete(k); saveFav(); fv.classList.toggle('on', on); fv.textContent = on ? '★' : '☆'; fv.setAttribute('aria-pressed', String(on)); const c = $('#pkG [data-g="fav"] .c'); if (c) c.textContent = favN(); renderSbCats(); if (pk.g === 'fav' && !on) renderPicker(); return; }
   const cp = e.target.closest('[data-copy]');
   if (cp) { const [tab, code] = cp.dataset.copy.split(':'); copyBtn(cp, promptFor(tab, code, pickFor ? byId(pickFor) : null)); return; }
   const ch = e.target.closest('[data-choose]');
@@ -2421,6 +2440,7 @@ function openNext() {
   try { if (localStorage.getItem('io1:nxoff')) return; } catch (e) { /* 무시 */ }
   $('#nxFiles').textContent = S.v ? `«${S.v.name}»${S.srt ? `·«${S.srt.name}»` : ''}` : '영상·자막 파일';
   $('#nx').classList.add('on');
+  if (!effectPage) $('#nx').scrollIntoView({ block: 'start', behavior: 'smooth' });
 }
 $('#nxClose').addEventListener('click', () => $('#nx').classList.remove('on'));
 $('#nx').addEventListener('click', (e) => { if (e.target.id === 'nx') $('#nx').classList.remove('on'); });
@@ -2511,6 +2531,11 @@ renderCref();
 if (!window.IO_CATALOG) msg('⚠️ 샘플 목록(catalog.js)을 찾지 못했습니다 — 샘플 창이 비어 보일 수 있어요', 0);
 $('#nAll').textContent = ` ${nAllEff()}가지`;
 renderSbCats();
+if (!effectPage) {
+  const w = $('.wrap');
+  ['#nx', '#pv', '#rec'].forEach((id) => { const m = $(id); if (m && w) w.parentNode.insertBefore(m, w); });
+  ['#nx', '#pv', '#rec', '#picker'].forEach((id) => { const m = $(id); if (!m) return; m.setAttribute('role', 'region'); m.removeAttribute('aria-modal'); });
+}
 if (effectPage) {
   const picker = $('#picker');
   picker.setAttribute('role', 'main');
