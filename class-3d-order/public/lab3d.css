@@ -1,4 +1,4 @@
-/* © BUYLIFE (buylife.xyz). 바이브코딩 3D 바이블 — 1안 「인터랙티브 3D 랩」 전용 스타일시트 */
+/* © BUYLIFE (buylife.xyz). 바이브코딩 3D 바이블 — 1안 「인터랙티브 3D 랩」 전용 스타일시트 (v1.08) */
 :root {
   --bg: #F1F5F9 !important;
   --side: #FFFFFF !important;
@@ -31,6 +31,23 @@
   color: #0C4A6E !important;
 }
 
+/* 모바일 상단 바 한 줄 유지 (/ 및 /order 공통) */
+.am-mbar {
+  flex-wrap: nowrap !important;
+  height: 54px !important;
+}
+.am-mbtn {
+  flex-shrink: 0 !important;
+  white-space: nowrap !important;
+}
+.am-mtitle {
+  flex: 1 !important;
+  min-width: 0 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+
 /* 3D 랩 다크 히어로 */
 .hero {
   background: linear-gradient(135deg, #0F172A 0%, #1E293B 60%, #0C4A6E 100%) !important;
@@ -39,12 +56,8 @@
   color: #F8FAFC !important;
   box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14);
 }
-.hero h1 {
-  color: #FFFFFF !important;
-}
-.hero .lede {
-  color: #CBD5E1 !important;
-}
+.hero h1 { color: #FFFFFF !important; }
+.hero .lede { color: #CBD5E1 !important; }
 .hero .btn {
   background: rgba(255, 255, 255, 0.1) !important;
   border-color: rgba(125, 211, 252, 0.4) !important;
@@ -76,7 +89,13 @@
   border-color: #0EA5E9 !important;
   box-shadow: 0 10px 26px rgba(14, 165, 233, 0.14) !important;
 }
+/* 핵심 수정: height: auto !important 로 16:9 비율 유지, 양옆 잘림 0% */
 .card img {
+  width: 100% !important;
+  height: auto !important;
+  aspect-ratio: 16 / 9 !important;
+  object-fit: cover !important;
+  display: block !important;
   background: #0F172A !important;
 }
 .card .go {
@@ -88,31 +107,49 @@
   color: #38BDF8 !important;
 }
 
-/* 3D 뷰어 페이지 전용 HUD 리디자인 (Three.js 캔버스 및 조작 ID 완전 보존) */
+/* 3D 뷰어 페이지 전용 HUD 배치 변경 (1안: 플로팅 랩 컨트롤 독 + 글래스 배지) */
 body.lab3d-viewer #title {
-  background: rgba(15, 23, 42, 0.86);
-  backdrop-filter: blur(8px);
-  border: 1px solid rgba(56, 189, 248, 0.35);
-  border-radius: 12px;
-  padding: 8px 14px;
-  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.22);
+  left: 14px !important;
+  top: 12px !important;
+  background: rgba(15, 23, 42, 0.88);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(56, 189, 248, 0.4);
+  border-radius: 14px;
+  padding: 9px 15px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.24);
 }
-body.lab3d-viewer #title b {
-  color: #F8FAFC !important;
-}
-body.lab3d-viewer #title span {
-  color: #7DD3FC !important;
-}
+body.lab3d-viewer #title b { color: #F8FAFC !important; font-size: 18px !important; }
+body.lab3d-viewer #title span { color: #7DD3FC !important; font-size: 12.5px !important; }
+
+/* 중앙 플로팅 캡슐 독 (기존 하단 풀바에서 배치 탈피) */
 body.lab3d-viewer #bar {
-  background: rgba(15, 23, 42, 0.9) !important;
-  border-top: 1px solid rgba(56, 189, 248, 0.3) !important;
+  left: 50% !important;
+  right: auto !important;
+  bottom: 14px !important;
+  transform: translateX(-50%) !important;
+  width: max-content !important;
+  max-width: calc(100vw - 20px) !important;
+  border-radius: 16px !important;
+  padding: 8px 12px !important;
+  background: rgba(15, 23, 42, 0.92) !important;
+  border: 1px solid rgba(56, 189, 248, 0.4) !important;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.32) !important;
   backdrop-filter: blur(10px) !important;
+  color: #E2E8F0 !important;
+}
+body.lab3d-viewer #bar label,
+body.lab3d-viewer #bar span,
+body.lab3d-viewer #bar b,
+body.lab3d-viewer #bar small {
+  color: #E2E8F0 !important;
 }
 body.lab3d-viewer #bar button {
   background: rgba(30, 41, 59, 0.95) !important;
   color: #E2E8F0 !important;
   border: 1.5px solid #475569 !important;
   border-radius: 10px !important;
+  font-size: 14.5px !important;
+  padding: 6px 11px !important;
 }
 body.lab3d-viewer #bar button:hover {
   border-color: #38BDF8 !important;
@@ -139,11 +176,47 @@ body.lab3d-viewer #card {
   background: rgba(15, 23, 42, 0.94) !important;
   color: #F8FAFC !important;
   border-top-color: #38BDF8 !important;
-  border: 1px solid rgba(56, 189, 248, 0.35);
+  border: 1px solid rgba(56, 189, 248, 0.4);
+  border-radius: 16px !important;
 }
-body.lab3d-viewer #card h3 {
-  color: #38BDF8 !important;
+body.lab3d-viewer #card h3 { color: #38BDF8 !important; }
+body.lab3d-viewer #card p { color: #E2E8F0 !important; }
+body.lab3d-viewer #note {
+  bottom: 84px !important;
+  background: rgba(15, 23, 42, 0.78) !important;
+  color: #CBD5E1 !important;
+  border-color: rgba(148, 163, 184, 0.35) !important;
 }
-body.lab3d-viewer #card p {
-  color: #E2E8F0 !important;
+@media (max-width: 760px) {
+  body.lab3d-viewer #title {
+    padding: 6px 11px !important;
+  }
+  body.lab3d-viewer #title b {
+    font-size: 15px !important;
+  }
+  body.lab3d-viewer #title span {
+    font-size: 11px !important;
+  }
+  /* 상태 말풍선을 왼쪽 위 제목 상자 아래로 12px 이상 내려 겹침 방지 */
+  body.lab3d-viewer #hud {
+    top: 84px !important;
+  }
+  body.lab3d-viewer #bar {
+    bottom: 8px !important;
+    padding: 6px 8px !important;
+    border-radius: 13px !important;
+  }
+  body.lab3d-viewer #bar button {
+    font-size: 13px !important;
+    padding: 5px 8px !important;
+  }
+}
+@media (max-width: 640px) {
+  /* 휴대폰에서 견본 목록 버튼('← 목록') 노출 유지 */
+  body.lab3d-viewer #nd3-bar a:first-child {
+    display: inline-flex !important;
+    height: 32px !important;
+    padding: 0 9px !important;
+    font-size: 12px !important;
+  }
 }
