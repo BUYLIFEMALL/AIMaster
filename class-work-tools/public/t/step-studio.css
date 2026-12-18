@@ -171,8 +171,16 @@ html, body.lb-page {
   border-radius: 13px !important;
   padding: 12px 14px !important;
   display: flex !important;
+  flex-direction: row !important;
   align-items: flex-start !important;
+  justify-content: flex-start !important;
+  text-align: left !important;
   gap: 10px !important;
+}
+.lb-steps > li > span {
+  flex: 1 !important;
+  min-width: 0 !important;
+  text-align: left !important;
 }
 .lb-steps > li > b {
   width: 26px !important;
