@@ -455,7 +455,7 @@ export default function WorkflowShell({ fragment, page, ai, inqmode, userEmail }
                     onClick={() => handleSelectCategory(cat.id)}
                   >
                     <span className="aim-cat-label">{cat.label}</span>
-                    <em className="aim-cat-cnt">{cat.count}</em>
+                    <em className="aim-cat-cnt">{cat.count}개</em>
                   </button>
                 </li>
               );
