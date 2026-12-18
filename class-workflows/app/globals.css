@@ -80,16 +80,14 @@ body[data-page="item"] {
 
 /* ── 좌측 고정 사이드바 ── */
 .aim-sb {
-  position: sticky;
-  top: 0;
-  height: 100vh;
+  position: relative;
+  height: auto;
   background: var(--aim-surface);
   border-right: 1px solid var(--aim-line);
   display: flex;
   flex-direction: column;
-  padding: 18px 14px 16px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
+  padding: 18px 14px 20px;
+  overflow: visible;
   z-index: 30;
 }
 
