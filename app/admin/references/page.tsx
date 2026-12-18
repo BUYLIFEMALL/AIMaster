@@ -53,17 +53,8 @@ export default async function AdminReferencesPage() {
       {switches
         ? <PublicSwitchPanel sites={switches.sites} logs={switches.logs} />
         : <p role="alert" className="text-red-300">외부 접속 허용 상태를 불러오지 못했습니다. 새로고침 후 다시 시도해 주세요.</p>}
-      {settings?.nameStatus?.status === "legacy_conflict" && (
-        <p role="status" className="rounded-lg border border-amber-400/40 bg-amber-400/10 px-3 py-2 text-sm text-amber-200">
-          예전에 저장된 카테고리 중 새 기준에서 같은 이름으로 보이는 쌍이 있습니다
-          ({settings.nameStatus.pairs.map(([a, b]) => {
-            const name = (id: string) => settings.layout.categories.find((c) => c.id === id)?.name ?? id;
-            return `「${name(a)}」·「${name(b)}」`;
-          }).join(", ")}). 지금 그대로 두어도 화면과 체험은 정상입니다. 한쪽 이름을 바꿔 저장하면 정리됩니다.
-        </p>
-      )}
       {settings
-        ? <ReferenceManager initialLayout={settings.layout} initialRevision={settings.revision} grades={grades} />
+        ? <ReferenceManager initialLayout={settings.layout} initialRevision={settings.revision} grades={grades} initialPublicSwitches={switches?.sites ?? []} />
         : <p role="alert" className="text-red-300">현재 설정을 불러오지 못했습니다. 새로고침 후 다시 시도해 주세요.</p>}
     </div>
   );

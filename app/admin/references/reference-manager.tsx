@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   ArrowDown,
   ArrowUp,
@@ -11,9 +12,11 @@ import {
   EyeOff,
   FolderCog,
   Gem,
+  Globe,
   Lock,
   Plus,
   Save,
+  ShieldOff,
   Sparkles,
   Square,
 } from "lucide-react";
@@ -23,14 +26,36 @@ import {
   DEFAULT_REFERENCE_HERO,
   moveItem,
   normalizeReferenceUrl,
-  parseReferenceLayoutForSave,
+  parseReferenceLayout,
   referenceSites,
   type ReferenceBadgeKey,
   type ReferenceCardPosition,
   type ReferenceLayout,
 } from "@/lib/references/catalog";
-import { saveReferenceLayout } from "./actions";
+import { savePublicSwitch, saveReferenceLayout } from "./actions";
 import ReferenceCategoryModal from "./reference-category-modal";
+import type { PublicSwitchState } from "@/lib/references/publicSwitch";
+import {
+  PUBLIC_SWITCH_DEFAULT_HOURS,
+  PUBLIC_SWITCH_HOURS,
+  publicSwitchHoursLabel,
+  type PublicSwitchSlug,
+} from "@/lib/references/publicSwitchRules";
+
+const DEMO_SWITCH_SLUG_BY_REF: Record<string, PublicSwitchSlug> = {
+  "shinhwa-ai": "shinhwa-ai-demo",
+  "dream-ai-studio": "dream-ai-demo",
+  "edward-parts-platform": "edward-parts-demo",
+};
+
+const formatSwitchUntil = (iso: string) =>
+  new Date(iso).toLocaleString("ko-KR", {
+    timeZone: "Asia/Seoul",
+    month: "numeric",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 
 export interface ReferenceGradeOption {
   id: string;
@@ -73,15 +98,21 @@ export default function ReferenceManager({
   initialLayout,
   initialRevision,
   grades = [],
+  initialPublicSwitches = [],
 }: {
   initialLayout: ReferenceLayout;
   initialRevision: string | null;
   grades?: ReferenceGradeOption[];
+  initialPublicSwitches?: PublicSwitchState[];
 }) {
+  const router = useRouter();
   const [layout, setLayout] = useState(initialLayout);
-  const previousRef = useRef(initialLayout);
-  const savingRef = useRef(false);
   const [revision, setRevision] = useState(initialRevision);
+  const [publicSwitches, setPublicSwitches] = useState<Record<string, PublicSwitchState>>(() =>
+    Object.fromEntries(initialPublicSwitches.map((s) => [s.slug, s])),
+  );
+  const [switchHours, setSwitchHours] = useState<Record<string, number>>({});
+  const [switchBusy, setSwitchBusy] = useState<PublicSwitchSlug | null>(null);
   const [saved, setSaved] = useState(() => JSON.stringify(initialLayout));
   const [name, setName] = useState("");
   const [editing, setEditing] = useState<{ id: string; name: string } | null>(null);
@@ -108,8 +139,39 @@ export default function ReferenceManager({
   const dirty = saved !== JSON.stringify(layout);
   const gradeMap = useMemo(() => new Map(grades.map((g) => [g.id, g])), [grades]);
 
+  async function handleToggleDemoAccess(refSlug: string, title: string) {
+    const demoSlug = DEMO_SWITCH_SLUG_BY_REF[refSlug];
+    if (!demoSlug) return;
+    const current = publicSwitches[demoSlug];
+    const nextHours = current?.open ? null : (switchHours[demoSlug] ?? PUBLIC_SWITCH_DEFAULT_HOURS);
+    setSwitchBusy(demoSlug);
+    setError("");
+    setNotice("");
+    const result = await savePublicSwitch(demoSlug, nextHours);
+    setSwitchBusy(null);
+    if (!result.ok) {
+      setError(result.message);
+      return;
+    }
+    setPublicSwitches((prev) => ({
+      ...prev,
+      [demoSlug]: {
+        slug: demoSlug,
+        name: prev[demoSlug]?.name ?? title,
+        open: nextHours !== null,
+        expiresAt: result.expiresAt ?? null,
+      },
+    }));
+    setNotice(
+      nextHours === null
+        ? `${title} 일반회원 체험 사이트 접근을 차단했습니다.`
+        : `${title} 일반회원 체험 사이트 접근을 허용했습니다(${result.expiresAt ? formatSwitchUntil(result.expiresAt) : ""}까지).`,
+    );
+    router.refresh();
+  }
+
   function update(next: ReferenceLayout, nextNotice = "") {
-    if (!parseReferenceLayoutForSave(next, previousRef.current).ok) {
+    if (!parseReferenceLayout(next)) {
       setError("서로 다른 카테고리 이름을 50자 이내로 입력해 주세요. 전체와 미분류는 기본 분류입니다.");
       return false;
     }
@@ -215,15 +277,13 @@ export default function ReferenceManager({
 
   // 일괄 적용 핸들러
   async function persistNextLayout(next: ReferenceLayout, successMsg: string) {
-    if (savingRef.current) return false;
-    const parsed = parseReferenceLayoutForSave(next, previousRef.current);
-    if (!parsed.ok) {
+    const normalized = parseReferenceLayout(next);
+    if (!normalized) {
       setError("서로 다른 카테고리 이름을 50자 이내로 입력해 주세요. 전체와 미분류는 기본 분류입니다.");
       return false;
     }
-    const normalized = parsed.layout;
+    if (busy) return false;
     const prev = layout;
-    savingRef.current = true;
     setLayout(normalized);
     setBusy(true);
     setError("");
@@ -236,7 +296,6 @@ export default function ReferenceManager({
         return false;
       }
       setLayout(normalized);
-      previousRef.current = normalized;
       setRevision(result.revision);
       setSaved(JSON.stringify(normalized));
       setNotice(successMsg);
@@ -246,7 +305,6 @@ export default function ReferenceManager({
       setError("저장하지 못했습니다. 잠시 후 다시 시도해 주세요.");
       return false;
     } finally {
-      savingRef.current = false;
       setBusy(false);
     }
   }
@@ -329,8 +387,26 @@ export default function ReferenceManager({
   }
 
   async function save() {
-    if (!dirty) return;
-    await persistNextLayout(layout, "변경 내용을 저장했습니다.");
+    if (busy || !dirty) return;
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const normalized = parseReferenceLayout(layout) ?? layout;
+      const result = await saveReferenceLayout(normalized, revision);
+      if (!result.ok) {
+        setError(result.message);
+        return;
+      }
+      setLayout(normalized);
+      setRevision(result.revision);
+      setSaved(JSON.stringify(normalized));
+      setNotice("변경 내용을 저장했습니다.");
+    } catch {
+      setError("저장하지 못했습니다. 잠시 후 다시 시도해 주세요.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   // 필터 적용
@@ -509,6 +585,56 @@ export default function ReferenceManager({
                     ))}
                   </div>
                 </div>
+
+                {/* 중앙 일반회원 체험 사이트 접근 허용/차단 버튼 */}
+                {(() => {
+                  const demoSlug = DEMO_SWITCH_SLUG_BY_REF[card.slug];
+                  if (!demoSlug) return null;
+                  const sw = publicSwitches[demoSlug];
+                  const isOpen = Boolean(sw?.open);
+                  const chosenHours = switchHours[demoSlug] ?? PUBLIC_SWITCH_DEFAULT_HOURS;
+                  const isSwBusy = switchBusy === demoSlug;
+                  return (
+                    <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                      <select
+                        className="min-h-8 rounded-lg border border-white/15 bg-dark px-2 text-xs text-gray-200 focus:border-gold focus:outline-none disabled:opacity-40"
+                        aria-label={title + " 일반회원 체험 허용 시간"}
+                        value={chosenHours}
+                        disabled={switchBusy !== null || isOpen}
+                        title={isOpen ? "허용 중에는 차단 후 시간을 다시 선택할 수 있습니다" : "허용 시 자동 차단 시간"}
+                        onChange={(e) => setSwitchHours((prev) => ({ ...prev, [demoSlug]: Number(e.target.value) }))}
+                      >
+                        {PUBLIC_SWITCH_HOURS.map((h) => (
+                          <option key={h} value={h}>
+                            {publicSwitchHoursLabel(h)}
+                          </option>
+                        ))}
+                      </select>
+                      <button
+                        type="button"
+                        disabled={switchBusy !== null}
+                        onClick={() => void handleToggleDemoAccess(card.slug, title)}
+                        title={
+                          isOpen && sw?.expiresAt
+                            ? `현재 일반회원 체험 허용 중 (${formatSwitchUntil(sw.expiresAt)} 자동 차단) — 클릭하여 차단`
+                            : "현재 일반회원 체험 차단 (권한 회원만) — 클릭하여 허용"
+                        }
+                        className={`inline-flex min-h-8 items-center justify-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition disabled:opacity-40 ${
+                          isOpen
+                            ? "border-emerald-400/50 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25"
+                            : "border-white/15 bg-white/[0.04] text-gray-300 hover:border-gold/50 hover:text-gold-light"
+                        }`}
+                      >
+                        {isOpen ? <Globe size={13} aria-hidden="true" /> : <ShieldOff size={13} aria-hidden="true" />}
+                        {isSwBusy
+                          ? "변경 중..."
+                          : isOpen
+                            ? `일반회원 체험 허용${sw?.expiresAt ? ` (~${formatSwitchUntil(sw.expiresAt)})` : ""}`
+                            : "일반회원 체험 차단"}
+                      </button>
+                    </div>
+                  );
+                })()}
 
                 {/* 우측 카테고리 직접 이동 + 빠른 액션 + 주소 수정 (프로그램 관리·AI Class 관리와 동일 순서·정렬) */}
                 <div className="flex flex-wrap items-center gap-1.5 shrink-0">
