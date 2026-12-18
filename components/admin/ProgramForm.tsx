@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, Trash2, Save, Pencil, X, Check, Settings } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
@@ -11,6 +11,7 @@ import DetailSectionsEditor, { toEditable } from "@/components/admin/DetailSecti
 import { groupCategoriesBySection, type CategorySectionKey } from "@/components/admin/categorySections";
 import { toDetailSectionsValue } from "@/lib/programs/detailSections";
 import { updateDedicatedProgramCategory } from "@/app/admin/programs/[id]/edit/actions";
+import { applyCategoryLoadResult } from "@/lib/admin/programReturnPath";
 
 const DEDICATED_SLUGS = new Set(["class", "reference"]);
 
@@ -133,6 +134,13 @@ export default function ProgramForm({
   const supabase = createClient();
   const isEdit = !!program;
   const [dedicatedCategoryId, setDedicatedCategoryId] = useState(initialDedicatedCategoryId);
+  // 저장·취소 뒤 돌아갈 목록 — 들어온 메뉴(프로그램·AI Class·레퍼런스)와 같게.
+  const cancelPath =
+    dedicatedScope === "class"
+      ? "/admin/class"
+      : dedicatedScope === "reference"
+        ? "/admin/references"
+        : "/admin/programs";
 
   const [categories, setCategories] = useState<Category[]>([]);
   const [grades, setGrades] = useState<MemberGrade[]>([]);
@@ -178,10 +186,26 @@ export default function ProgramForm({
       : DEFAULT_PLANS
   );
 
+  // 카테고리 조회 요청 번호 — 처음 조회와 재조회(추가·수정·삭제 뒤)가 함께 쓴다.
+  const categoriesReqIdRef = useRef(0);
+
+  // 처음 조회와 재조회의 단일 경로.
+  // 실패하거나 data가 없으면 마지막으로 성공한 목록을 유지하고,
+  // 겹친 요청 중 늦게 도착한 오래된 응답은 무시한다(applyCategoryLoadResult).
+  const refreshCategories = async () => {
+    const requestId = ++categoriesReqIdRef.current;
+    const { data, error } = await supabase.from("categories").select("*").order("sort_order");
+    setCategories(
+      (prev) =>
+        applyCategoryLoadResult(
+          { categories: prev, loaded: true },
+          { requestId, latestRequestId: categoriesReqIdRef.current, data, error }
+        ).categories
+    );
+  };
+
   useEffect(() => {
-    supabase.from("categories").select("*").order("sort_order").then(({ data }) => {
-      setCategories(data ?? []);
-    });
+    void refreshCategories();
     supabase.from("member_grades").select("*").order("sort_order").then(({ data }) => {
       setGrades(data ?? []);
       // 새 프로그램 등록 시 기본값은 "전체 공개"가 아니라 가장 낮은 등급("일반")으로 시작한다.
@@ -206,11 +230,6 @@ export default function ProgramForm({
 
   const slugify = (val: string) =>
     val.toLowerCase().replace(/[^a-z0-9\s-]/g, "").replace(/\s+/g, "-").replace(/-+/g, "-");
-
-  const refreshCategories = async () => {
-    const { data } = await supabase.from("categories").select("*").order("sort_order");
-    setCategories(data ?? []);
-  };
 
   const handleAddCategory = async (sectionKey: CategorySectionKey, parentId: string | null) => {
     setCategoryError("");
@@ -371,12 +390,7 @@ export default function ProgramForm({
         if (!res.ok) throw new Error(res.message || "카테고리 저장 중 오류가 발생했습니다.");
       }
 
-      const nextPath =
-        dedicatedScope === "class"
-          ? "/admin/class"
-          : dedicatedScope === "reference"
-            ? "/admin/references"
-            : "/admin/programs";
+      const nextPath = cancelPath;
       router.push(nextPath);
       router.refresh();
     } catch (err: unknown) {
@@ -817,7 +831,7 @@ export default function ProgramForm({
             <Save size={18} />
             {loading ? "저장 중..." : isEdit ? "수정 저장" : "프로그램 등록"}
           </GoldButton>
-          <GoldButton type="button" variant="outline" size="lg" onClick={() => router.push("/admin/programs")}>
+          <GoldButton type="button" variant="outline" size="lg" onClick={() => router.push(cancelPath)}>
             취소
           </GoldButton>
         </div>
