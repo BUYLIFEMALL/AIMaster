@@ -2,7 +2,7 @@ import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getBlockCode, assetBase, type BlockCode } from "@/lib/blockSource";
 import { buildDocument, rewriteAssetPaths } from "@/lib/render";
-import { applyOverrides, extractImages, extractTexts, orderBlocks, parseObjRef, sanitizeDoc, type ProjectDoc } from "@/lib/project";
+import { allBlocks, applyOverrides, blockOptionsCss, extractImages, extractTexts, findRefs, MAIN_PAGE, orderBlocks, pageBlocks, pageMeta, parseObjRef, resolveRefs, sanitizeDoc, styleCss, type ProjectBlock, type ProjectDoc } from "@/lib/project";
 import { signRefs } from "@/lib/userFiles";
 
 export type ProjectRow = { id: string; user_id: string; name: string; doc: ProjectDoc; published_url: string | null; created_at: string; updated_at: string };
@@ -22,31 +22,56 @@ export async function saveProjectDoc(userId: string, id: string, doc: ProjectDoc
   return error ? "저장하지 못했습니다." : null;
 }
 
-function allRefs(doc: ProjectDoc): string[] {
-  return doc.blocks.flatMap((b) => Object.values(b.images ?? {})).filter((v) => v.startsWith("obj:"));
+/** 문서 안의 회원 파일 참조 전부(모든 페이지·편집본·옵션·검색 정보). */
+export function allRefs(doc: ProjectDoc): string[] {
+  const seoImgs = [doc.seo?.ogImage, doc.site?.favicon, doc.site?.seo?.ogImage, ...(doc.pages ?? []).map((p) => p.seo?.ogImage)].filter((v): v is string => !!v);
+  const refs = [...seoImgs, ...allBlocks(doc).flatMap((b) => [...Object.values(b.images ?? {}), ...findRefs(b.html ?? ""), ...findRefs(b.css ?? ""), ...(b.opts?.bgImage ? [b.opts.bgImage] : [])])];
+  return [...new Set(refs.filter((v) => v.startsWith("obj:")))];
 }
 
-/** 미리보기 문서. 회원 파일은 1시간짜리 주소로 바꿔 넣는다. */
-export async function renderPreview(userId: string, doc: ProjectDoc): Promise<string> {
+/**
+ * 미리보기 문서. 회원 파일은 1시간짜리 주소로 바꿔 넣는다.
+ * edit: 캔버스 편집기용 — 블록 표시·편집 스크립트를 넣고, 회원 그림 주소 뒤에 #am-ref=<참조>를 붙여
+ * 편집기가 저장할 때 원래 참조로 되돌릴 수 있게 한다.
+ */
+/** 페이지의 파일 이름(메인은 index.html) — LNB 자동 연결이 헤더 링크와 비교한다. */
+function pageFileOf(doc: ProjectDoc, pageId: string): string {
+  return pageId === MAIN_PAGE ? "index.html" : `${doc.pages?.find((p) => p.id === pageId)?.file ?? "index"}.html`;
+}
+
+export async function renderPreview(userId: string, doc: ProjectDoc, edit = false, pageId: string = MAIN_PAGE): Promise<string | null> {
+  const blocks = pageBlocks(doc, pageId);
+  if (!blocks) return null;
   const signed = await signRefs(userId, allRefs(doc));
-  const codes = await withOverrides(doc, (v) => (v.startsWith("obj:") ? signed.get(v) ?? "" : v));
-  return buildDocument(codes, { title: doc.title, assetBase: assetBase() });
+  const resolve = (v: string) => {
+    if (!v.startsWith("obj:")) return v;
+    const url = signed.get(v) ?? "";
+    return edit && url ? `${url}#am-ref=${encodeURIComponent(v)}` : url;
+  };
+  const codes = await withOverrides(blocks, resolve);
+  return buildDocument(codes, { title: pageMeta(doc, pageId).title, assetBase: assetBase(), edit, styleCss: styleCss(doc.style), meta: metaFor(doc, pageId, resolve), formUrl: doc.site?.formUrl, pageFile: pageFileOf(doc, pageId) });
 }
 
-async function withOverrides(doc: ProjectDoc, resolve: (v: string) => string) {
-  const ordered = orderBlocks(doc.blocks);
+function metaFor(doc: ProjectDoc, pageId: string, resolve: (v: string) => string) {
+  const m = pageMeta(doc, pageId);
+  return { desc: m.desc, keywords: m.keywords, ogImage: m.ogImage ? resolve(m.ogImage) : undefined, favicon: m.favicon ? resolve(m.favicon) : undefined };
+}
+
+async function withOverrides(blocks: ProjectBlock[], resolve: (v: string) => string) {
+  const ordered = orderBlocks(blocks);
   const codes = await Promise.all(ordered.map((b) => getBlockCode(b.blockId)));
-  const out: { code: BlockCode; area: (typeof ordered)[number]["area"] }[] = [];
+  const out: { code: BlockCode; area: (typeof ordered)[number]["area"]; uid: string; extraCss?: string }[] = [];
   ordered.forEach((b, i) => {
     const c = codes[i];
     if (!c) return;
     // 같은 블록을 두 번 넣어도 id가 겹치지 않게 프로젝트 안 번호를 붙인다.
-    out.push({ area: b.area, code: { ...c, id: `${c.id}-${b.uid}`, html: applyOverrides(c.html, b.texts, b.images, resolve), js: c.js.split(`'${c.id}'`).join(`'${c.id}-${b.uid}'`).split(`"${c.id}"`).join(`"${c.id}-${b.uid}"`) } });
+    const html = b.html ? resolveRefs(b.html, resolve) : applyOverrides(c.html, b.texts, b.images, resolve);
+    out.push({ area: b.area, uid: b.uid, extraCss: resolveRefs([blockOptionsCss(`#${c.id}-${b.uid}`, b.opts), b.css ?? ""].filter(Boolean).join("\n"), resolve) || undefined, code: { ...c, id: `${c.id}-${b.uid}`, html, js: c.js.split(`'${c.id}'`).join(`'${c.id}-${b.uid}'`).split(`"${c.id}"`).join(`"${c.id}-${b.uid}"`) } });
   });
   return out;
 }
 
-export type ExportPlan = { html: string; files: { path: string; url: string }[] };
+export type ExportPlan = { html: string; pages: { path: string; html: string }[]; files: { path: string; url: string }[] };
 
 /**
  * 내보내기(ZIP·Vercel 공개)용 파일 목록. 그림은 사이트 안 상대 경로로 바꾸고, 가져올 주소를 함께 돌려준다.
@@ -69,18 +94,23 @@ export async function buildExport(userId: string, doc: ProjectDoc, origin: strin
     files.set(name, v);
     return `./${name}`;
   };
-  const codes = await withOverrides(doc, media);
-  let html = buildDocument(codes, { title: doc.title, assetBase: "." });
-  // 템플릿 그림: ./assets/<템플릿>/resources/... → 공개 저장소에서 받는다.
   const base = assetBase().startsWith("/") ? `${origin}${assetBase()}` : assetBase();
-  for (const m of html.matchAll(/\.\/assets\/(\d+\/resources\/(?:images|icons|videos)\/[^"')\s?#]+)/g)) files.set(`assets/${m[1]}`, `${base}/assets/${m[1]}`);
+  const pageIds = [MAIN_PAGE, ...(doc.pages ?? []).map((p) => p.id)];
+  const pages: { path: string; html: string }[] = [];
+  for (const id of pageIds) {
+    const codes = await withOverrides(pageBlocks(doc, id) ?? [], media);
+    let html = buildDocument(codes, { title: pageMeta(doc, id).title, assetBase: ".", styleCss: styleCss(doc.style), meta: metaFor(doc, id, media), formUrl: doc.site?.formUrl, pageFile: pageFileOf(doc, id) });
+    // 템플릿 그림: ./assets/<템플릿>/resources/... → 공개 저장소에서 받는다.
+    for (const m of html.matchAll(/\.\/assets\/(\d+\/resources\/(?:images|icons|videos)\/[^"')\s?#]+)/g)) files.set(`assets/${m[1]}`, `${base}/assets/${m[1]}`);
+    html = html.replace(/(href|src)="\/kit\//g, '$1="./kit/');
+    pages.push({ path: id === MAIN_PAGE ? "index.html" : `${doc.pages!.find((p) => p.id === id)!.file}.html`, html });
+  }
   // 공용 꾸밈 파일(/kit)과 그 안에서 부르는 글꼴·아이콘
-  html = html.replace(/(href|src)="\/kit\//g, '$1="./kit/');
   for (const k of KIT_FILES) files.set(`kit/${k}`, `${origin}/kit/${k}`);
   // 만든 사이트도 0번 규칙 고지를 따른다: 검색엔진·광고 로봇은 허용, AI 학습 수집만 거부(robots.txt·ai.txt).
   files.set("robots.txt", `${origin}/robots.txt`);
   files.set("ai.txt", `${origin}/ai.txt`);
-  return { html, files: [...files].map(([path, url]) => ({ path, url })) };
+  return { html: pages[0].html, pages, files: [...files].map(([path, url]) => ({ path, url })) };
 }
 
 const KIT_FILES = ["css/plugin.css", "css/setting.css", "css/aimaster.css", "icon/AIMaster-Icon.css", "icon/AIMaster-Icon.woff", "icon/AIMaster-Icon.ttf", "js/plugin.js", "js/setting.js", "js/aimaster.js"];

@@ -43,6 +43,8 @@ export function findImageModel(id: string | null | undefined): ImageModel {
 /** 회원 키 이름(공용 user_api_keys.provider). */
 export const KEY_PROVIDERS = ["anthropic", "openai", "gemini", "unsplash", "pexels", "pixabay", "vercel_token"] as const;
 export type KeyProvider = (typeof KEY_PROVIDERS)[number];
+/** 화면에서 잠시 숨기는 키(2026-12-18 주인님 지시: Pexels는 API 키 발급을 하지 않아 숨김). 다시 보이려면 여기서 지운다. */
+export const HIDDEN_KEY_PROVIDERS: readonly KeyProvider[] = ["pexels"];
 export const KEY_LABEL: Record<KeyProvider, { name: string; use: string; url: string }> = {
   anthropic: { name: "Claude (Anthropic)", use: "문구 바꾸기·주제로 시작(기본 AI)", url: "https://platform.claude.com/settings/keys" },
   openai: { name: "OpenAI", use: "문구 바꾸기·AI 사진", url: "https://platform.openai.com/api-keys" },

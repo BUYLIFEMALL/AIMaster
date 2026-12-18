@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { KEY_LABEL, KEY_PROVIDERS, type KeyProvider } from "@/lib/ai/models";
+import { HIDDEN_KEY_PROVIDERS, KEY_LABEL, KEY_PROVIDERS, type KeyProvider } from "@/lib/ai/models";
 import { api, ApiError } from "@/lib/client/api";
 import { ErrorNote } from "./ErrorNote";
 
@@ -29,7 +29,7 @@ export function SettingsClient() {
       <ErrorNote error={err} />
       {msg && <p className="notice">{msg}</p>}
       <div className="key-list">
-        {KEY_PROVIDERS.map((p) => (
+        {KEY_PROVIDERS.filter((p) => !HIDDEN_KEY_PROVIDERS.includes(p)).map((p) => (
           <div key={p} className="key-row">
             <div><strong>{KEY_LABEL[p].name}</strong><small>{KEY_LABEL[p].use}</small></div>
             <span className={keys?.[p] ? "key-on" : "key-off"}>{keys === null ? "…" : keys[p] ? `등록됨 ${keys[p]}` : "미등록"}</span>

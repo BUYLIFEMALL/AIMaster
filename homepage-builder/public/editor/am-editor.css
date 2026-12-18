@@ -1,0 +1,10 @@
+/* 홈페이지 제작 자동화 — 캔버스 편집기 표시 © BUYLIFE */
+html:not(.am-off) .am-hover { outline: 1px dashed rgba(217, 31, 41, .55) !important; outline-offset: -1px; cursor: pointer; }
+html:not(.am-off) .am-sel { outline: 2px solid #2563eb !important; outline-offset: -2px; }
+.am-editing { outline: 2px solid #16a34a !important; outline-offset: 2px; cursor: text !important; background: rgba(22, 163, 74, .06); }
+.am-label { position: absolute; z-index: 2147483000; background: #2563eb; color: #fff; font: 600 11px/18px system-ui, sans-serif; padding: 0 6px; border-radius: 3px 3px 0 0; pointer-events: none; white-space: nowrap; }
+.am-tools { position: absolute; z-index: 2147483001; display: none; gap: 2px; align-items: center; background: #111827; border-radius: 6px; padding: 3px; box-shadow: 0 2px 8px rgba(0, 0, 0, .3); font: 12px system-ui, sans-serif; }
+.am-tools-name { color: #cbd5e1; padding: 0 6px; max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.am-tools button { all: unset; cursor: pointer; color: #fff; width: 24px; height: 22px; text-align: center; border-radius: 4px; font-size: 13px; line-height: 22px; }
+.am-tools button:hover { background: #374151; }
+.am-off .am-tools, .am-off .am-label { display: none !important; }

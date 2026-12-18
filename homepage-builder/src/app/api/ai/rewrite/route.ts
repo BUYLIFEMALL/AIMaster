@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { checkProgramAccessApi } from "@/lib/access";
 import { callJson } from "@/lib/ai/llm";
 import { getBlockCode } from "@/lib/blockSource";
-import { extractTexts } from "@/lib/project";
+import { allBlocks, applyOverrides, extractTexts, MAIN_PAGE, pageBlocks } from "@/lib/project";
 import { loadProject, saveProjectDoc } from "@/lib/projectServer";
 import { errorResponse } from "../errors";
 
@@ -19,19 +19,22 @@ const SCHEMA = { type: "object", properties: { items: { type: "array", items: { 
 export async function POST(req: Request) {
   const a = await checkProgramAccessApi();
   if (!a.allowed) return NextResponse.json({ error: a.error }, { status: a.status });
-  const b = (await req.json().catch(() => ({}))) as { projectId?: string; uid?: string; tone?: string; brief?: string; model?: string };
+  const b = (await req.json().catch(() => ({}))) as { projectId?: string; uid?: string; page?: string; tone?: string; brief?: string; model?: string };
   const p = await loadProject(a.user.id, String(b.projectId ?? ""));
   if (!p) return NextResponse.json({ error: "프로젝트를 찾을 수 없습니다." }, { status: 404 });
   const brief = String(b.brief ?? "").trim().slice(0, 1500);
   if (brief.length < 4) return NextResponse.json({ error: "업종·회사 이름·하는 일을 한두 문장으로 적어 주세요." }, { status: 400 });
-  const targets = p.doc.blocks.filter((x) => !b.uid || x.uid === b.uid);
+  // 블록 하나(uid) 또는 지금 보고 있는 페이지(page, 헤더·푸터 포함)의 블록
+  const page = typeof b.page === "string" && b.page ? b.page : MAIN_PAGE;
+  const targets = b.uid ? allBlocks(p.doc).filter((x) => x.uid === b.uid) : pageBlocks(p.doc, page) ?? [];
   const items: { id: number; t: string }[] = [];
   const where: { blk: (typeof targets)[number]; i: number }[] = [];
   for (const blk of targets) {
-    const code = await getBlockCode(blk.blockId);
-    if (!code) continue;
-    extractTexts(code.html).forEach((orig, i) => {
-      const cur = blk.texts?.[String(i)] ?? orig;
+    // 캔버스에서 고친 블록은 편집본 글을, 아니면 원본 글(+번호 덮어쓰기)을 쓴다.
+    const code = blk.html ? null : await getBlockCode(blk.blockId);
+    if (!blk.html && !code) continue;
+    extractTexts(blk.html ?? code!.html).forEach((orig, i) => {
+      const cur = blk.html ? orig : blk.texts?.[String(i)] ?? orig;
       if (!cur || items.length >= 700) return;
       where.push({ blk, i });
       items.push({ id: items.length, t: cur });
@@ -53,6 +56,8 @@ export async function POST(req: Request) {
       w.blk.texts = { ...(w.blk.texts ?? {}), [String(w.i)]: it.t.trim().slice(0, 4000) };
       changed++;
     }
+    // 편집본 블록은 바뀐 글을 편집본 HTML에 바로 넣는다(번호 덮어쓰기는 편집본에 쓰이지 않음).
+    for (const blk of targets) if (blk.html && blk.texts) { blk.html = applyOverrides(blk.html, blk.texts); delete blk.texts; }
     const err = await saveProjectDoc(a.user.id, p.id, p.doc);
     if (err) return NextResponse.json({ error: err }, { status: 500 });
     return NextResponse.json({ ok: true, changed, total: items.length });

@@ -11,7 +11,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   if (!a.allowed) return NextResponse.json({ error: a.error }, { status: a.status });
   const p = await loadProject(a.user.id, (await params).id);
   if (!p) return NextResponse.json({ error: "프로젝트를 찾을 수 없습니다." }, { status: 404 });
-  if (!p.doc.blocks.length) return NextResponse.json({ error: "블록을 하나 이상 넣어 주세요." }, { status: 400 });
+  if (!p.doc.blocks.length && !p.doc.pages?.length) return NextResponse.json({ error: "블록을 하나 이상 넣어 주세요." }, { status: 400 });
   const plan = await buildExport(a.user.id, p.doc, new URL(req.url).origin);
   return NextResponse.json({ name: p.name, ...plan });
 }

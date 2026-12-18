@@ -16,13 +16,13 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   if (!a.allowed) return NextResponse.json({ error: a.error }, { status: a.status });
   const p = await loadProject(a.user.id, (await params).id);
   if (!p) return NextResponse.json({ error: "프로젝트를 찾을 수 없습니다." }, { status: 404 });
-  if (!p.doc.blocks.length) return NextResponse.json({ error: "블록을 하나 이상 넣어 주세요." }, { status: 400 });
+  if (!p.doc.blocks.length && !p.doc.pages?.length) return NextResponse.json({ error: "블록을 하나 이상 넣어 주세요." }, { status: 400 });
   const token = await getUserKey(a.user.id, "vercel_token");
   if (!token) return NextResponse.json({ error: "Vercel 토큰이 없습니다. 「API키등록·플랫폼연동」에서 본인 Vercel 토큰을 등록해 주세요.", needKey: "vercel_token" }, { status: 400 });
   const auth = { Authorization: `Bearer ${token}` };
   try {
     const plan = await buildExport(a.user.id, p.doc, new URL(req.url).origin);
-    const all: { file: string; data: Uint8Array }[] = [{ file: "index.html", data: new TextEncoder().encode(plan.html) }];
+    const all: { file: string; data: Uint8Array }[] = plan.pages.map((pg) => ({ file: pg.path, data: new TextEncoder().encode(pg.html) }));
     const queue = [...plan.files];
     await Promise.all(Array.from({ length: 6 }, async () => {
       while (queue.length) {
@@ -63,7 +63,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       if (s.readyState === "ERROR" || s.readyState === "CANCELED") return NextResponse.json({ error: "Vercel 공개 중 오류가 났습니다. 다시 시도해 주세요." }, { status: 502 });
     }
     await createAdminClient().from("homepage_builder_projects").update({ published_url: url, updated_at: new Date().toISOString() }).eq("id", p.id).eq("user_id", a.user.id);
-    return NextResponse.json({ url, files: refs.length, missing: plan.files.length + 1 - all.length });
+    return NextResponse.json({ url, files: refs.length, missing: plan.files.length + plan.pages.length - all.length });
   } catch {
     return NextResponse.json({ error: "공개하지 못했습니다. 잠시 뒤 다시 시도해 주세요." }, { status: 502 });
   }
