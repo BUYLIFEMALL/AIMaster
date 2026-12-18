@@ -12,3 +12,6 @@
 
 ## 2026-12-18 v1.10 (Claude-class, 주인님 「빈 공간도 없애줘」)
 - 넓은 화면에서 푸터 아래 빈 공간(약 400px) 제거: 좌측 메뉴를 화면 높이에 고정(position:fixed, 스크롤바 숨김, 메뉴 위 휠로 메뉴만 이동), 페이지 높이를 메뉴에 맞추던 syncBodyH 끔(content/index.html). 휴대폰 서랍 메뉴는 그대로
+
+## 2026-12-19 미배포 대기 (주인님 「하단에 필요 없는 문구야 삭제해」)
+- 하단 푸터 문구(`© BUYLIFE · AIMaster AI Class · AI Class 목록`, `p.foot` 및 `.foot` CSS) 삭제, 본문 하단 여백 `48px` 유지(`content/index.html`). 버전은 다음 배포 묶음 때 `v1.11`로 올림.
