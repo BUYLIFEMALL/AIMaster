@@ -40,20 +40,7 @@ function buildOrder(item: FeatureItem): string {
 type View = "problem" | "all" | "fav";
 
 const OTHER_CLASS_LINKS = [
-  { href: "https://class-vibe-terms.buylife.xyz/", label: "📚 바이브코딩 용어 바이블" },
-  { href: "https://class-claude-code.buylife.xyz/", label: "🤖 Claude Code 바이블" },
-  { href: "https://class-codex.buylife.xyz/", label: "💻 Codex 바이블" },
   { href: "https://class-feature-dict.buylife.xyz/", label: "🧩 바이브코딩 프로그램 바이블", cur: true },
-  { href: "https://class-ui-dict.buylife.xyz/", label: "🎨 바이브코딩 디자인/UI 바이블" },
-  { href: "https://class-design-style.buylife.xyz/", label: "🖌️ 바이브코딩 디자인 스타일 바이블" },
-  { href: "https://class-code-anim.buylife.xyz/", label: "✨ 바이브코딩 애니메이션 바이블" },
-  { href: "https://class-video-order.buylife.xyz/", label: "🎬 바이브코딩 영상편집 바이블" },
-  { href: "https://class-video-effects.buylife.xyz/", label: "🎞️ 바이브코딩 영상효과 바이블" },
-  { href: "https://class-motion-order.buylife.xyz/", label: "🌀 바이브코딩 모션그래픽 바이블" },
-  { href: "https://class-3d-order.buylife.xyz/", label: "🧊 바이브코딩 3D 바이블" },
-  { href: "https://class-workflows.buylife.xyz/", label: "⚡ 바이브코딩 업무자동화 바이블" },
-  { href: "https://class-work-tools.buylife.xyz/", label: "🛠️ 바이브코딩 업무 도구 바이블" },
-  { href: "https://class-biz-prompts.buylife.xyz/", label: "📱 업종별 디바이스 목업 바이블" },
 ];
 
 function getCategoryEmoji(cat: string): string {
@@ -306,8 +293,15 @@ export default function FeatureDictionary({
           </div>
         </div>
 
+        <a
+          href="https://www.buylife.xyz/programs"
+          className="mt-2.5 flex items-center gap-1.5 rounded-[9px] border border-[#E7E1D6] bg-[#FAF7F2] px-2.5 py-1.5 text-[12.5px] font-bold text-[#44403C] transition hover:border-[#D97706] hover:bg-[#FEF3C7] hover:text-[#92400E]"
+        >
+          ← AI자동화 전체 목록
+        </a>
+
         <div className="mt-3 rounded-xl border border-[#E7E1D6] bg-[#F3EFE6] p-2.5">
-          <p className="px-1 pb-1.5 text-[11px] font-extrabold text-[#78716C]">다른 AI Class 프로그램</p>
+          <p className="px-1 pb-1.5 text-[11px] font-extrabold text-[#78716C]">프로그램 기능 · AI Class</p>
           <a
             href={CLASS_URL}
             className="mb-1.5 flex items-center gap-1.5 rounded-lg border border-[#E7E1D6] bg-[#FFFDF9] px-2.5 py-1.5 text-[12.5px] font-bold text-[#1C1917] transition hover:border-[#D97706] hover:bg-[#FEF3C7] hover:text-[#92400E]"
