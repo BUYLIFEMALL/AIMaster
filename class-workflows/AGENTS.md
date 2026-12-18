@@ -16,6 +16,7 @@ Next.js 14(App Router)·TypeScript·Tailwind·Supabase. 화면 본문은 검수�
 
 ## 4. 버전
 - v1.00 (2026-12-17) 복원 초판: 뼈대·원본 이식·목록/상세·AI 추천(3종)·문의 접수.
+- v1.11 (2026-12-18, Claude-class) 분야·검색을 눌러도 카드가 처음 12개에 머물던 문제 수정: 껍데기가 다시 그려질 때 본문 조각 칸(dangerouslySetInnerHTML)이 처음 HTML로 덮어써져 wf.js가 붙잡은 #wf-grid가 화면에서 떨어져 나갔음 → 본문 칸을 memo 컴포넌트(FragmentHost)로 분리. (v1.04~v1.10 카드 그림·디자인은 AGY-classdesign 작업)
 
 ## 5. 남은 일(배포 전)
 로컬 빌드·시험 검증 → 전담 테스터 검수 → Vercel 프로젝트·도메인(class-workflows.buylife.xyz)·DB programs 등록(slug class-workflows)·`workflow_inquiries` 마이그레이션 적용 → AI Class 카드. 배포는 Codex-master 단일 순번.

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import { CLASS_URL } from "@/lib/site";
 import { APP_VERSION } from "@/lib/version";
 
@@ -47,6 +47,12 @@ const FOCUSABLE_SELECTOR =
  * - 기존 wf.js의 DOM ID·data-* 인터랙션과 sessionStorage(wf_list) 상태를 100% 보존
  * - 모바일 서랍 포커스 트랩 + Esc/닫기 복귀 + 공용 저장 위젯 공식 hide-attr 연동
  */
+// 본문 조각 칸: 껍데기(선택된 분야·서랍 상태)가 다시 그려져도 이 칸은 다시 쓰지 않는다.
+// 다시 쓰면 wf.js가 붙잡은 목록 칸(#wf-grid)이 화면에서 떨어져 나가 분야·검색 결과가 보이지 않는다(v1.11).
+const FragmentHost = memo(function FragmentHost({ html }: { html: string }) {
+  return <div className="aim-main-inner" dangerouslySetInnerHTML={{ __html: html }} />;
+});
+
 export default function WorkflowShell({ fragment, page, ai, inqmode, userEmail }: Props) {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [activeCat, setActiveCat] = useState<number>(0);
@@ -474,7 +480,7 @@ export default function WorkflowShell({ fragment, page, ai, inqmode, userEmail }
 
       {/* 우측 메인 작업 영역 */}
       <div ref={mainRef} className="aim-main">
-        <div className="aim-main-inner" dangerouslySetInnerHTML={{ __html: fragment }} />
+        <FragmentHost html={fragment} />
       </div>
     </div>
   );
