@@ -1,0 +1,149 @@
+/* © BUYLIFE (buylife.xyz). 바이브코딩 3D 바이블 — 1안 「인터랙티브 3D 랩」 전용 스타일시트 */
+:root {
+  --bg: #F1F5F9 !important;
+  --side: #FFFFFF !important;
+  --card: #FFFFFF !important;
+  --ink: #0F172A !important;
+  --muted: #475569 !important;
+  --line: #CBD5E1 !important;
+  --line-soft: #E2E8F0 !important;
+  --accent: #0369A1 !important;
+  --accent-bright: #0EA5E9 !important;
+  --accent-soft: #E0F2FE !important;
+  --accent-border: #7DD3FC !important;
+  --accent-ink: #0C4A6E !important;
+  --other-bg: #F1F5F9 !important;
+  --account-bg: #F8FAFC !important;
+}
+
+.am-brand-ic {
+  background: linear-gradient(135deg, #0EA5E9, #0369A1) !important;
+  box-shadow: 0 2px 8px rgba(14, 165, 233, 0.3) !important;
+}
+.aim-main-progs {
+  background: #F8FAFC !important;
+  border-color: #CBD5E1 !important;
+  color: #1E293B !important;
+}
+.aim-main-progs:hover {
+  border-color: #0EA5E9 !important;
+  background: #E0F2FE !important;
+  color: #0C4A6E !important;
+}
+
+/* 3D 랩 다크 히어로 */
+.hero {
+  background: linear-gradient(135deg, #0F172A 0%, #1E293B 60%, #0C4A6E 100%) !important;
+  border: 1.5px solid #334155 !important;
+  border-radius: 18px !important;
+  color: #F8FAFC !important;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14);
+}
+.hero h1 {
+  color: #FFFFFF !important;
+}
+.hero .lede {
+  color: #CBD5E1 !important;
+}
+.hero .btn {
+  background: rgba(255, 255, 255, 0.1) !important;
+  border-color: rgba(125, 211, 252, 0.4) !important;
+  color: #F8FAFC !important;
+}
+.hero .btn.pri {
+  background: linear-gradient(135deg, #0EA5E9, #0284C7) !important;
+  border-color: #38BDF8 !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 4px 14px rgba(14, 165, 233, 0.35) !important;
+}
+
+.steps li {
+  border-color: #CBD5E1 !important;
+  border-radius: 14px !important;
+}
+.steps li::before {
+  border-radius: 8px !important;
+  background: #0F172A !important;
+  border-color: #38BDF8 !important;
+  color: #38BDF8 !important;
+}
+
+.card {
+  border: 1.5px solid #CBD5E1 !important;
+  border-radius: 16px !important;
+}
+.card:hover {
+  border-color: #0EA5E9 !important;
+  box-shadow: 0 10px 26px rgba(14, 165, 233, 0.14) !important;
+}
+.card img {
+  background: #0F172A !important;
+}
+.card .go {
+  display: inline-block;
+  text-align: center;
+  padding: 7px 12px !important;
+  border-radius: 9px;
+  background: #0F172A;
+  color: #38BDF8 !important;
+}
+
+/* 3D 뷰어 페이지 전용 HUD 리디자인 (Three.js 캔버스 및 조작 ID 완전 보존) */
+body.lab3d-viewer #title {
+  background: rgba(15, 23, 42, 0.86);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  border-radius: 12px;
+  padding: 8px 14px;
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.22);
+}
+body.lab3d-viewer #title b {
+  color: #F8FAFC !important;
+}
+body.lab3d-viewer #title span {
+  color: #7DD3FC !important;
+}
+body.lab3d-viewer #bar {
+  background: rgba(15, 23, 42, 0.9) !important;
+  border-top: 1px solid rgba(56, 189, 248, 0.3) !important;
+  backdrop-filter: blur(10px) !important;
+}
+body.lab3d-viewer #bar button {
+  background: rgba(30, 41, 59, 0.95) !important;
+  color: #E2E8F0 !important;
+  border: 1.5px solid #475569 !important;
+  border-radius: 10px !important;
+}
+body.lab3d-viewer #bar button:hover {
+  border-color: #38BDF8 !important;
+  color: #FFFFFF !important;
+}
+body.lab3d-viewer #bar button.on,
+body.lab3d-viewer #bar button.add {
+  background: #0EA5E9 !important;
+  border-color: #38BDF8 !important;
+  color: #0F172A !important;
+  font-weight: 900 !important;
+}
+body.lab3d-viewer #nd3-bar a {
+  background: rgba(15, 23, 42, 0.9) !important;
+  color: #E2E8F0 !important;
+  border-color: rgba(56, 189, 248, 0.4) !important;
+}
+body.lab3d-viewer #nd3-bar button {
+  background: linear-gradient(135deg, #0EA5E9, #0284C7) !important;
+  border-color: #38BDF8 !important;
+  color: #FFFFFF !important;
+}
+body.lab3d-viewer #card {
+  background: rgba(15, 23, 42, 0.94) !important;
+  color: #F8FAFC !important;
+  border-top-color: #38BDF8 !important;
+  border: 1px solid rgba(56, 189, 248, 0.35);
+}
+body.lab3d-viewer #card h3 {
+  color: #38BDF8 !important;
+}
+body.lab3d-viewer #card p {
+  color: #E2E8F0 !important;
+}
