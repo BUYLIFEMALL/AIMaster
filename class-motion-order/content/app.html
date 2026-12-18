@@ -427,10 +427,10 @@ body.setup-pop .setup-grid{ grid-template-columns:minmax(0,1fr); }
 <style id="aim-shell-css">
 :root{--aim-bg:#FAF8F4;--aim-surface:#FFFDF9;--aim-ink:#1C1917;--aim-muted:#78716C;--aim-line:#E7E1D6;--aim-brand:#B45309;--aim-brand-bg:#FEF3C7;--aim-brand-bd:#FDE68A;--aim-sb-w:264px}
 html,body{background:var(--aim-bg)!important}
-body{padding-left:var(--aim-sb-w)}
+body{position:relative;min-height:100vh;padding-left:var(--aim-sb-w)}
 .aim-sb,.aim-mobbar{font:500 14px/1.5 "Pretendard","Pretendard Variable",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--aim-ink);word-break:keep-all;box-sizing:border-box}
 .aim-sb *,.aim-mobbar *{box-sizing:border-box}
-.aim-sb{position:fixed;top:0;left:0;bottom:0;width:var(--aim-sb-w);display:flex;flex-direction:column;background:var(--aim-surface);border-right:1px solid var(--aim-line);overflow-y:auto;z-index:60}
+.aim-sb{position:absolute;top:0;left:0;bottom:auto;min-height:100%;width:var(--aim-sb-w);display:flex;flex-direction:column;background:var(--aim-surface);border-right:1px solid var(--aim-line);overflow:visible;z-index:60}
 .aim-sb-top{padding:16px 14px 12px;border-bottom:1px solid #EFECE4;flex-shrink:0}
 .aim-brand-row{display:flex;align-items:flex-start;justify-content:space-between;gap:6px}
 .aim-brand-left{display:flex;align-items:center;gap:10px;min-width:0}
@@ -444,7 +444,7 @@ body{padding-left:var(--aim-sb-w)}
 .aim-sb-cats{padding:10px 12px 4px;border-top:1px solid #EFECE4;flex:0 1 auto}
 .aim-sb-sec{padding:2px 8px 6px;font-size:11px;font-weight:800;color:var(--aim-muted);letter-spacing:.03em}
 .aim-sb-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
-.aim-sb-nav .aim-sb-list{max-height:160px;overflow-y:auto;padding-right:2px}
+.aim-sb-nav .aim-sb-list{max-height:none;overflow:visible;padding-right:0}
 .aim-sb-link,.aim-sb-catbtn{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:34px;padding:6px 9px;border-radius:8px;border:1px solid transparent;background:none;color:#44403C;font:inherit;font-size:13px;font-weight:600;text-align:left;text-decoration:none;cursor:pointer}
 .aim-sb-nav .aim-sb-link{font-size:12px;min-height:28px;padding:4px 8px}
 .aim-sb-nav .aim-sb-link:hover{background:#FFFDF9;color:#92400E}
@@ -475,7 +475,7 @@ body{padding-left:var(--aim-sb-w)}
   .aim-mobtitle{flex:1;min-width:0;display:flex;align-items:center;gap:6px;overflow:hidden}
   .aim-mobtitle strong{font-size:14.5px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .aim-mobback{font-size:12.5px;font-weight:800;color:var(--aim-brand);text-decoration:none;white-space:nowrap}
-  .aim-sb{width:min(88vw,var(--aim-sb-w));transform:translateX(-100%);transition:transform .2s ease;box-shadow:none}
+  .aim-sb{position:fixed;top:0;left:0;bottom:0;min-height:0;overflow-y:auto;width:min(88vw,var(--aim-sb-w));transform:translateX(-100%);transition:transform .2s ease;box-shadow:none}
   .aim-drawer-open .aim-sb{transform:none;box-shadow:0 10px 40px rgba(15,23,42,.25)}
   .aim-close{display:inline-flex;align-items:center;justify-content:center}
   .aim-drawer-open .aim-backdrop{display:block;position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:58}
