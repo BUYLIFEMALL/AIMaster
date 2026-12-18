@@ -432,6 +432,17 @@ header.top .btn small{font-weight:600;opacity:.75;margin-left:3px;font-size:12.5
 .bl-sb-btn.warn:hover{background:#FEF3C7;border-color:#FDE68A}
 .bl-sb-btn small{font-size:11px;font-weight:800;color:#92400E;background:rgba(180,83,9,.12);padding:1px 7px;border-radius:999px}
 .bl-sb-acct{flex-shrink:0;margin-top:12px;background:#FAF7F2;border:1px solid #E7E1D6;border-radius:12px;padding:11px 12px;display:flex;flex-direction:column;gap:6px}
+.bl-sb-cats{display:flex;flex-direction:column;gap:2px;margin:2px 0 6px}
+.bl-sb-cat{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:36px;padding:7px 10px;border:1px solid transparent;border-radius:9px;background:transparent;color:#44403C;font-size:13.5px;font-weight:600;text-align:left;cursor:pointer;transition:background .12s,border-color .12s,color .12s}
+.bl-sb-cat:hover{background:#F5F1E8;color:#1C1917}
+.bl-sb-cat.on{background:#FEF3C7;color:#92400E;border-color:#FDE68A;font-weight:800}
+.bl-sb-cat small{font-size:11px;font-weight:800;color:#78716C;background:rgba(120,113,108,.1);padding:1px 7px;border-radius:999px}
+.bl-sb-cat.on small{color:#92400E;background:rgba(180,83,9,.14)}
+html:not([data-effect-page]) #picker{position:static;inset:auto;background:none;padding:18px 20px 48px;z-index:auto}
+@media (min-width:768px){html:not([data-effect-page]) #picker{margin-left:264px}}
+html:not([data-effect-page]) #picker .mbox{width:100%;max-height:none;overflow:visible;border:1px solid var(--line);box-shadow:none}
+html:not([data-effect-page]) #picker .mgrid{overflow:visible}
+html:not([data-effect-page]) body.pk-open .wrap,html:not([data-effect-page]) body.pk-open #bar{display:none}
 .bl-sb-acct-k{font-size:11px;font-weight:700;color:#78716C}
 .bl-sb-me{display:block;font-size:12.5px;font-weight:700;color:#1C1917;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bl-sb-acct form{margin:0}
@@ -507,9 +518,11 @@ html[data-effect-page] .effect-detail .tx{padding:12px 16px}
   </div>
   <div class="bl-sb-nav">
     <p class="bl-sb-lab">주요 메뉴</p>
-    <button class="bl-sb-btn accent" id="browse" type="button" title="방송 틀·예능 자막 · 모션그래픽 · 편집 효과를 한 창에서 — 영상이 있으면 카드마다 «＋ 넣기»"><span>🔎 효과 고르기</span><small id="nAll"></small></button>
+    <button class="bl-sb-btn accent" id="workBtn" type="button"><span>🎬 영상 편집 작업실</span></button>
     <button class="bl-sb-btn warn" id="recBtn" type="button" title="자막을 읽고 «여기엔 이런 효과»를 추천해요 — 자막 글자와 시간만 봐요"><span>✨ 효과 추천</span></button>
     <button class="bl-sb-btn" id="helpBtn" type="button"><span>📖 도움말 · Q&A</span></button>
+    <p class="bl-sb-lab" id="browse" style="margin-top:10px;padding-top:10px;border-top:1px solid #EFECE4;display:flex;align-items:center;justify-content:space-between;cursor:pointer"><span>🔎 효과 고르기</span><small id="nAll" style="font-size:11px;font-weight:800;color:#92400E"></small></p>
+    <div class="bl-sb-cats" id="blSbCats" role="navigation" aria-label="효과 카테고리"></div>
   </div>
   <div class="bl-sb-acct">
     <span class="bl-sb-acct-k">로그인 계정</span>
@@ -692,7 +705,7 @@ html[data-effect-page] .effect-detail .tx{padding:12px 16px}
         <b id="pkTitle">효과 고르기</b>
         <span class="sp"></span>
         <input type="search" id="pkQ" placeholder="찾기 — 예: 줌, 전환, 숫자, 자막, zoom">
-        <button class="btn" id="pkClose" type="button">닫기 (Esc)</button>
+        <button class="btn" id="pkClose" type="button">← 작업실로 돌아가기</button>
         <a class="btn effect-home" href="/">바이브코딩 영상편집 바이블</a><a class="btn effect-home" href="/effects">전체 효과 목록</a>
       </div>
       <div class="gchips" id="pkG"></div>
@@ -1876,7 +1889,8 @@ function openPicker(forId, opt = {}) {
   $('#pkTitle').textContent = o ? `#${noOf(forId)} 요청의 ${EDITK(o.kind) ? '효과' : '샘플'} 고르기` : '🔎 효과 고르기';
   pkLive = defaultLive();
   $('#picker').classList.add('on');
-  renderPicker(); setTimeout(() => $('#pkQ').focus(), 50);
+  if (!effectPage) { document.body.classList.add('pk-open'); window.scrollTo({ top: 0 }); }
+  renderPicker(); renderSbCats(); setTimeout(() => $('#pkQ').focus(), 50);
   // P2: 요청에서 열었고 영상이 있으면 → 그 요청 시각 장면 + 내 글자로 바꿔 다시 그림(방송 틀 카드)
   if (o && S.v && V.videoWidth) scenePalAt(o.start, true).then((r) => {
     if (!r || pickFor !== forId) return;
@@ -1884,7 +1898,16 @@ function openPicker(forId, opt = {}) {
     renderPicker();
   });
 }
-function closePicker() { if (effectPage) return; $('#picker').classList.remove('on'); $$('#pkGrid video').forEach((v) => { v.pause(); v.removeAttribute('src'); v.load(); }); $$('#pkGrid .vid[data-live]').forEach((v) => { if (v._L) LIVE.delete(v._L); }); pickFor = null; }
+function closePicker() { if (effectPage) return; document.body.classList.remove('pk-open'); $('#picker').classList.remove('on'); $$('#pkGrid video').forEach((v) => { v.pause(); v.removeAttribute('src'); v.load(); }); $$('#pkGrid .vid[data-live]').forEach((v) => { if (v._L) LIVE.delete(v._L); }); pickFor = null; renderSbCats(); }
+function renderSbCats() {
+  const el = $('#blSbCats'); if (!el) return;
+  const open = document.body.classList.contains('pk-open');
+  const wb = $('#workBtn'); if (wb) wb.classList.toggle('accent', !open);
+  const cnt = (g) => ALLI.filter((x) => x.tab !== 'past' && (g === 'all' || x.g === g)).length;
+  el.innerHTML = `<button type="button" class="bl-sb-cat${open && pk.g === 'all' ? ' on' : ''}" data-g="all"><span>전체</span><small>${cnt('all')}</small></button>`
+    + GROUPS.filter((g) => g.k !== 'zone').map((g) => `<button type="button" class="bl-sb-cat${open && pk.g === g.k ? ' on' : ''}" data-g="${g.k}"><span>${g.ic} ${g.l}</span><small>${cnt(g.k)}</small></button>`).join('')
+    + (CAT.past.length ? `<button type="button" class="bl-sb-cat${open && pk.g === 'past' ? ' on' : ''}" data-g="past"><span>📁 지난 작업</span><small>${CAT.past.length}</small></button>` : '');
+}
 let liveIO = null;
 function renderPicker() {
   const cnt = (g) => ALLI.filter((x) => x.tab !== 'past' && (g === 'all' || x.g === g)).length;
@@ -2191,11 +2214,18 @@ $('#bAdd').addEventListener('click', () => newOrder(now(), now() + 4));
 $('#bAdd2').addEventListener('click', () => { if (!S.v) { msg('먼저 영상을 넣어 주세요'); return; } newOrder(now(), now() + 4); });
 $('#g9').addEventListener('change', renderGrid);
 $('#helpBtn').addEventListener('click', () => {
+  if (document.body.classList.contains('pk-open')) closePicker();
   if (PUB) { const m = $('#manual'); m.open = !m.open; if (m.open) m.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
   else $('#help').hidden = !$('#help').hidden;
 });
-$('#browse').addEventListener('click', () => openPicker(null));
-$('#recBtn').addEventListener('click', () => openRec());
+$('#browse').addEventListener('click', () => openPicker(null, { g: 'all' }));
+$('#workBtn').addEventListener('click', () => { closePicker(); document.body.classList.remove('bl-menu-open'); });
+$('#blSbCats').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-g]'); if (!b) return;
+  openPicker(null, { g: b.dataset.g });
+  document.body.classList.remove('bl-menu-open');
+});
+$('#recBtn').addEventListener('click', () => { if (document.body.classList.contains('pk-open')) closePicker(); openRec(); });
 $('#wBtn').addEventListener('click', () => $('#warns').classList.toggle('on'));
 
 function focusOrder(id, scroll) {
@@ -2329,11 +2359,10 @@ $('#gReset').addEventListener('click', (e) => {
   S.g = defG(); renderG(); renderTL(); renderCounts(); markCref(); save(); msg('전체 설정을 기본값으로 넣었습니다 (요청은 그대로)');
 });
 
-// 샘플 창
+// 샘플 창 (인라인 우측 표시)
 $('#picker').addEventListener('click', (e) => {
-  if (e.target.id === 'picker') { closePicker(); return; }
-  const g = e.target.closest('#pkG [data-g]'); if (g) { pk.g = g.dataset.g; pk.s = ''; renderPicker(); $('#pkGrid').scrollTop = 0; return; }
-  const sb = e.target.closest('#pkS [data-s]'); if (sb) { pk.s = sb.dataset.s; renderPicker(); $('#pkGrid').scrollTop = 0; return; }
+  const g = e.target.closest('#pkG [data-g]'); if (g) { pk.g = g.dataset.g; pk.s = ''; renderPicker(); renderSbCats(); window.scrollTo({ top: 0 }); return; }
+  const sb = e.target.closest('#pkS [data-s]'); if (sb) { pk.s = sb.dataset.s; renderPicker(); window.scrollTo({ top: 0 }); return; }
   const cp = e.target.closest('[data-copy]');
   if (cp) { const [tab, code] = cp.dataset.copy.split(':'); copyBtn(cp, promptFor(tab, code, pickFor ? byId(pickFor) : null)); return; }
   const ch = e.target.closest('[data-choose]');
@@ -2481,6 +2510,7 @@ renderCref();
 // 시작
 if (!window.IO_CATALOG) msg('⚠️ 샘플 목록(catalog.js)을 찾지 못했습니다 — 샘플 창이 비어 보일 수 있어요', 0);
 $('#nAll').textContent = ` ${nAllEff()}가지`;
+renderSbCats();
 if (effectPage) {
   const picker = $('#picker');
   picker.setAttribute('role', 'main');
