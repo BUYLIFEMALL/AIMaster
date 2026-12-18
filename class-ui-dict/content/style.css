@@ -487,11 +487,12 @@ svg.mv .mv-draw{animation-name:swn-draw;stroke-dasharray:1}
 /* v2.10 제목 띠: 왼쪽 메뉴 오른쪽 전체 폭, 그 아래 왼쪽 서브 메뉴(.mid)·오른쪽 상세(.mainc) */
 .stage{flex:1;min-width:0;display:flex;flex-direction:column}
 .stage-b{display:flex;align-items:flex-start;min-width:0}
-.tband{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 28px 16px;border-bottom:1px solid var(--line);background:#fff}
-.tb-txt{min-width:0}
+.tband{position:relative;display:flex;align-items:center;justify-content:center;gap:16px;padding:18px 28px 16px;border-bottom:1px solid var(--line);background:#fff}
+.tb-txt{min-width:0;text-align:center}
 .tb-title{display:block;font-size:34px;font-weight:800;line-height:1.2;letter-spacing:-.02em;color:var(--ink);text-decoration:none}
 .tb-lead{margin:6px 0 0;font-size:16px;color:#334155}
-.mo-top{flex-shrink:0}
+.mo-top{position:absolute;right:28px;top:50%;transform:translateY(-50%);flex-shrink:0}
+@media (max-width:1280px){.tband{justify-content:space-between}.tb-txt{flex:1}.mo-top{position:static;transform:none}}
 @media (max-width:1099px){.tb-title{font-size:28px}}
 @media (max-width:767px){.mo-top{display:none}.tband{padding:12px 14px}.tb-title{display:none}.tb-lead{margin:0;font-size:14px}}
 /* 즐겨찾는 UI */

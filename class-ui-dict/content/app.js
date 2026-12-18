@@ -506,8 +506,8 @@
   /* 움직임 켜기·끄기: 고른 적이 없으면 기기 설정(동작 줄이기)을 따르고, 고르면 그 선택을 기억한다 */
   var calm = window.matchMedia ? matchMedia("(prefers-reduced-motion: reduce)") : null;
   function motionOn() { var v = store.get("swn-motion" + ACC, null); return v === "on" || (v !== "off" && !(calm && calm.matches)); }
-  function motionLabel() { return motionOn() ? "⏸ 움직임 끄기" : "▶ 움직임 켜기"; }
-  function motionBtn() { return '<button type="button" class="mo-btn" data-motion title="목록 그림의 움직임을 켜고 끕니다">' + motionLabel() + "</button>"; }
+  function motionLabel() { return motionOn() ? "⏸ 애니메이션 중지" : "▶ 애니메이션 활성화"; }
+  function motionBtn() { return '<button type="button" class="mo-btn" data-motion title="목록 그림의 애니메이션을 활성화하거나 중지합니다">' + motionLabel() + "</button>"; }
   function applyMotion() {
     document.documentElement.classList.toggle("mo-off", !motionOn());
     document.querySelectorAll("[data-motion]").forEach(function (b) { b.textContent = motionLabel(); });
