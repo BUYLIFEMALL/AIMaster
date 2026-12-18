@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 202" width="360" height="202" font-family="Pretendard, Pretendard Variable, Malgun Gothic, Apple SD Gothic Neo, sans-serif">
+  <rect width="360" height="202" fill="#F4F6F5"/>
+  <rect x="14" y="14" width="154" height="174" rx="12" fill="#FFFFFF" stroke="#D1DBD5" stroke-width="1.2"/>
+  <rect x="24" y="23" width="84" height="21" rx="7" fill="#F0FDFA" stroke="#99F6E4"/>
+  <rect x="28" y="26.5" width="14" height="14" rx="4" fill="#0F766E"/>
+  <text x="35" y="37" text-anchor="middle" fill="#FFFFFF" font-size="9.5" font-weight="900">1</text>
+  <text x="47" y="37" fill="#0F766E" font-size="8.8" font-weight="900">대장 입력</text>
+  <text x="24" y="62" fill="#111827" font-size="11" font-weight="900">주기 — 월간 서류</text>
+  <text x="24" y="77" fill="#52605A" font-size="8.4" font-weight="700">월 보고서·회비 수납</text>
+  <rect x="24" y="92" width="134" height="20" rx="5" fill="#F8FAF9" stroke="#D1DBD5"/>
+      <text x="32" y="105" fill="#374151" font-size="8.6" font-weight="800">반복 주기</text>
+      <text x="150" y="105" text-anchor="end" fill="#0F766E" font-size="8.6" font-weight="900">매달 1일</text>
+<rect x="24" y="116" width="134" height="20" rx="5" fill="#F8FAF9" stroke="#D1DBD5"/>
+      <text x="32" y="129" fill="#374151" font-size="8.6" font-weight="800">체크 대상</text>
+      <text x="150" y="129" text-anchor="end" fill="#0F766E" font-size="8.6" font-weight="900">수납·제출</text>
+<rect x="24" y="140" width="134" height="20" rx="5" fill="#F8FAF9" stroke="#D1DBD5"/>
+      <text x="32" y="153" fill="#374151" font-size="8.6" font-weight="800">미완료 경고</text>
+      <text x="150" y="153" text-anchor="end" fill="#0F766E" font-size="8.6" font-weight="900">빨간 표시</text>
+  <circle cx="180" cy="101" r="14" fill="#0F766E"/>
+  <text x="180" y="105.5" text-anchor="middle" fill="#FFFFFF" font-size="13" font-weight="900">→</text>
+  <rect x="192" y="14" width="154" height="174" rx="12" fill="#FFFFFF" stroke="#0F766E" stroke-width="1.6"/>
+  <rect x="202" y="23" width="84" height="21" rx="7" fill="#0F766E"/>
+  <rect x="206" y="26.5" width="14" height="14" rx="4" fill="#FFFFFF"/>
+  <text x="213" y="37" text-anchor="middle" fill="#0F766E" font-size="9.5" font-weight="900">2</text>
+  <text x="225" y="37" fill="#FFFFFF" font-size="8.8" font-weight="900">수첩 화면</text>
+  <text x="202" y="62" fill="#0F766E" font-size="11" font-weight="900">월간 점검 대장 완성</text>
+  <text x="202" y="77" fill="#52605A" font-size="8.4" font-weight="700">지난달 복사해 바로 시작</text>
+  <rect x="202" y="92" width="134" height="19" rx="5" fill="#F0FDFA" stroke="#99F6E4"/>
+      <text x="210" y="105" fill="#0F766E" font-size="8.5" font-weight="900">미납·미제출 한눈에 확인</text>
+<rect x="202" y="114" width="134" height="19" rx="5" fill="#F8FAF9" stroke="#E5E7EB"/>
+      <text x="210" y="127" fill="#374151" font-size="8.5" font-weight="700">월별 기록 자동 누적</text>
+  <rect x="202" y="158" width="134" height="20" rx="6" fill="#EA580C"/>
+  <text x="269" y="171" text-anchor="middle" fill="#FFFFFF" font-size="8.5" font-weight="900">눌러서 샘플 체험</text>
+</svg>

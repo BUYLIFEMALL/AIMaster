@@ -108,6 +108,7 @@ body{position:relative;min-height:100vh;padding-left:var(--aim-sb-w)}
   .aim-drawer-open .aim-backdrop{display:block;position:fixed;inset:0;background:rgba(28,25,23,.45);z-index:58}
 }
 </style>
+<link rel="stylesheet" href="/biz-studio.css" />
 </head>
 <body>
 <header class="aim-mobbar" id="aim-mobbar"><button type="button" class="aim-mobbtn" id="aim-menu-toggle" aria-expanded="false" aria-controls="aim-sidebar"><span aria-hidden="true">☰</span> 메뉴</button><div class="aim-mobtitle"><strong>📱 업종별 디바이스 목업 바이블</strong><span class="aim-ver">{{version}}</span></div><a class="aim-mobback" href="https://www.buylife.xyz/class">AI Class</a></header>
@@ -133,6 +134,14 @@ body{position:relative;min-height:100vh;padding-left:var(--aim-sb-w)}
   <header>
     <h1>업종별 디바이스 목업 바이블</h1>
     <p class="lede">예약도, 장부도, 홍보 글도 가게마다 모양이 다릅니다. 그런데 업종 이름보다 먼저 봐야 할 것은 <mark>일을 받는 방식(스타일)</mark>입니다. 묶음마다 스타일 여섯 가지를 샘플 화면과 프롬프트로 정리했습니다. 내 가게 스타일을 골라 빈칸만 바꾸면, AI가 첫 화면까지 만들어 줍니다. AIMaster 회원이면 무료입니다.</p>
+      <div class="biz-guide-strip" role="note">
+      <span>1 업종 스타일 고르기 · 2 샘플 화면 눌러 보기 · 3 빈칸만 바꿔 AI에 붙여넣기</span>
+      <div class="biz-guide-pills">
+        <span class="biz-guide-pill"><b class="biz-guide-num">1</b> 스타일 고르기</span>
+        <span class="biz-guide-pill"><b class="biz-guide-num">2</b> 샘플 체험</span>
+        <span class="biz-guide-pill"><b class="biz-guide-num">3</b> 프롬프트 복사</span>
+      </div>
+    </div>
   </header>
 
   <section aria-labelledby="whyh">
@@ -147,8 +156,8 @@ body{position:relative;min-height:100vh;padding-left:var(--aim-sb-w)}
   <section aria-labelledby="bh">
     <h2 id="bh">묶음</h2>
     <div class="grid" style="margin-top:12px">
-      <a class="card" href="/booking"><img src="/thumbs/biz.jpg" alt="예약·접수 — 예약 스타일 여섯 가지 가상 샘플 휴대폰 화면" loading="lazy" /><div class="b"><span class="chip on">열림 · 스타일 6</span><h3>📅 예약·접수</h3><p>손님이 적는 수첩. 자리·대기 · 날짜·수량 · 신청·집계 · 방문·시간대 · 대여·중복 금지 · 상담·진료.</p><span class="go">샘플 6 · 프롬프트 6 보기 →</span></div></a>
-      <a class="card" href="/ledger"><img src="/thumbs/biz-ledger.jpg" alt="운영 대장 — 명부·대장·계산·주기 가상 샘플 휴대폰 화면" loading="lazy" /><div class="b"><span class="chip on">열림 · 스타일 6</span><h3>📒 운영 대장(사장님 수첩)</h3><p>사장님과 직원이 같이 적는 수첩. 세 유형 · 명부 · 공개 2면 · 대장 · 승인 · 계산 · 주기 + 구글 로그인 문·사장·직원 등급 붙이기.</p><span class="go">샘플 6 · 프롬프트 7 (에이전트·앱 빌더) 보기 →</span></div></a>
+      <a class="card" href="/booking"><img src="/thumbs/biz.svg" alt="예약·접수 — 예약 스타일 여섯 가지 가상 샘플 휴대폰 화면" loading="lazy" /><div class="b"><span class="chip on">열림 · 스타일 6</span><h3>📅 예약·접수</h3><p>손님이 적는 수첩. 자리·대기 · 날짜·수량 · 신청·집계 · 방문·시간대 · 대여·중복 금지 · 상담·진료.</p><span class="go">샘플 6 · 프롬프트 6 보기 →</span></div></a>
+      <a class="card" href="/ledger"><img src="/thumbs/biz-ledger.svg" alt="운영 대장 — 명부·대장·계산·주기 가상 샘플 휴대폰 화면" loading="lazy" /><div class="b"><span class="chip on">열림 · 스타일 6</span><h3>📒 운영 대장(사장님 수첩)</h3><p>사장님과 직원이 같이 적는 수첩. 세 유형 · 명부 · 공개 2면 · 대장 · 승인 · 계산 · 주기 + 구글 로그인 문·사장·직원 등급 붙이기.</p><span class="go">샘플 6 · 프롬프트 7 (에이전트·앱 빌더) 보기 →</span></div></a>
       <div class="card soon"><div class="ph" aria-hidden="true">📄</div><div class="b"><span class="chip">준비 중</span><h3>문서·PPT</h3><p>회의록 · 수업 PPT · 기관 보고서 — 양식이 먼저 서야 AI가 씁니다.</p></div></div>
       <div class="card soon"><div class="ph" aria-hidden="true">✍️</div><div class="b"><span class="chip">준비 중</span><h3>홍보 글·블로그</h3><p>내 가게 글을 AI에게 맡기기 전에 정할 선.</p></div></div>
       <div class="card soon"><div class="ph" aria-hidden="true">💬</div><div class="b"><span class="chip">준비 중</span><h3>손님 응대 봇</h3><p>고객이 묻기 전에 답하는 봇 — 매뉴얼부터.</p></div></div>

@@ -1,0 +1,207 @@
+/* © BUYLIFE (buylife.xyz). 업종별 디바이스 목업 바이블 — 1안 「스텝 가이드 목업 스튜디오」 전용 스타일시트 */
+:root {
+  --bg: #F4F6F5 !important;
+  --card: #FFFFFF !important;
+  --ink: #111827 !important;
+  --muted: #52605A !important;
+  --line: #D1DBD5 !important;
+  --accent: #0F5132 !important;
+  --accent-soft: #E6F4EA !important;
+  --accent-ink: #0F5132 !important;
+  --warn-soft: #FFF7ED !important;
+  --soon: #EDF2EF !important;
+  --aim-bg: #F4F6F5 !important;
+  --aim-surface: #FFFFFF !important;
+  --aim-ink: #111827 !important;
+  --aim-muted: #52605A !important;
+  --aim-line: #D1DBD5 !important;
+  --aim-gold: #0F5132 !important;
+  --aim-gold-mid: #15803D !important;
+  --aim-gold-bg: #E6F4EA !important;
+  --aim-gold-bd: #A7F3D0 !important;
+  --aim-box-bg: #F4F6F5 !important;
+}
+
+html, body {
+  background: #F4F6F5 !important;
+  color: #111827 !important;
+}
+
+.aim-brand-ico {
+  background: linear-gradient(135deg, #15803D, #0F5132) !important;
+  box-shadow: 0 2px 6px rgba(15, 81, 50, 0.25) !important;
+}
+.aim-ver {
+  color: #0F5132 !important;
+  background: #E6F4EA !important;
+  border-color: #A7F3D0 !important;
+}
+.aim-main-progs {
+  background: #F8FAF9 !important;
+  border-color: #D1DBD5 !important;
+  color: #1F2937 !important;
+}
+.aim-main-progs:hover {
+  border-color: #0F5132 !important;
+  background: #E6F4EA !important;
+  color: #0F5132 !important;
+}
+.aim-sb-link.is-active,
+.aim-sb-catbtn.is-active {
+  background: #E6F4EA !important;
+  color: #0F5132 !important;
+  border-color: #A7F3D0 !important;
+}
+.aim-acct-card {
+  background: #F8FAF9 !important;
+  border-color: #D1DBD5 !important;
+}
+
+.wrap {
+  max-width: 1120px !important;
+  gap: 20px !important;
+  padding-top: 20px !important;
+}
+.wrap > header {
+  background: #FFFFFF;
+  border: 1.5px solid #D1DBD5;
+  border-radius: 18px;
+  padding: 22px 24px;
+  box-shadow: 0 3px 12px rgba(15, 81, 50, 0.04);
+}
+.wrap > header h1 {
+  font-size: clamp(23px, 3vw, 31px) !important;
+  font-weight: 900 !important;
+  color: #111827 !important;
+  letter-spacing: -0.02em;
+}
+.wrap > header .lede {
+  color: #52605A !important;
+  font-size: 14.8px !important;
+}
+
+.biz-guide-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 14px;
+  padding: 11px 14px;
+  border-radius: 12px;
+  background: #E6F4EA;
+  border: 1px solid #A7F3D0;
+  font-size: 13.2px;
+  font-weight: 800;
+  color: #065F46;
+}
+.biz-guide-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.biz-guide-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: #FFFFFF;
+  border: 1px solid #A7F3D0;
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 12px;
+  font-weight: 800;
+  color: #0F5132;
+}
+.biz-guide-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  background: #0F5132;
+  color: #FFFFFF;
+  font-size: 11px;
+  font-weight: 900;
+}
+
+.steps li {
+  border-color: #D1DBD5 !important;
+  border-radius: 14px !important;
+}
+.steps li::before {
+  border-radius: 8px !important;
+  background: #0F5132 !important;
+  color: #FFFFFF !important;
+}
+
+.card {
+  border: 1.5px solid #D1DBD5 !important;
+  border-radius: 16px !important;
+  transition: border-color 0.16s, box-shadow 0.16s, transform 0.14s;
+}
+a.card:hover {
+  border-color: #0F5132 !important;
+  box-shadow: 0 8px 20px rgba(15, 81, 50, 0.09);
+  transform: translateY(-2px);
+}
+.card .go {
+  display: inline-block;
+  margin-top: auto;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: #0F5132;
+  color: #FFFFFF !important;
+  text-align: center;
+  font-size: 13.5px !important;
+}
+
+.style {
+  border: 1.5px solid #D1DBD5 !important;
+  border-radius: 18px !important;
+  padding: 20px !important;
+  box-shadow: 0 3px 14px rgba(15, 81, 50, 0.04);
+}
+.shot {
+  background: #F4F6F5 !important;
+  border: 1.5px solid #D1DBD5 !important;
+  border-radius: 14px !important;
+}
+.shot span {
+  background: #EA580C !important;
+  border-radius: 9px !important;
+}
+.btn.pri {
+  background: #0F5132 !important;
+  border-color: #0F5132 !important;
+  color: #FFFFFF !important;
+}
+.btn.pri:hover {
+  background: #14532D !important;
+}
+.pick a, .types a {
+  border: 1.5px solid #D1DBD5 !important;
+  border-radius: 12px !important;
+}
+.pick a:hover, .types a:hover {
+  border-color: #0F5132 !important;
+  background: #F8FAF9 !important;
+}
+.kv .rule {
+  background: #FFF7ED !important;
+  border: 1px solid #FDBA74;
+}
+.back {
+  border: 2px solid #0F5132 !important;
+}
+
+@media (max-width: 640px) {
+  .wrap > header {
+    padding: 16px 14px;
+    border-radius: 14px;
+  }
+  .style {
+    padding: 14px !important;
+    border-radius: 14px !important;
+  }
+}

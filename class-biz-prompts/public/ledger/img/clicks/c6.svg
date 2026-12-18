@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200" width="320" height="200" font-family="Pretendard, Pretendard Variable, Malgun Gothic, sans-serif">
+  <rect width="320" height="200" fill="#F4F6F5"/>
+  <rect x="14" y="14" width="292" height="172" rx="12" fill="#FFFFFF" stroke="#D1DBD5" stroke-width="1.4"/>
+  <rect x="14" y="14" width="292" height="34" rx="12" fill="#0F5132"/>
+  <rect x="14" y="34" width="292" height="14" fill="#0F5132"/>
+  <rect x="24" y="22" width="22" height="18" rx="5" fill="#FFFFFF"/>
+  <text x="35" y="34.5" text-anchor="middle" fill="#0F5132" font-size="10.5" font-weight="900">6</text>
+  <text x="54" y="35" fill="#FFFFFF" font-size="11.5" font-weight="900">완료 상태 확인</text>
+  <rect x="26" y="62" width="268" height="44" rx="8" fill="#E6F4EA" stroke="#A7F3D0"/>
+  <text x="38" y="81" fill="#0F5132" font-size="10.5" font-weight="900">클릭 위치: 사용 설정됨</text>
+  <text x="38" y="97" fill="#374151" font-size="9" font-weight="700">목록에 사용 설정됨이 뜨면 성공입니다</text>
+  <rect x="26" y="120" width="124" height="48" rx="8" fill="#F8FAF9" stroke="#D1DBD5"/>
+  <text x="36" y="139" fill="#52605A" font-size="8.8" font-weight="800">파이어베이스 콘솔</text>
+  <text x="36" y="155" fill="#111827" font-size="9.5" font-weight="900">보안 · 로그인 설정</text>
+  <rect x="162" y="120" width="132" height="48" rx="8" fill="#FFF7ED" stroke="#FDBA74"/>
+  <text x="228" y="141" text-anchor="middle" fill="#EA580C" font-size="10.5" font-weight="900">사용 설정됨</text>
+  <text x="228" y="157" text-anchor="middle" fill="#9A3412" font-size="8.5" font-weight="800">이 버튼을 누르세요</text>
+</svg>
