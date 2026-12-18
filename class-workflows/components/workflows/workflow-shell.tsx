@@ -20,10 +20,9 @@ declare global {
 
 const OTHER_CLASS_PROGRAMS = [
   { label: "AI Class 전체 목록", href: CLASS_URL, isBack: true },
-  { label: "🧩 바이브코딩 프로그램 바이블", href: "https://class-feature-dict.buylife.xyz" },
-  { label: "🎨 바이브코딩 디자인/UI 바이블", href: "https://class-ui-dict.buylife.xyz" },
-  { label: "🎞️ 바이브코딩 영상편집 바이블", href: "https://class-video-order.buylife.xyz" },
-  { label: "🖌️ 바이브코딩 디자인 스타일 바이블", href: "https://class-design-style.buylife.xyz" },
+  { label: "⚡ 바이브코딩 업무자동화 바이블", href: "https://class-workflows.buylife.xyz/", isCurrent: true },
+  { label: "🛠️ 바이브코딩 업무 도구 바이블", href: "https://class-work-tools.buylife.xyz/" },
+  { label: "📱 업종별 디바이스 목업 바이블", href: "https://class-biz-prompts.buylife.xyz/" },
 ];
 
 const WORKFLOW_CATEGORIES = [
@@ -417,15 +416,17 @@ export default function WorkflowShell({ fragment, page, ai, inqmode, userEmail }
           <p className="aim-sub">반복 업무 100가지 사례 · 가상 체험 · AI 프롬프트</p>
         </div>
 
+        <a className="aim-main-progs" href="https://www.buylife.xyz/programs">← AI자동화 전체 목록</a>
+
         <nav className="aim-sb-nav" aria-label="다른 AI Class 프로그램">
-          <div className="aim-sb-sec">다른 AI Class 프로그램</div>
+          <div className="aim-sb-sec">업무자동화 · AI Class</div>
           <ul className="aim-sb-list">
             {OTHER_CLASS_PROGRAMS.map((item, idx) => (
               <li key={item.href}>
                 <a
                   ref={idx === 0 ? firstLinkRef : undefined}
                   href={item.href}
-                  className={`aim-sb-link ${item.isBack ? "is-back" : ""}`}
+                  className={`aim-sb-link ${item.isBack ? "is-back" : item.isCurrent ? "is-active" : ""}`}
                 >
                   <span>{item.isBack ? `← ${item.label}` : item.label}</span>
                 </a>
