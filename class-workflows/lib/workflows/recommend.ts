@@ -16,6 +16,48 @@ export type RecommendResult = {
 };
 
 const MAX_TEXT = 2000;
+/** 생각(thinking)도 출력 길이에 들어가므로 넉넉히 둔다. 실제 요금은 쓴 만큼만 나온다. */
+const MAX_OUTPUT_TOKENS = 8000;
+/** 실패를 자동으로 다시 부르면 회원 키에 두 번 과금될 수 있어 재시도하지 않는다. 라우트 제한(60초) 안에 끝낸다. */
+const CALL_OPTIONS = { maxRetries: 0, timeout: 50_000 };
+
+const strings = { type: "array", items: { type: "string" } };
+const RESULT_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["status", "matches", "flow", "questions", "gaps"],
+  properties: {
+    status: { type: "string", enum: ["ok", "none"] },
+    matches: {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["id", "why", "human", "usesAI"],
+        properties: { id: { type: "string" }, why: { type: "string" }, human: { type: "string" }, usesAI: { type: "boolean" } },
+      },
+    },
+    flow: {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["id", "title", "when"],
+        properties: { id: { type: "string" }, title: { type: "string" }, when: { type: "string" } },
+      },
+    },
+    questions: strings,
+    gaps: strings,
+  },
+};
+
+/** 답이 중간에 끊기거나 형식이 깨진 경우. 「맞는 사례 없음」과 섞이지 않게 오류로 올린다. */
+export class IncompleteAnswerError extends Error {
+  constructor(reason: string) {
+    super(reason);
+    this.name = `IncompleteAnswer:${reason}`;
+  }
+}
 
 /** 사전 사례 목록을 모델에 줄 간단한 줄 목록으로. (이름·역할·체험은 화면이 사전에서 채우므로 id 중심) */
 function catalogLines(): string {
@@ -43,18 +85,26 @@ function buildPrompt(text: string, answers: string[]): string {
 
 async function callText(provider: AiProvider, model: string, apiKey: string, prompt: string): Promise<string> {
   if (provider === "anthropic") {
-    const client = new Anthropic({ apiKey });
-    const r = await client.messages.create({ model, max_tokens: 1500, messages: [{ role: "user", content: prompt }] });
+    const client = new Anthropic({ apiKey, ...CALL_OPTIONS });
+    const r = await client.messages.create({
+      model,
+      max_tokens: MAX_OUTPUT_TOKENS,
+      output_config: { effort: "low", format: { type: "json_schema", schema: RESULT_SCHEMA } },
+      messages: [{ role: "user", content: prompt }],
+    });
+    if (r.stop_reason !== "end_turn") throw new IncompleteAnswerError(String(r.stop_reason));
     return r.content.map((c) => (c.type === "text" ? c.text : "")).join("");
   }
   if (provider === "openai") {
-    const client = new OpenAI({ apiKey });
+    const client = new OpenAI({ apiKey, ...CALL_OPTIONS });
     const r = await client.chat.completions.create({
       model,
       messages: [{ role: "user", content: prompt }],
       response_format: { type: "json_object" },
     });
-    return r.choices[0]?.message?.content ?? "";
+    const choice = r.choices[0];
+    if (choice?.finish_reason !== "stop") throw new IncompleteAnswerError(String(choice?.finish_reason));
+    return choice.message.content ?? "";
   }
   // gemini
   const client = new GoogleGenAI({ apiKey });
@@ -63,6 +113,8 @@ async function callText(provider: AiProvider, model: string, apiKey: string, pro
     contents: prompt,
     config: { responseMimeType: "application/json" },
   });
+  const reason = r.candidates?.[0]?.finishReason;
+  if (reason && reason !== "STOP") throw new IncompleteAnswerError(String(reason));
   return r.text ?? "";
 }
 
@@ -77,7 +129,7 @@ function sanitize(raw: string): RecommendResult {
     const s = raw.indexOf("{"), e = raw.lastIndexOf("}");
     j = JSON.parse(s >= 0 && e > s ? raw.slice(s, e + 1) : raw);
   } catch {
-    return { status: "none", matches: [], flow: [], questions: [], gaps: [] };
+    throw new IncompleteAnswerError("bad_json");
   }
   const known = new Map(WF.items.map((i) => [i.id.toUpperCase(), i]));
   const matches = Array.isArray(j.matches)

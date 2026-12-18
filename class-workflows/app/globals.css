@@ -645,3 +645,25 @@ body[data-page="item"] {
 
 .aim-main-progs { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; padding: 7px 10px; border-radius: 9px; background: #faf7f2; border: 1px solid #e7e1d6; color: #44403c; font-size: 12.5px; font-weight: 700; text-decoration: none; transition: border-color .15s, background .15s, color .15s; }
 .aim-main-progs:hover { border-color: #d97706; background: #fef3c7; color: #92400e; }
+
+/* 강의·컨설팅 문의(v1.13) */
+.aim-inq{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;max-width:1160px;margin:28px auto;padding:22px 24px;border:1px solid var(--line);border-radius:16px;background:var(--card)}
+.aim-inq h2{margin:0 0 4px;font-size:21px}
+.aim-inq p{margin:0;color:var(--muted)}
+.aim-inq-btns{display:flex;flex-wrap:wrap;gap:10px}
+.aim-inq-btns .wf-btn{flex:0 1 auto}
+.aim-sb-inq{padding:0}
+.aim-sb-inq .aim-sb-catbtn{width:100%}
+.aim-inq-step{display:grid;gap:12px}
+.aim-inq-step[hidden],.aim-inq-chk[hidden]{display:none}
+.aim-inq-step .wf-btn{flex:0 1 auto}
+.aim-inq-type[aria-pressed="true"]{background:var(--wf);border-color:var(--wf);color:#fff}
+.aim-inq-chk{display:flex;gap:10px;align-items:flex-start;line-height:1.5}
+.aim-inq-chk input{width:22px;height:22px;flex:none;margin-top:2px}
+.aim-inq-err{margin:0;color:var(--bad);font-weight:700}
+.aim-inq-err:empty,#iq-status:empty{display:none}
+.aim-inq-sum{display:grid;grid-template-columns:110px minmax(0,1fr);gap:8px 12px;margin:0;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.aim-inq-sum dt{font-weight:700;color:var(--muted)}
+.aim-inq-sum dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.aim-inq-trap{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+@media (max-width:640px){.aim-inq{margin:20px 12px;padding:18px}.aim-inq-btns{width:100%}.aim-inq-btns .wf-btn{flex:1 1 100%}.aim-inq-sum{grid-template-columns:1fr;gap:2px}.aim-inq-sum dd{margin-bottom:8px}}

@@ -3,6 +3,7 @@
 import { memo, useEffect, useRef, useState } from "react";
 import { CLASS_URL } from "@/lib/site";
 import { APP_VERSION } from "@/lib/version";
+import { InquiryCta, InquiryDialog } from "./inquiry";
 
 type Props = {
   fragment: string; // 검수된 본문 조각(HTML)
@@ -463,6 +464,12 @@ export default function WorkflowShell({ fragment, page, ai, inqmode, userEmail }
           </ul>
         </nav>
 
+        <div className="aim-sb-inq">
+          <button type="button" className="aim-sb-catbtn" data-inq="consulting" onClick={() => closeDrawer()}>
+            <span className="aim-cat-label">💁 강의·컨설팅 문의</span>
+          </button>
+        </div>
+
         <div className="aim-sb-foot">
           <div className="aim-acct-card">
             <span className="aim-acct-lbl">로그인 계정</span>
@@ -481,7 +488,9 @@ export default function WorkflowShell({ fragment, page, ai, inqmode, userEmail }
       {/* 우측 메인 작업 영역 */}
       <div ref={mainRef} className="aim-main">
         <FragmentHost html={fragment} />
+        <InquiryCta />
       </div>
+      <InquiryDialog />
     </div>
   );
 }

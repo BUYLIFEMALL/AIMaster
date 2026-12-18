@@ -218,9 +218,9 @@ async function initList(sig) {
   $('#wf-ai-go').addEventListener('click', async () => {
     if (AI.busy || !$('#wf-agree').checked) return;
     const my = ++AI.seq, body = { requestId: rid(), noticeVersion: 'wf-v1', confirmed: true, text: fullText(), answers: AI.answers.slice(0, 2), provider: (document.getElementById('wf-ai-provider') || {}).value, model: (document.getElementById('wf-ai-model') || {}).value };
-    AI.busy = true; $('#wf-ai-go').disabled = true; send.hidden = true; say('분석하고 있어요… 보통 5~10초 걸립니다.');
+    AI.busy = true; $('#wf-ai-go').disabled = true; send.hidden = true; say('분석하고 있어요… 보통 10~20초 걸립니다.');
     let r, j = {};
-    try { r = await fetch('/api/wf-recommend', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(28000) }); j = await r.json().catch(() => ({})); } catch (e) { r = null; }
+    try { r = await fetch('/api/wf-recommend', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(58000) }); j = await r.json().catch(() => ({})); } catch (e) { r = null; }
     AI.busy = false; $('#wf-agree').checked = false;
     if (my !== AI.seq) return;                          // 그 사이 지우거나 새로 요청했으면 늦게 온 답은 버린다
     if (r && r.ok && (j.status === 'ok' || j.status === 'none')) { AI.result = { kind: 'ai', matches: j.matches, flow: j.flow, questions: j.questions, gaps: j.gaps, asked: AI.answers.length }; mem.set('wf_ai', AI.result); say(j.status === 'ok' ? '분석을 마쳤어요.' : '꼭 맞는 사례를 찾지 못했어요.'); closeAI(); paintResult(true); }
