@@ -1,0 +1,270 @@
+/* © BUYLIFE (buylife.xyz). 바이브코딩 모션그래픽 바이블 — 1안 「타임라인 모션 스튜디오」 전용 스타일시트 (v1.11) */
+:root {
+  --bg: #F3F4F8 !important;
+  --paper: #FFFFFF !important;
+  --ink: #0F172A !important;
+  --dim: #475569 !important;
+  --soft: #64748B !important;
+  --line: #CBD5E1 !important;
+  --line2: #E2E8F0 !important;
+  --rose: #6D28D9 !important;
+  --rose-d: #4C1D95 !important;
+  --rose-bg: #EDE9FE !important;
+  --rose-line: #C4B5FD !important;
+  --blue: #0EA5E9 !important;
+  --aim-bg: #F3F4F8 !important;
+  --aim-surface: #FFFFFF !important;
+  --aim-ink: #0F172A !important;
+  --aim-muted: #475569 !important;
+  --aim-line: #CBD5E1 !important;
+  --aim-gold: #6D28D9 !important;
+  --aim-gold-mid: #7C3AED !important;
+  --aim-gold-bg: #EDE9FE !important;
+  --aim-gold-bd: #C4B5FD !important;
+  --aim-box-bg: #F1F5F9 !important;
+}
+
+.aim-brand-ico {
+  background: linear-gradient(135deg, #7C3AED, #4C1D95) !important;
+  box-shadow: 0 2px 8px rgba(109, 40, 217, 0.3) !important;
+}
+.aim-ver {
+  color: #4C1D95 !important;
+  background: #EDE9FE !important;
+  border-color: #C4B5FD !important;
+}
+.aim-main-progs {
+  background: #F8FAFC !important;
+  border-color: #CBD5E1 !important;
+  color: #1E293B !important;
+}
+.aim-main-progs:hover {
+  border-color: #7C3AED !important;
+  background: #EDE9FE !important;
+  color: #4C1D95 !important;
+}
+.aim-sb-link.is-active,
+.aim-sb-catbtn.is-active {
+  background: #EDE9FE !important;
+  color: #4C1D95 !important;
+  border-color: #C4B5FD !important;
+}
+
+/* ==================== 1안 배치 개편: 히어로 -> 스튜디오 설정·카드(3열) -> 영상 -> 비교표 ==================== */
+.wrap {
+  max-width: 1220px !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+.topnav { order: 0; }
+.hero { order: 1; }
+.layout {
+  order: 2;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 16px !important;
+}
+.intro { order: 3; margin-top: 22px !important; }
+.diff1 { order: 4; margin-top: 18px !important; }
+#how, #start, footer { order: 5; }
+
+/* 왼쪽 고정 레일을 상단 가로형 타임라인 컨트롤 바로 전환 (원본 2열 배치 탈피 + 스크롤 빈 화면 방지) */
+.rail {
+  position: static !important;
+  top: auto !important;
+  width: 100% !important;
+  max-height: none !important;
+  overflow: visible !important;
+}
+.main {
+  width: 100% !important;
+  min-width: 0 !important;
+}
+.grid {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 16px !important;
+}
+
+/* 타임라인 모션 스튜디오 다크 히어로 — 모든 항목 왼쪽 맞춤 통일 */
+.hero {
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  gap: 12px !important;
+  background: linear-gradient(135deg, #0F172A 0%, #1E1B4B 62%, #312E81 100%) !important;
+  border: 1.5px solid #4338CA !important;
+  border-radius: 18px !important;
+  padding: 22px 24px !important;
+  margin: 0 0 16px !important;
+  color: #F8FAFC !important;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.16) !important;
+}
+.hero .side {
+  width: 100% !important;
+  align-items: flex-start !important;
+  gap: 10px !important;
+}
+.hero .stats,
+.hero .hero-links {
+  justify-content: flex-start !important;
+}
+.hero .eyebrow {
+  background: rgba(167, 139, 250, 0.2) !important;
+  border-color: rgba(196, 181, 253, 0.45) !important;
+  color: #DDD6FE !important;
+}
+.hero h1 { color: #FFFFFF !important; }
+.hero h1 .hl { color: #34D399 !important; }
+.hero .lead { color: #CBD5E1 !important; }
+.hero .stats span {
+  background: rgba(15, 23, 42, 0.65) !important;
+  border-color: rgba(148, 163, 184, 0.35) !important;
+  color: #CBD5E1 !important;
+}
+.hero .stats b { color: #34D399 !important; }
+.hero-links a {
+  background: rgba(109, 40, 217, 0.3) !important;
+  border-color: #A78BFA !important;
+  color: #FFFFFF !important;
+}
+.hero-links a .vbadge {
+  background: #10B981 !important;
+  color: #052E16 !important;
+}
+
+/* 공통 타임라인 설정 패널 */
+.setup {
+  border: 1.5px solid #C4B5FD !important;
+  border-radius: 18px !important;
+  box-shadow: 0 4px 16px rgba(109, 40, 217, 0.06) !important;
+}
+.seg button.on {
+  background: #6D28D9 !important;
+  color: #FFFFFF !important;
+}
+.seg button.on small { color: #DDD6FE !important; }
+
+/* 소개 영상 재생 단추 하단 배치 (영상 제목 가림 0) */
+.ip-wrap {
+  inset: 0 !important;
+  align-items: end !important;
+  justify-items: center !important;
+  padding-bottom: 14px !important;
+}
+.intro-play {
+  min-height: 44px !important;
+  padding: 7px 16px 7px 9px !important;
+  background: rgba(109, 40, 217, 0.94) !important;
+}
+
+/* 모션 카드(.mcard) 스튜디오 스타일 */
+.mcard {
+  border: 1.5px solid #CBD5E1 !important;
+  border-radius: 16px !important;
+  overflow: hidden;
+  content-visibility: visible !important;
+  contain: none !important;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.mcard:hover {
+  border-color: #7C3AED !important;
+  box-shadow: 0 10px 24px rgba(109, 40, 217, 0.11) !important;
+}
+.mcard .st {
+  background: #0F172A !important;
+}
+.mcard .code {
+  background: #EDE9FE !important;
+  color: #4C1D95 !important;
+  border: 1px solid #C4B5FD !important;
+}
+
+/* 비교표: '이 페이지' 배지 줄바꿈 방지 및 390px 가로 넘침 완전 차단 */
+html, body {
+  overflow-x: clip !important;
+  max-width: 100vw !important;
+}
+.diff1,
+.diff1 .dtbl,
+.diff1 table {
+  min-width: 0 !important;
+  width: 100% !important;
+  max-width: 100% !important;
+}
+.diff1 .here {
+  white-space: nowrap !important;
+  display: inline-block !important;
+}
+
+@media (max-width: 1180px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+@media (max-width: 1024px) {
+  .wrap {
+    padding: 14px 14px 110px !important;
+  }
+  .hero {
+    padding: 16px 14px !important;
+    border-radius: 14px !important;
+  }
+}
+@media (max-width: 640px) {
+  .grid {
+    grid-template-columns: 1fr !important;
+  }
+  /* 390px 비교표: 가로 잘림 없이 위·아래 2단 스택 카드화 */
+  .diff1 .dtbl {
+    overflow: visible !important;
+  }
+  .diff1 table,
+  .diff1 tbody,
+  .diff1 tr,
+  .diff1 th,
+  .diff1 td {
+    display: block !important;
+    width: 100% !important;
+  }
+  .diff1 tr:first-child {
+    display: none !important;
+  }
+  .diff1 tr {
+    background: #FFFFFF;
+    border: 1px solid #CBD5E1;
+    border-radius: 12px;
+    margin-bottom: 10px;
+    overflow: hidden;
+  }
+  .diff1 td:first-child {
+    background: #F1F5F9 !important;
+    font-weight: 900 !important;
+    color: #0F172A !important;
+    padding: 7px 12px !important;
+    border-bottom: 1px solid #E2E8F0 !important;
+  }
+  .diff1 td.me::before {
+    content: "🎬 모션 그래픽 (이 페이지) · ";
+    display: block;
+    font-size: 11.5px;
+    font-weight: 900;
+    color: #6D28D9;
+    margin-bottom: 2px;
+  }
+  .diff1 td:last-child::before {
+    content: "🧩 코드 애니메이션 · ";
+    display: block;
+    font-size: 11.5px;
+    font-weight: 900;
+    color: #475569;
+    margin-bottom: 2px;
+  }
+  .diff1 td {
+    padding: 9px 12px !important;
+    border: 0 !important;
+    border-bottom: 1px dashed #E2E8F0 !important;
+  }
+  .diff1 td:last-child {
+    border-bottom: 0 !important;
+  }
+}

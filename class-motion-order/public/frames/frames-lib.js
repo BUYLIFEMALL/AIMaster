@@ -59,7 +59,7 @@
   const a = (...list) => 'animation:' + list.map(([n, d = 0, l = 0.5, e = E]) => `${n} ${l}s ${d}s ${e} both`).join(',') + ';';
   // 그림 주소: 속성 안(style="…")에 들어가므로 작은따옴표로 감싼다(큰따옴표면 속성이 끊겨 배경이 빠짐 — 10/4 미리보기에서 발견)
   // 확장자가 붙은 이름(bg_talk_person.webp 등 투명 그림)은 그대로, 없으면 .jpg
-  const SCENE = { bg_wood: 'bg_studio.svg' }; // 나무 벽 배경만 자체 그림, bg_talk·bg_hall 은 자체 제작 사진(R5)
+  const SCENE = { bg_wood: 'bg_studio.svg', bg_hall: 'bg_hall.svg', bg_talk: 'bg_talk.svg', ph_bag: 'ph_bag.svg', ph_box: 'ph_box.svg', ph_ceramic: 'ph_ceramic.svg', ph_fire: 'ph_fire.svg', ph_parcel: 'ph_parcel.svg', ph_salad: 'ph_salad.svg' }; // 나무 벽 배경만 자체 그림, bg_talk·bg_hall 은 자체 제작 사진(R5)
   const img = (k0) => { const k = SCENE[k0] || k0; return (/^(data:|https?:|\/|\.)/.test(String(k)) ? `url('${k}')` : /\.(webp|png|jpe?g|svg)$/i.test(String(k)) ? `url(${BASE}${k})` : `url(${BASE}${k}.jpg)`); };
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const cnt = (to, at, dur = 1.1, suf = '') => `<span data-count="${to}" data-at="${at}" data-dur="${dur}" data-suf="${esc(suf)}">0${esc(suf)}</span>`;

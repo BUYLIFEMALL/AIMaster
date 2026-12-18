@@ -22,7 +22,7 @@ export function register(P, H) {
     if (cache.has(key)) return done(cache.get(key));
     const im = new Image();
     im.onload = () => { try { const p = PAL.fromScene(im).pal; cache.set(key, p); done(p); } catch (e) { /* 색 계산 실패 → 기본색 유지 */ } };
-    im.src = BASE + ({ bg_wood: 'bg_studio.svg' }[key] || key + '.jpg');
+    im.src = BASE + ({ bg_wood: 'bg_studio.svg', bg_hall: 'bg_hall.svg', bg_talk: 'bg_talk.svg', ph_bag: 'ph_bag.svg', ph_box: 'ph_box.svg', ph_ceramic: 'ph_ceramic.svg', ph_fire: 'ph_fire.svg', ph_parcel: 'ph_parcel.svg', ph_salad: 'ph_salad.svg' }[key] || key + '.svg');
   };
   for (const code of F.list()) {
     if (MERGED.has(code)) continue;

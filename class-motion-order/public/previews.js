@@ -10,6 +10,11 @@ import { register as reg_shop } from './prev-shop.js';
 import { register as reg_event } from './prev-event.js';
 import { register as reg_notice } from './prev-notice.js';
 import { register as reg_frames } from './prev-frames.js';   // 📺💬 방송 틀·자막 F코드(원본: kobec-tools/insert_order)
+import { register as reg_studio6 } from './prev-studio-b1.js'; // 🎬 1안 타임라인 모션 스튜디오 1차 배치 38종 신규 미리보기
+import { register as reg_studio_b2 } from './prev-studio-b2.js'; // 🎬 1안 타임라인 모션 스튜디오 2차 배치(open/fx/person/end/life)
+import { register as reg_studio_b2v } from './prev-studio-b2-visual.js'; // 🎬 지도·가게·행사·공지 33종 개별 그래픽·움직임
+import { register as reg_studio_b3a } from './prev-studio-b3a.js'; // 🎬 방송 틀 1차 30종(F02~F51) 개별 그래픽·움직임
+import { register as reg_studio_b3b } from './prev-studio-b3b.js'; // 🎬 방송 2차 33종(F52~F67 13종 + tvcap 자막 20종) 개별 그래픽·움직임
 
 // ---------- 공용 도구 ----------
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -507,7 +512,7 @@ P.B08 = { L: 3.5, init(st) {
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
   const paint = () => {
     c.clearRect(0, 0, 512, 512); c.fillStyle = PAPER; c.beginPath(); c.arc(256, 256, 256, 0, 7); c.fill(); c.fillStyle = RED; c.fillRect(160, 150, 16, 90);
-    c.fillStyle = INK; c.textAlign = 'center'; c.font = `900 64px ${FONT}`; c.fillText('모두의', 270, 210); c.font = `900 96px ${FONT}`; c.fillText('AI교육', 256, 320);
+    c.fillStyle = INK; c.textAlign = 'center'; c.font = `900 64px ${FONT}`; c.fillText('BUYLIFE', 256, 210); c.font = `900 84px ${FONT}`; c.fillText('AIMaster', 256, 320);
     tex.needsUpdate = true;
   };
   paint(); fontReady(`900 96px ${FONT}`).then(paint);
@@ -980,7 +985,7 @@ P.I10 = { L: 5, init(st) {   // 입자로 사진 등장(WebGL)
 // ---------- 🧩 묶음별 미리보기(따로 파일: prev-*.js) — 같은 도구 상자(H)를 받아 P에 등록 ----------
 //   새 묶음을 늘릴 때: prev-<이름>.js 에 export function register(P, H) { P.X01 = { L, init(st){ … return (t) => {…}; } }; } → 위 import + 아래 목록에 추가
 const H = { THREE, clamp, eo, eio, ebk, win, rng, h, typed, PAPER, INK, RED, YEL, FONT, fontReady, gl, projectTo, video, sceneCanvas, IMG, imgEl, imgURL, onImg, fitCover, texFrom };
-[reg_map1, reg_map2, reg_shop, reg_event, reg_notice, reg_frames].forEach((reg) => { try { reg(P, H); } catch (e) { console.error('미리보기 묶음 등록 실패', e); } });
+[reg_map1, reg_map2, reg_shop, reg_event, reg_notice, reg_frames, reg_studio6, reg_studio_b2, reg_studio_b2v, reg_studio_b3a, reg_studio_b3b].forEach((reg) => { try { reg(P, H); } catch (e) { console.error('미리보기 묶음 등록 실패', e); } });
 
 // ---------- 페이지 동작: 늦게 켜기 · 재생/멈춤 ----------
 const $ = (id) => document.getElementById(id);
