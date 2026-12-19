@@ -480,20 +480,31 @@ export function register(P, H) {
     return (t) => { const p = ebk(win(t, 0.2, 0.85)); pop.style.transform = `scale(${p})`; pop.style.opacity = String(clamp(p)); tl(t, 4); };
   }};
 
-  P.T19 = { L: 4.5, init(st) {
+  P.T19 = { L: 5.6, init(st) {
     st.innerHTML = '';
-    const bg = h(`<div class="fill" style="background:#1E293B;overflow:hidden">
-      <div class="ui" style="position:absolute;inset:8% 8% 18%;background:#F8FAFC;border-radius:8px;padding:10px;transform-origin:78% 34%">
-        <div style="display:flex;justify-content:space-between;align-items:center">
-          <span style="font-size:2.8cqw;font-weight:900;color:#0F172A">주문 관리 화면</span>
-          <span style="background:#EA580C;color:#fff;padding:3px 8px;border-radius:6px;font-size:2.5cqw;font-weight:900;box-shadow:0 0 0 4px rgba(234,88,12,.35)">여기를 클릭!</span>
-        </div>
-      </div>
-    </div>`);
+    const rows = [['김민지', '유자차 2잔', '준비 중'], ['이도윤', '샌드위치 1개', '배달 중'], ['박서연', '케이크 1판', '확인 대기'], ['최하준', '라테 3잔', '준비 중']];
+    const bg = h(`<div class="fill" style="background:#0F172A;overflow:hidden"><svg class="ui" viewBox="0 0 160 90" style="position:absolute;inset:0;width:100%;height:100%" font-family="inherit" font-weight="800">
+      <rect width="160" height="90" fill="#E2E8F0"/><rect width="27" height="90" fill="#1E3A5F"/><rect x="4" y="6" width="19" height="5" rx="2" fill="#38BDF8"/>
+      ${['주문', '손님', '상품', '통계'].map((m, i) => `<rect x="3" y="${17 + i * 10}" width="21" height="7.5" rx="2" fill="${i ? 'none' : '#2F5D8C'}"/><text x="13.5" y="${22.4 + i * 10}" font-size="4.2" text-anchor="middle" fill="#E2E8F0">${m}</text>`).join('')}
+      <text x="33" y="11.5" font-size="6" fill="#0F172A">오늘 들어온 주문</text>
+      ${rows.map((r, i) => { const y = 17 + i * 14.5; return `<rect x="32" y="${y}" width="123" height="12" rx="2.5" fill="#fff"/><circle cx="39" cy="${y + 6}" r="3.6" fill="${['#F59E0B', '#10B981', '#EC4899', '#6366F1'][i]}"/><text x="45.5" y="${y + 7.7}" font-size="4.8" fill="#0F172A">${r[0]}</text><text x="66" y="${y + 7.7}" font-size="4.6" fill="#475569">${r[1]}</text><text x="99" y="${y + 7.6}" font-size="4.2" fill="#64748B">${r[2]}</text><rect x="126" y="${y + 2}" width="25" height="8" rx="2.5" fill="${i === 2 ? '#EA580C' : '#CBD5E1'}"/><text x="138.5" y="${y + 7.5}" font-size="4.2" text-anchor="middle" fill="${i === 2 ? '#fff' : '#334155'}">${i === 2 ? '주문 확정' : '보기'}</text>`; }).join('')}
+      <path class="dim" fill="#0B1226" fill-rule="evenodd"/><circle class="ring" cx="138.5" cy="52" r="17" fill="none" stroke="#FFB45A" stroke-width="1"/>
+      <g class="tag"><rect x="88" y="33.5" width="34" height="9.5" rx="3" fill="#FFB45A"/><path d="M119 41 L127 47 L114 43Z" fill="#FFB45A"/><text x="105" y="40" font-size="5" text-anchor="middle" fill="#2A1602" font-weight="900">여기를 클릭!</text></g>
+      <path class="cur" d="M0 0 L0 9 L2.4 6.9 L4.1 10.6 L5.9 9.8 L4.2 6.2 L7.2 6Z" fill="#fff" stroke="#0F172A" stroke-width=".7"/></svg></div>`);
     st.append(bg);
-    const ui = bg.querySelector('.ui');
-    const tl = addTl(st, 'ZOOM SPOTLIGHT', '#EA580C');
-    return (t) => { const p = eo(win(t, 0.4, 2.2)); ui.style.transform = `scale(${1 + p * 0.45})`; tl(t, 4.5); };
+    const q = (c) => bg.querySelector(c), ui = q('.ui'), dim = q('.dim'), ring = q('.ring'), tag = q('.tag'), cur = q('.cur');
+    const tl = addTl(st, '누를 곳 확대', '#FFB45A');
+    return (t) => {
+      const back = eo(win(t, 4.6, 5.4)), on = eo(win(t, 0.7, 1.3)) * (1 - back), z = eo(win(t, 1.5, 2.7)) * (1 - back), r = 17 - z * 2;
+      // 확대 중심(138.5, 52)을 화면 가운데보다 조금 오른쪽(104, 40)으로 옮긴다. 오른쪽 끝은 배율 2에서 바깥이 보이지 않는 만큼만 민다.
+      const k = 1 + z, x = Math.max(160 - 160 * k, (1 - z) * 0 + z * (104 - 138.5 * k)), y = z * (40 - 52 * k);
+      ui.setAttribute('viewBox', `${(-x / k).toFixed(2)} ${(-y / k).toFixed(2)} ${(160 / k).toFixed(2)} ${(90 / k).toFixed(2)}`);
+      dim.setAttribute('d', `M-5 -5H165V95H-5Z M${138.5 - r} 52 a${r} ${r} 0 1 0 ${2 * r} 0 a${r} ${r} 0 1 0 ${-2 * r} 0Z`); dim.style.opacity = String(on * 0.72);
+      const fl = win(t, 2.7, 3.1); ring.setAttribute('r', r); ring.setAttribute('stroke-width', String(1 + Math.sin(fl * Math.PI) * 1.8)); ring.style.opacity = String(on);
+      const a = eo(win(t, 2.8, 3.1)) * (1 - win(t, 4.4, 4.6)); tag.style.opacity = String(a); tag.setAttribute('transform', `translate(0 ${((1 - a) * 4).toFixed(2)})`);
+      const c = eo(win(t, 1.4, 3.2)), press = Math.sin(win(t, 3.4, 3.7) * Math.PI); cur.setAttribute('transform', `translate(${(60 + c * 82).toFixed(2)} ${(78 - c * 24).toFixed(2)}) scale(${(1 - press * 0.2).toFixed(2)})`);
+      tl(t, 5.6);
+    };
   }};
 
   // ==================== 데이터 5종 (T06, T07, T08, T09, B10) ====================
@@ -647,20 +658,30 @@ export function register(P, H) {
     return (t) => { fl.style.opacity = String(Math.sin(clamp(t / 3.5) * Math.PI).toFixed(2)); tl(t, 3.5); };
   }};
 
-  P.B15 = { L: 4, init(st) {
+  P.B15 = { L: 4.2, init(st) {
     st.innerHTML = '';
-    const bg = h(`<div class="fill" style="background:#0F172A;display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4% 4% 16%">
-      <div class="p1" style="background:#1E40AF;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:3.5cqw;font-weight:900;color:#fff">화면 1</div>
-      <div class="p2" style="background:#0F766E;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:3.5cqw;font-weight:900;color:#fff">화면 2</div>
-    </div>`);
+    // 네 칸 모두 한 가게의 다른 자리: 주방, 홀, 배달, 계산대
+    const art = [
+      `<rect width="160" height="90" fill="#FDE7C8"/><rect y="62" width="160" height="28" fill="#B4683A"/><rect x="44" y="50" width="72" height="14" rx="3" fill="#334155"/><path d="M52 34h56v10a8 8 0 0 1-8 8H60a8 8 0 0 1-8-8Z" fill="#DC2626"/><rect x="106" y="36" width="24" height="5" rx="2.5" fill="#1F2937"/><g class="mv"><path d="M66 28q-5-6 0-11M80 28q-5-6 0-13M94 28q-5-6 0-11" stroke="#94A3B8" stroke-width="3.2" fill="none" stroke-linecap="round"/></g>`,
+      `<rect width="160" height="90" fill="#CFE8DC"/><rect y="66" width="160" height="24" fill="#7FB59B"/><rect x="58" y="48" width="44" height="5" rx="2" fill="#8B5A2B"/><rect x="78" y="53" width="4" height="22" fill="#6B4423"/><g class="mv"><circle cx="43" cy="34" r="9" fill="#F2B48A"/><path d="M34 33a9 9 0 0 1 18 0q-9-5-18 0Z" fill="#3B2417"/><path d="M31 72V56a12 12 0 0 1 24 0v16Z" fill="#2563EB"/></g><circle cx="117" cy="34" r="9" fill="#E8A77C"/><path d="M108 33a9 9 0 0 1 18 0q-9-6-18 0Z" fill="#111827"/><path d="M105 72V56a12 12 0 0 1 24 0v16Z" fill="#DB2777"/><path d="M73 40h12v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4Z" fill="#fff"/>`,
+      `<rect width="160" height="90" fill="#BFE3FA"/><rect y="64" width="160" height="26" fill="#475569"/><path d="M0 64V44h22v-12h24v18h26V38h20v26Z" fill="#8DB9D6"/><g class="mv"><rect x="50" y="30" width="24" height="20" rx="3" fill="#EA580C"/><path d="M48 54h44l8-20h8" stroke="#0F766E" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="56" cy="66" r="9" fill="#111827"/><circle cx="56" cy="66" r="3.5" fill="#CBD5E1"/><circle cx="104" cy="66" r="9" fill="#111827"/><circle cx="104" cy="66" r="3.5" fill="#CBD5E1"/><path d="M78 50l4-20 12 10" stroke="#4338CA" stroke-width="8" fill="none" stroke-linecap="round"/><circle cx="85" cy="20" r="8" fill="#fff"/></g>`,
+      `<rect width="160" height="90" fill="#E5DDFB"/><rect y="64" width="160" height="26" fill="#7C5CC4"/><rect x="50" y="22" width="50" height="32" rx="4" fill="#1F2937"/><rect x="54" y="26" width="42" height="24" rx="2" fill="#A7F3D0"/><text x="75" y="42" font-size="11" font-weight="900" text-anchor="middle" fill="#064E3B">18,000</text><rect x="42" y="56" width="66" height="12" rx="3" fill="#374151"/><g class="mv"><rect x="112" y="38" width="28" height="18" rx="3" fill="#F59E0B"/><rect x="112" y="43" width="28" height="4" fill="#92400E"/></g>`,
+    ];
+    const name = ['주방', '홀', '배달', '계산대'];
+    const bg = h(`<div class="fill" style="background:#16130E;overflow:hidden">${art.map((a, i) => `<div class="pn" style="position:absolute;overflow:hidden"><svg viewBox="0 0 160 90" preserveAspectRatio="xMidYMid slice" style="position:absolute;inset:0;width:100%;height:100%">${a}</svg><span style="position:absolute;left:0;top:0;background:#E8442E;color:#fff;font-size:3.2cqw;font-weight:900;padding:.6cqw 1.6cqw">${name[i]}</span></div>`).join('')}<div class="gl" style="position:absolute;inset:0;pointer-events:none;background:linear-gradient(#fff,#fff) 50% 0/1cqw 100% no-repeat,linear-gradient(#fff,#fff) 0 50%/100% 1cqw no-repeat;opacity:0"></div></div>`);
+    bg.style.bottom = '13%'; bg.style.height = 'auto';
     st.append(bg);
-    const p1 = bg.querySelector('.p1'), p2 = bg.querySelector('.p2');
-    const tl = addTl(st, 'SPLIT SCREEN', '#38BDF8');
+    const pn = [...bg.querySelectorAll('.pn')], mv = pn.map((e) => e.querySelector('.mv')), gl = bg.querySelector('.gl');
+    const tl = addTl(st, '화면 나누기', '#38BDF8');
+    const put = (e, l, tp, w, hh) => { e.style.left = l + '%'; e.style.top = tp + '%'; e.style.width = w + '%'; e.style.height = hh + '%'; };
     return (t) => {
-      const a = eo(win(t, 0.1, 1.0)), b = eo(win(t, 0.5, 1.4));
-      p1.style.transform = `translateX(${(1 - a) * -100}%)`;
-      p2.style.transform = `translateX(${(1 - b) * 100}%)`;
-      tl(t, 4);
+      const x = 100 - eo(win(t, 0.6, 1.2)) * 50, y = 100 - eo(win(t, 1.8, 2.4)) * 50, g = 0.35;
+      put(pn[0], 0, 0, x - (x < 100 ? g : 0), y - (y < 100 ? g * 1.8 : 0)); put(pn[1], x + g, 0, 50 - g, y - (y < 100 ? g * 1.8 : 0));
+      put(pn[2], 0, y + g * 1.8, 50 - g, 50 - g * 1.8); put(pn[3], 50 + g, y + g * 1.8, 50 - g, 50 - g * 1.8);
+      mv[0].setAttribute('transform', `translate(0 ${(Math.sin(t * 5) * 2).toFixed(2)})`); mv[1].setAttribute('transform', `rotate(${(Math.sin(t * 4) * 3).toFixed(2)} 43 72)`);
+      mv[2].setAttribute('transform', `translate(${(Math.sin(t * 2.4) * 10).toFixed(2)} ${(Math.sin(t * 14) * 0.8).toFixed(2)})`); mv[3].setAttribute('transform', `translate(${(-8 + Math.sin(t * 3) * 8).toFixed(2)} 0)`);
+      gl.style.opacity = String(Math.sin(win(t, 2.4, 2.9) * Math.PI) * 0.9);
+      tl(t, 4.2);
     };
   }};
 

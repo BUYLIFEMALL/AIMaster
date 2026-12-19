@@ -23,6 +23,7 @@
 | v1.01 | 2026-12-17 | 첫 판(격리 후보 R1, 미배포) |
 - v1.11 (2026-12-19, Claude-class) 주인님 지시로 왼쪽 상자에 두 번 있던 「AI Class 전체 목록」을 하나로, 제목 위 「AIMaster 교실 · 회원 무료 자료」 문구 삭제. 새 미리보기 판은 v1.12로 낸다.
 - v1.12 (2026-12-19) 미리보기 그림 152장을 모두 AIMaster 그림으로 새로 제작(AGY-classdesign: public/prev-studio-b1·b2·b2-visual·b3a·b3b.js, public/frames/*.svg). 하단 저작권 줄·「AIMaster 교실」 링크 삭제, 동그라미 숫자를 일반 숫자로. 마지막 보완 4건(F58 판단 나무, F40, F38·F66, F63)과 검수는 Claude-class.
+- **미배포 대기** (2026-12-19, Claude-class) T19 화면 줌: 실제 주문 화면에서 누를 곳을 밝은 원으로 짚고 2배 확대하게 새로 그림(확대 뒤 흰 화면만 남던 문제). B15 분할 화면: 주방·홀·배달·계산대 그림으로 2분할 뒤 4분할. 파일 public/prev-studio-b1.js. 다음 배포 때 v1.13으로 함께 올림.
 
 ## 5. 남은 일
 `docs/IMPROVEMENTS.md`
