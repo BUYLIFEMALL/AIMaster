@@ -4,6 +4,7 @@
 import fs from "fs";
 import path from "path";
 import catalog from "../../public/wf/catalog.json";
+import { boardLayout } from "./board";
 
 export const WORKFLOWS_META = {
   title: "바이브코딩 업무 자동화 프롬프트",
@@ -52,5 +53,6 @@ export function readFragment(key: string): string | null {
   if (!safe.test(key)) return null;
   const file = path.join(FRAG_DIR, key + ".html");
   if (!fs.existsSync(file)) return null;
-  return fs.readFileSync(file, "utf8");
+  const html = fs.readFileSync(file, "utf8");
+  return key === "list" ? html : boardLayout(html);
 }

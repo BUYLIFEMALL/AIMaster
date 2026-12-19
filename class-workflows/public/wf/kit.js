@@ -23,7 +23,9 @@ export function log(s, who, what, state = '완료', unit = '') {
   return s;
 }
 /** 장면 한 개. apply() 는 이것들의 배열을 돌려준다. */
-export const frame = (s, title, why, links) => ({ s, title, why, links: links || [] });
+// 단계 번호는 작아서 잘 안 보이는 동그라미 숫자 대신 «1.»처럼 적는다
+const plainNo = (x) => (typeof x === 'string' ? x.replace(/[①-⑨]\s*/g, (c) => `${c.charCodeAt(0) - 0x245f}. `) : x);
+export const frame = (s, title, why, links) => ({ s, title: plainNo(title), why: plainNo(why), links: links || [] });
 
 // ── 공통 조각 ─────────────────────────────────────────────────────
 export const chip = (text, tone = 'info') => `<span class="wk-chip t-${tone}">${esc(text)}</span>`;
