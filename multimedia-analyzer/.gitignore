@@ -5,3 +5,6 @@ node_modules/
 .vercel/
 tsconfig.tsbuildinfo
 next-env.d.ts
+
+# Supabase 명령 임시 파일
+supabase/.temp/

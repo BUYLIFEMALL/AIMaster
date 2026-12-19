@@ -56,9 +56,23 @@ describe("회원별 키·설정 저장소(AIMaster 공용 키 표)", () => {
   it("다른 곳에서 등록한 공용 키도 그대로 쓰고, 모델 설정만 이 프로그램에 저장한다", async () => {
     const { stores, keys } = memoryBackends();
     keys.set(`${memberA}/gemini`, { apiKey: geminiKey, updatedAt: new Date("2026-12-01T00:00:00.000Z") });
-    expect(await stores.gemini.open(memberA, "reference")).toBeUndefined();
-    expect(await stores.gemini.write(memberA, { group: "reference", models: { image: "gemini-3-flash", shorts: "gemini-3-flash" } }, 0)).toBe(true);
-    expect((await stores.gemini.open(memberA, "reference"))?.apiKey).toBe(geminiKey);
+    // 모델을 고른 적이 없어도 기본 모델로 바로 쓸 수 있다.
+    expect(await stores.gemini.open(memberA, "reference")).toMatchObject({ apiKey: geminiKey, version: 1, models: { image: "gemini-3.8-flash", shorts: "gemini-3.8-flash" } });
+    expect((await stores.gemini.metadata(memberA)).map(row => row.group)).toEqual(["reference", "music"]);
+    expect(await stores.gemini.recordTest(memberA, "music", 1, "music", null)).toMatchObject({ status: "verified", version: 1 });
+    expect(await stores.gemini.write(memberA, { group: "reference", models: { image: "gemini-3-flash", shorts: "gemini-3-flash" } }, 1)).toBe(true);
+    expect(await stores.gemini.open(memberA, "reference")).toMatchObject({ version: 2, models: { image: "gemini-3-flash" } });
+  });
+
+  it("공용 OpenAI·Claude 키도 기본 모델로 이미지 분석에 바로 쓰고, 키가 없는 회원에게는 열리지 않는다", async () => {
+    const { stores, keys } = memoryBackends();
+    keys.set(`${memberA}/anthropic`, { apiKey: "synthetic_engine_key_0001", updatedAt: new Date("2026-12-01T00:00:00.000Z") });
+    const opened = await stores.engines.open(memberA, "anthropic");
+    expect(opened).toMatchObject({ modelId: "claude-sonnet-5-5", version: 1 });
+    expect(Object.keys(await stores.engines.metadata(memberA))).toEqual(["anthropic"]);
+    expect(await stores.engines.isCurrent(memberA, { provider: "anthropic", modelId: "claude-sonnet-5-5", credentialVersion: 1 })).toBe(true);
+    expect(await stores.engines.write(memberA, { provider: "anthropic", modelId: "claude-opus-5-5", expectedVersion: 1 })).toMatchObject({ version: 2, modelId: "claude-opus-5-5" });
+    expect(await stores.engines.open(memberB, "anthropic")).toBeUndefined();
   });
 
   it("키 없이 모델만 저장하려 하면 거절하고, 옛 버전 저장은 stale이다", async () => {

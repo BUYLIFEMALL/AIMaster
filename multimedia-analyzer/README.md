@@ -1,7 +1,7 @@
 # 멀티미디어 분석 자동화 (`multimedia-analyzer`)
 
 개발자는 `AGENTS.md`를 먼저 읽습니다. 담당: Claude-dev `CC-REF-01`.
-상태(2026-12-19): **v1.01 첫 배포 전.** 운영 DB·Vercel·`programs` 등록은 아직 없습니다. 예정 주소 https://multimedia-analyzer.buylife.xyz
+상태(2026-12-19): **운영 중** https://multimedia-analyzer.buylife.xyz · Vercel `multimedia-analyzer`(서울) · 운영 DB 설치와 `programs` 등록 완료.
 
 ## 1. 사용 목적과 대상
 - 이미지·오디오·영상(쇼츠) 한 개를 분석해 다시 만들 수 있는 프롬프트와 기획 자료로 바꾸는 회원 프로그램입니다.
@@ -41,7 +41,8 @@
 `npx tsc --noEmit` · `npx eslint lib tests app components` · `npx vitest run` · `npm run build`. 실제 PG17 시험은 `docs/QA_REQUEST_20261219_DB_PG17.md`.
 
 ## 4. 버전
-- v1.01(준비 중): 드림 체험의 세 분석 기능을 분리, 공용 키·공용 권한, 새 화면 틀, 통합 DB 설치 파일.
+- v1.02(2026-12-19): 다른 프로그램에서 등록한 Gemini·OpenAI·Claude 키를 모델 저장 없이 기본 모델로 바로 사용, 종료된 `gemini-4-argon` 선택지 제거.
+- v1.01(2026-12-19 첫 배포): 드림 체험의 세 분석 기능을 분리, 공용 키·공용 권한, 새 화면 틀, 통합 DB 설치 파일.
 
 ## 5. 남은 일
 `docs/IMPROVEMENT_BACKLOG.md`

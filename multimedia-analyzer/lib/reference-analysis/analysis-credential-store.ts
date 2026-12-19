@@ -80,6 +80,13 @@ export type SettingsBackend = {
   update<T>(owner: string, change: (current: MemberSettings) => { next: MemberSettings; result: T } | { result: T }): Promise<T>;
 };
 
+// 공용 키는 있는데 이 프로그램에서 모델을 고른 적이 없는 회원의 시작 모델(docs/AI_MODEL_CATALOG.md 「중가 균형」).
+// 키를 다시 넣거나 설정을 저장하지 않아도 바로 분석할 수 있다. 버전은 다른 칸과 같이 1로 본다.
+const startingGemini = "gemini-3.8-flash";
+const startingModels = { reference: { image: startingGemini, shorts: startingGemini }, music: { music: startingGemini } };
+const startingEngine = { openai: { rev: 1, modelId: "gpt-6.1-terra" }, anthropic: { rev: 1, modelId: "claude-sonnet-5-5" } };
+const startingGeminiGroup = (group: CredentialGroup) => ({ rev: 1, models: startingModels[group], lastTest: {} });
+
 const unavailable = () => new Error("Analysis credential store unavailable");
 const ownerId = (owner: string) => z.guid().parse(owner).toLowerCase();
 const iso = (date: Date) => date.toISOString();
@@ -87,8 +94,8 @@ const iso = (date: Date) => date.toISOString();
 export function createMemberCredentialStores(keys: KeyBackend, settings: SettingsBackend) {
   const safe = async <T>(run: () => Promise<T>) => { try { return await run(); } catch { throw unavailable(); } };
 
-  const geminiRow = (group: CredentialGroup, saved: NonNullable<MemberSettings["gemini"]>[CredentialGroup], key: Date): Metadata | undefined => {
-    if (!saved) return undefined;
+  const geminiRow = (group: CredentialGroup, stored: NonNullable<MemberSettings["gemini"]>[CredentialGroup], key: Date): Metadata => {
+    const saved = stored ?? startingGeminiGroup(group);
     const models = credentialModels(group, saved.models);
     const lastTest = Object.fromEntries(Object.entries(saved.lastTest).filter(([program]) => credentialGroup(program as GeminiProgram) === group));
     return { group, models, version: saved.rev, updatedAt: iso(key), lastTest };
@@ -100,22 +107,22 @@ export function createMemberCredentialStores(keys: KeyBackend, settings: Setting
       const key = (await keys.list(id)).gemini;
       if (!key) return [];
       const saved = (await settings.get(id)).gemini ?? {};
-      return (["reference", "music"] as const).flatMap(group => geminiRow(group, saved[group], key) ?? []);
+      return (["reference", "music"] as const).map(group => geminiRow(group, saved[group], key));
     }),
     open: (owner, group) => safe(async () => {
       const id = ownerId(owner);
       const key = await keys.get(id, "gemini");
       if (!key) return undefined;
-      const row = geminiRow(group, (await settings.get(id)).gemini?.[group], key.updatedAt);
-      return row && { ...row, apiKey: geminiCredentialKey.parse(key.apiKey) };
+      return { ...geminiRow(group, (await settings.get(id)).gemini?.[group], key.updatedAt), apiKey: geminiCredentialKey.parse(key.apiKey) };
     }),
     write: (owner, { group, models, apiKey }, expectedVersion) => safe(async () => {
       const id = ownerId(owner);
       const parsed = credentialModels(group, models);
-      if (apiKey === undefined && !(await keys.get(id, "gemini"))) return false;
+      const has = !!(await keys.get(id, "gemini"));
+      if (apiKey === undefined && !has) return false;
       const ok = await settings.update(id, current => {
         const saved = current.gemini?.[group];
-        if ((saved?.rev ?? 0) !== expectedVersion) return { result: false };
+        if ((saved?.rev ?? (has ? 1 : 0)) !== expectedVersion) return { result: false };
         const next = { ...current, gemini: { ...current.gemini, [group]: { rev: expectedVersion + 1, models: parsed, lastTest: {} } } };
         return { next, result: true };
       });
@@ -125,8 +132,9 @@ export function createMemberCredentialStores(keys: KeyBackend, settings: Setting
     recordTest: (owner, group, version, program, code) => safe(async () => {
       if (credentialGroup(program) !== group) throw unavailable();
       const id = ownerId(owner);
+      const has = !!(await keys.get(id, "gemini"));
       return settings.update(id, current => {
-        const saved = current.gemini?.[group];
+        const saved = current.gemini?.[group] ?? (has ? startingGeminiGroup(group) : undefined);
         if (!saved || saved.rev !== version) return { result: undefined };
         const test = credentialTestResult.parse({ version, status: code ? "failed" : "verified", code, checkedAt: new Date().toISOString() });
         return { next: { ...current, gemini: { ...current.gemini, [group]: { ...saved, lastTest: { ...saved.lastTest, [program]: test } } } }, result: test };
@@ -159,28 +167,28 @@ export function createMemberCredentialStores(keys: KeyBackend, settings: Setting
     }),
   };
 
-  const engineVersion = (saved: MemberSettings, provider: StyleDnaEngine) => saved.engines?.[provider]?.rev;
+  const engineOf = (saved: MemberSettings, provider: StyleDnaEngine) => saved.engines?.[provider] ?? startingEngine[provider];
   const engines: StyleDnaEngineCredentialStore = {
     metadata: owner => safe(async () => {
       const id = ownerId(owner);
       const [list, saved] = await Promise.all([keys.list(id), settings.get(id)]);
       return Object.fromEntries((["openai", "anthropic"] as const).flatMap(provider => {
-        const key = list[provider], engine = saved.engines?.[provider];
-        return key && engine && isStyleDnaEngineModel(provider, engine.modelId)
+        const key = list[provider], engine = engineOf(saved, provider);
+        return key && isStyleDnaEngineModel(provider, engine.modelId)
           ? [[provider, { configured: true as const, modelId: engine.modelId, version: engine.rev, updatedAt: iso(key) }]] : [];
       }));
     }),
     open: (owner, provider) => safe(async () => {
       const id = ownerId(owner);
       const [key, saved] = await Promise.all([keys.get(id, provider), settings.get(id)]);
-      const engine = saved.engines?.[provider];
-      if (!key || !engine || !isStyleDnaEngineModel(provider, engine.modelId)) return undefined;
+      const engine = engineOf(saved, provider);
+      if (!key || !isStyleDnaEngineModel(provider, engine.modelId)) return undefined;
       return { configured: true as const, modelId: engine.modelId, version: engine.rev, updatedAt: iso(key.updatedAt), apiKey: credentialKey.parse(key.apiKey) };
     }),
     isCurrent: (owner, engine) => safe(async () => {
       const id = ownerId(owner);
-      const saved = (await settings.get(id)).engines?.[engine.provider];
-      return !!saved && saved.rev === engine.credentialVersion && saved.modelId === engine.modelId && !!(await keys.get(id, engine.provider));
+      const saved = engineOf(await settings.get(id), engine.provider);
+      return saved.rev === engine.credentialVersion && saved.modelId === engine.modelId && !!(await keys.get(id, engine.provider));
     }),
     // 실행 전 버전을 확인한다(드림은 결과 저장 거래 동안 행을 잠갔다 — 공용 키 표는 잠글 수 없어 실행 전 확인으로 대신).
     whileCurrent: async (owner, engine, run) => (await engines.isCurrent(owner, engine)) ? run() : undefined,
@@ -191,7 +199,7 @@ export function createMemberCredentialStores(keys: KeyBackend, settings: Setting
       if (!key) return "stale" as const;
       if (model.includes(key)) return "invalid_input" as const;
       const version = await settings.update(id, current => {
-        if ((engineVersion(current, provider) ?? 0) !== expectedVersion) return { result: undefined };
+        if ((current.engines?.[provider]?.rev ?? (existing ? 1 : 0)) !== expectedVersion) return { result: undefined };
         return { next: { ...current, engines: { ...current.engines, [provider]: { rev: expectedVersion + 1, modelId: model } } }, result: expectedVersion + 1 };
       });
       if (version === undefined) return "stale" as const;

@@ -221,6 +221,8 @@ function SettingsForm({ settings, onSaved, onStale, onLogin }: {
         clearKey(plan.group);
         setKeyOpen(previous => ({ ...previous, [plan.group]: false }));
         saved.push(...plan.changes);
+        // 처음 등록한 공용 키로 다른 묶음이 기본 모델(버전 1)로 열린 경우만 이어서 저장한다. 그 밖의 새 버전은 위 규칙대로 쓰지 않는다.
+        for (const group of groupOrder) if (basis[group] === 0 && outcome.value.groups[group].version === 1) basis[group] = 1;
         onSaved(outcome.value);
         continue;
       }
