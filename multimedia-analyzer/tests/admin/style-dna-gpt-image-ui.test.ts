@@ -91,6 +91,6 @@ describe("F2 요청 본문", () => {
 
 describe("F3 생성 키 카드", () => {
   it("OpenAI 생성 키 카드가 공급자 목록에 있다", () => {
-    expect(styleDnaGenerationCardProviders).toEqual(["fal", "replicate", "openai"]);
+    expect(styleDnaGenerationCardProviders).toEqual(["openai", "replicate", "fal"]);
   });
 });

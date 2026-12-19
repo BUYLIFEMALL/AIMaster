@@ -150,9 +150,9 @@ describe("Seedream 5.5 시험 생성 HTTP(합성 공급자)", () => {
     const { http, provider, memory } = harness({ seedream: false });
     const listed = await read(await http.list());
     const settings = listed.body.settings as { testModels: { id: string }[]; promptTargets: { id: string; testable: boolean }[] };
-    expect(settings.testModels.map(item => item.id)).toEqual(["gemini-nano-banana-2.1", "gemini-3.1-flash-lite-image"]);
+    expect(settings.testModels.map(item => item.id)).toEqual(["gemini-nano-banana-2.1", "gemini-3.1-flash-lite-image", "gemini-nano-banana-3"]);
     expect(settings.promptTargets.map(item => [item.id, item.testable])).toEqual([
-      ["gemini-nano-banana-2.1", true], ["gemini-3.1-flash-lite-image", true], ["gpt-image-2.6", false], ["flux-2", false],
+      ["gemini-nano-banana-2.1", true], ["gemini-3.1-flash-lite-image", true], ["gemini-nano-banana-3", true], ["gpt-image-2.6", false], ["flux-2", false],
       ["mai-image-2.7", false], ["seedream-5.5", false], ["kling-image-4.0", false]]);
     expect(settings).not.toHaveProperty("generationModels");
     expect(await read(await http.test(json(seedreamBody()), route))).toEqual({ status: 400, body: { code: "invalid_input" } });
@@ -173,7 +173,7 @@ describe("Seedream 5.5 시험 생성 HTTP(합성 공급자)", () => {
     expect(rows.slice(1).map(row => [row.estimate.withoutReference, row.estimate.withReference]))
       .toEqual([[30_000, 30_000], [35_000, 35_000], [40_000, 40_000], [5_243, 5_243]]);
     // 기존 Gemini 시험 모델·프롬프트 전용 대상(testable false)은 그대로다.
-    expect(settings.testModels.map(item => item.id)).toEqual(["gemini-nano-banana-2.1", "gemini-3.1-flash-lite-image"]);
+    expect(settings.testModels.map(item => item.id)).toEqual(["gemini-nano-banana-2.1", "gemini-3.1-flash-lite-image", "gemini-nano-banana-3"]);
     expect(settings.promptTargets.find(item => item.id === "seedream-5.5")?.testable).toBe(false);
     expect(JSON.stringify(listed.body)).not.toContain(apiKey);
     expect(ready.provider.calls).toHaveLength(0);

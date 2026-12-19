@@ -31,13 +31,14 @@ const reply = (extra: object = {}) => ok({ created: 1_795_000_000, data: [{ b64_
 
 describe("GPT Image 2.6 계약", () => {
   it("생성 모델·원장 목록·키 공급자에 하나씩 더하고, 고정가 판독 목록은 그대로 둔다", () => {
-    // 2026-12-09 생성 모델 확대: Flare 추가, 원장 목록은 고정가 14 + 사용량 2(기존 키 3개는 이름·순서 그대로 앞에 둔다).
+    // 2026-12-09 생성 모델 확대: Flare 추가, 원장 목록은 고정가 19 + 사용량 2(기존 키 3개는 이름·순서 그대로 앞에 둔다).
     expect(styleDnaUsageGeneratedModels).toEqual({ "gpt-image-2.6": { label: "GPT Image 2.6", vendor: "OpenAI", provider: "openai",
       providerLabel: "OpenAI", modelId: "gpt-image-2.6-sunburst", size: "1024x1024", aspectRatio: "1:1" },
     "gpt-image-2.6-flare": { label: "GPT Image 2.6 Flare", vendor: "OpenAI", provider: "openai",
       providerLabel: "OpenAI", modelId: "gpt-image-2.6-flare", size: "1024x1024", aspectRatio: "1:1" } });
     const fixed = ["seedream-5.5", "flux-2-pro", "flux-2-klein-4b", "flux-2-dev", "flux-2-klein-9b", "flux-3.1-image", "flux-3-image",
-      "flux-2-flex", "flux-2-max", "z-image-turbo-replicate", "seedream-4", "seedream-5-lite", "seedream-4.5", "z-image-turbo-fal"];
+      "flux-2-flex", "flux-2-max", "z-image-turbo-replicate", "grok-imagine-image-2", "grok-imagine-image", "ideogram-v4-turbo", "ideogram-v4-quality", "recraft-v4.1",
+      "seedream-4", "seedream-5-lite", "seedream-4.5", "z-image-turbo-fal"];
     expect(styleDnaGenerationRequestModel.options).toEqual([...fixed, "gpt-image-2.6", "gpt-image-2.6-flare"]);
     expect(styleDnaRequestModel.options).toEqual(fixed);
     // 멀티미디어 분석 자동화(2026-12-18): byteplus·bfl 은 뺐다.

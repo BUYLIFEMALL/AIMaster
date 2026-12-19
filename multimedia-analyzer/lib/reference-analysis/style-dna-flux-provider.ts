@@ -63,6 +63,18 @@ const replicateSpecs: Record<StyleDnaReplicateModel, ReplicateSpec> = {
     input: (prompt, reference) => bfl(prompt, "images", { resolution: "1k" }, reference) },
   "z-image-turbo-replicate": { price: { priceTable: "replicate-z-image-turbo-2026-12-09", run: 15_000, output: 0, reference: 0, flat: true },
     input: prompt => ({ prompt, width: fluxOutput.width, height: fluxOutput.height, num_inference_steps: 8, output_format: "png" }) },
+  // 2026-12-19 열람 단가: Grok 2는 medium·1k 장당 $0.06 + 참조 1MP당 $0.01, Grok은 장당 $0.02, Ideogram v4 Turbo $0.03·Quality $0.10, Recraft v4.1 $0.04.
+  // 참조 이미지는 Grok만 받고(image, 한 장) 이때 비율은 참조를 따른다. Ideogram은 2K 크기만 있다.
+  "grok-imagine-image-2": { price: { priceTable: "replicate-grok-imagine-image-2-2026-12-19", run: 60_000, output: 0, reference: 10_000 },
+    input: (prompt, reference) => ({ prompt, aspect_ratio: "1:1", resolution: "1k", quality: "medium", ...(reference && { image: reference }) }) },
+  "grok-imagine-image": { price: { priceTable: "replicate-grok-imagine-image-2026-12-19", run: 20_000, output: 0, reference: 0, flat: true },
+    input: (prompt, reference) => ({ prompt, aspect_ratio: "1:1", ...(reference && { image: reference }) }) },
+  "ideogram-v4-turbo": { price: { priceTable: "replicate-ideogram-v4-turbo-2026-12-19", run: 30_000, output: 0, reference: 0, flat: true },
+    input: prompt => ({ prompt, resolution: "2048x2048" }) },
+  "ideogram-v4-quality": { price: { priceTable: "replicate-ideogram-v4-quality-2026-12-19", run: 100_000, output: 0, reference: 0, flat: true },
+    input: prompt => ({ prompt, resolution: "2048x2048" }) },
+  "recraft-v4.1": { price: { priceTable: "replicate-recraft-v4.1-2026-12-19", run: 40_000, output: 0, reference: 0, flat: true },
+    input: prompt => ({ prompt, size: "1024x1024" }) },
 };
 /** 1MP를 요청한 결과로 받아들일 크기: 전체 0.5~4.2MP, 각 변 4096 이하. */
 export const nearOneMegapixel = (width: number, height: number) =>

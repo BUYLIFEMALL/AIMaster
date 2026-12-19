@@ -64,22 +64,24 @@ describe("P1-06 Style DNA 엔진 선택(화면 쪽)", () => {
 // P1-06-STYLE-DNA-MODEL-OPTIONS-BACKEND(CMD-20261125-011): 분석 프롬프트 대상 목록과 시험 생성(Gemini) 목록 분리.
 describe("P1-06 Style DNA 분석 대상 모델 선택지(서버 계약)", () => {
   const promptOnly = ["gpt-image-2.6", "flux-2", "mai-image-2.7", "seedream-5.5", "kling-image-4.0"] as const;
-  const testable = ["gemini-nano-banana-2.1", "gemini-3.1-flash-lite-image"] as const;
+  const testable = ["gemini-nano-banana-2.1", "gemini-3.1-flash-lite-image", "gemini-nano-banana-3"] as const;
   const origin = "https://studio.example.com";
   const owner = "10000000-0000-4000-8000-000000000011";
   const recordId = "0190b0b0-0000-7000-8000-00000000c001";
   const admin = async () => ({ kind: "verified", userId: owner, email: "admin@example.invalid" } as const);
 
-  it("일곱 개 대상을 한 목록으로 고정하고, 시험 생성 목록은 기존 Gemini 두 개 그대로다", () => {
+  it("여덟 개 대상을 한 목록으로 고정하고, 시험 생성 목록은 Gemini 세 개다", () => {
     expect(styleDnaPromptTargets.map(item => [item.id, item.label, item.vendor, item.testable])).toEqual([
       ["gemini-nano-banana-2.1", "Nano Banana 2.1", "Google", true], ["gemini-3.1-flash-lite-image", "Nano Banana 2 Lite", "Google", true],
+      ["gemini-nano-banana-3", "Nano Banana 3", "Google", true],
       ["gpt-image-2.6", "GPT Image 2.6", "OpenAI", false], ["flux-2", "FLUX.2", "Black Forest Labs", false],
       ["mai-image-2.7", "MAI-Image-2.7", "Microsoft", false], ["seedream-5.5", "Seedream 5.5", "ByteDance", false],
       ["kling-image-4.0", "Kling Image 4.0", "Kuaishou", false],
     ]);
     expect(Object.keys(styleDnaImageModels)).toEqual(testable);
     expect(styleDnaImageModels).toEqual({ "gemini-nano-banana-2.1": { size: "2K", label: "Nano Banana 2.1" },
-      "gemini-3.1-flash-lite-image": { size: "1K", label: "Nano Banana 2 Lite" } });
+      "gemini-3.1-flash-lite-image": { size: "1K", label: "Nano Banana 2 Lite" },
+      "gemini-nano-banana-3": { size: "2K", label: "Nano Banana 3" } });
     expect(Object.keys(styleDnaPromptOnlyTargets)).toEqual(promptOnly);
     expect(Object.isFrozen(styleDnaPromptTargets) && styleDnaPromptTargets.every(Object.isFrozen)).toBe(true);
   });
@@ -139,7 +141,7 @@ describe("P1-06 Style DNA 분석 대상 모델 선택지(서버 계약)", () => 
     const sent: string[] = [];
     const send = vi.fn<typeof fetch>(async (_url, init) => { sent.push(String(init?.body)); return Response.json({}, { status: 500 }); });
     const image = Buffer.from(await sharp({ create: { width: 320, height: 240, channels: 3, background: "#336699" } }).png().toBuffer());
-    for (const targetModel of testable) {
+    for (const targetModel of testable.slice(0, 2)) {
       await createStyleDnaProvider(send).analyze({ kind: "file", name: "synthetic.png", bytes: image },
         { mode: "replicate", guidance: "", mutationLevel: 30, includeImageTag: false, targetModel }, { key: "k", model: "gemini-3.8-flash" }).catch(() => undefined);
     }

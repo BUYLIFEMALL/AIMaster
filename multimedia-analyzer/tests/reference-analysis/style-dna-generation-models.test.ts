@@ -31,12 +31,12 @@ beforeAll(async () => {
 });
 
 describe("생성 모델 표(2026-12-09 확대)", () => {
-  it("공급자별로 모델을 나누고, Z-Image Turbo 두 줄만 참조 이미지를 받지 않는다", () => {
+  it("공급자별로 모델을 나누고, 글만 받는 모델은 참조 이미지를 받지 않는다", () => {
     expect(styleDnaReplicateModels).toEqual(["flux-2-pro", "flux-2-klein-4b", "flux-2-dev", "flux-2-klein-9b", "flux-3.1-image", "flux-3-image",
-      "flux-2-flex", "flux-2-max", "z-image-turbo-replicate"]);
+      "flux-2-flex", "flux-2-max", "z-image-turbo-replicate", "grok-imagine-image-2", "grok-imagine-image", "ideogram-v4-turbo", "ideogram-v4-quality", "recraft-v4.1"]);
     expect(styleDnaFalModels).toEqual(["seedream-5.5", "seedream-4", "seedream-5-lite", "seedream-4.5", "z-image-turbo-fal"]);
     expect(Object.keys(styleDnaGeneratedModels).filter(id => !styleDnaGenerationAcceptsReference(id)))
-      .toEqual(["z-image-turbo-replicate", "z-image-turbo-fal"]);
+      .toEqual(["z-image-turbo-replicate", "ideogram-v4-turbo", "ideogram-v4-quality", "recraft-v4.1", "z-image-turbo-fal"]);
     expect(styleDnaGenerationAcceptsReference("gpt-image-2.6-flare")).toBe(true);
   });
 
@@ -57,7 +57,8 @@ describe("생성 모델 표(2026-12-09 확대)", () => {
     expect(styleDnaReplicateModels.map(model => [model, total(model), total(model, one)])).toEqual([
       ["flux-2-pro", 30_000, 45_000], ["flux-2-klein-4b", 1_000, 2_000], ["flux-2-dev", 14_000, 28_000], ["flux-2-klein-9b", 15_000, 17_000],
       ["flux-3.1-image", 30_000, 30_000], ["flux-3-image", 41_000, 41_000], ["flux-2-flex", 60_000, 120_000], ["flux-2-max", 70_000, 100_000],
-      ["z-image-turbo-replicate", 15_000, 15_000]]);
+      ["z-image-turbo-replicate", 15_000, 15_000], ["grok-imagine-image-2", 60_000, 70_000], ["grok-imagine-image", 20_000, 20_000],
+      ["ideogram-v4-turbo", 30_000, 30_000], ["ideogram-v4-quality", 100_000, 100_000], ["recraft-v4.1", 40_000, 40_000]]);
     expect(replicateEstimate("flux-2-klein-4b").priceTable).toBe("replicate-flux2-klein-4b-2026-12-09");
   });
 
@@ -103,6 +104,25 @@ describe("Replicate 모델별 입력 칸", () => {
     const send = vi.fn<typeof fetch>();
     await expect(createFluxAdapter(send).generate({ apiKey: replicateKey, prompt, model: "z-image-turbo-replicate", reference }))
       .rejects.toMatchObject({ code: "generation_not_sent", keepPending: false });
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it("xAI·Ideogram·Recraft는 공식 입력 칸만 보내고, 글만 받는 모델은 참조를 붙이면 보내지 않는다", async () => {
+    const grok = await run("grok-imagine-image-2", true);
+    expect(grok.send.mock.calls[0][0]).toBe("https://api.replicate.com/v1/models/xai/grok-imagine-image-2/predictions");
+    expect(body(grok.send)).toEqual({ prompt, aspect_ratio: "1:1", resolution: "1k", quality: "medium", image: uri() });
+    expect(body((await run("grok-imagine-image", false)).send)).toEqual({ prompt, aspect_ratio: "1:1" });
+    const large = await sharp({ create: { width: 2048, height: 2048, channels: 3, background: "#445566" } }).png().toBuffer();
+    for (const model of ["ideogram-v4-turbo", "ideogram-v4-quality"] as const) {
+      const ideogram = await run(model, false, large);
+      expect(body(ideogram.send)).toEqual({ prompt, resolution: "2048x2048" });
+      expect(ideogram.generated.png).toMatchObject({ width: 2048, height: 2048 });
+    }
+    expect(body((await run("recraft-v4.1", false)).send)).toEqual({ prompt, size: "1024x1024" });
+    const send = vi.fn<typeof fetch>();
+    for (const model of ["ideogram-v4-turbo", "recraft-v4.1"] as const) {
+      await expect(createFluxAdapter(send).generate({ apiKey: replicateKey, prompt, model, reference })).rejects.toMatchObject({ code: "generation_not_sent" });
+    }
     expect(send).not.toHaveBeenCalled();
   });
 

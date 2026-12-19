@@ -88,7 +88,8 @@ describe("목록 GET 읽기 순서", () => {
     const body = await (await response).json();
     expect(body.items).toEqual([]);
     expect(body.settings.generationModels.map((row: { id: string; credentialVersion: number }) => [row.id, row.credentialVersion]))
-      .toEqual([...["seedream-5.5", "seedream-4", "seedream-5-lite", "seedream-4.5", "z-image-turbo-fal"].map(id => [id, 3]), ...["flux-2-pro", "flux-2-klein-4b", "flux-2-dev", "flux-2-klein-9b", "flux-3.1-image", "flux-3-image", "flux-2-flex", "flux-2-max", "z-image-turbo-replicate"].map(id => [id, 4]),
+      .toEqual([...["seedream-5.5", "seedream-4", "seedream-5-lite", "seedream-4.5", "z-image-turbo-fal"].map(id => [id, 3]), ...["flux-2-pro", "flux-2-klein-4b", "flux-2-dev", "flux-2-klein-9b", "flux-3.1-image", "flux-3-image", "flux-2-flex", "flux-2-max", "z-image-turbo-replicate",
+        "grok-imagine-image-2", "grok-imagine-image", "ideogram-v4-turbo", "ideogram-v4-quality", "recraft-v4.1"].map(id => [id, 4]),
         ["gpt-image-2.6", 5], ["gpt-image-2.6-flare", 5]]);
     expect(keys.metadata).toHaveBeenCalledTimes(1);
   });

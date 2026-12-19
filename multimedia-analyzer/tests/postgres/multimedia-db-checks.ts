@@ -12,7 +12,9 @@ import { memoryFiles } from "./synthetic-storage";
 import { projectDocument, promptSetDocument } from "../reference-analysis/admin-shorts-vault-fixture";
 
 // supabase/migrations/0001을 설치한 DB에서 확인할 내용. 합성 값만 쓴다. DB를 어떻게 띄우는지는 부르는 쪽이 정한다.
-export const multimediaInstallSql = () => readFile("supabase/migrations/0001_multimedia_install.sql", "utf8");
+// 0001 설치 뒤 생성 모델 목록을 넓히는 0003까지 이어 적용한다(0002는 예약 작업이라 따로 확인).
+export const multimediaInstallSql = async () => (await Promise.all(["0001_multimedia_install", "0003_generation_models_20261219"]
+  .map(name => readFile(`supabase/migrations/${name}.sql`, "utf8")))).join("\n");
 export const multimediaRollbackSql = () => readFile("supabase/rollback/0001_multimedia_install.sql", "utf8");
 export { hostGrantsSql, hostSchemaSql } from "./synthetic-storage";
 

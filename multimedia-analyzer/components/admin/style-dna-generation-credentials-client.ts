@@ -15,7 +15,8 @@ import {
 export { styleDnaGenerationCredentialPath, styleDnaGenerationKeyCharacters, styleDnaGenerationKeyLimits };
 export const styleDnaGenerationProviders = styleDnaGenerationProvider.options;
 // 2026-12-09 주인님 지시: Seedream 5.5는 fal 카드, FLUX.2 pro는 replicate 카드, GPT Image는 openai 카드. byteplus·bfl 카드는 뺐다.
-export const styleDnaGenerationCardProviders = ["fal", "replicate", "openai"] as const;
+// 화면 순서(2026-12-19 주인님 지시): OpenAI | Gemini | Replicate | fal. Gemini는 분석 엔진과 같은 키라 카드만 사이에 끼운다.
+export const styleDnaGenerationCardProviders = ["openai", "replicate", "fal"] as const;
 export type StyleDnaGenerationProvider = typeof styleDnaGenerationCardProviders[number];
 
 const stored = z.strictObject({

@@ -9,7 +9,7 @@ import s from "./pages.module.css";
 const NEEDS = [
   { emoji: "✅", title: "꼭 필요해요", text: "Google Gemini — 이미지·오디오·영상 분석에 모두 써요." },
   { emoji: "🔎", title: "쇼츠 검색에 필요해요", text: "YouTube Data — 키워드로 쇼츠를 찾을 때 써요." },
-  { emoji: "🎨", title: "원할 때만 등록해요", text: "Claude·OpenAI·fal·Replicate — 이미지 분석 AI를 바꾸거나 결과 테스트 모델을 늘릴 때 써요." },
+  { emoji: "🎨", title: "원할 때만 등록해요", text: "OpenAI·Claude·Replicate·fal — 이미지 분석 AI를 바꾸거나 결과 테스트 모델을 늘릴 때 써요." },
 ];
 
 export function IntegrationSettings() {

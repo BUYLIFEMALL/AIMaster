@@ -33,6 +33,10 @@
 .sectionHeader p { margin-top: 4px; }
 .setupLink { display: inline-flex; align-items: center; min-height: 42px; color: var(--vault-accent); }
 .engineCards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: start; min-width: 0; }
+.generationCards { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 1240px) {
+  .generationCards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 @media (max-width: 880px) {
   .engineCards { grid-template-columns: minmax(0, 1fr); }
 }

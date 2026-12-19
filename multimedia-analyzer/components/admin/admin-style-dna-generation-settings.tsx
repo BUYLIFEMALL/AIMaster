@@ -4,15 +4,16 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent } f
 import { Button, Card } from "@/components/ui/primitives";
 import { PATHS } from "@/lib/app-paths";
 import { aimasterLoginUrl } from "@/lib/auth/login-url";
-import { styleDnaGeneratedModels, styleDnaUsageGeneratedModels } from "@/lib/reference-analysis/style-dna-contract";
+import { styleDnaGeneratedModels, styleDnaImageModels, styleDnaUsageGeneratedModels } from "@/lib/reference-analysis/style-dna-contract";
 import {
-  acceptsGenerationKey, readStyleDnaGenerationSettings, saveStyleDnaGenerationSetting, styleDnaGenerationKeyCharacters,
+  acceptsGenerationKey, readStyleDnaGenerationSettings, styleDnaGenerationCardProviders, saveStyleDnaGenerationSetting, styleDnaGenerationKeyCharacters,
   type StyleDnaGenerationProvider, type StyleDnaGenerationSetting,
 } from "./style-dna-generation-credentials-client";
 import { styleDnaGenerationProviderModels } from "@/lib/reference-analysis/style-dna-generation-credential-contract";
 import { readStyleDnaGenerationDefaults, saveStyleDnaGenerationDefault } from "./style-dna-generation-defaults-client";
 import styles from "./admin-gemini-settings.module.css";
 import { AdminProviderForm } from "./admin-provider-form";
+import { readCredentialSettings } from "./gemini-credentials-client";
 
 // 이미지 생성 공급자 키 카드(분석 엔진 카드와 같은 틀). 모델은 코드 계약에 고정이라 고르는 칸 없이 키 등록·교체만 받는다.
 // 키는 입력 칸(ref)에서 바로 읽어 보내고 상태에 두지 않는다. 보내기 직전에 칸을 비우고, 성공·실패 모두 다시 그리지 않는다.
@@ -42,9 +43,9 @@ const info = {
     docs: "https://platform.openai.com/api-keys", docsLabel: "OpenAI API 키 발급", modelName: `${gptImage.label} · sunburst`, usage: usageText("openai"),
     issuer: "OpenAI", note: "분석 엔진 OpenAI 키와 같은 값을 넣어도 돼요." },
 } as const satisfies Record<StyleDnaGenerationProvider, unknown>;
-// 서버가 등록 상태를 알려 준 공급자만 카드로 그린다(fal은 늘, Replicate·OpenAI는 응답에 있을 때만).
+// 서버가 등록 상태를 알려 준 공급자만 카드로 그린다(읽는 동안은 자리가 바뀌지 않게 모두 그린다).
 const shown = (value?: { providers: Partial<Record<StyleDnaGenerationProvider, unknown>> }) =>
-  (["fal", "replicate", "openai"] as const).filter(provider => provider === "fal" || value?.providers[provider] !== undefined);
+  styleDnaGenerationCardProviders.filter(provider => !value || value.providers[provider] !== undefined);
 const loginLink = aimasterLoginUrl(PATHS.settings);
 type ReadState = { kind: "loading" } | Awaited<ReturnType<typeof readStyleDnaGenerationSettings>>;
 // 저장 실패 안내(배정 2, msg_938d6ae503bb). 등록 API는 서버에서 키 형식만 확인하고 저장한다(공급자에 보내 확인하지 않음).
@@ -309,6 +310,29 @@ function GenerationCard({ provider, initial, onDenied }: {
   </Card>;
 }
 
+// Gemini(나노바나나)는 위 「AI 분석 엔진」의 이미지 키를 그대로 쓴다. 키를 두 곳에서 받지 않도록 여기서는 상태와 모델만 보여 준다.
+export function GeminiGenerationCard() {
+  const [state, setState] = useState<"loading" | "ready" | "empty" | "failed">("loading");
+  useEffect(() => {
+    const controller = new AbortController();
+    void readCredentialSettings(controller.signal).then(result => {
+      if (!controller.signal.aborted) setState(result.kind !== "ok" ? "failed" : result.value.programs.image.configured ? "ready" : "empty");
+    }, () => { if (!controller.signal.aborted) setState("failed"); });
+    return () => controller.abort();
+  }, []);
+  return <Card className={styles.card} data-provider="gemini" data-kind="generation">
+    <div className={styles.head} data-provider-heading>
+      <h4>Gemini 생성 키</h4>
+      <p className={styles.help}>이미지 분석기 결과 테스트의 시험 이미지 생성(나노바나나)</p>
+      <a className={styles.link} href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">Gemini API 키 발급 ↗</a>
+    </div>
+    <p className={`${styles.state} ${styles.stateBadge}`} role="status" aria-label="Gemini 등록 상태" data-tone={state === "ready" ? "success" : "warning"}>
+      {{ loading: "확인하는 중", ready: "등록됨", empty: "등록 안 됨", failed: "상태를 불러오지 못했어요" }[state]}</p>
+    <p className={styles.help}>위 「AI 분석 엔진」의 Gemini 키를 함께 써요. 키를 등록하거나 바꾸려면 그 카드를 이용해 주세요.</p>
+    <p className={styles.help}>생성 모델: {Object.values(styleDnaImageModels).map(item => `${item.label}(${item.size})`).join(" · ")}. 결과 테스트에서 골라요.</p>
+  </Card>;
+}
+
 export function StyleDnaGenerationSettingsCards() {
   const [read, setRead] = useState<ReadState>({ kind: "loading" });
   const [attempt, setAttempt] = useState(0);
@@ -317,7 +341,7 @@ export function StyleDnaGenerationSettingsCards() {
     void readStyleDnaGenerationSettings(controller.signal).then(result => { if (!controller.signal.aborted) setRead(result); });
     return () => controller.abort();
   }, [attempt]);
-  return shown(read.kind === "ok" ? read.value : undefined).map(provider => read.kind === "ok"
+  return shown(read.kind === "ok" ? read.value : undefined).flatMap(provider => [read.kind === "ok"
     ? <GenerationCard key={provider} provider={provider} initial={read.value.providers[provider]!} onDenied={kind => setRead({ kind })} />
     : <Card className={styles.card} key={provider} data-provider={provider} data-kind="generation">
       <GenerationHeader provider={provider} />
@@ -328,5 +352,5 @@ export function StyleDnaGenerationSettingsCards() {
           <p role="status">{read.kind === "storage" ? "이미지 생성 키 저장소에 연결할 수 없어요." : "생성 키 등록 상태를 불러오지 못했어요."}</p>
           <Button variant="secondary" size="sm" onClick={() => { setRead({ kind: "loading" }); setAttempt(value => value + 1); }}>다시 불러오기</Button>
         </div>}
-    </Card>);
+    </Card>, ...(provider === "openai" ? [<GeminiGenerationCard key="gemini" />] : [])]);
 }

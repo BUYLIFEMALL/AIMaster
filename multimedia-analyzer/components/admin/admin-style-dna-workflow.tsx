@@ -154,7 +154,8 @@ const heldModels: ReadonlySet<string> = new Set([
   ...Object.entries(styleDnaGeneratedModels).filter(([, info]) => info.provider !== "fal").map(([id]) => id),
   ...Object.keys(styleDnaUsageGeneratedModels)]);
 /** 모델 선택 칸 순서: Replicate → fal → OpenAI, 같은 공급자 안에서는 예상가가 낮은 순(사용량 모델은 맨 뒤). */
-const providerOrder = { replicate: 0, fal: 1, openai: 2 } as const;
+// 2026-12-19 주인님 지시: OpenAI | Gemini | Replicate | fal(연동 화면 카드와 같은 순서).
+const providerOrder = { openai: 0, replicate: 1, fal: 2 } as const;
 const listedPrice = (item: GenerationChoice) => usageBased(item) ? Number.MAX_SAFE_INTEGER : item.estimate.withoutReference;
 /** 예약 유지 모델의 504 두 코드: 응답의 요청 번호·모델이 같든 다르든 잘못됐든 빠졌든, 이미 보낸 이 탭의 요청 번호·모델로 보류를 유지한다.
  *  응답 번호는 채택하지 않고(다른 번호 조회 없음), 새 생성 대신 같은 요청의 GET 확인만 남긴다(Tester gpt-504-independent 반례). */
@@ -631,12 +632,15 @@ function StyleDnaWorkflow({ layout = "panel", account = "" }: Props) {
   }, [hasGeneration]);
   const isDefault = (id: string) => generationDefaults.includes(id);
   const geminiModels = settings?.testModels ?? modelIds.map(model => ({ id: model, ...styleDnaImageModels[model] }));
-  const testModels: { id: string; label: string; size: string; group?: string }[] = [
-    ...geminiModels.map(item => ({ ...item, group: generationChoices.length ? "Google Gemini" : undefined })),
-    ...[...generationChoices].sort((a, b) => providerOrder[a.provider] - providerOrder[b.provider] || Number(isDefault(b.id)) - Number(isDefault(a.id)) || listedPrice(a) - listedPrice(b))
+  const generated = [...generationChoices].sort((a, b) => providerOrder[a.provider] - providerOrder[b.provider] || Number(isDefault(b.id)) - Number(isDefault(a.id)) || listedPrice(a) - listedPrice(b))
       .map(item => ({ id: item.id, size: item.size.replace("x", "×"), group: generationProviderName(item.provider),
-        label: `${generationModelLabel(item.id, item.label)}(${item.vendor}) · ${usageBased(item) ? "사용량 기준" : `예상 ${usdText(item.estimate.withoutReference)}`}${isDefault(item.id) ? " · 기본" : ""}` }))];
-  const activeModel = (testModels.some(item => item.id === testModel) ? testModel : testModels[0]?.id ?? "gemini-nano-banana-2.1") as Model;
+        label: `${generationModelLabel(item.id, item.label)}(${item.vendor}) · ${usageBased(item) ? "사용량 기준" : `예상 ${usdText(item.estimate.withoutReference)}`}${isDefault(item.id) ? " · 기본" : ""}`, openai: item.provider === "openai" }));
+  const testModels: { id: string; label: string; size: string; group?: string }[] = [
+    ...generated.filter(item => item.openai),
+    ...geminiModels.map(item => ({ ...item, group: generationChoices.length ? "Google Gemini" : undefined })),
+    ...generated.filter(item => !item.openai)];
+  // 고른 모델이 사라지면 첫 줄(OpenAI, 사용량 과금)이 아니라 전과 같이 Gemini로 돌아간다.
+  const activeModel = (testModels.some(item => item.id === testModel) ? testModel : geminiModels[0]?.id ?? testModels[0]?.id ?? "gemini-nano-banana-2.1") as Model;
   const generation = generationChoices.find(item => item.id === activeModel) ?? null;
   // 참조 이미지를 받지 않는 생성 모델(Z-Image Turbo)은 참조 없이 보낸다(서버도 참조를 붙이면 400).
   const referenceAllowed = !generation || styleDnaGenerationAcceptsReference(generation.id);

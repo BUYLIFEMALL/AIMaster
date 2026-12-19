@@ -92,6 +92,7 @@ export function styleDnaTestPrompt(input: Pick<StyleDnaTestOptions, "subject" | 
 const promptSyntax: Record<StyleDnaPromptTarget, string> = {
   "gemini-nano-banana-2.1": "한 문단에서 구도, 재질, 세부 조명과 시각적 요소의 관계를 구체적으로 묘사하세요.",
   "gemini-3.1-flash-lite-image": "짧고 직접적인 한 문단에 피사체, 구도, 조명과 스타일의 우선순위를 분명히 하세요.",
+  "gemini-nano-banana-3": "한 문단에서 구도, 재질, 세부 조명과 시각적 요소의 관계를 구체적으로 묘사하고, 이미지 안에 넣을 글자는 따옴표로 그대로 적으세요.",
   "gpt-image-2.6": "장면, 피사체, 세부(재질·조명·색·표현 매체), 제약 순서로 쓰고, 복잡하면 항목 이름을 붙인 단락으로 나누세요. 이미지 안에 넣을 글자는 따옴표로 그대로 적고 위치와 글꼴도 적으세요. 사진처럼 보여야 하면 photorealistic이라고 밝히세요.",
   "flux-2": "가장 중요한 요소를 앞에 두고 주제와 동작, 스타일, 맥락(구도·조명·색·카메라) 순서의 자연어로 30~80단어 안팎으로 쓰세요. 색은 물체와 함께 hex로, 이미지 안 글자는 따옴표로 적고, 부정 프롬프트는 쓰지 마세요.",
   "mai-image-2.7": "피사체, 환경, 빛의 방향과 질감을 구체적인 자연어로 묘사하세요. 이미지 안에 넣을 글자가 있으면 그대로 적고, 사진처럼 보여야 하면 photorealistic이라고 밝히세요.",

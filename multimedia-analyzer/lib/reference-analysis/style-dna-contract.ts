@@ -9,6 +9,8 @@ export const styleDnaPath = "/api/admin/style-dna";
 export const styleDnaImageModels = {
   "gemini-nano-banana-2.1": { size: "2K", label: "Nano Banana 2.1" },
   "gemini-3.1-flash-lite-image": { size: "1K", label: "Nano Banana 2 Lite" },
+  // 2026-12-19 주인님 승인. 모델 주소는 기준 프로그램 ai-image-studio와 같다. 기본값은 2.1 그대로다.
+  "gemini-nano-banana-3": { size: "2K", label: "Nano Banana 3" },
 } as const;
 // 프롬프트 문법만 맞추는 분석 대상(CMD-20261125-011). 이 이름으로 모델을 호출하거나 공급자·요금 경로를 만들지 않는다.
 export const styleDnaPromptOnlyTargets = {
@@ -46,6 +48,17 @@ export const styleDnaGeneratedModels = {
     modelId: "black-forest-labs/flux-2-max", size: "1024x1024", aspectRatio: "1:1" },
   "z-image-turbo-replicate": { label: "Z-Image Turbo", vendor: "Alibaba Tongyi", provider: "replicate", providerLabel: "Replicate",
     modelId: "prunaai/z-image-turbo", size: "1024x1024", aspectRatio: "1:1", noReference: true },
+  // 2026-12-19 주인님 승인: xAI·Ideogram·Recraft(모두 Replicate 키). 근거: 각 Replicate 공식 모델 화면의 입력 스키마·단가(12-19 열람).
+  "grok-imagine-image-2": { label: "Grok Imagine 2", vendor: "xAI", provider: "replicate", providerLabel: "Replicate",
+    modelId: "xai/grok-imagine-image-2", size: "1024x1024", aspectRatio: "1:1" },
+  "grok-imagine-image": { label: "Grok Imagine", vendor: "xAI", provider: "replicate", providerLabel: "Replicate",
+    modelId: "xai/grok-imagine-image", size: "1024x1024", aspectRatio: "1:1" },
+  "ideogram-v4-turbo": { label: "Ideogram v4 Turbo", vendor: "Ideogram", provider: "replicate", providerLabel: "Replicate",
+    modelId: "ideogram-ai/ideogram-v4-turbo", size: "2048x2048", aspectRatio: "1:1", noReference: true },
+  "ideogram-v4-quality": { label: "Ideogram v4 Quality", vendor: "Ideogram", provider: "replicate", providerLabel: "Replicate",
+    modelId: "ideogram-ai/ideogram-v4-quality", size: "2048x2048", aspectRatio: "1:1", noReference: true },
+  "recraft-v4.1": { label: "Recraft v4.1", vendor: "Recraft", provider: "replicate", providerLabel: "Replicate",
+    modelId: "recraft-ai/recraft-v4.1", size: "1024x1024", aspectRatio: "1:1", noReference: true },
   "seedream-4": { label: "Seedream 4", vendor: "ByteDance", provider: "fal", providerLabel: "fal.ai",
     modelId: "fal-ai/bytedance/seedream/v4/text-to-image", size: "1024x1024", aspectRatio: "1:1" },
   "seedream-5-lite": { label: "Seedream 5 lite", vendor: "ByteDance", provider: "fal", providerLabel: "fal.ai",
@@ -77,7 +90,7 @@ export const styleDnaFalModels = providerModelIds("fal");
 export const styleDnaReplicateModels = providerModelIds("replicate");
 export type StyleDnaFalModel = (typeof styleDnaFalModels)[number];
 export type StyleDnaReplicateModel = (typeof styleDnaReplicateModels)[number];
-/** 참조 이미지(원본·업로드)를 함께 보낼 수 있는 생성 모델인지. Z-Image Turbo 두 줄은 글만 받는다. */
+/** 참조 이미지(원본·업로드)를 함께 보낼 수 있는 생성 모델인지. Z-Image Turbo·Ideogram·Recraft는 글만 받는다. */
 export const styleDnaGenerationAcceptsReference = (model: string) =>
   !((styleDnaGeneratedModels as Record<string, { noReference?: boolean }>)[model]?.noReference);
 export const styleDnaRequestModel = z.enum(fixedModelIds);

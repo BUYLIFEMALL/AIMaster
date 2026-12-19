@@ -41,6 +41,7 @@
 `npx tsc --noEmit` · `npx eslint lib tests app components` · `npx vitest run` · `npm run build`. 실제 PG17 시험은 `docs/QA_REQUEST_20261219_DB_PG17.md`.
 
 ## 4. 버전
+- v1.03(2026-12-19): 이미지 생성 순서를 OpenAI, Gemini, Replicate, fal로 변경, Gemini 생성 카드 추가, 생성 모델 추가(Grok Imagine 2·1, Ideogram v4 Turbo·Quality, Recraft v4.1은 Replicate 키, Nano Banana 3는 Gemini 키). DB `0003_generation_models_20261219.sql` 적용 뒤 배포.
 - v1.02(2026-12-19): 다른 프로그램에서 등록한 Gemini·OpenAI·Claude 키를 모델 저장 없이 기본 모델로 바로 사용, 종료된 `gemini-4-argon` 선택지 제거.
 - v1.01(2026-12-19 첫 배포): 드림 체험의 세 분석 기능을 분리, 공용 키·공용 권한, 새 화면 틀, 통합 DB 설치 파일.
 

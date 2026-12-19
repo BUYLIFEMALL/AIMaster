@@ -47,14 +47,14 @@ async function read(response: Response) {
 }
 
 describe("기본 생성 모델 계약", () => {
-  it("공급자별 모델 목록은 코드의 두 생성 모델 목록에서 나온다(fal 5, Replicate 9, OpenAI 2 = 16종)", () => {
+  it("공급자별 모델 목록은 코드의 두 생성 모델 목록에서 나온다(fal 5, Replicate 14, OpenAI 2 = 21종)", () => {
     const all = { ...styleDnaGeneratedModels, ...styleDnaUsageGeneratedModels } as Record<string, { provider: string }>;
     for (const provider of styleDnaGenerationDefaultProviders) {
       const ids = styleDnaGenerationProviderModels(provider).map(item => item.id);
       expect(ids, provider).toEqual(Object.keys(all).filter(id => all[id].provider === provider));
     }
     expect(styleDnaGenerationProviderModels("fal")).toHaveLength(5);
-    expect(styleDnaGenerationProviderModels("replicate")).toHaveLength(9);
+    expect(styleDnaGenerationProviderModels("replicate")).toHaveLength(14);
     expect(styleDnaGenerationProviderModels("openai")).toHaveLength(2);
   });
   it("코드 기본값은 이전 카드의 대표 모델이고, 각자 자기 공급자 모델이다", () => {
@@ -75,7 +75,7 @@ describe("기본 생성 모델 계약", () => {
   it("회원 설정 저장 형식은 모든 모델 키를 받아들인다", () => {
     for (const id of Object.keys({ ...styleDnaGeneratedModels, ...styleDnaUsageGeneratedModels })) expect(modelId.safeParse(id).success, id).toBe(true);
     // 생성 요청 원장(DB)이 받는 모델 목록은 코드 목록과 같다.
-    const install = readFileSync("supabase/migrations/0001_multimedia_install.sql", "utf8");
+    const install = readFileSync("supabase/migrations/0003_generation_models_20261219.sql", "utf8");
     const listed = /generation_model IN \(([^)]*)\)/.exec(install)![1].match(/[a-z0-9.-]+/g)!;
     expect(listed.sort()).toEqual([...styleDnaGenerationRequestModel.options].sort());
     // 키 등록 경로와 다른 주소다.

@@ -101,7 +101,7 @@ describe("생성 키 공통 판정(화면·서버)", () => {
     expect(clientPath).toBe(styleDnaGenerationCredentialPath);
     // 멀티미디어 분석 자동화(2026-12-18): byteplus·bfl 은 공용 키 표에 없어 서버 계약에서도 뺐다.
     expect([...styleDnaGenerationProviders]).toEqual(["openai", "fal", "replicate"]);
-    expect([...styleDnaGenerationCardProviders]).toEqual(["fal", "replicate", "openai"]);
+    expect([...styleDnaGenerationCardProviders]).toEqual(["openai", "replicate", "fal"]);
     expect(styleDnaGenerationKeyLimits).toEqual({ min: 16, max: 256 });
     for (const [, key] of sharedAccepted) expect(styleDnaGenerationKeyCharacters(key)).toBe(true);
     for (const text of [`${uuidKey}\n`, `${uuidKey} `, "a,b", `${uuidKey}\u00e9`, "part-1\r\npart-2"]) expect(styleDnaGenerationKeyCharacters(text)).toBe(false);
