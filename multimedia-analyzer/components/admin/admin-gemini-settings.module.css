@@ -1,0 +1,106 @@
+/* P0 Gemini 설정 카드. 새 작업실 톤(Design msg_72dad930c7d0)을 이 카드 안에서만 먼저 쓴다.
+   전체 화면 교체 때 같은 값을 공용 토큰으로 옮긴다. 이 프로그램은 진한 보라 단일 테마라 상태 색도 어두운 바탕 값을 쓴다. */
+.card {
+  --studio-bg: var(--vault-surface, #FAF8F3); --studio-ink: var(--vault-ink, #243B53);
+  --studio-mint: var(--vault-accent, #0E9F94); --studio-action: var(--vault-accent, #08756C);
+  --studio-surface: var(--vault-input, #FFFFFF); --studio-muted: var(--vault-muted, #52616D);
+  --studio-line: var(--vault-line, #D9DED9);
+  /* 상태 색은 카드 안 값을 쓴다. 글자/바탕 대비 4.5:1 이상. */
+  --studio-ok-bg: #17382f; --studio-ok-fg: #8ee9c7; --studio-warn-bg: #3d2c14; --studio-warn-fg: #ffd18a;
+  --studio-bad-bg: #431d27; --studio-bad-fg: #ffacac; --studio-neutral-bg: #35284d;
+  display: grid; gap: var(--sp-5, 20px); min-width: 0;
+  background: var(--studio-bg); color: var(--studio-ink); border-color: var(--studio-line);
+}
+.card :is(h4, h5, p, dl, dd, ul) { margin: 0; }
+.card :is(h4, h5, legend) { color: var(--studio-ink); }
+.card button[type="submit"] { background: var(--studio-action); border-color: var(--studio-action); color: var(--vault-input, #FFFFFF); min-width: 5em; }
+.card button:not([type="submit"]) { background: var(--studio-surface); border: 1px solid var(--studio-action); color: var(--studio-action); }
+.card button:disabled { opacity: 0.5; cursor: not-allowed; }
+/* 관리자 공용 .console 초점 규칙보다 앞서도록 카드 선택자를 두 번 쓴다. */
+.card.card :is(input, select, button, a, [tabindex="-1"]):focus-visible { outline: 3px solid var(--studio-action); outline-offset: 2px; box-shadow: none; }
+.card.card [tabindex="-1"]:is(:focus, :focus-visible) { outline: 3px solid var(--studio-action); outline-offset: 2px; box-shadow: none; border-color: transparent; }
+.head { display: grid; gap: var(--sp-1, 4px); border-left: 4px solid var(--studio-mint); padding-left: var(--sp-3, 12px); }
+.help { color: var(--studio-muted); font-size: var(--text-sm); }
+.error { color: var(--studio-bad-fg); font-size: var(--text-sm); }
+.link { color: var(--studio-action); text-decoration: underline; text-underline-offset: 3px; }
+.status { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: var(--sp-2, 8px); }
+.status > div { display: grid; gap: 2px; padding: var(--sp-3, 12px); border: 1px solid var(--studio-line); border-radius: var(--radius-md); background: var(--studio-surface); min-width: 0; }
+.status dt { color: var(--studio-muted); font-size: var(--text-sm); }
+.status dd { font-weight: var(--weight-semibold); overflow-wrap: anywhere; }
+.form, .tests { display: grid; gap: var(--sp-4, 16px); min-width: 0; padding: var(--sp-4, 16px); border: 1px solid var(--studio-line); border-radius: var(--radius-md); background: var(--studio-surface); }
+.fieldset { display: grid; gap: var(--sp-3, 12px); min-width: 0; margin: 0; padding: 0; border: 0; }
+.fieldset legend { padding: 0; margin-bottom: var(--sp-2, 8px); font-weight: var(--weight-semibold); }
+.field { display: grid; gap: var(--sp-1, 4px); align-content: start; justify-items: start; min-width: 0; }
+.field[hidden] { display: none; }
+.field label { font-size: var(--text-sm); font-weight: var(--weight-semibold); color: var(--studio-ink); }
+.field input { width: 100%; min-width: 0; min-height: 44px; border: 1px solid #8A969E; border-radius: var(--radius-md); padding: 6px 10px; background: var(--studio-surface); color: var(--studio-ink); font: inherit; font-size: 16px; }
+.field input[aria-invalid="true"] { border: 2px solid var(--studio-bad-fg); }
+.field select { width: 100%; min-width: 0; min-height: 44px; border: 1px solid #8A969E; border-radius: var(--radius-md); padding: 6px 10px; background: var(--studio-surface); color: var(--studio-ink); font: inherit; font-size: 16px; }
+.field input:disabled { background: var(--studio-neutral-bg); color: var(--studio-muted); cursor: not-allowed; }
+.keyStored { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2, 8px); }
+.keyActions { display: flex; flex-wrap: wrap; gap: var(--sp-2, 8px); margin-top: var(--sp-2, 8px); }
+.notice:empty { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; white-space: nowrap; }
+.state, .notice, .status dd[data-tone] { border-radius: var(--radius-md); }
+.state, .notice:not(:empty) { padding: var(--sp-1, 4px) var(--sp-2, 8px); font-size: var(--text-sm); background: var(--studio-neutral-bg); color: var(--studio-ink); }
+:is(.state, .notice)[data-tone="success"] { background: var(--studio-ok-bg); color: var(--studio-ok-fg); }
+:is(.state, .notice)[data-tone="warning"] { background: var(--studio-warn-bg); color: var(--studio-warn-fg); }
+:is(.state, .notice)[data-tone="danger"] { background: var(--studio-bad-bg); color: var(--studio-bad-fg); }
+/* YouTube 키 카드 위쪽의 등록 상태 표시(등록됨/등록 안 됨): 줄 전체가 아닌 글자 폭만큼만 칠한다. */
+.stateBadge { align-self: start; justify-self: start; width: fit-content; max-width: 100%; font-weight: var(--weight-semibold); }
+.status dd[data-tone="success"] { color: var(--studio-ok-fg); }
+.status dd[data-tone="warning"] { color: var(--studio-warn-fg); }
+.tests ul { display: grid; gap: var(--sp-2, 8px); padding: 0; list-style: none; }
+.tests li { display: grid; grid-template-columns: minmax(8rem, 1fr) minmax(0, 2fr) auto; align-items: center; gap: var(--sp-2, 8px) var(--sp-3, 12px); padding-block: var(--sp-2, 8px); border-top: 1px solid var(--studio-line); }
+.tests li > div { display: grid; min-width: 0; overflow-wrap: anywhere; }
+.unavailable { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2, 8px) var(--sp-3, 12px); }
+.unavailable .notice { flex: 1 1 100%; }
+.failed { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2, 8px) var(--sp-3, 12px); }
+.card .tests li { grid-template-columns: minmax(0, 1fr); justify-items: start; }
+.card[data-provider] .status {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.card[data-provider] .status dd[data-tone="success"] { color: #8ee9c7; }
+.card[data-provider] .status dd[data-tone="warning"] { color: #ffd18a; }
+.card[data-provider] .error { color: #ffacac; }
+.card[data-provider] .field input[aria-invalid="true"] { border-color: #ffacac; }
+.modelOptions { display: grid; grid-template-columns: minmax(0, 1fr); gap: 5px; width: 100%; }
+.modelOption {
+  display: flex; align-items: center; gap: 8px; min-height: 44px; min-width: 0; padding: 5px 8px;
+  border: 1px solid var(--studio-line); border-radius: 7px; background: var(--studio-surface); color: var(--studio-ink);
+  font-weight: 650; overflow-wrap: anywhere; cursor: pointer;
+}
+.modelOption:has(input:checked) { background: #3b2860; border-color: var(--studio-action); }
+.modelOption input[type="radio"] {
+  appearance: auto; flex: none; margin: 0; padding: 0; width: 16px; height: 16px; min-height: 0; accent-color: var(--studio-action);
+}
+.providerTarget { display: grid; align-content: start; gap: 4px; min-width: 0; font-weight: var(--weight-semibold); }
+.modelProgram, .targetValue {
+  display: flex; align-items: center;
+  width: 100%; min-width: 0; min-height: 44px; padding: 5px 8px; font: inherit;
+  background: var(--studio-surface); color: var(--studio-ink); border: 1px solid var(--studio-line); border-radius: 7px;
+}
+.providerKeys, .providerModels, .providerModelId, .providerActions { min-width: 0; align-self: start; }
+.providerModelId > fieldset { gap: var(--sp-1, 4px); }
+.providerNotice { display: grid; gap: var(--sp-2, 8px); min-width: 0; }
+.providerNotice:has(> .notice:empty):not(:has(> .saveScope)) { display: contents; }
+.saveScope { color: var(--studio-ink); font-size: var(--text-sm); overflow-wrap: anywhere; }
+.providerTools { min-width: 0; }
+.providerTools summary { cursor: pointer; color: var(--studio-action); padding-block: 10px; font-weight: var(--weight-semibold); }
+.providerTools[open] summary { margin-bottom: 8px; }
+@media (min-width: 881px) {
+  /* 공급자 세 카드가 같은 줄의 제목, 등록 상태, 폼 구역과 저장 줄을 공유한다. */
+  .card[data-provider] { grid-row: span 9; grid-template-rows: subgrid; align-self: stretch; }
+  .card[data-provider] .head { grid-row: 1; }
+  .card[data-provider] .status { grid-row: 2; }
+  .providerForm { grid-row: 3 / span 6; grid-template-rows: subgrid; }
+  .providerTarget { grid-row: 1; }
+  .providerKeys { grid-row: 2; }
+  .providerModels { grid-row: 3; }
+  .providerModelId { grid-row: 4; }
+  .providerNotice { grid-row: 5; }
+  .providerActions { grid-row: 6; }
+  .providerTools { grid-row: 9; }
+}
+@media (max-width: 720px) {
+  .tests li { grid-template-columns: minmax(0, 1fr); justify-items: start; }
+}

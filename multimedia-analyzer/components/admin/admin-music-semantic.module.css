@@ -1,0 +1,62 @@
+.panel, .report {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: start;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.panel {
+  padding: 1rem;
+  border: 1px solid currentColor;
+  border-radius: 0.75rem;
+}
+.panel h3, .panel h4, .panel h5, .panel p, .panel dl, .panel dd {
+  margin: 0;
+}
+.consent {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+.report, .details, .prompt {
+  width: 100%;
+}
+.details {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: 0.75rem;
+}
+.details dt { font-weight: 700; }
+.prompt {
+  min-height: 6rem;
+  padding: 0.5rem;
+  border-radius: 0.375rem;
+  resize: vertical;
+  /* 분석 프롬프트 전체가 보이게 내용 높이로 늘린다(지원 브라우저는 CSS로, 나머지는 SunoPrompt의 fitPrompt로). */
+  field-sizing: content;
+  overflow-y: hidden;
+}
+/* Audio Analyzer v1.01 결과 카드 배치 */
+.tile { display: grid; gap: 0.35rem; padding: 0.75rem; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--bg-surface); }
+.tile dd { display: grid; gap: 0.4rem; justify-items: start; }
+.big { font-size: var(--text-xl); line-height: var(--lh-tight); color: var(--fg-strong); }
+.chips { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0; padding: 0; list-style: none; }
+.chips li { padding: 2px 8px; border: 1px solid var(--line-strong); border-radius: var(--radius-pill); font-size: var(--text-xs); }
+.actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.hint { color: var(--fg-muted); font-size: var(--text-sm); }
+.structure { display: grid; gap: 0.5rem; width: 100%; margin: 0; padding: 0; list-style: none; }
+.structure li { display: grid; grid-template-columns: auto 1fr; gap: 0.6rem; align-items: start; padding: 0.6rem 0.75rem; border: 1px solid var(--line); border-radius: var(--radius-md); }
+.structure p { margin: 0; color: var(--fg-default); }
+.step { display: grid; place-items: center; inline-size: 1.75rem; block-size: 1.75rem; border-radius: 50%; background: var(--bg-accent-soft); color: var(--fg-accent); font-weight: var(--weight-bold); font-size: var(--text-sm); }
+/* P1-07 자동·음성 모드 선택과 음성 보고서 */
+.modes { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; width: 100%; margin: 0; padding: 0; border: 0; min-width: 0; }
+.modes legend { width: 100%; margin-bottom: 0.25rem; padding: 0; font-weight: 700; }
+.modes label { display: inline-flex; gap: 0.35rem; align-items: center; min-height: 2rem; }
+.modes .hint { width: 100%; margin: 0; }
+.topics { display: grid; gap: 0.5rem; width: 100%; margin: 0; padding: 0; list-style: none; }
+.topics > li { display: grid; gap: 0.35rem; padding: 0.6rem 0.75rem; border: 1px solid var(--line); border-radius: var(--radius-md); }
+.transcript { display: grid; gap: 0.5rem; width: 100%; margin: 0; padding: 0; list-style: none; }
+.transcript li { display: grid; gap: 0.25rem; padding: 0.6rem 0.75rem; border-inline-start: 3px solid var(--line-strong); background: var(--bg-surface); border-radius: 0 var(--radius-md) var(--radius-md) 0; }
+.transcript p { margin: 0; color: var(--fg-default); }
+.speaker { font-size: var(--text-sm); color: var(--fg-muted); }

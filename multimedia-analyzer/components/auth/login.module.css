@@ -1,0 +1,66 @@
+/* 로그인·가입(T-184). 주인님 참고 화면의 배치(가운데 카드, 아이콘 배지, 탭, 아이콘 입력칸)를 이 앱의 색·글꼴 값으로 옮겼어요. */
+.page {
+  min-height:100dvh; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:var(--sp-6);
+  padding:var(--sp-8) var(--sp-4);
+  background-color:var(--bg-app);
+  background-image:linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px);
+  background-size:32px 32px; background-position:center;
+}
+.hero { display:flex; flex-direction:column; align-items:center; gap:var(--sp-3); text-align:center; max-width:440px; }
+.eyebrow { padding:var(--sp-1) var(--sp-3); border:1px solid var(--c-mint-200); border-radius:var(--radius-pill); background:var(--bg-accent-soft); color:var(--accent); font-size:var(--text-xs); font-weight:var(--weight-bold); letter-spacing:0.08em; }
+.title { margin:0; font-size:var(--text-xl); color:var(--fg-strong); }
+.lead { margin:0; color:var(--fg-muted); font-size:var(--text-sm); }
+.panel { width:100%; max-width:440px; display:flex; flex-direction:column; gap:var(--sp-4); padding:var(--sp-6); background:var(--bg-surface); border:1px solid var(--line); border-radius:var(--radius-lg); box-shadow:var(--shadow-2); }
+.form { display:flex; flex-direction:column; gap:var(--sp-4); min-width:0; }
+.form button[type="submit"] { width:100%; }
+
+.tabs { display:grid; grid-template-columns:1fr 1fr; gap:var(--sp-1); padding:var(--sp-1); background:var(--bg-sunken); border-radius:var(--radius-md); }
+.tab { min-height:var(--touch-min); border:0; border-radius:var(--radius-sm); background:transparent; color:var(--fg-muted); font:inherit; font-size:var(--text-md); cursor:pointer; }
+.tab[aria-selected="true"] { background:var(--bg-surface); color:var(--accent); font-weight:var(--weight-semibold); box-shadow:var(--shadow-1); }
+.tab:focus-visible, .reveal:focus-visible, .linkButton:focus-visible, .textButton:focus-visible { outline:none; box-shadow:var(--focus-ring); }
+
+.field { display:flex; flex-direction:column; gap:var(--sp-2); min-width:0; }
+.labelRow { display:flex; align-items:center; justify-content:space-between; gap:var(--sp-2); min-height:24px; }
+.labelRow label { font-size:var(--text-sm); font-weight:var(--weight-semibold); color:var(--fg-strong); }
+.inputWrap { display:flex; align-items:center; gap:var(--sp-2); min-height:var(--control-h-lg); padding:0 var(--sp-1) 0 var(--sp-3); border:1px solid var(--line-strong); border-radius:var(--radius-md); background:var(--bg-surface); }
+.inputWrap:focus-within { border-color:var(--accent); box-shadow:var(--focus-ring); }
+.inputWrap.invalid { border-color:var(--st-danger-line); }
+.inputIcon { display:grid; place-items:center; color:var(--fg-muted); flex:none; }
+.inputWrap input, .inputWrap input:focus, .inputWrap input:focus-visible { box-shadow:none; outline:none; border:0; border-radius:0; padding:0; }
+.inputWrap input { flex:1; min-width:0; min-height:calc(var(--control-h-lg) - 2px); border:0; outline:none; background:transparent; color:var(--fg-strong); font:inherit; font-size:16px; }
+.reveal { flex:none; min-height:var(--touch-min); min-width:var(--touch-min); padding:0 var(--sp-2); border:0; border-radius:var(--radius-sm); background:transparent; color:var(--fg-link); font:inherit; font-size:var(--text-sm); cursor:pointer; }
+.help { margin:0; color:var(--fg-muted); font-size:var(--text-sm); }
+.error { margin:0; color:var(--st-danger-fg); font-size:var(--text-sm); }
+.linkButton, .textButton { border:0; background:transparent; color:var(--fg-link); font:inherit; font-size:var(--text-sm); font-weight:var(--weight-semibold); cursor:pointer; border-radius:var(--radius-sm); }
+/* T-244: 비밀번호 찾기·보기도 다른 버튼처럼 누르는 영역 44px(--touch-min). 동작은 그대로. */
+.linkButton { display:inline-flex; align-items:center; min-height:var(--touch-min); padding:0 var(--sp-1); }
+.textButton { align-self:center; min-height:var(--touch-min); padding:0 var(--sp-2); }
+.subTitle { margin:0 0 var(--sp-1); font-size:var(--text-lg); color:var(--fg-strong); }
+.note { margin:0; color:var(--fg-muted); font-size:var(--text-sm); }
+
+/* 상단 바 계정·로그아웃 */
+.account { display:flex; align-items:center; gap:var(--sp-2); margin-left:auto; min-width:0; }
+.email { min-width:0; max-width:220px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--fg-muted); font-size:var(--text-sm); }
+
+@media (min-width: 1381px) { .account[data-show-email] .email { max-width: 152px; } }
+/* P1-00-ADMIN-HEADER-320-OVERFLOW: 좁은 관리 머리에서 이메일만 줄고 로그아웃 단추는 줄거나 글자가 꺾이지 않는다. */
+.account[data-show-email] > button { flex-shrink: 0; white-space: nowrap; }
+
+/* 클라우드 준비 중 화면(T-183) */
+.brand { display:flex; align-items:center; gap:var(--sp-3); }
+.brand div { display:flex; flex-direction:column; min-width:0; }
+.brand strong { color:var(--fg-strong); font-size:var(--text-md); }
+.brand span { color:var(--fg-muted); font-size:var(--text-sm); }
+.pendingAccount { display:flex; justify-content:flex-end; }
+
+@media(max-width:600px) {
+  .page { justify-content:flex-start; padding-top:var(--sp-8); }
+  .panel { padding:var(--sp-5) var(--sp-4); }
+  .account:not([data-show-email]) .email { display:none; }
+}
+.accountError { color:var(--st-danger-fg); font-size:var(--text-sm); max-width:260px; }
+@media(max-width:600px) { .accountError { position:absolute; right:var(--sp-4); top:100%; max-width:calc(100vw - 32px); padding:var(--sp-2) var(--sp-3); background:var(--bg-surface); border:1px solid var(--st-danger-line); border-radius:var(--radius-sm); box-shadow:var(--shadow-2); z-index:20; } }
+/* 탭 사이 로그인 변경 확인 안내(T-213). 이메일과 달리 좁은 화면에서도 숨기지 않고, 말줄임 없이 보여 준다. */
+.accountNotice { color:var(--fg-muted); font-size:var(--text-sm); max-width:280px; line-height:1.4; }
+/* 좁은 화면: 위치 기준 조상이 없는 머리글도 있어서 띄우지 않고, 계정 칸 안에서 줄을 바꿔 버튼 위에 보여 준다. */
+@media(max-width:600px) { .account:has(.accountNotice) { flex-wrap:wrap; justify-content:flex-end; } .accountNotice { flex-basis:100%; max-width:none; text-align:right; } }

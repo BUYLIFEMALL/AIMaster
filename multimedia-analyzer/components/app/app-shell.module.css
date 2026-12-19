@@ -1,0 +1,52 @@
+/* 템플릿: 시네마틱 분석 랩 스타일 — 전 화면이 같은 진한 보라 바탕을 쓴다. 세 작업 화면은 아래 --az-* 값을 물려받는다. */
+.console {
+  color-scheme: dark; min-height: 100vh;
+  --bg-app: #181125; --bg-surface: #251a38; --bg-sunken: #1b142a; --bg-accent-soft: #35244f;
+  --fg-strong: #f9f4ff; --fg-default: #ebe3f7; --fg-muted: #d0c2e5; --fg-subtle: #ab9cc4; --fg-accent: #d6aaff; --fg-link: #d6aaff;
+  --line: #46375f; --line-strong: #6f5a92; --line-focus: #d6aaff; --accent: #7c3fc4; --accent-hover: #6b34ac; --accent-press: #572a8d; --accent-bar: #b98af0;
+  --focus-ring: 0 0 0 3px #d6aaff40; --shadow-1: none;
+  --st-success-fg: #a2e7bf; --st-success-bg: #182a25; --st-success-line: #406657;
+  --st-warning-fg: #ffd498; --st-warning-bg: #32261e; --st-warning-line: #755539;
+  --st-danger-fg: #ffb3c1; --st-danger-bg: #351c29; --st-danger-line: #7e435a;
+  --st-running-fg: #a8d6fc; --st-running-bg: #18273c; --st-running-line: #456182;
+  --st-approval-fg: #e4c8ff; --st-approval-bg: #35244f; --st-approval-line: #6f5a92;
+  --st-locked-fg: #c8bed8; --st-locked-bg: #242032; --st-locked-line: #514562;
+  --st-sample-fg: #dcc2ff; --st-sample-bg: #2b203c; --st-sample-line: #654c83;
+  --az-bg: #251a38; --az-side: #181125; --az-card: #2e2243; --az-well: #1b142a; --az-line: #594777;
+  --az-ink: #f9f4ff; --az-muted: #d0c2e5; --az-accent: #d6aaff; --az-action: #6436a1;
+  --shorts-theme-color-scheme: dark; --shorts-theme-accent: #d6aaff; --shorts-theme-muted: #d0c2e5; --shorts-theme-outline: #85709f;
+  --shorts-theme-inset: #1b142a; --shorts-theme-ink: #f9f4ff; --shorts-theme-panel: #2e2243; --shorts-theme-tint: #3b2b57;
+  --shorts-theme-action: #6436a1; --shorts-theme-error: #ffb3c1; --shorts-theme-canvas: #251a38;
+  background: radial-gradient(1100px 480px at 12% -8%, #3c2462 0, transparent 62%), var(--bg-app);
+  color: var(--fg-default);
+}
+.console :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible { outline: 2px solid var(--line-focus); outline-offset: 2px; box-shadow: none; }
+.header { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 8px 22px; padding: 10px 22px; border-bottom: 1px solid var(--line); background: #140e20f5; }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; }
+.brand { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; color: var(--fg-strong); text-decoration: none; font-size: 17px; font-weight: 800; white-space: nowrap; }
+.version { padding: 2px 8px; border: 1px solid var(--line-strong); border-radius: 999px; color: var(--fg-accent); font-size: 12px; font-weight: 700; }
+.toggle { display: none; place-items: center; width: 44px; height: 44px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--bg-surface); color: var(--fg-strong); font-size: 20px; cursor: pointer; }
+.bar { display: flex; flex: 1; align-items: center; justify-content: space-between; gap: 8px 16px; min-width: 0; }
+.menu { display: flex; flex-wrap: wrap; gap: 4px; }
+.menu a { display: inline-flex; align-items: center; gap: 7px; min-height: 42px; padding: 0 13px; border: 1px solid transparent; border-radius: 10px; color: var(--fg-muted); text-decoration: none; font-size: 15px; font-weight: 650; white-space: nowrap; }
+.menu a:hover { background: var(--bg-surface); color: var(--fg-strong); }
+.menu a[aria-current="page"] { border-color: var(--az-line); background: #3b2860; color: #fff; box-shadow: inset 0 -3px var(--fg-accent); }
+.side { display: grid; justify-items: end; gap: 0; min-width: 0; }
+.more { color: var(--fg-muted); font-size: 13px; text-decoration: none; }
+.more:hover { color: var(--fg-strong); text-decoration: underline; }
+.main { width: 100%; max-width: 1760px; margin-inline: auto; padding: 24px 22px 56px; }
+@media (max-width: 1320px) { .header { flex-direction: column; align-items: stretch; } .bar { flex: none; } }
+@media (max-width: 1100px) { .menu a { padding: 0 9px; font-size: 14px; } }
+@media (max-width: 767px) {
+  .header { gap: 0; padding: 8px 14px; }
+  .brand { font-size: 16px; min-width: 0; }
+  .toggle { display: grid; }
+  .bar { display: none; }
+  .bar[data-open] { display: grid; gap: 10px; padding: 10px 0 6px; max-height: calc(100dvh - 62px); overflow-y: auto; }
+  .menu { display: grid; }
+  .menu a { min-height: 48px; padding: 0 12px; font-size: 16px; }
+  .side { justify-items: start; gap: 6px; padding-top: 10px; border-top: 1px solid var(--line); }
+  .side > div { margin-left: 0; flex-wrap: wrap; }
+  .more { display: inline-flex; align-items: center; min-height: 44px; font-size: 15px; }
+  .main { padding: 16px 12px 40px; }
+}

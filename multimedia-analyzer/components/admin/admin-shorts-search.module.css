@@ -1,0 +1,41 @@
+/* P1-08 공개 쇼츠 검색: 단건 분석 패널(admin-reference-analysis premiere)과 같은 색을 쓰고, 조건 칸과 후보 목록만 더한다. */
+.hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.fields { display: grid; grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr)); gap: var(--sp-3); min-width: 0; margin: 0; padding: 0; border: 0; }
+.fields:disabled { opacity: 0.6; }
+.keyState { margin: 0; padding: var(--sp-1) var(--sp-2); border-radius: var(--radius-md); border: 1px solid var(--lab-line, var(--line)); font-size: var(--text-sm); overflow-wrap: anywhere; }
+.keyState[data-tone="success"] { border-color: var(--lab-mint, var(--line-strong)); }
+.keyState[data-tone="danger"] { border-color: #ff9db0; }
+.results { display: grid; gap: var(--sp-2); min-width: 0; }
+.results h4 { overflow-wrap: anywhere; }
+.list { display: grid; gap: var(--sp-2); margin: 0; padding: 0; list-style: none; }
+.item { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: var(--sp-3); align-items: start; padding: var(--sp-3);
+  border: 1px solid var(--lab-line, var(--line)); border-radius: var(--radius-md); min-width: 0; }
+.item[data-picked] { border-color: var(--lab-mint, var(--line-strong)); border-width: 2px; }
+.thumb { width: 120px; aspect-ratio: 4 / 3; border-radius: var(--radius-md); overflow: hidden; background: var(--lab-inset, var(--bg-surface)); }
+.thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.body { display: grid; gap: var(--sp-1); min-width: 0; }
+.body h5 { margin: 0; font-size: var(--text-md); overflow-wrap: anywhere; }
+.body button { justify-self: start; min-height: 44px; }
+.metrics { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-3); margin: 0; font-size: var(--text-sm); }
+.metrics div { display: flex; flex-wrap: wrap; gap: 0 var(--sp-1); min-width: 0; }
+/* 좁은 화면에서 이름(조회÷구독·VPH)이 중간에서 끊기지 않게 하고, 긴 값만 필요할 때 줄을 바꾼다. */
+.metrics dt { white-space: nowrap; }
+.metrics dt { opacity: 0.8; }
+.metrics dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+/* V/S 등급 표시와 결과 보기 순서(받은 결과만 다시 늘어놓음). 색만으로 구분하지 않도록 등급 글자를 그대로 쓴다. */
+.view { max-width: 22rem; }
+.grade { justify-self: start; margin: 0; padding: 0.1rem 0.6rem; border-radius: 999px; border: 1px solid var(--lab-line, var(--line)); font-size: var(--text-sm); font-weight: 700; }
+.grade[data-grade="초대박"] { background: #ff5c7a; border-color: #ff5c7a; color: #1a0007; }
+.grade[data-grade="대박"] { background: #ff9d5c; border-color: #ff9d5c; color: #1f0c00; }
+.grade[data-grade="떡상"] { background: #ffd35c; border-color: #ffd35c; color: #241a00; }
+.grade[data-grade="양호"] { border-color: var(--lab-mint, var(--line-strong)); }
+.grade[data-grade="판정불가"] { opacity: 0.75; font-weight: 600; }
+@media (max-width: 760px) {
+  .fields { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .query { grid-column: 1 / -1; }
+}
+@media (max-width: 420px) {
+  .fields { grid-template-columns: minmax(0, 1fr); }
+  .item { grid-template-columns: 88px minmax(0, 1fr); gap: var(--sp-2); padding: var(--sp-2); }
+  .thumb { width: 88px; }
+}
