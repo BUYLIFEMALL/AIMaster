@@ -303,8 +303,7 @@ html[data-public] #ndst-pop{bottom:calc(var(--barh,64px) + 112px)!important}
 /* ───── 10/10 대표 결정 [편집 사전 순위·사전 개선] I1~I12 ───── */
 /* I1 위쪽 버튼 */
 header.top .btn small{font-weight:600;opacity:.75;margin-left:3px;font-size:12.5px}
-#recBtn{background:#fff8e1;border-color:#f6c453;color:#7a4b00}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) #recBtn{background:#3a2d12;border-color:#a16207;color:#fde68a}}
+.rec-empty{max-width:620px;margin:28px auto;padding:26px 22px;text-align:center;border:1px dashed var(--line2);border-radius:16px;background:var(--panel)}.rec-empty b{display:block;font-size:19px;margin-bottom:8px}.rec-empty p{margin:0 0 16px;line-height:1.7}.rec-empty .btn{margin:4px}
 /* I2 고르기 창 — «무엇을 할까요?» 묶음 + 작은 칸 + 사전 배지 */
 .gchips{display:flex;flex-wrap:wrap;gap:5px}
 .gchips button{border:1.5px solid var(--line2);background:var(--panel);border-radius:999px;padding:5px 12px;font-size:13.5px;font-weight:700}
@@ -527,7 +526,7 @@ html[data-effect-page] .effect-detail .tx{padding:12px 16px}
   <div class="bl-sb-nav">
     <p class="bl-sb-lab">주요 메뉴</p>
     <button class="bl-sb-btn accent" id="workBtn" type="button"><span>🎬 영상 편집 작업실</span></button>
-    <button class="bl-sb-btn warn" id="recBtn" type="button" title="자막을 읽고 «여기엔 이런 효과»를 추천해요 — 자막 글자와 시간만 봐요"><span>✨ 효과 추천</span></button>
+    <button class="bl-sb-btn" id="recBtn" type="button" title="자막을 읽고 «여기엔 이런 효과»를 추천해요 — 자막 글자와 시간만 봐요"><span>✨ 효과 추천</span></button>
     <button class="bl-sb-btn" id="helpBtn" type="button"><span>📖 도움말 · Q&A</span></button>
     <button type="button" class="bl-sb-lab" id="browse" style="margin-top:10px;padding:10px 8px 0;border:0;border-top:1px solid #EFECE4;background:none;font:inherit;font-size:11px;font-weight:800;color:#78716C;width:calc(100% - 16px);text-align:left;display:flex;align-items:center;justify-content:space-between;cursor:pointer"><span>🔎 효과 고르기</span><small id="nAll" style="font-size:11px;font-weight:800;color:#92400E"></small></button>
     <div class="bl-sb-cats" id="blSbCats" role="navigation" aria-label="효과 카테고리"></div>
@@ -1522,13 +1521,18 @@ function recToOrders(r) {   // 추천 하나 → 효과마다 요청 하나(이�
   return n;
 }
 function openRec(focusRec) {
-  if (!S.v) { msg('먼저 영상과 자막을 넣어 주세요 — «▶ 예시 영상으로 해 보기»로 바로 볼 수 있어요', 7000); return; }
   if (!effectPage) { if ($('#picker').classList.contains('on')) closePicker(); document.body.classList.add('rec-open'); window.scrollTo({ top: 0 }); }
-  $('#rec').classList.add('on'); renderRec(focusRec);
+  $('#rec').classList.add('on'); renderRec(focusRec); renderSbMain();
 }
-function closeRec() { $('#rec').classList.remove('on'); document.body.classList.remove('rec-open'); }
+function closeRec() { $('#rec').classList.remove('on'); document.body.classList.remove('rec-open'); renderSbMain(); }
 function renderRec(focusRec) {
   const box = $('#recList');
+  $('#recStar').hidden = $('#recGo').hidden = !S.v || !RECS.length;
+  if (!S.v) {   // 영상을 넣기 전에도 메뉴를 누르면 무엇을 하는 화면인지 보이게 한다
+    $('#recTitle').textContent = '✨ 효과 추천';
+    box.innerHTML = '<div class="rec-empty"><b>자막을 읽고 어울리는 효과를 골라 드려요</b><p>영상과 자막(SRT)을 넣으면 «몇 초에 어떤 효과»가 좋은지 목록으로 나와요. 먼저 예시 영상으로 볼 수도 있어요.</p><button type="button" class="btn pri" data-rec-demo>▶ 예시 영상으로 추천 보기</button><button type="button" class="btn" data-rec-file>내 영상과 자막 넣기</button></div>';
+    return;
+  }
   if (!CUES.length || S.fakeCues) { $('#recTitle').textContent = '✨ 효과 추천'; box.innerHTML = '<div class="mnote">자막(SRT)이 있어야 추천할 수 있어요 — 자막 파일을 같이 넣어 주세요.</div>'; return; }
   if (!RECS.length) { $('#recTitle').textContent = '✨ 효과 추천'; box.innerHTML = '<div class="mnote">이 자막에선 추천할 곳을 못 찾았어요 — 줄마다 [+요청]으로 직접 넣어 주세요.</div>'; return; }
   const on = RECS.filter((r) => recUI(r).on).length, star = RECS.filter((r) => r.star).length;
@@ -1916,11 +1920,25 @@ function closePicker() { if (effectPage) return; document.body.classList.remove(
 function renderSbCats() {
   const el = $('#blSbCats'); if (!el) return;
   const open = document.body.classList.contains('pk-open');
-  const wb = $('#workBtn'); if (wb) wb.classList.toggle('accent', !open);
+  renderSbMain();
   const cnt = (g) => ALLI.filter((x) => x.tab !== 'past' && (g === 'all' || x.g === g)).length;
   el.innerHTML = `<button type="button" class="bl-sb-cat${open && pk.g === 'fav' ? ' on' : ''}" data-g="fav"><span>⭐ 즐겨찾기</span><small>${favN()}</small></button><button type="button" class="bl-sb-cat${open && pk.g === 'all' ? ' on' : ''}" data-g="all"><span>전체</span><small>${cnt('all')}</small></button>`
     + GROUPS.filter((g) => g.k !== 'zone').map((g) => `<button type="button" class="bl-sb-cat${open && pk.g === g.k ? ' on' : ''}" data-g="${g.k}"><span>${g.ic} ${g.l}</span><small>${cnt(g.k)}</small></button>`).join('')
     + (CAT.past.length ? `<button type="button" class="bl-sb-cat${open && pk.g === 'past' ? ' on' : ''}" data-g="past"><span>📁 지난 작업</span><small>${CAT.past.length}</small></button>` : '');
+}
+// 왼쪽 주요 메뉴: 지금 보고 있는 화면 하나만 강조한다
+let helpView = false;
+function renderSbMain() {
+  const pkOn = document.body.classList.contains('pk-open') || effectPage, rec = $('#rec').classList.contains('on');
+  if (pkOn || rec) helpView = false;
+  const cur = pkOn ? '' : rec ? 'recBtn' : helpView ? 'helpBtn' : 'workBtn';
+  ['workBtn', 'recBtn', 'helpBtn'].forEach((id) => { const b = $('#' + id); if (!b) return; b.classList.toggle('accent', id === cur); if (id === cur) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+}
+function goWork() {
+  if (effectPage) { location.href = '/'; return; }
+  closePicker(); helpView = false; closeRec(); document.body.classList.remove('bl-menu-open');
+  if (PUB) $('#manual').open = false;
+  const v = S.v ? $('.stage') : $('#drop'); (v && v.getBoundingClientRect().height ? v : $('.wrap')).scrollIntoView({ block: 'center', behavior: 'smooth' });
 }
 let liveIO = null;
 function renderPicker() {
@@ -2230,19 +2248,26 @@ $('#bAdd').addEventListener('click', () => newOrder(now(), now() + 4));
 $('#bAdd2').addEventListener('click', () => { if (!S.v) { msg('먼저 영상을 넣어 주세요'); return; } newOrder(now(), now() + 4); });
 $('#g9').addEventListener('change', renderGrid);
 $('#helpBtn').addEventListener('click', () => {
+  if (effectPage) { location.href = '/#help'; return; }
   if (document.body.classList.contains('pk-open')) closePicker();
   closeRec();
-  if (PUB) { const m = $('#manual'); m.open = !m.open; if (m.open) m.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
-  else $('#help').hidden = !$('#help').hidden;
+  if (PUB) { const m = $('#manual'); m.open = true; helpView = true; m.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
+  else { $('#help').hidden = !$('#help').hidden; helpView = !$('#help').hidden; }
+  renderSbMain();
 });
 $('#browse').addEventListener('click', () => openPicker(null, { g: 'all' }));
-$('#workBtn').addEventListener('click', () => { closePicker(); closeRec(); document.body.classList.remove('bl-menu-open'); });
+$('#workBtn').addEventListener('click', goWork);
 $('#blSbCats').addEventListener('click', (e) => {
   const b = e.target.closest('button[data-g]'); if (!b) return;
   openPicker(null, { g: b.dataset.g });
   document.body.classList.remove('bl-menu-open');
 });
-$('#recBtn').addEventListener('click', () => { if (document.body.classList.contains('pk-open')) closePicker(); openRec(); });
+$('#recBtn').addEventListener('click', () => { if (effectPage) { location.href = '/#rec'; return; } if (document.body.classList.contains('pk-open')) closePicker(); openRec(); });
+$('#recList').addEventListener('click', async (e) => {
+  if (e.target.closest('[data-rec-file]')) { goWork(); return; }
+  const d = e.target.closest('[data-rec-demo]'); if (!d) return;
+  d.disabled = true; d.textContent = '예시 영상을 여는 중'; await loadDemo(); for (let k = 0; k < 50 && !(S.v && CUES.length && !S.fakeCues); k++) await new Promise((ok) => setTimeout(ok, 100)); openRec();
+});
 $('#wBtn').addEventListener('click', () => $('#warns').classList.toggle('on'));
 
 function focusOrder(id, scroll) {
@@ -2558,7 +2583,7 @@ if (effectPage) {
   renderAll();
 }
 </script>
-<script data-nd-browse-hash>(function(){function go(){if(location.hash==='#browse'){var b=document.getElementById('browse');if(b)b.click();}}window.addEventListener('load',function(){setTimeout(go,60);});window.addEventListener('hashchange',go);})();</script>
+<script data-nd-browse-hash>(function(){function go(){var id={'#browse':'browse','#rec':'recBtn','#help':'helpBtn'}[location.hash],b=id&&document.getElementById(id);if(b)b.click();}window.addEventListener('load',function(){setTimeout(go,60);});window.addEventListener('hashchange',go);})();</script>
 <script data-bl-sidebar>
 (function () {
   const sidebar = document.querySelector('#blSb');
