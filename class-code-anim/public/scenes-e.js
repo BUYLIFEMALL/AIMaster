@@ -1,0 +1,76 @@
+// © BUYLIFE. 화면 연출 카드 장면 D06~D10 (AIMaster 자체 그림). 좌표는 가로 160 × 세로 90.
+import { kit } from './scene-kit.js';
+export function register(P, H) {
+  const { eio, win } = H;
+  const { board, op, tf, T, MID, uid } = kit(H);
+  const lerp = (a, b, p) => a + (b - a) * p, tag = (x, y, w, s, bg, fg = '#fff') => `<rect x="${x}" y="${y}" width="${w}" height="9" rx="4.5" fill="${bg}"/>${T(x + w / 2, y + 6.5, 5, s, fg, 900, MID)}`;
+
+  /* D06 앞뒤 시차 — 바닷속을 지나는 노란 잠수함 */
+  P.D06 = { L: 4.6, init(st) {
+    const id = uid('d06'), fish = (c) => `<path d="M-5 0Q0-4 5 0Q0 4-5 0Z" fill="${c}"/><path d="M-4 0L-8-3V3Z" fill="${c}"/><circle cx="2.6" cy="-.6" r=".7" fill="#fff"/>`;
+    const b = board(st, '#0B4F6C', `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3DB5D8"/><stop offset="1" stop-color="#0B4F6C"/></linearGradient><rect width="160" height="90" fill="url(#${id})"/><path d="M20 0L-10 90H20L44 0ZM84 0L70 90H104L104 0Z" fill="#fff" opacity=".08"/>
+      <g class="l1">${[0, 60, 120, 180, 240].map((x, i) => `<path d="M${x - 10} 90V${52 - i % 2 * 8}Q${x + 6} ${40 - i % 2 * 8} ${x + 22} ${54 - i % 2 * 4}L${x + 44} 90Z" fill="#2B86A6"/>`).join('')}</g>
+      <g class="l2"><path d="M-10 90V84Q40 78 90 84T190 83T300 84T420 84V90Z" fill="#E2C48D"/>${[0, 70, 140, 210, 280].map((x, i) => `<g transform="translate(${x} 78)"><path d="M0 8V-12M0-2Q-8-4-8-14M0-5Q8-8 8-18" stroke="${['#F06595', '#FF922B', '#CC5DE8'][i % 3]}" stroke-width="5" stroke-linecap="round" fill="none"/></g>`).join('')}</g>
+      <g class="fs">${[[30, 26, '#FFD43B'], [44, 34, '#FF8787'], [100, 22, '#FFD43B'], [126, 60, '#FF8787']].map(([x, y, c]) => `<g transform="translate(${x} ${y}) scale(-1 1)">${fish(c)}</g>`).join('')}</g>
+      <g class="sb"><g class="pr"><ellipse rx="1.6" ry="7" fill="#E4572E"/></g><rect x="-20" y="-10" width="40" height="20" rx="10" fill="#FFC83D"/><path d="M-20 0h40a10 10 0 0 1-10 10h-20a10 10 0 0 1-10-10z" fill="#F59F00"/><path d="M-6-9V-17H6V-9Z" fill="#F59F00"/><path d="M2-17V-23H8" stroke="#E4572E" stroke-width="2.4" fill="none" stroke-linecap="round"/>${[-8, 3, 13].map((x) => `<circle cx="${x}" cy="-1" r="3.4" fill="#BFE9F7" stroke="#7C4A00" stroke-width="1.2"/>`).join('')}</g><g class="bu" fill="#fff" fill-opacity=".7">${[0, 1, 2, 3].map((i) => `<circle r="${1 + i * 0.35}"/>`).join('')}</g>
+      <g class="l3">${[0, 62, 128, 196, 262, 330, 396].map((x, i) => `<path d="M${x} 94Q${x - 8} 74 ${x + 2} 64T${x - 2} ${44 + (i % 2) * 10}Q${x + 14} 58 ${x + 8} 70T${x + 12} 94Z" fill="#063B4F"/><path d="M${x + 12} 94Q${x + 8} 82 ${x + 18} 74T${x + 18} 60Q${x + 28} 74 ${x + 22} 94Z" fill="#0A4A61"/>`).join('')}</g>
+      ${[['뒤는 느리게', '#2B86A6', 5], ['가운데', '#D9480F', 15.5], ['앞은 빠르게', '#063B4F', 26]].map(([s, c, y]) => `<rect x="114" y="${y}" width="41" height="9" rx="4.5" fill="#fff"/><circle cx="119.6" cy="${y + 4.5}" r="2" fill="${c}"/>${T(124, y + 6.4, 4.8, s, '#063B4F', 900)}`).join('')}`);
+    const bu = [...b.q('.bu').children];
+    return (t) => { const x = 150 * eio(win(t, -1.6, 4.4)); tf(b.q('.l1'), `translate(${-x * 0.18} 0)`); tf(b.q('.l2'), `translate(${-x * 0.75} 0)`); tf(b.q('.l3'), `translate(${-x * 2.1 + 20} 0)`); tf(b.q('.fs'), `translate(${-t * 5 - x * 0.2 + 20} ${Math.sin(t * 2) * 1.5})`); const y = 45 + Math.sin(t * 1.8) * 2.4; tf(b.q('.sb'), `translate(66 ${y}) rotate(${Math.sin(t * 1.8 + 1) * 2.4})`); tf(b.q('.pr'), `translate(-22 0) scale(1 ${Math.cos(t * 26)})`); bu.forEach((e, i) => { const c = (t * 0.7 + i * 0.25) % 1; tf(e, `translate(${38 - c * 22} ${y - c * 22})`); op(e, 1 - c); }); };
+  } };
+
+  /* D07 빛만 바꾸기 — 같은 한옥 그림 한 장이 낮, 노을, 밤이 된다 */
+  P.D07 = { L: 8, init(st) {
+    const id = uid('d07'), roof = 'M16 49Q34 42 40 26H120Q126 42 144 49Q80 43 16 49Z';
+    const tiles = Array.from({ length: 15 }, (_, i) => { const x = 30 + i * 7.15, d = (i - 7) * 1.6, p = `M${x} 27L${x + d} 50`; return `<path d="${p}" stroke="#59656F" stroke-width="5"/><path class="hi" d="${p}" stroke-width="1.6"/><path class="lo" d="${p}" stroke="#333B43" stroke-width="1.8"/>`; }).join('');
+    const b = board(st, '#8FD0F0', `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop class="s1" offset="0"/><stop class="s2" offset="1"/></linearGradient><rect width="160" height="90" fill="url(#${id})"/><g class="st" fill="#fff">${[[18, 20], [70, 8], [84, 16], [104, 14], [122, 8], [150, 24], [10, 30]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r=".9"/>`).join('')}</g><circle class="sn" r="7" fill="#FFF3B0"/><path d="M0 58Q30 36 60 54T130 48T160 54V90H0Z" fill="#5F8F6B"/><rect y="74" width="160" height="16" fill="#C9AE83"/>
+      <rect x="32" y="45" width="96" height="29" fill="#F1E3C8"/><path d="M32 45h3v29h-3zM55 45h3v29h-3zM78.5 45h3v29h-3zM102 45h3v29h-3zM125 45h3v29h-3zM28 72H132V76H28Z" fill="#7C4A21"/>${[45, 68.2, 91.8, 115].map((x) => `<rect x="${x - 7.5}" y="51" width="15" height="20" fill="#FBF3E0"/>`).join('')}
+      <clipPath id="${id}r"><path d="${roof}"/></clipPath><path d="${roof}" fill="#4A5560"/><g clip-path="url(#${id}r)">${tiles}</g><path d="M38 27H122" stroke="#3B444C" stroke-width="4" stroke-linecap="round"/>
+      ${[14, 25].map((x) => `<path d="M${x - 5} 79Q${x - 8} 70 ${x} 68Q${x + 8} 70 ${x + 5} 79Z" fill="#7B4B2A"/><ellipse cx="${x}" cy="68" rx="4" ry="1.4" fill="#5B3314"/>`).join('')}<path d="M148 77V56" stroke="#6B4226" stroke-width="3"/><circle cx="148" cy="52" r="10" fill="#E8590C"/><circle cx="141" cy="58" r="6" fill="#D9480F"/><rect class="tn" width="160" height="90" style="mix-blend-mode:multiply"/>
+      <g class="glw"><circle cx="134" cy="16" r="7" fill="#FFF3B0"/>${[45, 68.2, 91.8, 115].map((x) => `<path d="M${x - 7} 76H${x + 7}L${x + 13} 90H${x - 13}Z" fill="#FFC94D" opacity=".35"/><rect x="${x - 7.5}" y="51" width="15" height="20" fill="#FFD976"/>`).join('')}</g><g stroke="#8A5A33" stroke-width=".9">${[45, 68.2, 91.8, 115].map((x) => `<path d="M${x - 2.5} 51V71M${x + 2.5} 51V71M${x - 7.5} 56H${x + 7.5}M${x - 7.5} 61H${x + 7.5}M${x - 7.5} 66H${x + 7.5}"/>`).join('')}</g>
+      ${['낮', '노을', '밤'].map((s, i) => `<g class="k">${tag(5 + i * 20, 5, 18, s, '#fff', '#1E293B')}</g>`).join('')}`);
+    const hx = (s) => [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16)), mix = (a, c, p) => `rgb(${hx(a).map((v, i) => Math.round(lerp(v, hx(c)[i], p))).join(',')})`, k3 = (L, u) => (u < 1 ? mix(L[0], L[1], u) : mix(L[1], L[2], u - 1));
+    const hi = b.all('.hi'), lo = b.all('.lo'), k = b.all('.k');
+    return (t) => {
+      const u = eio(win(t, 2.2, 3.6)) + eio(win(t, 4.4, 5.6)), v = Math.min(1, u); b.q('.s1').setAttribute('stop-color', k3(['#5BB8E8', '#E8663C', '#101A3C'], u)); b.q('.s2').setAttribute('stop-color', k3(['#D8F1FB', '#FFD08A', '#2B3A6B'], u)); b.q('.tn').setAttribute('fill', k3(['#ffffff', '#FFC08A', '#4A5A96'], u)); op(b.q('.st'), u - 1.2); op(b.q('.glw'), u - 1);
+      const sn = b.q('.sn'); sn.setAttribute('cx', u < 1.5 ? lerp(96, 132, v) : 134); sn.setAttribute('cy', u < 1.5 ? lerp(13, 42, v) + Math.max(0, u - 1) * 60 : 40 - 25 * (u - 1)); const side = lerp(-1.6, 2, v), hc = k3(['#B7C2CB', '#FFC58A', '#7F8FC4'], u); hi.forEach((e) => { e.setAttribute('stroke', hc); tf(e, `translate(${side} 0)`); }); lo.forEach((e) => tf(e, `translate(${-side} 0)`)); k.forEach((e, i) => { e.style.opacity = Math.round(u) === i ? 1 : 0.4; });
+    };
+  } };
+
+  /* D08 스포트라이트 — 합창단에서 지금 노래하는 사람에게만 빛 */
+  P.D08 = { L: 3.4, init(st) {
+    const C = [['#E4572E', '#3B2314'], ['#0F9C8C', '#7C2D12'], ['#7950F2', '#241811']], X = [40, 80, 120];
+    const one = (c, h) => `<path d="M-15 0Q-16-30 0-33Q16-30 15 0Z" fill="${c}"/><path d="M-5-31L0-22L5-31Z" fill="#fff"/><circle cy="-43" r="11" fill="#F2B48C"/><path d="M-11.4-42Q-13-56 0-56T11.4-42Q7-49 0-49T-11.4-42Z" fill="${h}"/><circle cx="-4" cy="-43" r="1.3" fill="#241811"/><circle cx="4" cy="-43" r="1.3" fill="#241811"/><ellipse class="mo" cy="-37" rx="2.6" ry="1" fill="#8C2F39"/><path d="M-13-16L0-10L13-16V-4L0 2L-13-4Z" fill="#fff"/><path d="M0-10V2" stroke="#94A3B8" stroke-width=".8"/>`;
+    const nt = '<path d="M0 0V-9L6-11V-2" fill="none" stroke="#FFE066" stroke-width="1.4"/><ellipse cx="-1.4" rx="2.2" ry="1.7" fill="#FFE066"/><ellipse cx="4.6" cy="-2" rx="2.2" ry="1.7" fill="#FFE066"/>';
+    const b = board(st, '#251A3D', `<rect width="160" height="90" fill="#3C2A5E"/><path d="M0 0H24Q14 40 22 78H0ZM160 0H136Q146 40 138 78H160Z" fill="#A61E4D"/><path d="M8 0Q6 40 10 78M16 0Q10 40 16 78M152 0Q154 40 150 78M144 0Q150 40 144 78" stroke="#7A1238" stroke-width="2" fill="none"/><rect y="76" width="160" height="14" fill="#8A5A33"/><g class="bm"><path d="M-5-90L-24 0H24L5-90Z" fill="#FFF3BF" opacity=".28"/><ellipse ry="5" rx="24" fill="#FFF3BF" opacity=".55"/></g>${X.map((x, i) => `<g class="sg"><g>${one(...C[i])}</g></g>`).join('')}${`<g class="n">${nt}</g>`.repeat(3)}<g class="bx"><rect x="46" y="1.5" width="68" height="10" rx="5" fill="#251A3D"/>${T(80, 8.6, 5.2, '지금은 가운데 사람 차례', '#FFE9A8', 900, MID)}</g>`);
+    const sg = b.all('.sg'), mo = b.all('.mo'), n = b.all('.n');
+    return (t) => {
+      const on = eio(win(t, 0.5, 1)); tf(b.q('.bm'), `translate(${lerp(40, 80, eio(win(t, 0.2, 0.9)))} 82)`); sg.forEach((e, i) => { const me = i === 1; tf(e, `translate(${X[i]} 83) scale(${me ? 1 + 0.07 * on : 1 - 0.03 * on})`); e.style.filter = me ? 'none' : `brightness(${(1 - 0.36 * on).toFixed(2)}) blur(${(on * 0.6).toFixed(2)}px)`; tf(e.firstElementChild, `rotate(${Math.sin(t * 4 + i) * 1.4})`); mo[i].setAttribute('ry', me ? 1 + on * (2.2 + Math.sin(t * 11) * 1.2) : 1); });
+      n.forEach((e, i) => { const c = ((t - 1) * 0.7 + i * 0.33) % 1; op(e, t < 1 + i * 0.3 ? 0 : 1 - c); tf(e, `translate(${95 + c * 18 + i * 3} ${46 - c * 26})`); }); op(b.q('.bx'), on);
+    };
+  } };
+
+  /* D09 종이 인형 — 마디가 한꺼번에 꺾이는 쪽과 차례로 따라오는 쪽 */
+  P.D09 = { L: 3, init(st) {
+    const doll = (x, c, s) => `<g transform="translate(${x} 78)"><path d="M-7 0L-5-16H5L7 0Z" fill="#26324A"/><path d="M-11-14L-8-36Q0-41 8-36L11-14Z" fill="${c}"/><path d="M-9-33L-16-22L-13-12" fill="none" stroke="${c}" stroke-width="5.4" stroke-linecap="round" stroke-linejoin="round"/><circle cy="-48" r="10" fill="#F7C9A3"/><path d="M-10.2-48Q-11-60 0-60T10.2-48Q5-53 0-53T-10.2-48Z" fill="#5B3314"/><circle cx="-3.6" cy="-47.6" r="1.2" fill="#241811"/><circle cx="3.6" cy="-47.6" r="1.2" fill="#241811"/><path d="${s ? 'M-3-43.4Q0-40.4 3-43.4' : 'M-3-42.6H3'}" fill="none" stroke="#241811" stroke-width="1.1" stroke-linecap="round"/><g class="am"><path d="M0 0H15" stroke="${c}" stroke-width="6" stroke-linecap="round"/><g class="j2"><path d="M0 0H13" stroke="${c}" stroke-width="5.2" stroke-linecap="round"/><g class="j3"><path d="M0 0H4" stroke="#F7C9A3" stroke-width="4" stroke-linecap="round"/><path d="M4-2L9-4M5 0H11M4 2L9 4" stroke="#F7C9A3" stroke-width="2.2" stroke-linecap="round"/><circle r="1.3" fill="#fff"/></g><circle r="1.5" fill="#fff"/></g><circle r="1.6" fill="#fff"/></g></g>`;
+    const b = board(st, '#E6DEF7', `<path d="M80 6V78" stroke="#B9A9E0" stroke-width="1.2" stroke-dasharray="3 3"/><rect y="78" width="160" height="12" fill="#C9BCEB"/><path class="tp" fill="none" stroke="#0F8A5F" stroke-width="1.4" stroke-linecap="round" opacity=".45"/>${doll(30, '#D6336C', 0)}${doll(108, '#0F8A5F', 1)}${tag(8, 79.6, 52, '✕ 한꺼번에 꺾임', '#D6336C')}${tag(88, 79.6, 52, '✓ 차례로 따라옴', '#0F8A5F')}`);
+    const am = b.all('.am'), j2 = b.all('.j2'), j3 = b.all('.j3'), A = (t) => Math.sin(t * Math.PI * 8 / 3);
+    const arm = (t, d) => [-38 + A(t) * 16, -22 + A(t - d) * 24, -4 + A(t - d * 2) * 32];
+    return (t) => {
+      [arm(Math.round(t * 6) / 6, 0), arm(t, 0.12)].forEach((p, i) => { tf(am[i], `translate(8 -33) rotate(${p[0]})`); tf(j2[i], `translate(15 0) rotate(${p[1]})`); tf(j3[i], `translate(13 0) rotate(${p[2]})`); });
+      let s = ''; for (let k = 0; k < 14; k++) { const p = arm(t - k * 0.018, 0.12); let x = 116, y = 45, a = 0; [15, 13, 11].forEach((l, i) => { a += p[i] * Math.PI / 180; x += Math.cos(a) * l; y += Math.sin(a) * l; }); s += `${k ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`; } b.q('.tp').setAttribute('d', s);
+    };
+  } };
+
+  /* D10 장소·시간 넘김 — 노란 버스가 화면을 다 가린 순간 낮이 밤이 된다 */
+  P.D10 = { L: 3.2, init(st) {
+    const pl = (n) => { const c = n ? ['#17244D', '#2E3F73', '#3C5186', '#8A6BB8', '#C98644', '#6E80B8'] : ['#9ADCF5', '#7CC47F', '#A6DB8A', '#E4572E', '#F59F00', '#fff']; return `<rect width="160" height="90" fill="${c[0]}"/>${n ? `<path d="M128 10a9 9 0 1 0 9 12a8 8 0 0 1-9-12z" fill="#FFE9A8"/>${[[14, 12], [34, 24], [58, 10], [84, 18], [106, 8], [150, 30]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1" fill="#fff"/>`).join('')}` : '<circle cx="130" cy="18" r="9" fill="#FFE066"/><g fill="#fff"><ellipse cx="40" cy="18" rx="13" ry="4"/><ellipse cx="46" cy="14" rx="7" ry="4.6"/></g>'}<path d="M0 60Q40 46 80 58T160 54V90H0Z" fill="${c[1]}"/><rect y="70" width="160" height="20" fill="${c[2]}"/>
+      <path d="M20 74L28 36H62L70 74M28 36L20 74" fill="none" stroke="${c[5]}" stroke-width="2.6" stroke-linecap="round"/><g class="sw"><path d="M38 36V62M52 36V62" stroke="${n ? '#6E80B8' : '#7C4A21'}" stroke-width="1"/><path d="M36 62H54" stroke="${c[3]}" stroke-width="3" stroke-linecap="round"/>${n ? '' : '<circle cx="45" cy="46" r="4.4" fill="#F2B48C"/><path d="M40.6 45.6q0-5.4 4.4-5.4t4.4 5.4z" fill="#3B2314"/><path d="M45 51v9l7 1 2 7" fill="none" stroke="#4338CA" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>'}</g>
+      <path d="M98 74V42H110L136 74" fill="none" stroke="${c[4]}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><path d="M98 50H106M98 58H106M98 66H106" stroke="${c[4]}" stroke-width="2"/>${n ? '<path d="M82 42L68 74H96Z" fill="#FFE9A8" opacity=".28"/>' : ''}<path d="M82 74V40" stroke="${n ? '#6E80B8' : '#94A3B8'}" stroke-width="2"/><circle cx="82" cy="40" r="3.2" fill="${n ? '#FFE9A8' : '#E2E8F0'}"/>`; };
+    const win5 = [0, 1, 2, 3, 4].map((i) => `<rect x="${14 + i * 37}" y="8" width="30" height="28" rx="4" fill="#CFF0FB"/><path d="M${20 + i * 37} 36q0-8 9-8t9 8z" fill="${['#E4572E', '#0F766E', '#4338CA', '#BE185D', '#0369A1'][i]}"/><circle cx="${29 + i * 37}" cy="22" r="6" fill="${['#F2B48C', '#E8A87C', '#F7C9A3', '#F2B48C', '#E8A87C'][i]}"/><path d="M${23 + i * 37} 21.6q0-7 6-7t6 7z" fill="#3B2314"/>`).join('');
+    const b = board(st, '#17244D', `<g class="d1">${pl(0)}</g><g class="d2">${pl(1)}</g><g class="bs"><rect y="-14" width="206" height="90" rx="10" fill="#FFB81C"/><rect y="48" width="206" height="7" fill="#1E293B"/>${win5}${[42, 164].map((x) => `<circle cx="${x}" cy="76" r="11" fill="#1E293B"/><circle cx="${x}" cy="76" r="4.6" fill="#CBD5E1"/>`).join('')}<rect y="86" width="206" height="10" fill="#334155"/></g>
+      <g class="l1">${tag(5, 79, 48, '놀이터, 오후 4시', '#1E293B')}</g><g class="l2">${tag(5, 79, 48, '그날 밤, 놀이터', '#FFE066', '#17244D')}</g>`);
+    const sw = b.all('.sw');
+    return (t) => { const n = t >= 1.5; op(b.q('.d1'), n ? 0 : 1); op(b.q('.d2'), n ? 1 : 0); op(b.q('.l1'), n ? 0 : win(t, 0, 0.3)); op(b.q('.l2'), win(t, 2.5, 2.8)); tf(b.q('.bs'), `translate(${lerp(166, -212, win(t, 0.5, 2.5))} ${4 + Math.sin(t * 22) * 0.5})`); tf(sw[0], `rotate(${Math.sin(t * 4) * 16} 45 36)`); tf(sw[1], `rotate(${Math.sin(t * 2) * 4} 45 36)`); };
+  } };
+}

@@ -52,6 +52,7 @@ function drawClock(t) {
   c.beginPath(); c.moveTo(0, 0); c.lineTo(Math.cos(a) * r * 0.86, Math.sin(a) * r * 0.86); c.stroke();
   c.beginPath(); c.arc(0, 0, w / 28, 0, 7); c.fillStyle = c.strokeStyle; c.fill();
 }
+if (stage) stage.getContext('2d', { willReadFrequently: true });   // 그리는 방식을 처음부터 고정 — 다시 그린 그림을 점 단위로 비교하므로
 function renderT() {
   if (!slider) return; const t = +slider.value;
   if (tOut) tOut.textContent = t.toFixed(1) + '초';

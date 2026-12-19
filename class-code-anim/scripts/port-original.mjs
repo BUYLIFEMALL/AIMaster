@@ -18,7 +18,7 @@ if (!src) {
 const NAME = "바이브코딩 애니메이션 프롬프트";
 const SELF = "https://class-code-anim.buylife.xyz";
 const CLASS_HOME = "https://www.buylife.xyz/class";
-const SCRIPTS = ["ca-common.js", "cards.js", "extreme.js", "layers.js", "prev-biz.js", "prev-craft.js", "scene.js", "dx.json"];
+const SCRIPTS = ["ca-common.js", "cards.js", "extreme.js", "layers.js", "scene.js", "dx.json"];
 
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const g = (s) => new RegExp(esc(s), "g");

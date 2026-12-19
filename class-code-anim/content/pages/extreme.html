@@ -1,54 +1,54 @@
   <section class="xdemos" id="extreme" aria-labelledby="h-extreme">
     <h1 class="pg-h1" id="h-extreme">🚀 코드로 이렇게까지 — 직접 해 보세요</h1>
-    <p class="sub">해외에서 «코드로 이렇게까지 된다»고 알려진 사례 5가지를 동네 가게·분식집·수업 소재로 다시 만들었어요. 영상 파일·그림 파일 없이, 지금 이 화면에서 코드가 계산해 움직입니다.</p>
+    <p class="sub">해외에서 «코드로 이렇게까지 된다»고 알려진 사례 5가지를 바닷가·집·수업 소재로 다시 만들었어요. 영상 파일·그림 파일 없이, 지금 이 화면에서 코드가 계산해 움직입니다.</p>
 
     <article class="xd" id="xd1" data-demo="shader">
-      <div class="xh"><span class="xn">1</span><h3>그림 파일 0장 — 수식만으로 그린 밤 골목 분식집</h3></div>
+      <div class="xh"><span class="xn">1</span><h3>그림 파일 0장 — 수식만으로 그린 바닷가 등대의 하루</h3></div>
       <p class="xo"><b>원래 사례</b> 사람 얼굴까지 수식으로 그린 이니고 퀼레즈의 «셀카 소녀» · <a href="https://iquilezles.org/live/" target="_blank" rel="noopener">iquilezles.org</a></p>
-      <div class="xs"><canvas id="xc1" aria-label="수식으로 그린 밤 골목 분식집 장면"></canvas><div class="xhud" id="xh1"></div><div class="xmsg" id="xm1">이 기기에서는 셰이더(WebGL)가 꺼져 있어 볼 수 없어요.</div></div>
-      <div class="xc"><label>저녁 → 밤 <input type="range" id="xk1" min="0" max="100" value="85"></label><button type="button" id="xrain1">☔ 비 오게</button></div>
-      <p class="xso"><b>코드라서</b> 막대 하나로 «저녁→밤»이 장면 전체에 한 번에 바뀌고, 단추 하나로 비가 내려요. 그림이었다면 장면마다 새로 그려야 해요.</p>
-      <div class="xask"><span class="t">📋 AI에게 이렇게 요청</span><p>WebGL 셰이더 한 장으로, 그림 파일 없이 밤 골목 분식집 장면을 그려줘. 별 깜빡임, 포장마차 냄비에서 모락모락 김, 가로등 불빛, 건물 창문 불 켜짐을 넣고, «저녁→밤» 막대와 «비 오게» 단추로 장면 전체가 바뀌게 해줘. HyperFrames로 10초 mp4까지 뽑아줘.</p><button type="button" class="cp">📋 복사</button></div>
+      <div class="xs"><canvas id="xc1" role="img" aria-label="수식으로 그린 바닷가 등대. 막대를 옮기면 아침에서 밤으로 바뀝니다"></canvas><div class="xhud" id="xh1"></div><div class="xmsg" id="xm1">이 기기에서는 셰이더(WebGL)가 꺼져 있어 볼 수 없어요.</div></div>
+      <div class="xc"><label>아침 → 밤 <input type="range" id="xk1" min="0" max="100" value="66"></label><button type="button" id="xfog1" aria-pressed="false">🌫️ 안개 끼게</button></div>
+      <p class="xso"><b>코드라서</b> 막대 하나로 해가 뜨고 지고, 바다에 비친 빛과 등대 불까지 함께 바뀌어요. 안개를 켜면 등대 불빛이 더 또렷해집니다. 그림이었다면 시간마다 새로 그려야 해요.</p>
+      <div class="xask"><span class="t">📋 AI에게 이렇게 요청</span><p>WebGL 셰이더 한 장으로, 그림 파일 없이 바닷가 등대의 하루를 그려줘. 해가 떠서 지는 길, 물결에 비친 빛, 지나가는 돛단배, 밤하늘 별, 빙 도는 등대 불빛 두 줄기를 넣고, «아침→밤» 막대와 «안개 끼게» 단추로 장면 전체가 바뀌게 해줘. HyperFrames로 10초 mp4까지 뽑아줘.</p><button type="button" class="cp">📋 복사</button></div>
     </article>
 
-    <article class="xd" id="xd2" data-demo="drive">
-      <div class="xh"><span class="xn">2</span><h3>걸어 들어가는 3D 세계 — 골목을 직접 운전</h3></div>
-      <p class="xo"><b>원래 사례</b> 자기소개 페이지를 3D 운전 게임으로 만든 브루노 시몽 · <a href="https://bruno-simon.com" target="_blank" rel="noopener">bruno-simon.com</a></p>
-      <div class="xs"><canvas id="xc2" tabindex="0" aria-label="운전할 수 있는 3D 골목. 화면을 누른 뒤 화살표 키로 운전"></canvas><div class="xhud" id="xh2"></div><div class="xmsg" id="xm2">3D 도구를 불러오지 못했어요.</div><div class="xcover" id="xcover2"><button type="button" id="xon2">▶ 3D 골목 켜기</button><span>누르면 3D 도구(약 600KB)를 불러와요</span></div></div>
-      <div class="xc"><span class="xhint">⌨️ 화면을 한 번 누르고 ↑ ↓ ← → (또는 W A S D)</span><div class="pad"><button type="button" data-k="l" aria-label="왼쪽">◀</button><button type="button" data-k="u" aria-label="앞으로">▲</button><button type="button" data-k="d" aria-label="뒤로">▼</button><button type="button" data-k="r" aria-label="오른쪽">▶</button></div><button type="button" id="xreset2">처음으로</button></div>
-      <p class="xso"><b>코드라서</b> 영상은 정해진 길로만 흐르지만, 이건 <b>보는 사람이 운전대를 잡아요</b>. 고깔에 부딪히면 무게·중력을 계산해 튕겨 넘어집니다. 같은 코드로 정해진 길을 찍으면 «가게 앞까지 오는 30초 광고» 영상도 돼요.</p>
-      <div class="xask"><span class="t">📋 AI에게 이렇게 요청</span><p>Three.js로 밤 골목 3D 거리를 만들어줘. 양옆 건물 창문 불빛, 가로등, 분식 포장마차. 빨간 작은 차를 화살표 키·휴대폰 단추로 운전하고, 카메라가 차 뒤를 따라가게. 길 위 고깔에 부딪히면 중력 계산으로 튕겨 넘어지게.</p><button type="button" class="cp">📋 복사</button></div>
+    <article class="xd" id="xd2" data-demo="house">
+      <div class="xh"><span class="xn">2</span><h3>걸어 들어가는 3D 세계 — 작은 집을 직접 둘러보기</h3></div>
+      <p class="xo"><b>원래 사례</b> 자기소개 페이지를 직접 돌아다니는 3D 세계로 만든 브루노 시몽 · <a href="https://bruno-simon.com" target="_blank" rel="noopener">bruno-simon.com</a></p>
+      <div class="xs"><canvas id="xc2" tabindex="0" aria-label="걸어 다닐 수 있는 작은 집. 화살표 키나 아래 단추로 움직이고, 화면을 끌면 둘러봅니다"></canvas><div class="xhud" id="xh2"></div><div class="xmsg" id="xm2">3D 도구를 불러오지 못했어요.</div><div class="xcover" id="xcover2"><button type="button" id="xon2">▶ 집 안으로 들어가기</button><span>누르면 3D 도구(약 600KB)를 불러와요</span></div></div>
+      <div class="xc"><div class="pad"><button type="button" data-k="l" aria-label="왼쪽으로 돌기" disabled>◀</button><button type="button" data-k="u" aria-label="앞으로 걷기" disabled>▲</button><button type="button" data-k="d" aria-label="뒤로 걷기" disabled>▼</button><button type="button" data-k="r" aria-label="오른쪽으로 돌기" disabled>▶</button></div><span class="xhint">⌨️ 화살표 키(또는 W A S D)로 걷고, 화면을 끌면 고개를 돌려요</span></div>
+      <div class="xc"><div class="sws" id="xwall2" role="group" aria-label="벽지 색"><b>벽지</b><button type="button" data-c="#f3e3c8" style="--c:#f3e3c8" aria-label="벽지 크림" aria-pressed="true" title="크림" disabled></button><button type="button" data-c="#b9d8c2" style="--c:#b9d8c2" aria-label="벽지 연두" aria-pressed="false" title="연두" disabled></button><button type="button" data-c="#a9c7e8" style="--c:#a9c7e8" aria-label="벽지 하늘" aria-pressed="false" title="하늘" disabled></button><button type="button" data-c="#eeb7a6" style="--c:#eeb7a6" aria-label="벽지 살구" aria-pressed="false" title="살구" disabled></button></div><div class="sws" id="xsofa2" role="group" aria-label="소파 색"><b>소파</b><button type="button" data-c="#2f8f83" style="--c:#2f8f83" aria-label="소파 청록" aria-pressed="true" title="청록" disabled></button><button type="button" data-c="#e0694a" style="--c:#e0694a" aria-label="소파 주황" aria-pressed="false" title="주황" disabled></button><button type="button" data-c="#e3b23c" style="--c:#e3b23c" aria-label="소파 노랑" aria-pressed="false" title="노랑" disabled></button><button type="button" data-c="#5d6fb3" style="--c:#5d6fb3" aria-label="소파 남보라" aria-pressed="false" title="남보라" disabled></button></div><button type="button" id="xnight2" aria-pressed="false" disabled>🌙 밤으로</button><button type="button" id="xreset2" disabled>처음 자리로</button></div>
+      <p class="xso"><b>코드라서</b> 영상은 정해진 길로만 흐르지만, 이건 <b>보는 사람이 걸어 다녀요</b>. 벽지와 소파 색, 낮과 밤은 값 하나만 바꾸면 집 전체에 바로 입혀집니다. 같은 집에서 카메라 길만 정해 주면 «집 소개 30초 영상»도 뽑을 수 있어요.</p>
+      <div class="xask"><span class="t">📋 AI에게 이렇게 요청</span><p>Three.js로 거실과 침실이 있는 작은 집을 만들어줘. 소파에서 자는 고양이, 책장, 창밖 나무를 넣고, 화살표 키와 화면 단추로 걸어 다니게 해줘. 벽과 가구는 통과하지 못하게 하고, 벽지 색·소파 색·낮과 밤을 단추로 바꾸게 해줘. 밤에는 스탠드가 켜지고 창밖에 달이 뜨게 해줘.</p><button type="button" class="cp">📋 복사</button></div>
     </article>
 
-    <article class="xd" id="xd3" data-demo="batch">
-      <div class="xh"><span class="xn">3</span><h3>틀 하나로 100편 — 가게마다 다른 «이번 달 성적표»</h3></div>
+    <article class="xd" id="xd3" data-demo="class">
+      <div class="xh"><span class="xn">3</span><h3>틀 하나로 100편 — 이름마다 다른 수료 축하 영상</h3></div>
       <p class="xo"><b>원래 사례</b> 영상 틀 하나로 1만 명 넘는 사용자에게 각자 다른 연말 영상을 만든 GitHub Unwrapped(Remotion) · <a href="https://www.remotion.dev/showcase" target="_blank" rel="noopener">remotion.dev</a></p>
-      <div class="xs"><canvas id="xc3" aria-label="가게별 이번 달 성적표 영상"></canvas><div class="xhud" id="xh3"></div></div>
-      <div class="xc"><select id="xsel3" aria-label="가게 고르기"></select><button type="button" id="xnext3">다음 가게 ▶</button><button type="button" id="xgrid3">🧮 100편 한꺼번에</button></div>
-      <div class="xc"><input type="text" id="xname3" placeholder="내 가게 이름을 쳐 보세요 — 예: 행복 분식" maxlength="16" aria-label="내 가게 이름"></div>
-      <p class="xso"><b>코드라서</b> 손으로 1편 만들 시간에 코드는 <b>표의 줄 수만큼</b> 만들어요. 수강생 100명 수료 영상, 거래처 30곳 월간 보고가 같은 원리예요. <span class="xhint">가게 이름·숫자는 모두 가상</span></p>
-      <div class="xask"><span class="t">📋 AI에게 이렇게 요청</span><p>Remotion(또는 HyperFrames)으로 «우리 가게 이번 달 성적표» 6초 영상 틀을 하나 만들고, 첨부한 표(가게 이름·손님 수·재방문율·별점)의 줄마다 한 편씩 mp4를 뽑아줘. 업종마다 색과 그림 글자(이모지)를 다르게, 숫자는 0부터 세어 올라가 정확히 멈추게.</p><button type="button" class="cp">📋 복사</button></div>
+      <div class="xs"><canvas id="xc3" role="img" aria-label="이름, 과정, 출석률이 들어간 수료 축하 영상. 내용은 모두 가상입니다"></canvas><div class="xhud" id="xh3"></div></div>
+      <div class="xc"><select id="xsel3" aria-label="가상 수강생 고르기"></select><button type="button" id="xnext3">다음 사람 ▶</button><button type="button" id="xgrid3" aria-pressed="false">🧮 100편 한꺼번에</button></div>
+      <div class="xc"><input type="text" id="xname3" placeholder="이름을 쳐 보세요 — 예: 봄이네 막내" maxlength="10" aria-label="축하할 이름"></div>
+      <p class="xso"><b>코드라서</b> 손으로 1편 만들 시간에 코드는 <b>표의 줄 수만큼</b> 만들어요. 이름·과정 그림·바탕색·출석률은 물론 색종이가 흩날리는 모양까지 사람마다 달라집니다. <span class="xhint">이름·과정·출석률은 모두 가상이에요. 친 이름은 저장하거나 보내지 않습니다.</span></p>
+      <div class="xask"><span class="t">📋 AI에게 이렇게 요청</span><p>Remotion(또는 HyperFrames)으로 7초짜리 «수료 축하» 영상 틀을 하나 만들고, 첨부한 표(이름·과정·출석률)의 줄마다 한 편씩 mp4를 뽑아줘. 두루마리 수료증이 펼쳐지고, 이름이 한 글자씩 나타나고, 출석률 고리가 0부터 차올라 정확히 멈추고, 도장이 쿵 찍히면 학사모와 색종이가 날리게 해줘. 과정마다 바탕색과 그림을 다르게 해줘.</p><button type="button" class="cp">📋 복사</button></div>
     </article>
 
-    <article class="xd" id="xd4" data-demo="talk">
-      <div class="xh"><span class="xn">4</span><h3>말하면 입이 움직이는 캐릭터 — 대사를 바꾸면 입도 바뀜</h3></div>
-      <p class="xo"><b>원래 사례</b> 소리의 시간 정보로 캐릭터 입 모양을 바꾸는 듀오링고 «릴리와 영상 통화» · <a href="https://blog.duolingo.com/world-character-visemes" target="_blank" rel="noopener">듀오링고 블로그</a></p>
-      <div class="xs"><canvas id="xc4" aria-label="대사에 맞춰 입이 움직이는 분식집 사장님 캐릭터"></canvas><div class="xhud" id="xh4"></div></div>
-      <div class="xsubs" id="xsubs4" aria-live="polite"></div>
-      <div class="xvis" id="xvis4"></div>
-      <div class="xc"><button type="button" class="xpre4">어서 오세요! 오늘 떡볶이 맛있게 됐어요.</button><button type="button" class="xpre4">음… 이건 비밀인데요, 국물에 사과가 들어가요.</button><button type="button" class="xpre4">우와! 진짜요? 백 명이 왔다고요?</button></div>
-      <div class="xc"><input type="text" id="xtxt4" placeholder="대사를 직접 써 보세요" maxlength="60" aria-label="대사"><button type="button" id="xsay4">▶ 말하기</button><label><input type="checkbox" id="xvoice4" checked> 목소리</label></div>
-      <p class="xso"><b>코드라서</b> 글자마다 모음(ㅏ·ㅗ·ㅜ·ㅣ·ㅡ)과 받침(ㅁ·ㅂ·ㅍ)을 읽어 입 모양을 정해요. <b>대사만 고치면 입이 알아서</b> 다시 맞춰집니다. <span class="xhint">여기 목소리는 브라우저 기본 목소리라 입 맞춤이 대략이에요. 실제 영상은 음성의 «글자마다 시각» 정보로 정확히 맞춰요.</span></p>
-      <div class="xask"><span class="t">📋 AI에게 이렇게 요청</span><p>캐릭터 그림(입만 뺀 얼굴)과 음성 파일·글자별 시간 정보를 줄게. 한글 모음(ㅏ·ㅓ·ㅗ·ㅜ·ㅡ·ㅣ)과 받침 ㅁ·ㅂ·ㅍ을 읽어 입 모양 6가지로 바꾸고, 소리 시간에 딱 맞춰 입이 움직이는 영상을 코드로 만들어줘. 눈 깜빡임은 3~4초에 한 번, 느낌표 문장엔 눈썹을 올려줘.</p><button type="button" class="cp">📋 복사</button></div>
+    <article class="xd" id="xd4" data-demo="band">
+      <div class="xh"><span class="xn">4</span><h3>소리와 그림이 한 몸 — 음에 맞춰 연주하는 동물 악단</h3></div>
+      <p class="xo"><b>원래 사례</b> 설치 없이 브라우저에서 소리를 눈으로 보고 만지며 배우는 구글 «크롬 뮤직 랩» · <a href="https://musiclab.chromeexperiments.com/" target="_blank" rel="noopener">musiclab.chromeexperiments.com</a></p>
+      <div class="xs"><canvas id="xc4" tabindex="0" aria-label="곰은 북, 토끼는 실로폰, 개구리는 흔들이, 고양이는 콘트라베이스를 연주하는 악단. 숫자 1부터 8까지 누르면 실로폰이 울립니다"></canvas><div class="xhud" id="xh4"></div></div>
+      <div class="xkeys" id="xkeys4" role="group" aria-label="실로폰 건반"><button type="button" style="--c:#ef5350" aria-label="도">도</button><button type="button" style="--c:#ff9f43" aria-label="레">레</button><button type="button" style="--c:#ffd54f" aria-label="미">미</button><button type="button" style="--c:#7bc86c" aria-label="파">파</button><button type="button" style="--c:#4db6ac" aria-label="솔">솔</button><button type="button" style="--c:#4f9de8" aria-label="라">라</button><button type="button" style="--c:#8e7cf0" aria-label="시">시</button><button type="button" style="--c:#ef6fa8" aria-label="높은 도">도</button></div>
+      <div class="xc"><button type="button" id="xplay4">▶ 「작은 별」 연주</button><label>빠르기 <input type="range" id="xbpm4" min="70" max="180" step="5" value="110"> <b id="xbpmv4">110</b></label><label><input type="checkbox" id="xmute4" checked> 소리</label><span class="xhint">⌨️ 숫자 1~8로도 칠 수 있어요</span></div>
+      <p class="xso"><b>코드라서</b> 소리 파일이 하나도 없어요. 브라우저가 음을 직접 만들고, 채는 <b>다음 음이 울릴 시각을 미리 알고</b> 움직여서 소리와 딱 맞게 닿습니다. 빠르기를 바꿔도 어긋나지 않고, 건반을 누르면 토끼가 바로 따라 쳐요. <span class="xhint">연주나 건반을 누를 때만 소리가 나요. 블루투스 이어폰은 소리가 조금 늦을 수 있어요.</span></p>
+      <div class="xask"><span class="t">📋 AI에게 이렇게 요청</span><p>소리 파일 없이 Web Audio로 음을 직접 만들어 「작은 별」을 연주하는 동물 악단을 만들어줘. 토끼는 실로폰, 곰은 북, 고양이는 콘트라베이스, 개구리는 흔들이야. 악보의 음마다 채가 미리 옮겨 가서 소리 나는 순간에 정확히 닿게 하고, 빠르기 막대를 움직여도 맞게 해줘. 화면 건반 8개를 누르면 그 음이 바로 울리고 토끼가 따라 치게 해줘.</p><button type="button" class="cp">📋 복사</button></div>
     </article>
 
-    <article class="xd" id="xd5" data-demo="galton">
-      <div class="xh"><span class="xn">5</span><h3>진짜로 계산하는 물리 — 구슬이 저절로 «종 모양»을 만든다</h3></div>
-      <p class="xo"><b>원래 사례</b> 수학·물리를 실제로 계산해 움직이는 3Blue1Brown(Manim) · <a href="https://www.3blue1brown.com/" target="_blank" rel="noopener">3blue1brown.com</a></p>
-      <div class="xs"><canvas id="xc5" aria-label="구슬이 못에 부딪히며 떨어져 종 모양으로 쌓이는 갈톤 보드"></canvas><div class="xhud" id="xh5"></div></div>
-      <div class="xc"><button type="button" id="xone5">구슬 1개</button><button type="button" id="xmany5">구슬 500개 쏟기</button><button type="button" id="xreset5">다시</button><button type="button" id="xcurve5" class="on">점선(이론값) 보기</button></div>
-      <p class="xso"><b>코드라서</b> 구슬이 못에 부딪힐 때마다 코드가 튕김을 계산해요. 아무도 종 모양을 그리지 않았는데, 쏟을수록 점선(이론값)에 맞춰 저절로 쌓입니다. 수업에서 «확률은 이렇게 생겨요»를 <b>눈앞에서 일어나게</b> 해요.</p>
-      <div class="xask"><span class="t">📋 AI에게 이렇게 요청</span><p>갈톤 보드를 코드로 시뮬레이션해줘. 못 12줄, 구슬이 못에 부딪힐 때마다 중력과 튕김을 실제로 계산하고, 아래 13칸에 쌓이게. 이항분포 이론값을 점선으로 겹쳐 보여 주고, 구슬 수가 늘수록 점선에 가까워지는 걸 20초 영상으로 뽑아줘.</p><button type="button" class="cp">📋 복사</button></div>
+    <article class="xd" id="xd5" data-demo="domino">
+      <div class="xh"><span class="xn">5</span><h3>진짜로 계산하는 물리 — 간격을 바꾸면 도미노가 넘어지는 빠르기가 달라진다</h3></div>
+      <p class="xo"><b>원래 사례</b> 수학과 물리를 코드로 움직여 설명하는 3Blue1Brown(Manim) · <a href="https://www.3blue1brown.com/" target="_blank" rel="noopener">3blue1brown.com</a></p>
+      <div class="xs"><canvas id="xc5" role="img" aria-label="도미노가 차례로 넘어져 끝에 있는 종을 울리는 실험"></canvas><div class="xhud" id="xh5"></div></div>
+      <div class="xc"><button type="button" id="xpush5">👉 첫 도미노 밀기</button><label>간격 <input type="range" id="xgap5" min="5" max="55" step="1" value="20"> <b id="xgapv5">2.0cm</b></label><label>개수 <input type="range" id="xnum5" min="8" max="40" step="1" value="24"> <b id="xnumv5">24개</b></label><button type="button" id="xreset5">다시 세우기</button></div>
+      <ul class="xlog" id="xlog5" aria-label="내가 해 본 실험 기록"></ul>
+      <p class="xso"><b>코드라서</b> 도미노마다 무게와 부딪힘을 계산해요. 넘어지는 순서를 아무도 정해 두지 않았는데, 간격을 바꾸면 빠르기가 달라지고 도미노 키(4.8cm)보다 넓히면 다음 것에 닿지 못해 멈춥니다. 수업에서 «왜 그럴까?»를 <b>눈앞에서 실험</b>할 수 있어요. 바닥 미끄러짐과 도미노끼리의 마찰은 뺀 계산이라, 실제 도미노의 빠르기는 재질과 바닥에 따라 달라집니다.</p>
+      <div class="xask"><span class="t">📋 AI에게 이렇게 요청</span><p>도미노 줄을 코드로 시뮬레이션해줘. 도미노는 키 4.8cm, 두께 0.75cm이고, 앞 모서리를 축으로 중력에 따라 넘어지며 다음 도미노와 부딪히는 힘을 실제로 계산해줘. 간격과 개수를 막대로 바꾸고, 실험할 때마다 넘어지는 빠르기를 재서 막대그래프로 비교해줘. 마지막 도미노가 넘어지면 종이 울리게 하고, 20초 영상으로 뽑아줘.</p><button type="button" class="cp">📋 복사</button></div>
     </article>
   </section>
   <nav class="pg-nav" aria-label="이전·다음 페이지"><a href="/"><small>← 이전</small>🆚 차이 한 장</a><a class="nx" href="/clock"><small>다음 →</small>⏰ 1. 영상은 시계</a></nav>
